@@ -500,7 +500,9 @@ function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L
  let el=navCur('bag',L,()=>document.querySelector(BOX?'#mBox .hs':'#mBag .hs'));
  if(dx||dy){const b=navMove(L,el,dx,dy,true);if(b){el=b;uiSnd('click')}}
  navPaint(el);return el}
-function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];$('pSave').style.display=DEATH==='perma'?'none':'';show('pause')}
+function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];$('pSave').style.display=DEATH==='perma'?'none':'';
+ /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
+ $('pWhere').textContent=`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */

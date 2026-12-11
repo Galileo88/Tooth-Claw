@@ -261,13 +261,26 @@ const gridAt=(G,x,y)=>{const n=2*N+1,fx=Math.max(0,Math.min(n-1.001,x*2)),fy=Mat
 /* the strip right behind a face (.08 to .7 tile back) that the band shuts: the player may stand there, on the face's top.
    Found from the wall pieces themselves (the band's grid is too coarse to draw a line at the face): behind a piece,
    along its length, on its own level, and not in front of (or on) any other face. null where that isn't so */
-function edgeTop(x,y){if(!CLB)return null;const bx=Math.floor(x/8),by=Math.floor(y/8);let top=null;
+/* EDGE_DEEP: once a world is built, the strip runs as deep as the band does (up to 1.6 tiles back at bends) and a spot
+   just past another piece's end (where two pieces meet at an angle) counts too. Off while a world is generated, so
+   worlds (and their vines) come out exactly as before */
+let EDGE_DEEP=false;
+function edgeTop(x,y,back=.7,joint=false){if(!CLB)return null;if(joint)return edgeTopN(x,y,back);const bx=Math.floor(x/8),by=Math.floor(y/8);let top=null;
  for(let v=by-1;v<=by+1;v++)for(let u=bx-1;u<=bx+1;u++){if(u<0||v<0||u>=CLW||v>=CLW)continue;for(const c of CLB[v*CLW+u]){
   const dx=c.bx-c.ax,dy=c.by-c.ay,L=Math.hypot(dx,dy)||1,t=((x-c.ax)*dx+(y-c.ay)*dy)/L,sd=(x-c.ax)*c.nx+(y-c.ay)*c.ny;
-  if(t<-.12||t>L+.12)continue;if(sd>-.08&&sd<.9)return null;
-  if(sd>=-.7&&sd<=-.08&&t>=-.05&&t<=L+.05){const h=c.h1o??(c.lv+(c.tall||1))*CTH,g=gridAt(PHG,x,y);if(g>h-CTH-1&&g<=h+1&&(top==null||h>top))top=h}}}
+  if(t<-.12||t>L+.12)continue;if(sd>-.08&&sd<.9){if(joint&&(t<0||t>L))continue;return null}
+  if(sd>=-back&&sd<=-.08&&t>=-.05&&t<=L+.05){const h=c.h1o??(c.lv+(c.tall||1))*CTH,g=gridAt(PHG,x,y);if(g>h-CTH-1&&g<=h+1&&(top==null||h>top))top=h}}}
  return top}
-const cliffH=(x,y,raw)=>{if(!PHG)return 0;if(raw||!CDG)return gridAt(raw===2&&PHM?PHM:PHG,x,y);if(gridAt(CDG,x,y)<.6){const et=edgeTop(x,y);if(et!=null)return et}const n=2*N+1,fx=Math.max(0,Math.min(n-1.001,x*2)),fy=Math.max(0,Math.min(n-1.001,y*2)),i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j,k=j*n+i;
+/* the deep strip: a spot belongs to the face nearest it (so where pieces meet at an angle, each corner spot goes to
+   one face, not vetoed by the other): its top height if it's behind that face, on its level, within back tiles */
+function edgeTopN(x,y,back){const bx=Math.floor(x/8),by=Math.floor(y/8);let best=null,bd=1e9;
+ for(let v=by-1;v<=by+1;v++)for(let u=bx-1;u<=bx+1;u++){if(u<0||v<0||u>=CLW||v>=CLW)continue;for(const c of CLB[v*CLW+u]){
+  const dx=c.bx-c.ax,dy=c.by-c.ay,L=Math.hypot(dx,dy)||1,t=((x-c.ax)*dx+(y-c.ay)*dy)/L,tc=Math.max(0,Math.min(L,t)),
+   ex=x-(c.ax+dx/L*tc),ey=y-(c.ay+dy/L*tc),d=ex*ex+ey*ey;if(d<bd){bd=d;best={c,t,L}}}}
+ if(!best||bd>(back+.25)**2)return null;const{c,t,L}=best,sd=(x-c.ax)*c.nx+(y-c.ay)*c.ny;
+ if(sd>-.08||sd<-back||t<-.12||t>L+.12)return null;const h=c.h1o??(c.lv+(c.tall||1))*CTH,g=gridAt(PHG,x,y);
+ return g>h-CTH-1&&g<=h+1?h:null}
+const cliffH=(x,y,raw)=>{if(!PHG)return 0;if(raw||!CDG)return gridAt(raw===2&&PHM?PHM:PHG,x,y);if(gridAt(CDG,x,y)<.6){let et=edgeTop(x,y);if(et==null&&EDGE_DEEP)et=edgeTopN(x,y,1.6);if(et!=null)return et}const n=2*N+1,fx=Math.max(0,Math.min(n-1.001,x*2)),fy=Math.max(0,Math.min(n-1.001,y*2)),i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j,k=j*n+i;
  let h=0,w=0;for(const[kk,ww]of[[k,(1-ax)*(1-ay)],[k+1,ax*(1-ay)],[k+n,(1-ax)*ay],[k+n+1,ax*ay]])if(CDG[kk]*(CDG.sc||1)>=.01){h+=PHG[kk]*(PHG.sc||1)*ww;w+=ww}return w>1e-6?h/w:gridAt(PHG,x,y)},onDrop=(x,y)=>!!CDG&&gridAt(CDG,x,y)<.04;
 /* the cliff meshes: per wall piece, rock columns standing out from the face by different amounts (so the gaps between
    them get outlined like gullies), each with a front in three rows, two sides and a top; plus a strip of the higher

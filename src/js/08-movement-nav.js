@@ -64,12 +64,16 @@ function canStand(x,y,r){const m=Math.min(r,.35);return walk(x,y)&&walk(x+m,y)&&
 const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
 /* the player's body (.22 each way) has to be clear of water, blocked tiles, the map's edge and cliff bands, except that
    on a plateau it may stand right at the edge: its centre may go into the band where edgeTop allows (and then only the
-   centre is checked against cliffs) */
+   centre is checked against cliffs). The strip reaches as deep as the band (EDGE_DEEP), so it joins the open ground
+   behind it with no seam between. href: when moving, the height the player stands at; a spot on the strip only counts
+   at that height, so walking can never take you up or down a level (where two faces stand one above the other, the
+   lower face's strip lies right in front of the upper one) */
 const pOkN=(x,y)=>P.riding?pOk(x,y):(land(x,y)&&!BLK[Math.floor(y)*N+Math.floor(x)])||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
-function pStand(x,y){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m))return true;
- if(P.riding||!CDG||!pOkN(x,y)||edgeTop(x,y)==null)return false;return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
+function pStand(x,y,href){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m))return true;
+ if(P.riding||!CDG||!pOkN(x,y))return false;const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);if(h==null||(href!=null&&Math.abs(h-href)>6))return false;
+ return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
 const STEPOVER={rex:1,bronto:1,spino:1,stego:1,mammoth:1};
-function move(e,dx,dy){const pin=e===P&&CDG&&!pStand(e.x,e.y),cs0=e===P?(x,y)=>pStand(x,y)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),
+function move(e,dx,dy){const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),
   /* the rex and raptors never set foot (or fin) in the frozen island's zone; one already there can walk out */
   cs=NOCOLD[e.k]&&!frozenZone(e.x,e.y)?(x,y)=>cs0(x,y)&&!frozenZone(x,y):cs0;
  /* (a wader may also stand right at the water's edge, its body over the water: the strip between dry ground and the shallows) */

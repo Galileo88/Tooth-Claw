@@ -12,7 +12,7 @@
 .mpanel h2.red{color:#f0704c}
 /* the Backpack and Craft headings are the same size as every other menu title,at every screen size */
 #bag .hd h2,#craft .hd h2{font-size:54px;line-height:1.05}
-.mtitle{align-items:center;padding:6px 52px 14px}
+.mtitle{align-items:center;padding:22px 52px 14px}
 .mtitle h1{font:400 116px/1 'Kindlewild',sans-serif;color:#efe6c8;text-shadow:0 4px 0 #1b1611;white-space:nowrap;margin:0}
 .mtitle .tag{font:400 40px/1.1 'Kindlewild',sans-serif;color:#f0a046;text-shadow:0 3px 0 #1b1611;margin:6px 0 0}
 #trex{display:none}
@@ -73,9 +73,9 @@
 .seg.kf,.tab.kf{outline:3px solid #f2b552;outline-offset:2px}
 .recess{background:#2c261f;border:2px solid #1b1611;box-shadow:inset 0 4px 0 #1f1a15,inset 4px 0 0 #1f1a15,inset 0 -2px 0 #4a4239,inset -2px 0 0 #4a4239}
 #ctlRows{height:296px;padding:8px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-content:start}
-#ctlRows .row{display:flex;align-items:center;gap:16px;height:54px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239}
+#ctlRows .row{display:flex;flex-wrap:nowrap;align-items:center;gap:16px;height:54px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239}
 #ctlRows .key{flex:none;min-width:150px;height:38px;display:flex;align-items:center;justify-content:center;padding:0 10px;border:8px solid transparent;border-image:var(--m-slab) 30 fill / 8px repeat;image-rendering:pixelated;font-size:18px;line-height:1;color:#fff4dc;text-shadow:0 2px 0 #1b1611}
-#ctlRows .row span:last-child{font-size:21px;color:#e9dfc6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ctlRows .row span:last-child{flex:1 1 auto;font-size:21px;color:#e9dfc6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .slots{display:flex;flex-direction:column;gap:8px}
 .slot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;min-height:62px;padding:0 16px;border:10px solid transparent;border-image:var(--m-dark) 30 fill / 10px repeat;background:none;image-rendering:pixelated;font:400 22px/1.1 'Tooth and Claw Carved',sans-serif;color:#e9dfc6;text-shadow:0 2px 0 #1b1611;text-align:left;cursor:pointer}
 .slot:disabled{cursor:default;color:#8a7f6d}
@@ -96,7 +96,7 @@
  .mpanel h2,#bag .hd h2,#craft .hd h2{font-size:28px;margin:0}
  .mb{height:32px;font-size:18px;border-width:5px;border-image-width:5px;padding:0 22px}
  .mb.f::before,.mb.f::after{width:16px;height:13px;margin-top:-7px;background-size:16px 13px}.mb.f::before{left:3px}.mb.f::after{right:3px}
- .mtitle{padding:2px 12px 6px;--padx:calc(max(10px,env(safe-area-inset-left,0px)) + max(10px,env(safe-area-inset-right,0px)));--pady:calc(max(6px,env(safe-area-inset-top,0px)) + max(6px,env(safe-area-inset-bottom,0px)) + 4px)}
+ .mtitle{padding:14px 12px 6px;--padx:calc(max(10px,env(safe-area-inset-left,0px)) + max(10px,env(safe-area-inset-right,0px)));--pady:calc(max(6px,env(safe-area-inset-top,0px)) + max(6px,env(safe-area-inset-bottom,0px)) + 4px)}
  .mtitle .mmid{padding-top:4px}
  .mtitle h1{font-size:44px}.mtitle .tag{font-size:19px;margin:0}
  .mmid{margin-top:6px;gap:12px}.mnav{width:220px;gap:3px}
@@ -109,3 +109,6 @@
  #pause .mb[data-go=quit]{margin-top:4px!important}
 }
 @media(max-height:315px) and (orientation:landscape){.mtitle h1{font-size:38px}.mtitle .tag{font-size:17px}.mmid{margin-top:4px}.mb{height:31px;font-size:17px}.mnav{gap:3px}.mpanel{gap:3px}}
+/* the pause menu's small world and position note, at the right of its heading */
+#pause h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.pwhere{font:400 13px/1 sans-serif;color:#a89d86;letter-spacing:.3px;white-space:nowrap}
