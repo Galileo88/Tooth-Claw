@@ -118,6 +118,12 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
   else if(fk.st==='ground'&&fk.t<=0){fk.st='fly';fk.t=12+R()*16;flockAim(fk,10,24);for(const b of fk.b)b.dl=R()*1.2}
   /* the tallest treetop anywhere the flock wheels round, or just ahead of it: the flying birds keep above it */
   if((fk.ct=(fk.ct||0)-dt)<=0){fk.ct=.4;const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;let c=canopyAt(fk.x,fk.y,4.2);for(const k of[3,6])c=Math.max(c,canopyAt(fk.x+ax/q*k,fk.y+ay/q*k,3.4));fk.cn=c}
+  /* the ground under the flock, smoothed (as flyBase does for the big flyers): the highest ground round where the birds
+     wheel and just ahead, risen to at most 100 px/s and let down at 25, so a flying bird crossing a cliff edge no longer
+     jumps up (or drops) a whole level; on the ground they stand on the ground itself */
+  {let m=gz(fk.x,fk.y);for(const r of[2,4])for(let a=0;a<8;a++){const x=fk.x+Math.cos(a*.7854)*r,y=fk.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+   {const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;for(const k of[3,6]){const x=fk.x+ax/q*k,y=fk.y+ay/q*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}}
+   fk.gb=fk.gb==null||fk.st==='ground'?m:fk.gb+Math.max(-dt*25,Math.min(dt*100,m-fk.gb))}
   /* the flock's centre: where the birds wheel round when flying */
   const fsp=fk.st==='flee'?6.2:fk.st==='land'?3.2:3.4;
   if(fk.st!=='ground'){const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay);if(q>.05){const m=Math.min(q,fsp*dt);fk.x+=ax/q*m;fk.y+=ay/q*m}}

@@ -1406,8 +1406,10 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  else if(an==='run'){const g=gait(st*1.4,lf*1.5,.5);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.6*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.2*k;hx=2*k;hy=-1.5*k;nz=.4*k*Math.sin(q*TAU)}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);ts=q*TAU;tA=1*k;hx=1*k*Math.sin(q*TAU);hy=.8*k+1*k*Math.sin(q*TAU*2);nz=1.5*k*Math.sin(q*TAU)}
  /* the stomp (it doesn't bite): rears up on the hind legs with the front feet high and the head thrown up and back,
-    then brings the front feet slamming down */
- else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[1.5,6],[2.8,15],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[1,5],[2.4,14],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
+    then brings the front feet slamming down. Reared, the front legs stay nearly straight, reaching forward and down
+    from the shoulders (feet well forward and only a little raised in the body's own frame, which then tips back): with
+    the feet drawn up close under the chest the legs folded away and only a stub of forearm poked out of it */
+ else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[3,6.5],[8,6],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[2.4,5.5],[7.4,5.4],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
  else{roll=[.3,.8,1.25,1.5][f];tA=.5*k;ts=f}
  /* proportions from the reference: shoulders about as high as the body is long, hips lower, a deep rounded belly
     hanging a bit below halfway down the legs; the neck about as long again as the shoulders are high */
@@ -3540,7 +3542,8 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  let dir=0;if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1,al=(wx*v.nx+wy*v.ny)/q;dir=al<-.3?1:al>.3?-1:0}
  if(dir){C.h+=dir*(dir>0?30:42)*dt;P.sta-=dt*(dir>0?16:6);P.wp+=dt*2.4;if(P.sta<=0){P.sta=0;P.ex=true;vineLetGo(.3);return}}
  P.x=v.x+v.nx*.3;P.y=v.y+v.ny*.3;P.ang=Math.atan2(-v.ny,-v.nx);
- if(C.h>=v.h1){P.jz=0;P.jv=0;
+ if(C.h>=v.h1){P.jv=0;/* still out over the foot this frame: keep the height of the top (zeroing it drew you a level down
+   for a frame, a flicker, before the walk in began) */P.jz=Math.max(0,v.h1-gz(P.x,P.y));
   /* the strip right at the lip is standing room, but it doesn't always join up with the open ground behind it (a thin seam
      where the cliff band reaches deeper than the strip, at bends and where wall pieces meet). So step in off the lip onto
      open ground at the top's own height (the start of a run of it, not a pocket), up to 1.8 tiles back, as a short walk; only where there's none (a narrow ledge)
@@ -3548,7 +3551,7 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
   const open=(x,y)=>{const m=.22;return pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-v.h1)<4};
   const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
   for(let d=.25;d<=1.8;d+=.05){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(run(d)){C.h=v.h1;C.off={x0:P.x,y0:P.y,x1:x,y1:y,t:0,T:Math.max(.18,Math.hypot(x-P.x,y-P.y)/2.2)};return}}
-  P.climb=null;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
+  P.climb=null;P.jz=0;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;for(const d of[.5,.65,.85]){const x=v.x+v.nx*d,y=v.y+v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  P.jz=Math.max(.01,C.h-gz(P.x,P.y));P.jv=dir>0?.5:dir<0?-.5:0}
 function vineLetGo(push){const C=P.climb,v=C.v;P.climb=null;let x1=v.x+v.nx*(.3+push),y1=v.y+v.ny*(.3+push);if(!pStand(x1,y1)){x1=v.x+v.nx*.6;y1=v.y+v.ny*.6}
@@ -4748,8 +4751,10 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    with height above the ground, so landing, perching and dives still meet the ground itself */
 function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
  for(let k=1;k<=5;k++){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- for(let a=0;a<6;a++){const x=d.x+Math.cos(a*1.0472)*1.5,y=d.y+Math.sin(a*1.0472)*1.5;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- d.gb+=Math.max(-dt*25,Math.min(dt*80,m-d.gb))}
+ /* and all round (1.5, 3 and 4.5 tiles): a flyer circling meets cliffs from the side, where looking along its heading
+    missed them, and the drawn height then snapped up a whole level as the edge passed under it */
+ for(const r of[1.5,3,4.5])for(let a=0;a<8;a++){const x=d.x+Math.cos(a*.7854)*r,y=d.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ d.gb+=Math.max(-dt*25,Math.min(dt*100,m-d.gb))}
 const flyH=(d,g)=>{const w=Math.min(1,(d.alt||0)/30),lift=CLS.length?(d.k==='quetz'?20:30):0;return g+(Math.max(g,d.gb??g)+lift-g)*w};
 function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
 /* ---------- the sea: hunger, fish first ---------- */
@@ -4872,6 +4877,12 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
   else if(fk.st==='ground'&&fk.t<=0){fk.st='fly';fk.t=12+R()*16;flockAim(fk,10,24);for(const b of fk.b)b.dl=R()*1.2}
   /* the tallest treetop anywhere the flock wheels round, or just ahead of it: the flying birds keep above it */
   if((fk.ct=(fk.ct||0)-dt)<=0){fk.ct=.4;const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;let c=canopyAt(fk.x,fk.y,4.2);for(const k of[3,6])c=Math.max(c,canopyAt(fk.x+ax/q*k,fk.y+ay/q*k,3.4));fk.cn=c}
+  /* the ground under the flock, smoothed (as flyBase does for the big flyers): the highest ground round where the birds
+     wheel and just ahead, risen to at most 100 px/s and let down at 25, so a flying bird crossing a cliff edge no longer
+     jumps up (or drops) a whole level; on the ground they stand on the ground itself */
+  {let m=gz(fk.x,fk.y);for(const r of[2,4])for(let a=0;a<8;a++){const x=fk.x+Math.cos(a*.7854)*r,y=fk.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+   {const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;for(const k of[3,6]){const x=fk.x+ax/q*k,y=fk.y+ay/q*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}}
+   fk.gb=fk.gb==null||fk.st==='ground'?m:fk.gb+Math.max(-dt*25,Math.min(dt*100,m-fk.gb))}
   /* the flock's centre: where the birds wheel round when flying */
   const fsp=fk.st==='flee'?6.2:fk.st==='land'?3.2:3.4;
   if(fk.st!=='ground'){const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay);if(q>.05){const m=Math.min(q,fsp*dt);fk.x+=ax/q*m;fk.y+=ay/q*m}}
@@ -5970,9 +5981,14 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
   else if(sd<.34&&tt!=9&&tt!=11){float lf=.2+.06*(vn(g*.35)-.5)+.03*(vn(vec2(Xw*.05,Yw*.1))-.5);
    if(sd<lf)wetK=tt==4||tt==3||tt==5?.68:.8;}
   /* world dots: speckles, blades and the thin stipple along band edges */
-  ivec2 c0=ivec2(floor(vW.xz/CSZ));
+  /* on a ramp each dot sits at the ground's own height where it is (read from the height field), not at this pixel's:
+     with this pixel's height, every pixel down the slope projected the same dot onto itself, smearing it into a streak
+     up and down the ramp (the rocky highlands' pebbles showed it most). Only where this pixel is on that same surface
+     (a ramp, not the strip of top ground over a rim or the slope hidden behind a face) */
+  ivec2 c0=ivec2(floor(vW.xz/CSZ));bool rmp=slp&&abs(vW.y/${HU.toFixed(6)}-hcl)<3.;float SH=float(2*uN+1);
   for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){ivec2 c=c0+ivec2(dx,dz);
-   vec3 p=vec3((float(c.x)+.2+.6*hsh(c.x+7,c.y+911))*CSZ,vW.y,(float(c.y)+.2+.6*hsh(c.x+313,c.y+5))*CSZ);vec2 q=prjL(p);
+   vec3 p=vec3((float(c.x)+.2+.6*hsh(c.x+7,c.y+911))*CSZ,vW.y,(float(c.y)+.2+.6*hsh(c.x+313,c.y+5))*CSZ);
+   if(rmp)p.y=textureLod(tCH,(p.xz/${TU.toFixed(6)}*2.+.5)/SH,0.).r*${HU.toFixed(6)};vec2 q=prjL(p);
    float cv=cov1(q,L,0.),cu=cov1(q,L,1.);if(cv<=0.&&cu<=0.)continue;
    vec4 hh=vec4(hsh(c.x+40011,c.y+20063),hsh(c.x+919,c.y+4441),hsh(c.x+5557,c.y+71),hsh(c.x,c.y+77));
    vec2 gc=p.xz/${TU.toFixed(6)};float Xc=16.*(gc.x-gc.y)+float(uN*16),Yc=8.*(gc.x+gc.y);int ttc=biomeAt(gc,tt0,t4.g>0,.5+(hh.y-.5)*.22,Xc,Yc);
@@ -6605,7 +6621,7 @@ function render3D(dt){rdt=dt;
  if(!ready||!R3.ok||!GRN){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);if(ready&&!R3.ok&&!R3.warned){R3.warned=1;toast('This 3D version needs WebGL 2')}return}
  frameNo++;updYaw(dt);cloudTick(dt);basis(yaw);
  /* follow: the player's own pixel plus a smooth lag, as in the 2D version */
- let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y));
+ let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall?P.jz||0:0))/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
  if(!camInit||state==="title"){camW[0]=tgt[0];camW[1]=tgt[1];camW[2]=tgt[2];camInit=true}
  const ck=1-Math.exp(-5*dt);for(let i=0;i<3;i++)camW[i]+=(tgt[i]-camW[i])*ck;
  const XT=dot3(R3.r,tgt),YT=-dot3(R3.u,tgt),XC=dot3(R3.r,camW),YC=-dot3(R3.u,camW);
@@ -6644,7 +6660,7 @@ function render3D(dt){rdt=dt;
  /* fish below the surface, whole: dark shapes through the water, no foam */
  if(MD.fish)for(const sc of schools)if(inV(sc.x,sc.y,40))for(const f of sc.f)pushM(MD.fish,(Math.floor(now*9+f.ph)%4+4)%4,-1,0,snapW(wpt(f.x,f.y,-CLIFF-2.6/HU)),f.a,128);
  /* birds: flapping or gliding in the air, standing, pecking or hopping on the ground */
- if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const h=gz(b.x,b.y);let fa,fb=-1,t=0;
+ if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const g0=gz(b.x,b.y),h=b.gr?g0:g0+(Math.max(fk.gb??g0,g0)-g0)*Math.min(1,(b.z||0)/12);/* flying: the flock's smoothed ground (fk.gb), blended to the ground itself as a bird comes down */let fa,fb=-1,t=0;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}

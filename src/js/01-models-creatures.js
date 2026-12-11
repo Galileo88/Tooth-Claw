@@ -487,8 +487,10 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  else if(an==='run'){const g=gait(st*1.4,lf*1.5,.5);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.6*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.2*k;hx=2*k;hy=-1.5*k;nz=.4*k*Math.sin(q*TAU)}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);ts=q*TAU;tA=1*k;hx=1*k*Math.sin(q*TAU);hy=.8*k+1*k*Math.sin(q*TAU*2);nz=1.5*k*Math.sin(q*TAU)}
  /* the stomp (it doesn't bite): rears up on the hind legs with the front feet high and the head thrown up and back,
-    then brings the front feet slamming down */
- else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[1.5,6],[2.8,15],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[1,5],[2.4,14],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
+    then brings the front feet slamming down. Reared, the front legs stay nearly straight, reaching forward and down
+    from the shoulders (feet well forward and only a little raised in the body's own frame, which then tips back): with
+    the feet drawn up close under the chest the legs folded away and only a stub of forearm poked out of it */
+ else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[3,6.5],[8,6],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[2.4,5.5],[7.4,5.4],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
  else{roll=[.3,.8,1.25,1.5][f];tA=.5*k;ts=f}
  /* proportions from the reference: shoulders about as high as the body is long, hips lower, a deep rounded belly
     hanging a bit below halfway down the legs; the neck about as long again as the shoulders are high */

@@ -203,9 +203,14 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
   else if(sd<.34&&tt!=9&&tt!=11){float lf=.2+.06*(vn(g*.35)-.5)+.03*(vn(vec2(Xw*.05,Yw*.1))-.5);
    if(sd<lf)wetK=tt==4||tt==3||tt==5?.68:.8;}
   /* world dots: speckles, blades and the thin stipple along band edges */
-  ivec2 c0=ivec2(floor(vW.xz/CSZ));
+  /* on a ramp each dot sits at the ground's own height where it is (read from the height field), not at this pixel's:
+     with this pixel's height, every pixel down the slope projected the same dot onto itself, smearing it into a streak
+     up and down the ramp (the rocky highlands' pebbles showed it most). Only where this pixel is on that same surface
+     (a ramp, not the strip of top ground over a rim or the slope hidden behind a face) */
+  ivec2 c0=ivec2(floor(vW.xz/CSZ));bool rmp=slp&&abs(vW.y/${HU.toFixed(6)}-hcl)<3.;float SH=float(2*uN+1);
   for(int dz=-2;dz<=2;dz++)for(int dx=-2;dx<=2;dx++){ivec2 c=c0+ivec2(dx,dz);
-   vec3 p=vec3((float(c.x)+.2+.6*hsh(c.x+7,c.y+911))*CSZ,vW.y,(float(c.y)+.2+.6*hsh(c.x+313,c.y+5))*CSZ);vec2 q=prjL(p);
+   vec3 p=vec3((float(c.x)+.2+.6*hsh(c.x+7,c.y+911))*CSZ,vW.y,(float(c.y)+.2+.6*hsh(c.x+313,c.y+5))*CSZ);
+   if(rmp)p.y=textureLod(tCH,(p.xz/${TU.toFixed(6)}*2.+.5)/SH,0.).r*${HU.toFixed(6)};vec2 q=prjL(p);
    float cv=cov1(q,L,0.),cu=cov1(q,L,1.);if(cv<=0.&&cu<=0.)continue;
    vec4 hh=vec4(hsh(c.x+40011,c.y+20063),hsh(c.x+919,c.y+4441),hsh(c.x+5557,c.y+71),hsh(c.x,c.y+77));
    vec2 gc=p.xz/${TU.toFixed(6)};float Xc=16.*(gc.x-gc.y)+float(uN*16),Yc=8.*(gc.x+gc.y);int ttc=biomeAt(gc,tt0,t4.g>0,.5+(hh.y-.5)*.22,Xc,Yc);

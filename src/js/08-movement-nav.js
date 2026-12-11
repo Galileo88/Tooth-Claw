@@ -20,7 +20,8 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  let dir=0;if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1,al=(wx*v.nx+wy*v.ny)/q;dir=al<-.3?1:al>.3?-1:0}
  if(dir){C.h+=dir*(dir>0?30:42)*dt;P.sta-=dt*(dir>0?16:6);P.wp+=dt*2.4;if(P.sta<=0){P.sta=0;P.ex=true;vineLetGo(.3);return}}
  P.x=v.x+v.nx*.3;P.y=v.y+v.ny*.3;P.ang=Math.atan2(-v.ny,-v.nx);
- if(C.h>=v.h1){P.jz=0;P.jv=0;
+ if(C.h>=v.h1){P.jv=0;/* still out over the foot this frame: keep the height of the top (zeroing it drew you a level down
+   for a frame, a flicker, before the walk in began) */P.jz=Math.max(0,v.h1-gz(P.x,P.y));
   /* the strip right at the lip is standing room, but it doesn't always join up with the open ground behind it (a thin seam
      where the cliff band reaches deeper than the strip, at bends and where wall pieces meet). So step in off the lip onto
      open ground at the top's own height (the start of a run of it, not a pocket), up to 1.8 tiles back, as a short walk; only where there's none (a narrow ledge)
@@ -28,7 +29,7 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
   const open=(x,y)=>{const m=.22;return pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-v.h1)<4};
   const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
   for(let d=.25;d<=1.8;d+=.05){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(run(d)){C.h=v.h1;C.off={x0:P.x,y0:P.y,x1:x,y1:y,t:0,T:Math.max(.18,Math.hypot(x-P.x,y-P.y)/2.2)};return}}
-  P.climb=null;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
+  P.climb=null;P.jz=0;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;for(const d of[.5,.65,.85]){const x=v.x+v.nx*d,y=v.y+v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  P.jz=Math.max(.01,C.h-gz(P.x,P.y));P.jv=dir>0?.5:dir<0?-.5:0}
 function vineLetGo(push){const C=P.climb,v=C.v;P.climb=null;let x1=v.x+v.nx*(.3+push),y1=v.y+v.ny*(.3+push);if(!pStand(x1,y1)){x1=v.x+v.nx*.6;y1=v.y+v.ny*.6}

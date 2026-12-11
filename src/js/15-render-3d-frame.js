@@ -300,7 +300,7 @@ function render3D(dt){rdt=dt;
  if(!ready||!R3.ok||!GRN){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);if(ready&&!R3.ok&&!R3.warned){R3.warned=1;toast('This 3D version needs WebGL 2')}return}
  frameNo++;updYaw(dt);cloudTick(dt);basis(yaw);
  /* follow: the player's own pixel plus a smooth lag, as in the 2D version */
- let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y));
+ let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall?P.jz||0:0))/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
  if(!camInit||state==="title"){camW[0]=tgt[0];camW[1]=tgt[1];camW[2]=tgt[2];camInit=true}
  const ck=1-Math.exp(-5*dt);for(let i=0;i<3;i++)camW[i]+=(tgt[i]-camW[i])*ck;
  const XT=dot3(R3.r,tgt),YT=-dot3(R3.u,tgt),XC=dot3(R3.r,camW),YC=-dot3(R3.u,camW);
@@ -339,7 +339,7 @@ function render3D(dt){rdt=dt;
  /* fish below the surface, whole: dark shapes through the water, no foam */
  if(MD.fish)for(const sc of schools)if(inV(sc.x,sc.y,40))for(const f of sc.f)pushM(MD.fish,(Math.floor(now*9+f.ph)%4+4)%4,-1,0,snapW(wpt(f.x,f.y,-CLIFF-2.6/HU)),f.a,128);
  /* birds: flapping or gliding in the air, standing, pecking or hopping on the ground */
- if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const h=gz(b.x,b.y);let fa,fb=-1,t=0;
+ if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const g0=gz(b.x,b.y),h=b.gr?g0:g0+(Math.max(fk.gb??g0,g0)-g0)*Math.min(1,(b.z||0)/12);/* flying: the flock's smoothed ground (fk.gb), blended to the ground itself as a bird comes down */let fa,fb=-1,t=0;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}

@@ -840,8 +840,10 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    with height above the ground, so landing, perching and dives still meet the ground itself */
 function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
  for(let k=1;k<=5;k++){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- for(let a=0;a<6;a++){const x=d.x+Math.cos(a*1.0472)*1.5,y=d.y+Math.sin(a*1.0472)*1.5;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- d.gb+=Math.max(-dt*25,Math.min(dt*80,m-d.gb))}
+ /* and all round (1.5, 3 and 4.5 tiles): a flyer circling meets cliffs from the side, where looking along its heading
+    missed them, and the drawn height then snapped up a whole level as the edge passed under it */
+ for(const r of[1.5,3,4.5])for(let a=0;a<8;a++){const x=d.x+Math.cos(a*.7854)*r,y=d.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ d.gb+=Math.max(-dt*25,Math.min(dt*100,m-d.gb))}
 const flyH=(d,g)=>{const w=Math.min(1,(d.alt||0)/30),lift=CLS.length?(d.k==='quetz'?20:30):0;return g+(Math.max(g,d.gb??g)+lift-g)*w};
 function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
 /* ----
