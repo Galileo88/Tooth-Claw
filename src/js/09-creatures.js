@@ -651,14 +651,16 @@ function updArch(d,dt){const s=d.sp,A=d.ar;d.hurt-=dt;d.bite=Math.max(0,d.bite-d
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
  if(!A){d.dead=true;anyDead=true;return}A.t+=dt;let tx=null,ty=null,sp=0;
  if(A.st!=='out'&&(d.hurt>0||d.mad>0)){A.st='out';A.t=0}
- if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0}}
- else if(A.st==='dig'){/* digging the nest with the back flippers, sand flying */d.wind=0;if(R()<dt*3)puff(d.x-Math.cos(d.ang)*d.r,d.y-Math.sin(d.ang)*d.r,'dust');if(A.t>7){A.st='lay';A.t=0}}
- else if(A.st==='lay'){if(A.t>6){const n={nest:1,k:'archelon',g:d.g,mom:null,x:d.x-Math.cos(d.ang)*d.r*.8,y:d.y-Math.sin(d.ang)*d.r*.8,eggs:5+(R()*4|0),max:8,cr:0,t:1e12,sz:NSZ.archelon,ph:R()*TAU,r:.5};n.max=n.eggs;nests.push(n);A.st='out';A.t=0}}
+ if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0;vox(d,'C',30)}}
+ else if(A.st==='dig'){/* digging the nest with the back flippers, sand flying */d.wind=0;if(R()<dt*3)puff(d.x-Math.cos(d.ang)*d.r,d.y-Math.sin(d.ang)*d.r,'dust');if(R()<dt*.7)archSnd(d,'dig');if(A.t>7){A.st='lay';A.t=0}}
+ else if(A.st==='lay'){if(A.t>6){const n={nest:1,k:'archelon',g:d.g,mom:null,x:d.x-Math.cos(d.ang)*d.r*.8,y:d.y-Math.sin(d.ang)*d.r*.8,eggs:5+(R()*4|0),max:8,cr:0,t:1e12,sz:NSZ.archelon,ph:R()*TAU,r:.5};n.max=n.eggs;nests.push(n);A.st='out';A.t=0;vox(d,'C',30)}}
  else{tx=A.ox;ty=A.oy;sp=land(d.x,d.y)?s.wsp*(d.hurt>0||d.mad>0?1.5:1):s.spd;if(Math.hypot(tx-d.x,ty-d.y)<1||A.t>120){d.dead=true;anyDead=true;return}}
  const ox=d.x,oy=d.y;if(tx!==null){const ax=tx-d.x,ay=ty-d.y,q=Math.hypot(ax,ay)||1,ta=Math.atan2(ay,ax);let da=((ta-d.ang+PI)%TAU+TAU)%TAU-PI;d.ang+=Math.max(-dt*.8,Math.min(dt*.8,da));
   if(Math.abs(da)<.9){/* on land it heaves along in surges, one with each stroke of the front flippers */const surge=land(d.x,d.y)?.35+.65*Math.max(0,Math.sin(d.wp*TAU)):1,v=sp*surge*dt;d.x+=Math.cos(d.ang)*v;d.y+=Math.sin(d.ang)*v}}
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=tx!==null;d.run=false;d.st=A.st==='dig'?'dig':'walk';
- if(d.mv)d.wp+=Math.max(mvd,dt*.25)/s.cyc;else d.it+=dt;if(A.st==='dig'||A.st==='lay')d.mv=false}
+ if(d.mv)d.wp+=Math.max(mvd,dt*.25)/s.cyc;else d.it+=dt;if(A.st==='dig'||A.st==='lay')d.mv=false;
+ /* sound: the drag of the flippers once per heave on land (the heave is one turn of wp) */
+ {const b=Math.floor(d.wp);if(d.mv&&land(d.x,d.y)&&d.wpS!=null&&b!==d.wpS)archSnd(d,'mv');d.wpS=b}}
 function bite(d,o){if(!live(o)||lvlGap(d,o))return;let dmg=d.sp.dmg;const riv=RIVAL[d.k]===o.k&&d.rivF===o;if(RIVAL[d.k]===o.k){dmg=rivalHit(d,o,dmg);if(dmg<0)return}
  /* a plant-eater can drive off one of the big hunters but not kill it */
  if(!d.sp.carn&&(BIG[o.k]||o.k==='saber'))dmg=Math.min(dmg,o.hp-o.sp.hp*.4);/* the sabertooth too: its prey drives it off hurt rather than killing it, so a lone cat wears a mammoth down over several attacks */

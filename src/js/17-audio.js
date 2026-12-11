@@ -10,12 +10,14 @@ function volSet(k,i){if(SVOL[k]==null||VOLS[i]==null)return;SVOL[k]=i;try{localS
 /* ---------- recorded sounds: 344 Audio "Dinosaur World" (licensed) + our own recorded ambiences ----------
    Creature voices: sfx/v/sNNN.mp4, in banks per voice group (SNDB) and state:
    C call, R roar (hunters), A alert (plant-eaters' roar), T attack, H hurt, D death, I idle (breathing, sniffing), B baby.
-   VOICE: each creature kind -> [voice group, pitch, under water]. Every play picks a take at random (never the same
+   VOICE: each creature kind -> [voice group, pitch, under water]. Groups mam, aur, san, sab and arc are Tavis's own
+   recordings (Dec 11, s401-s444, all in sfx/v/pack1.mp4: see VPACK) for the mammoth, aurochs, santuccimeryx, sabertooth and archelon; the archelon's
+   call also serves as its hurt and death, and arc_mv is the drag of its flippers on the sand. Every play picks a take at random (never the same
    one twice in a row) and nudges the pitch +-6%. Anything without a bank falls back to the old synth sounds.
    Sound files are fetched once (4.8 MB in all) and decoded when first played; decoded sound is kept up to ~40 MB. */
-const SNDB={"bite":{"meat":[0,1],"big":[2,3,4,5,6],"small":[7,8,9,10,11],"plant":[12,13,14,15,16,17,18]},"baby":{"B":[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38]},"bra":{"I":[39,40,41,42,43],"C":[44,45,46,47,53,54,55,56,57],"H":[48,49,50,51,52],"D":[48,49,50,51,52],"A":[58,59,60,61,62]},"lc":{"I":[63,64,65,66,82,83,84,85,86],"C":[67,68,69,70,71],"H":[72,73,74,75,76],"D":[72,73,74,75,76],"R":[77,78,79,80,81]},"lh":{"I":[87,88,89,90,91],"D":[92,93,94],"C":[95,96,97,98,99,102,103,104,105],"H":[100,101],"A":[106,107,108,109,110]},"mh":{"I":[111,112,113,124,125],"D":[114,115],"H":[116,117,118],"A":[119,120,121,122,123]},"pte":{"T":[126,127,128,129,130],"C":[131,132,133,134,135,141,142,143,144,145,146,147,148,149,150,156,157,158,159,160],"H":[136,137,138,139,140],"D":[136,137,138,139,140],"R":[151,152,153,154,155]},"rap":{"T":[161,162,163,164,165],"I":[166,167,168,169,170,186,187,188,189,190],"H":[171,172,173,174,175],"D":[171,172,173,174,175],"C":[176,177,178,179,180,181,182,183,184,185]},"rex":{"T":[191,192,193,194,195],"I":[196,197,198,199,200,201,202,203,204,205],"D":[206,207,208,209],"C":[210,211,212,213,214],"H":[215,216,217,218,219],"R":[220,221,222,223,224]},"tri":{"I":[225,226,227,228,229,250,251,252,253,254],"C":[230,231,232,233,234,240,241,242,243,244],"H":[235,236,237,238,239],"D":[235,236,237,238,239],"A":[245,246,247,248,249]},"wing":{"W":[255,256,257,258,259,260,261,262,263,264,265,266]},"ft_rap":{"grass":[267,268,269,270,271,272,273,274],"gravel":[275,276,277,278,279,280,281,282],"puddle":[283,284,285,286,287,288,289,290],"sand":[291,292,293,294,295,296,297,298],"stone":[299,300,301,302,303,304,305,306]},"ft_tri":{"grass":[307,308,309,310,311,312,313,314]},"ft_claw":{"forest":[315,316,317,318,319,320,321,322],"rock":[323,324,325,326,327,328,329,330],"water":[331,332,333,334,335,336,337,338]},"ft_flat":{"forest":[339,340,341,342,343,344,345,346],"rock":[347,348,349,350,351,352,353,354],"water":[355,356,357,358,359,360,361,362]},"fol":{"big":[363,364,365,366,367],"sudden":[368,369,370,371,372],"pass":[373,374,375,376,377],"small":[378,379,380,381,382]},"egg":{"crack":[383,384,385,386,387,388,389,390,391,392],"hatch":[393,394,395,396,397,398,399,400]}};
-const VOICE={rex:['rex',1],raptor:['rap',1],compy:['rap',1.6],spino:['lc',.95],saber:['lc',1.15],imperobator:['rap',.8],terrorbird:['pte',.85],
- trike:['tri',1],santuccimeryx:['mh',1.7],pachyrhino:['tri',1.08],bronto:['bra',1],stego:['lh',1],mammoth:['lh',.88],aurochs:['mh',.85],para:['mh',1.12],pachy:['mh',1],
+const SNDB={"bite":{"meat":[0,1],"big":[2,3,4,5,6],"small":[7,8,9,10,11],"plant":[12,13,14,15,16,17,18]},"baby":{"B":[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38]},"bra":{"I":[39,40,41,42,43],"C":[44,45,46,47,53,54,55,56,57],"H":[48,49,50,51,52],"D":[48,49,50,51,52],"A":[58,59,60,61,62]},"lc":{"I":[63,64,65,66,82,83,84,85,86],"C":[67,68,69,70,71],"H":[72,73,74,75,76],"D":[72,73,74,75,76],"R":[77,78,79,80,81]},"lh":{"I":[87,88,89,90,91],"D":[92,93,94],"C":[95,96,97,98,99,102,103,104,105],"H":[100,101],"A":[106,107,108,109,110]},"mh":{"I":[111,112,113,124,125],"D":[114,115],"H":[116,117,118],"A":[119,120,121,122,123]},"pte":{"T":[126,127,128,129,130],"C":[131,132,133,134,135,141,142,143,144,145,146,147,148,149,150,156,157,158,159,160],"H":[136,137,138,139,140],"D":[136,137,138,139,140],"R":[151,152,153,154,155],"I":[156,157,158,145,159,141]},"rap":{"T":[161,162,163,164,165],"I":[166,167,168,169,170,186,187,188,189,190],"H":[171,172,173,174,175],"D":[171,172,173,174,175],"C":[176,177,178,179,180,181,182,183,184,185]},"rex":{"T":[191,192,193,194,195],"I":[196,197,198,199,200,201,202,203,204,205],"D":[206,207,208,209],"C":[210,211,212,213,214],"H":[215,216,217,218,219],"R":[220,221,222,223,224]},"tri":{"I":[225,226,227,228,229,250,251,252,253,254],"C":[230,231,232,233,234,240,241,242,243,244],"H":[235,236,237,238,239],"D":[235,236,237,238,239],"A":[245,246,247,248,249]},"wing":{"W":[255,256,257,258,259,260,261,262,263,264,265,266]},"ft_rap":{"grass":[267,268,269,270,271,272,273,274],"gravel":[275,276,277,278,279,280,281,282],"puddle":[283,284,285,286,287,288,289,290],"sand":[291,292,293,294,295,296,297,298],"stone":[299,300,301,302,303,304,305,306]},"ft_tri":{"grass":[307,308,309,310,311,312,313,314]},"ft_claw":{"forest":[315,316,317,318,319,320,321,322],"rock":[323,324,325,326,327,328,329,330],"water":[331,332,333,334,335,336,337,338]},"ft_flat":{"forest":[339,340,341,342,343,344,345,346],"rock":[347,348,349,350,351,352,353,354],"water":[355,356,357,358,359,360,361,362]},"fol":{"big":[363,364,365,366,367],"sudden":[368,369,370,371,372],"pass":[373,374,375,376,377],"small":[378,379,380,381,382]},"egg":{"crack":[383,384,385,386,387,388,389,390,391,392],"hatch":[393,394,395,396,397,398,399,400]},"mam":{"A":[401,402],"C":[403,404],"D":[405],"H":[406],"I":[407,408]},"aur":{"A":[409],"C":[410],"D":[411],"H":[412],"I":[413],"T":[444]},"san":{"A":[414],"C":[415],"D":[416],"H":[417],"I":[418,419]},"sab":{"T":[420],"C":[421],"D":[422],"H":[423],"R":[424]},"arc":{"C":[425],"H":[425],"D":[425]},"arc_mv":{"M":[426]},"ft_snow":{"all":[427,428,429,430,431,432,433,434,435,436]},"ft_ice":{"all":[437,438,439,440,441,442,443]}};
+const VOICE={rex:['rex',1],raptor:['rap',1],compy:['rap',1.6],spino:['lc',.95],saber:['sab',1],imperobator:['rap',.8],terrorbird:['pte',.85],archelon:['arc',1],
+ trike:['tri',1],santuccimeryx:['san',1],pachyrhino:['tri',1.08],bronto:['bra',1],stego:['lh',1],mammoth:['mam',1],aurochs:['aur',1],para:['mh',1.12],pachy:['mh',1],
  ptero:['pte',1],quetz:['pte',.75],elasmo:['lc',.72,1],krono:['lc',.62,1]};
 const VFALL={C:['C','A','I'],R:['R','A','C'],A:['A','R','C'],T:['T','R','A'],H:['H','D'],D:['D','H'],I:['I'],B:['B']};
 const VMAX={C:4.5,R:5,A:4.5,T:2.6,H:1.5,D:4.5,I:3.5,B:2.5};   /* longest a state plays before it fades out (s) */
@@ -24,12 +26,12 @@ const VOXV=.6;
 const SRAW=[],SBUF=new Map,SLAST={};let SBYTES=0,sLoad=0,SACT=0;
 const sUrl=n=>typeof n==='string'?n:'sfx/v/s'+String(n).padStart(3,'0')+'.mp4';
 /* fetch every voice file once, a few at a time, after the first tap */
-function sPreload(){if(sLoad||!AC)return;sLoad=1;const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n of SNDB[g][s])if(!all.includes(n))all.push(n);
+function sPreload(){if(sLoad||!AC)return;sLoad=1;const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
  let i=0;const next=()=>{if(i>=all.length)return;const n=all[i++];if(SRAW[n]){next();return}
   SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(next)};for(let k=0;k<4;k++)next()}
 function sBuf(n){const b=SBUF.get(n);if(b){if(b.then)return b;SBUF.delete(n);SBUF.set(n,b);return Promise.resolve(b)}
- const pk=typeof n==='string'&&n.startsWith('sfx/n/')&&NPACK[n.slice(6,-4)];
- if(pk){const p=sBuf(NPACKF).then(B=>{if(!B){SBUF.delete(n);return null}const sr=B.sampleRate,a=Math.max(0,Math.round((pk[0]-.01)*sr)),e=Math.min(B.length,Math.round((pk[0]+pk[1]+.03)*sr)),
+ const pk=typeof n==='string'?n.startsWith('sfx/n/')&&NPACK[n.slice(6,-4)]:VPACK[n];
+ if(pk){const p=sBuf(typeof n==='string'?NPACKF:VPACKF).then(B=>{if(!B){SBUF.delete(n);return null}const sr=B.sampleRate,a=Math.max(0,Math.round((pk[0]-.01)*sr)),e=Math.min(B.length,Math.round((pk[0]+pk[1]+.03)*sr)),
   o=AC.createBuffer(B.numberOfChannels,e-a,sr);for(let c=0;c<B.numberOfChannels;c++)o.copyToChannel(B.getChannelData(c).subarray(a,e),c);
   SBUF.set(n,o);SBYTES+=o.length*o.numberOfChannels*4;return o}).catch(()=>{SBUF.delete(n);return null});SBUF.set(n,p);return p}
  if(!SRAW[n])SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
@@ -113,10 +115,13 @@ function ambPlayer(){const e=new Audio();e.loop=true;e.preload='auto';let g=null
  try{const s=AC.createMediaElementSource(e);g=AC.createGain();g.gain.value=0;s.connect(g);g.connect(bus('amb'))}catch(x){g=null}return{e,g,k:null,grp:null,v:0,tv:0}}
 /* the land round you, as shares: Map(group -> {L: its loops, w: share 0..1, all groups summing to 1}).
    The tile you stand on counts most, then rings out to AMBR (22) tiles, nearer ones counting more */
+/* beach ground away from the water (inland patches more than AMBDRY tiles from any water) has no surf: it sounds
+   like the badlands instead (the desert loops and the quiet wind base) */
+const AMBDRY=5,ambTile=(t,i,j)=>t===1&&sdw(i,j)>AMBDRY?6:t;
 function ambGroups(){const W=new Map(),add=(t,w)=>{const L=ambNight&&AMBN[t]?AMBN[t]:AMB[t];if(!L)return;const k=L.join(','),o=W.get(k);if(o)o.w+=w;else W.set(k,{L,w})};
- add(P.bio|0,4);
+ add(ambTile(P.bio|0,Math.floor(P.x),Math.floor(P.y)),4);
  for(let r=3;r<=AMBR+.01;r+=3){const n=Math.round(r*1.6),f=1-r/(AMBR+3),rw=7*f*f/n;
-  for(let i=0;i<n;i++){const a=i/n*TAU+r;add(tile(Math.floor(P.x+Math.cos(a)*r),Math.floor(P.y+Math.sin(a)*r)),rw)}}
+  for(let i=0;i<n;i++){const a=i/n*TAU+r;{const i=Math.floor(P.x+Math.cos(a)*r),j=Math.floor(P.y+Math.sin(a)*r);add(ambTile(tile(i,j),i,j),rw)}}}
  let sum=0;for(const o of W.values())sum+=o.w;for(const o of W.values())o.w/=sum||1;return W}
 /* each area group (AMG) keeps: tw its share now, s its share smoothed (about a 2 s lag, so the mix drifts rather than
    jumps), on/t whether it's playing and for how long, k the loop it plays (kept for 3 minutes after it stops, so
@@ -302,6 +307,9 @@ function fireTick(){if(!AC)return;try{
    landed, like a second jump grunt); breath_f plays twice as loud as breath_m (a softer take) */
 /* the short recordings live in ONE file, sfx/n/pack.mp4 (the artifact holds at most 512 files): name -> [start s, length s].
    sBuf cuts each one out of the pack the first time it is played; ids stay 'sfx/n/<name>.mp4'. */
+/* voice takes s401 and up live in one pack (sfx/v/pack1.mp4: the published copy holds at most 512 files), cut out by
+   sBuf like the sfx/n pack: id -> [start s, length s] */
+const VPACKF='sfx/v/pack1.mp4',VPACK={"401":[0.3,1.95],"402":[2.55,1.955],"403":[4.805,1.985],"404":[7.09,1.99],"405":[9.38,1.965],"406":[11.645,0.975],"407":[12.92,1.975],"408":[15.195,2.0],"409":[17.495,1.3],"410":[19.095,1.89],"411":[21.285,1.87],"412":[23.455,0.995],"413":[24.75,1.975],"414":[27.025,1.615],"415":[28.94,1.955],"416":[31.195,0.905],"417":[32.4,1.605],"418":[34.305,1.995],"419":[36.6,2.0],"420":[38.9,1.63],"421":[40.83,2.0],"422":[43.13,1.0],"423":[44.43,1.0],"424":[45.73,1.97],"425":[48.0,0.99],"426":[49.29,0.68],"427":[50.27,0.525],"428":[51.095,0.525],"429":[51.92,0.385],"430":[52.605,0.525],"431":[53.43,0.525],"432":[54.255,0.525],"433":[55.08,0.505],"434":[55.885,0.525],"435":[56.71,0.495],"436":[57.505,0.525],"437":[58.33,0.665],"438":[59.295,0.725],"439":[60.32,0.725],"440":[61.345,0.725],"441":[62.37,0.725],"442":[63.395,0.725],"443":[64.42,0.725],"444":[65.445,1.0]};
 const NPACKF='sfx/n/pack.mp4',NPACK={"arrow_hit":[0.3,0.205],"arrow_tree_hit":[0.805,0.29],"bag_open_close":[1.395,0.4865],"basket_close":[2.1815,0.4865],"basket_open":[2.968,0.345],"basket_pickup":[3.613,0.4865],"birds":[4.3995,1.945],"bundle_collect":[6.6445,0.4865],"club_hit":[7.431,0.4865],"coconut_land":[8.2175,0.875],"female_cooking_done":[9.3925,0.99],"female_death":[10.6825,1.0],"female_hurt":[11.9825,0.985],"female_jump":[13.2675,0.325],"female_land":[14.2825,0.335],"finish_craft":[14.9175,0.355],"inventory_full":[15.5725,0.33],"male_cooking_done":[16.2025,0.875],"male_death":[17.3775,0.96],"male_hurt":[18.6375,0.51],"male_jump":[19.4475,0.235],"male_land":[19.9825,0.465],"move_items_inventory":[20.7475,0.4865],"no_room":[21.534,0.39],"no_sleep_yet":[22.224,0.8],"ocean_dino_bite":[23.324,0.995],"open_close_map":[24.619,0.4865],"paddle":[25.4055,0.4865],"pick_up_bone":[26.192,0.4865],"pickup_raft":[26.9785,0.4865],"place_build":[27.765,0.4865],"place_raft":[28.5515,0.78],"plant_torch":[29.6315,0.4865],"player_rammed":[30.418,0.58],"punch":[31.298,0.38],"raft_board":[31.978,1.0],"save":[33.278,0.4865],"skinning":[34.0645,1.0],"spear_stab":[35.3645,0.4865],"steg_tail":[36.151,0.45],"tool_weapon_break":[36.901,0.345],"tree_fall":[37.546,2.05],"tree_shake":[39.896,1.0],"ui_click":[41.196,0.09],"ui_click2":[41.586,0.14],"ui_select":[42.026,0.265],"ui_switch_tabs":[42.591,0.155],"wooden_ram":[43.046,1.0]};let NPW=0;
 const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>(LOOK==='woman'?'female_':'male_')+k;
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
@@ -346,11 +354,17 @@ const FOOT={rex:['claw',1,32,.95],spino:['claw',.9,28,1],imperobator:['rap',.8,1
  bronto:['flat',1,34,.85],stego:['flat',.8,24,1.05],mammoth:['flat',.85,26,1],trike:['tri',.9,20,1],pachyrhino:['tri',.8,18,1.05],aurochs:['tri',.7,16,1.1],pachy:['tri',.55,14,1.25],para:['tri',.65,16,1.15],santuccimeryx:['rap',.4,8,1.3],
  quetz:['rap',.75,16,.8]};
 function ground(x,y,small){const t=tile(Math.floor(x),Math.floor(y));if(!t||!land(x,y)||t===4)return small?'puddle':'water';
- if(t===7||t===8||t===11)return small?'stone':'rock';if(t===1||t===6)return small?'sand':'forest';if(t===9||t===10)return small?'gravel':'forest';return small?'grass':'forest'}
+ if(t===9||t===10)return 'snow';if(t===11)return 'ice';
+ if(t===7||t===8)return small?'stone':'rock';if(t===1||t===6)return small?'sand':'forest';if(t===9||t===10)return small?'gravel':'forest';return small?'grass':'forest'}
 const FTV=.75;   /* all animal footsteps: the camera sits high above the ground */
+/* snow and ice (snowfield and tundra; the frozen lake) have one set of steps for everyone: the animal's own loudness and
+   pitch from FOOT, and the heavy sets (clawed, flat, triceratops feet) a little lower still, for weight */
 function footSnd(d){if(!AC||muted||state!=='play'||!P)return;const f=FOOT[d.k];if(!f)return;const B=SNDB['ft_'+f[0]];if(!B)return;
- const g=ground(d.x,d.y,f[0]==='rap'),L=B[g]||B.grass||B.forest;if(!L)return;const p=sPos(d.x,d.y,f[2]*(d.baby?.6:1));if(!p)return;
- sPlay(sPick('ft'+f[0]+g,L),p[0]*f[1]*FTV*(d.baby?.4:1)*(d.run?1.15:.85)*vjit(),p[1],f[3]*(d.baby?1.3:1)*pjit('ft'+d.k,.12),0,1.6)}
+ const g=ground(d.x,d.y,f[0]==='rap'),cold=(g==='snow'||g==='ice')&&SNDB['ft_'+g],L=cold?cold.all:B[g]||B.grass||B.forest;if(!L)return;const p=sPos(d.x,d.y,f[2]*(d.baby?.6:1));if(!p)return;
+ sPlay(sPick('ft'+(cold?'':f[0])+g,L),p[0]*f[1]*FTV*(d.baby?.4:1)*(d.run?1.15:.85)*vjit(),p[1],f[3]*(cold&&f[0]!=='rap'?.85:1)*(d.baby?1.3:1)*pjit('ft'+d.k,.12),0,1.6)}
+/* the archelon: the drag of its flippers on the sand, once per heave on land (mv), or scraping while it digs (dig) */
+function archSnd(d,k){if(!AC||muted||state!=='play'||!P||!SNDB.arc_mv)return;const p=sPos(d.x,d.y,22);if(!p)return;
+ sPlay(sPick('arcmv',SNDB.arc_mv.M),p[0]*(k==='dig'?.55:.9)*vjit(),p[1],(k==='dig'?1.2:.95)*pjit('arcmv',.1),0,1.2)}
 /* the brachiosaurus stomp: both front feet slam down, a beat apart: its own heavy footstep, much louder and lower */
 function stompSnd(d,x,y){if(!AC||muted||!P)return;const B=SNDB.ft_flat;if(!B)return;const g=ground(x,y,0),L=B[g]||B.grass||B.forest;if(!L)return;
  const p=sPos(x,y,48);if(!p)return;for(const[t,v]of[[0,1],[.11,.85]])sPlay(sPick('stomp'+g,L),Math.min(1.6,p[0]*1.9*v)*vjit(),p[1],.62*pjit('stomp',.08),0,2.2,null,AC.currentTime+t)}
@@ -363,8 +377,8 @@ function pStep(){if(!AC||muted||state!=='play'||P.riding)return;const now0=AC.cu
  if(P.swim){if(Math.floor(P.wp*2)%2||!SNDB.ft_flat)return;sPlay(sPick('pswim',SNDB.ft_flat.water),(P.run?.3:.22)*vjit(),0,1.25*j('pswim'),0,1.1,null,now0+.05);return}
  if(now-(P.folHit??-9)<.35&&SNDB.fol)sPlay(sPick('pfol',SNDB.fol.small),(P.run?.7:.5)*vjit(),0,1.1*j('pfol'),0,.6,null,now0+.04);
  if(!land(P.x,P.y)&&(P.dep||0)>.25&&SNDB.ft_claw){const dp=Math.min(1,P.dep/1.5);sPlay(sPick('pwade',SNDB.ft_claw.water),(P.run?.3:.2)*(.6+.6*dp)*vjit(),0,1.35*j('pwade'),0,.9,null,now0+.03);return}
- const B=SNDB.ft_rap;if(!B)return;const g=ground(P.x,P.y,1),L=B[g]||B.grass;if(!L)return;
- sPlay(sPick('pft'+g,L),(P.run?.17:.105)*vjit(),0,1.5*j('pft'),0,.9)}/* quieter and higher than a raptor; raised ~3 dB Dec 9 */
+ const B=SNDB.ft_rap;if(!B)return;const g=ground(P.x,P.y,1),cold=(g==='snow'||g==='ice')&&SNDB['ft_'+g],L=cold?cold.all:B[g]||B.grass;if(!L)return;
+ sPlay(sPick('pft'+g,L),(P.run?.17:.105)*vjit(),0,(cold?1.12:1.5)*j('pft'),0,.9)}/* quieter and higher than a raptor; raised ~3 dB Dec 9 */
 /* in the water: a splash going in, and soft lapping while treading water */
 function pWaterTick(){if(state!=='play'||!P||!AC||muted||!SNDB.ft_flat)return;const sw=!!P.swim&&!P.riding;
  if(sw&&!P.swPrev)sPlay(sPick('psplash',SNDB.ft_claw.water),.4*vjit(),0,1.05*pjit('psplash',.12),0,1.6,null,AC.currentTime+.02);P.swPrev=sw;
