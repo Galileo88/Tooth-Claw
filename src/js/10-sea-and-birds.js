@@ -17,7 +17,7 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  if(bs){setG(d,'fish',bs,12);return}
  /* a kronosaurus only goes for an elasmosaurus when it is very hungry */
  if(k==='krono'&&d.hun>.92)for(const o of dinos)if(o.k==='elasmo'&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
-function wreckTrap(d,t){if(!props.includes(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
+function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
 function nearFish(sc,x,y){let b=null,bd=1e9;for(const f of sc.f){const q=Math.hypot(f.x-x,f.y-y);if(q<bd){bd=q;b=f}}return b}

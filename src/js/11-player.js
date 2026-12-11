@@ -264,7 +264,7 @@ function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='c
  if(p.k==='tree'){p.hp--;give('log',m);burst(p.x,p.y,'#8a5a2b',6,8);leaves(p.x,p.y,4);if(p.hp<=0){give('wood',2+(R()<.5?1:0));give('tseed',1+(R()<.5?1:0));/* felled trees stay stumps now: replant with tree seeds */p.rg=0;leaves(p.x,p.y,10);puff(p.x,p.y,'dust');fell(p)}}
  else if(p.k==='palm'){if(p.co>0&&!chop){p.co--;give('coco',1)}else{p.hp--;give('log',m);if(p.hp<=0){give('wood',1);p.rg=0;if(p.co>0){give('coco',p.co);p.co=0}fell(p)}}leaves(p.x,p.y,3)}
  else if(p.k==='rock'){const n=Math.min(p.amt,m);p.amt-=n;give('stone',n);burst(p.x,p.y,'#c4c8cc',7,6);if(p.amt<=0){p.rg=150;puff(p.x,p.y,'dust')}}
- else if(p.k==='torch'){if(props.includes(p)){delProp(p);give('torch',1)}}
+ else if(p.k==='torch'){if(hasProp(p)){delProp(p);give('torch',1)}}
  else if(p.k==='bush'&&P.tool==='sickle'){const b=p.be|0,f=(p.fib??3)*2;if(b)give('berry',b);if(f)give('fiber',f);give('bseed',1+(R()<.5?1:0));if(R()<.5)give('wood',1);
   burst(p.x,p.y,'#8a9a3a',10,8);leaves(p.x,p.y,6);puff(p.x,p.y,'dust');delProp(p);/* cut down: wild bushes don't grow back */}
  else if(p.k==='bush'){if(p.be>0){const n=Math.min(p.be,2);p.be-=n;if(!p.be){const D=P.did||(P.did={});D.berries=(D.berries|0)+1}give('berry',n);if(R()<.3)give('bseed',1);burst(p.x,p.y,'#d8263a',4,6)}else{p.fib=(p.fib??3)-1;give('fiber',1);if(R()<.25&&room('wood')>0)give('wood',1);/* now and then a stick too */burst(p.x,p.y,'#8a9a3a',4,5)}leaves(p.x,p.y,2)}
@@ -309,7 +309,7 @@ function shovelAhead(){const ax=P.x+Math.cos(P.ang)*.8,ay=P.y+Math.sin(P.ang)*.8
 function plantHole(h){faceTo(h);const seed=h.sand?'coco':'tseed';
  if(!(P.inv[seed]>0)){toast(h.sand?'You need a coconut to plant a palm here':'You need a tree seed to plant here');return}
  P.inv[seed]--;hbSync();updInv();const{x,y}=h;delProp(h);addProp({k:'sap',x,y,v:R()*12|0,sh:0,rg:0,kind:h.sand?'palm':'tree',g:0});burst(x,y,'#6a4a2a',8,5);gatherSnd({k:'bush'});toast(h.sand?'Coconut planted':'Tree seed planted')}
-const HOLE_T=CYCLE;function holeTick(dt){for(const p of props)if(p.k==='hole'&&(p.age=(p.age||0)+dt)>HOLE_T&&Math.hypot(p.x-P.x,p.y-P.y)>2)delProp(p)}
+const HOLE_T=CYCLE;function holeTick(dt){for(const p of HOLES.slice())if(p.k==='hole'&&(p.age=(p.age||0)+dt)>HOLE_T&&Math.hypot(p.x-P.x,p.y-P.y)>2)delProp(p)}
 /* the sickle through tall grass: every clump in front is cut; a fiber, and now and then wheat seeds */
 function sickleGrass(){const ax=P.x+Math.cos(P.ang)*.7,ay=P.y+Math.sin(P.ang)*.7,ti=Math.floor(ax),tj=Math.floor(ay);let n=0;
  for(let j=tj-1;j<=tj+1;j++)for(let dq=dgLo(j*N+ti-1),dqe=dgLo(j*N+ti+2);dq<dqe;dq++){const d=DS[dq];if((d.k!=='tall'&&!GRASS[d.k])||grassCut(d))continue;if(Math.hypot(d.x-ax,d.y-ay)<.8){d.cutT=now;d.cutR=d.k==='tall'?2*CYCLE:GRASS_T;n++;if(d.k==='tall')burst(d.x,d.y,'#b8b060',3,4)}}
@@ -347,7 +347,7 @@ function goBack(){
  SAVES.save(svSlot());svMsg='';updInv()}
 /* picking a bundle up: everything that fits goes back in your pack; a tool you've since made again keeps whichever is
    less worn. Anything that doesn't fit stays in the bundle */
-function takeBundle(p){if(!props.includes(p))return;let left=0;
+function takeBundle(p){if(!hasProp(p))return;let left=0;
  for(const k of Object.keys(p)){
   if(k.startsWith('b_')){const id=k.slice(2),n=p[k],a=Math.min(n,room(id));if(a>0){P.inv[id]=(P.inv[id]||0)+a;hbSync()}if(a<n){p[k]=n-a;left++}else delete p[k]}
   else if(k.startsWith('t_')){const id=k.slice(2);
@@ -417,7 +417,7 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
  /* an action roots the player for its swing, so you can't glide around mid-chop */
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
- if(P.sit){if(moving||P.atk>0||!props.includes(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
+ if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
  const rooted=P.atk>0||P.grab>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
  if(P.ex&&P.sta>30)P.ex=false;const running=wantRun&&!P.ex&&P.sta>0;
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */

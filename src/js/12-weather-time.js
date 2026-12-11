@@ -93,13 +93,15 @@ function world(dt){
  /* shaking, bending and leaning only show near you; regrowth, berries and coconuts tick a slice of the island a frame,
     each prop given the time since its last turn */
  for(const p of near(P.x,P.y).p){if(p.fT&&!p.fL&&now-p.fT>=FALL_T)treeLand(p);if(p.sh>0)p.sh-=dt;if(p.bend>0)p.bend-=dt*1.4;if(p.lp>0||p.lx||p.ly)leanStep(p,dt)}
- PTT+=dt;{const n=props.length,m=Math.min(n,48+(n>>5));for(let c=0;c<m;c++){if(PRI>=n)PRI=0;const p=props[PRI++],e=PTT-(p.lt??PTT);p.lt=PTT;if(!(e>0))continue;
+ /* (at most 2500 a frame: an XL world has ~466,000 props, so a pass round it takes about 3 s rather than half a second;
+    each prop counts the time since its last turn, so nothing comes out short) */
+ PTT+=dt;{const n=props.length,m=Math.min(n,48+(n>>5),2500);for(let c=0;c<m;c++){if(PRI>=n)PRI=0;const p=props[PRI++],e=PTT-(p.lt??PTT);p.lt=PTT;if(!(e>0))continue;
   if(p.rg>0){p.rg-=e;if(p.rg<=0){if(Math.hypot(p.x-P.x,p.y-P.y)<1.2)p.rg=3;else regrow(p)}}
   if(p.k==='bush'&&p.be<4&&(p.bt=(p.bt||0)+e)>20){p.be++;p.bt=0}   if(p.k==='bush'&&(p.fib??3)<3&&(p.ft2=(p.ft2||0)+e)>40){p.fib=(p.fib??3)+1;p.ft2=0}
   if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){p.co++;p.ct=0}}}
  for(const f of fires)if(f.fuel>0){cookTick(f,dt);f.fuel-=dt;if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
   /* a lit campfire beside a firewood pile feeds itself from it when it burns low */
-  if(f.k!=='torch'&&f.fuel<40){const w=props.find(q=>q.k==='fwp'&&q.logs>0&&Math.hypot(q.x-f.x,q.y-f.y)<2.6);if(w){w.logs--;f.fuel+=45;burst(f.x,f.y,'#ffd24a',6,8)}}
+  if(f.k!=='torch'&&f.fuel<40){let w=null;/* only the tiles round the fire (not every prop in the world, every frame) */for(let j=Math.max(0,Math.floor(f.y-3));j<=Math.min(N-1,Math.floor(f.y+3))&&!w;j++)for(let i=Math.max(0,Math.floor(f.x-3));i<=Math.min(N-1,Math.floor(f.x+3))&&!w;i++){const L=pg[j*N+i];if(L)for(const q of L)if(q.k==='fwp'&&q.logs>0&&Math.hypot(q.x-f.x,q.y-f.y)<2.6){w=q;break}}if(w){w.logs--;f.fuel+=45;burst(f.x,f.y,'#ffd24a',6,8)}}
   if(f.k==='torch'){if(R()<dt*5)parts.push({x:f.x,y:f.y,z:13,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});if(f.fuel<=0)f.out=1;continue}
   if(R()<dt*10)parts.push({x:f.x+(R()-.5)*.2,y:f.y+(R()-.5)*.2,z:8,vx:(R()-.5)*.25,vy:(R()-.5)*.25,vz:14+R()*14,g:-6,l:.8+R()*.8,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(R()<dt*2.5)puff(f.x,f.y,'smoke',16);

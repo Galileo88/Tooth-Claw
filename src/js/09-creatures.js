@@ -63,7 +63,7 @@ function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,tame:1,nm:o.nm||tameName(),mode:o.mode||'stay',hx:o.hx??x,hy:o.hy??y};
  dinos.push(e);return e}
 /* its home: the nest box it hatched in (or was last sent to) */
-function tameBox(d){if(d.box&&props.includes(d.box))return d.box;d.box=null;for(const p of props)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
+function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
 function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);
  const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
@@ -77,7 +77,7 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt
  if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
 /* the nest box: a compy egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another) */
-function nboxTick(dt){for(const p of props)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
+function nboxTick(dt){for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
   if(tames().length>=TAME_MAX){p.it=0;if(!p.fullT||now-p.fullT>60){p.fullT=now;if(Math.hypot(p.x-P.x,p.y-P.y)<14)toast('Your nest box egg is ready, but you already have '+TAME_MAX+' compys')}continue}
   p.inc=0;p.it=0;const a=R()*TAU,d=addTame(p.x+Math.cos(a)*.6,p.y+Math.sin(a)*.6,{hx:p.x,hy:p.y});d.box=p;
   burst(p.x,p.y,'#f4ecd2',10,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
@@ -214,7 +214,7 @@ let DT1=0;function updDino(d,dt){const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.
      mammoth from a sabertooth, a parasaurolophus from raptors) is still in reach when the jaws close */
   let wq=false;if(q&&!w&&live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd;wq=true;d.wrun=1;d.wmv=1}}
   if(d.wind<=0&&d.k==='bronto'&&!w){d.wo=null;d.wrun=0;d.bite=.2;/* straight into the slam and settle frames */bStomp(d);d.cd=s.cool}
-  else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(props.includes(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
+  else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(hasProp(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
    else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
    else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
  else if(d.tame)[mx,my,sp,tg]=tameMove(d,dt,pl,dist,dx,dy);
@@ -264,7 +264,7 @@ let DT1=0;function updDino(d,dt){const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.
    /* walled off from you: it picks ONE section, the nearest in the way, and keeps at it until it breaks (or you're
       no longer behind a wall for a moment), instead of pacing along the wall hitting whichever section lines up */
    const wbNow=wallBetweenNear(d);if(wbNow)d.sgT=0;else if((d.sgT=(d.sgT||0)+dt)>1.5)d.siege=null;
-   if(d.siege&&(d.siege.gone||!props.includes(d.siege)||Math.hypot(...sub2(cpt(d.siege,d.x,d.y),d))>6))d.siege=null;
+   if(d.siege&&(d.siege.gone||!hasProp(d.siege)||Math.hypot(...sub2(cpt(d.siege,d.x,d.y),d))>6))d.siege=null;
    if(!d.siege&&wbNow&&Math.hypot(...sub2(cpt(wbNow,d.x,d.y),d))<4)d.siege=wbNow;
    const wb=d.siege;
    if(wb&&Math.hypot(...sub2(cpt(wb,d.x,d.y),d))<d.r+.6){if(d.cd<=0){d.wind=s.wind;d.wt2=wb;d.wmv=0}tg=Math.atan2(cpt(wb,d.x,d.y)[1]-d.y,cpt(wb,d.x,d.y)[0]-d.x);d.wl=1}
@@ -726,9 +726,8 @@ function perchList(){if(PERCH&&PERCH.cls===CLS)return PERCH;PERCH=[];PERCH.cls=C
 /* a free cliff-top perch near (x,y) for a flyer of radius rad: flat and clear round it, not under trees, not taken, away from you */
 /* a camp: no flyer perches, roosts or lands to forage within LEANZ tiles of a lean-to (or tent), and one already
    sitting there takes off, so you can sleep without fighting them off first. The list of lean-tos is refreshed
-   every few seconds or when props change */
-const LEANZ=14;let LEANC=null;
-function leanList(){if(!LEANC||LEANC.n!==props.length||Math.abs(now-LEANC.t)>3)LEANC={n:props.length,t:now,L:props.filter(p=>p.k==='lean')};return LEANC.L}
+   (LEANS, kept by addProp/delProp) */
+const LEANZ=14;const leanList=()=>LEANS;
 function inCamp(x,y){for(const p of leanList())if(!p.gone&&!(p.hp<=0)&&Math.hypot(p.x-x,p.y-y)<LEANZ)return p;return null}
 function pickPerch(d,r,rad){const L=perchList();if(!L.length)return null;let b=null,bs=1e9;
  for(const q of L){const ds=Math.hypot(q[0]-d.x,q[1]-d.y);if(ds>r)continue;const sc=ds-(q[2]?10:0)+R()*6;if(sc>=bs)continue;
