@@ -1,0 +1,21 @@
+Tooth & Claw
+Copyright (c) 2026 SuperBusy Studios. All rights reserved.
+
+This game and everything in it, including its code, artwork, models, animations,
+music, sound effects, video, text and the Kindlewild font, are the property of
+SuperBusy Studios and are protected by copyright law.
+
+You may not copy, change, share, sell, rent, publish or make other works from
+this game or any part of it, in whole or in part, without written permission
+from SuperBusy Studios.
+
+THE GAME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. IN NO EVENT SHALL
+SUPERBUSY STUDIOS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING
+FROM THE USE OF THE GAME.
+
+Third-party material
+--------------------
+The "Tooth and Claw Carved" font used for buttons and labels is a modified,
+cut-down copy of Barlow, Copyright 2017 The Barlow Project Authors, used under
+the SIL Open Font License 1.1. See fonts/LICENSE-Barlow-OFL.txt. That font is
+not covered by the "all rights reserved" terms above.

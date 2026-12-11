@@ -1,0 +1,840 @@
+------ entities ---------- */
+/* sea creatures keep open water around them, and extra room on the near (screen-lower) side so land never overlaps them */
+const sea=(x,y)=>x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5&&!land(x,y);
+const SWO=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,-.7],[.7,-.7],[-.7,.7]],SWF=[[1,0],[0,1],[.71,.71],[.89,-.45],[-.45,.89]];
+function swimOk(x,y,r){if(!sea(x,y))return false;const m=r+.25;for(const[a,b]of SWO)if(!sea(x+a*m,y+b*m))return false;const f=r+1.5;for(const[a,b]of SWF)if(!sea(x+a*f,y+b*f))return false;return true}
+function swimLine(x0,y0,x1,y1,r){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/.5);for(let i=1;i<=n;i++){const t=i/n;if(!swimOk(x0+(x1-x0)*t,y0+(y1-y0)*t,r))return false}return true}
+function swimStep(e,dx,dy){if(swimOk(e.x+dx,e.y,e.r))e.x+=dx;if(swimOk(e.x,e.y+dy,e.r))e.y+=dy}
+const nudge=(e,dx,dy)=>e.sp.fly?0:e.sp.aq?swimStep(e,dx,dy):move(e,dx,dy);
+function shoreSpot(x,y){for(let rr=0;rr<=4.5;rr+=.5)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*TAU)*rr,py=y+Math.sin(a/16*TAU)*rr;if(canStand(px,py,.25))return[px,py]}return null}
+/* big grazers (open:1) need room: plains with few trees, and open ground all round, so they never get boxed in */
+function treesNear(x,y,r){let n=0;for(let j=Math.floor(y-r);j<=Math.floor(y+r);j++)for(let i=Math.floor(x-r);i<=Math.floor(x+r);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
+ if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)n++}return n}
+function roomy(x,y,R){for(let a=0;a<12;a++){const c=Math.cos(a/12*TAU),s=Math.sin(a/12*TAU);if(!canStand(x+c*R,y+s*R,.4)||!canStand(x+c*R*.5,y+s*R*.5,.4))return false}return true}
+const openOk=(x,y,r=4,R=3)=>tile(Math.floor(x),Math.floor(y))===2&&treesNear(x,y,r)<=2&&roomy(x,y,R);
+/* the T-rex keeps out of the frozen island: it's deadly enough there with the cold. The frozen island's zone is the
+   land and sea nearer to it (or one of its islets) than to any other island, measured against each island's size */
+/* kept out of the frozen island: the T-rex (the cold is deadly enough) and raptors (the imperobator is the cold's raptor) */
+const NOCOLD={rex:1,raptor:1};
+function frozenZone(x,y){let bq=-1,bd=1e9;for(let q=0;q<ISL.length;q++){const s=ISL[q],dd=Math.hypot(x-s.x*N,y-s.y*N)/(s.r*N);if(dd<bd){bd=dd;bq=q}}return bq>=0&&ISL[bq].th===1}
+/* the game's clock in days, always rising (for the rex and spinosaurus return timers) */
+function gameDays(){return dayN+clk/CYCLE}
+/* land creatures never spawn up on the cliffs (plateau tops or their ramps); they can still walk up later */
+const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
+/* ---------- babies ----------
+   Some parasaurolophus, triceratops and stegosaurus herds have young. A baby is the same species with d.baby set, an
+   age (0 newborn .. 1 grown) and its mother (d.mom). It gets its own copy of the species numbers (d.sp), scaled to its
+   size and refreshed as it grows, so hunting, carcasses and herds all work as for adults. It is drawn with the baby
+   model (big head, short legs, nubs for horns, pale) until it is a youngster, then the youngster model, then the adult
+   one, scaled by d.bsz. It grows up over about three days, and then it is simply another adult in the herd */
+const BABY={para:{n:[1,3],ch:.55},trike:{n:[1,2],ch:.45},stego:{n:[1,2],ch:.45},aurochs:{n:[1,2],ch:.45},pachyrhino:{n:[1,2],ch:.5},bronto:{n:[1,1],ch:.5}},GROW=3*CYCLE;
+/* predators that will take a baby they can't take grown */
+const BABYEAT={raptor:1,rex:1,spino:1};
+const babyZ=a=>.38+.62*a;
+function babySet(d){const S=SP[d.k],z=babyZ(d.age),z2=z*z,h0=d.sp.hp;
+ d.sp=Object.assign({},S,{baby:1,hp:Math.max(3,Math.round(S.hp*z2*1.2)),r:Math.max(.22,S.r*z),meat:Math.max(1,Math.round(S.meat*z2)),dmg:0,aggro:0,reach:S.reach*z,
+  sh:S.sh*z,hz:S.hz*z,kb:Math.min(.6,S.kb*1.8+.1*(1-z)),cyc:S.cyc*z,rcyc:S.rcyc*z,wsp:S.wsp*(.8+.2*z),spd:S.spd*(.85+.15*z),tr:S.tr*1.3});
+ d.r=d.sp.r;d.bsz=z;d.mdk=d.age<.4?d.k+'_b':d.age<.8?d.k+'_y':d.k;if(h0&&h0!==d.sp.hp)d.hp=Math.max(1,d.hp*d.sp.hp/h0)}
+function growUp(d){const S=SP[d.k],f=d.hp/d.sp.hp;d.baby=false;d.sp=S;d.r=S.r;d.hp=Math.max(1,Math.round(S.hp*f));d.bsz=1;d.mdk=null;d.mom=null}
+/* a newborn or young one beside its mother */
+function addBaby(m,age){const a=R()*TAU,off=m.r+.6;let x=m.x+Math.cos(a)*off,y=m.y+Math.sin(a)*off;if(!canStand(x,y,.25)){x=m.x;y=m.y}
+ /* a fresh creature (not a copy of the mother: the renderer keeps its own notes on each one) */
+ const b={k:m.k,sp:SP[m.k],x,y,r:m.r,hp:0,g:m.g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:m.ang+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
+  side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,baby:true,age,mom:m};
+ babySet(b);b.hp=b.sp.hp;dinos.push(b);return b}
+function babyTick(d,dt){d.age+=dt/GROW;if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;if(d.age>=1)return growUp(d);babySet(d)}
+ /* a baby never fights: anything that would make it turn on something makes it run instead */
+ if(d.mad>0){d.mad=0;if(d.goal!=='flee')setG(d,'flee',null,2.5)}if(d.goal==='fight'||d.goal==='bunch')setG(d,'flee',d.tgt,2.5);d.prov=0;d.ram=null;
+ if(!live(d.mom)){d.mom=null;for(const o of dinos)if(o!==d&&o.g===d.g&&live(o)&&!o.baby){d.mom=o;break}}}
+/* ---------- nests and eggs ----------
+   Some parasaurolophus, triceratops and stegosaurus herds keep a nest: a clutch of eggs with the mother standing guard
+   (the herd stays round it). The eggs hatch, after a while, into babies that follow her. Hungry compys and raptors raid
+   a nest she has left; you can take eggs too, if you dare */
+const NEST={compy:{n:[2,3],ch:.4},archelon:{n:[5,8],ch:0},para:{n:[3,5],ch:.3},trike:{n:[2,4],ch:.28},stego:{n:[2,4],ch:.28}},HATCH=[.2*CYCLE,.7*CYCLE],NSZ={compy:.55,para:.9,trike:1,stego:1.05,archelon:1.25};
+let nests=[];
+/* ---------- tame compys: hatched from a wild compy egg in your nest box. Up to TAME_MAX at once. Tougher than
+   wild ones and they heal; nothing of yours hurts them; they never wander off the map; and one that dies is gone for
+   good. Each has a name and either follows you or stays home at its nest box ---------- */
+const TAME_MAX=3,TAME_HP=14,HATCH_T=.5*CYCLE;
+const tames=()=>dinos.filter(d=>d.tame&&!d.dead&&!d.dying);
+const tameSp=()=>Object.assign({},SP.compy,{hp:TAME_HP,dmg:3,aggro:0});
+function tameName(){const used=new Set(tames().map(d=>d.nm));let i=1;while(used.has('Compy '+i))i++;return'Compy '+i}
+function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,hp:o.hp??TAME_HP,g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:o.a??R()*TAU,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
+  side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,tame:1,nm:o.nm||tameName(),mode:o.mode||'stay',hx:o.hx??x,hy:o.hy??y};
+ dinos.push(e);return e}
+/* its home: the nest box it hatched in (or was last sent to) */
+function tameBox(d){if(d.box&&props.includes(d.box))return d.box;d.box=null;for(const p of props)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
+/* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
+function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);
+ const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
+ let ax,ay,run=0;
+ if(d.mode==='follow'){
+  /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
+  if(dist>30&&!inV(d.x,d.y,4)){const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)){d.x=x;d.y=y;break}}}
+  const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
+ else{if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
+ const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
+ if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
+ d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
+/* the nest box: a compy egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another) */
+function nboxTick(dt){for(const p of props)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
+  if(tames().length>=TAME_MAX){p.it=0;if(!p.fullT||now-p.fullT>60){p.fullT=now;if(Math.hypot(p.x-P.x,p.y-P.y)<14)toast('Your nest box egg is ready, but you already have '+TAME_MAX+' compys')}continue}
+  p.inc=0;p.it=0;const a=R()*TAU,d=addTame(p.x+Math.cos(a)*.6,p.y+Math.sin(a)*.6,{hx:p.x,hy:p.y});d.box=p;
+  burst(p.x,p.y,'#f4ecd2',10,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
+  toast(`A compy hatched in your nest box! Go and tap it to give it a name`)}}
+const nestOf=g=>{for(const n of nests)if(n.g===g&&n.eggs>0&&!n.gone)return n;return null};
+/* a nest goes on open ground: not under any tree's crown, clear of trunks,
+   rocks, bushes and anything else solid, and not too close to another nest. It looks a little further out if it must;
+   with nowhere clear there's no nest this time */
+function nestOk(x,y){if(!canStand(x,y,.6)||!land(x,y)||canopyAt(x,y,1.7)>0||nests.some(o=>near2(o,{x,y})<6))return false;
+ for(const p of near(x,y).p){if(p.taken)continue;const r=solidR(p)||(p.k==='bush'?.45:0);if(r>0&&Math.hypot(p.x-x,p.y-y)<r+.75)return false}return true}
+function addNest(m){if(!m)return null;let x=null,y=null;for(let t=0;t<64;t++){const a=R()*TAU,rr=1+R()*(t<16?1.5:t<40?3.5:6),px=m.x+Math.cos(a)*rr,py=m.y+Math.sin(a)*rr;if(nestOk(px,py)){x=px;y=py;break}}
+ if(x===null)return null;
+ /* wild compy eggs never hatch on their own: they hatch tame, in your nest box */
+ const e=NEST[m.k].n[0]+Math.floor(R()*(NEST[m.k].n[1]-NEST[m.k].n[0]+1)),n={nest:1,k:m.k,g:m.g,mom:m,x,y,eggs:e,max:e,cr:0,t:m.k==='compy'?1e12:HATCH[0]+R()*(HATCH[1]-HATCH[0]),sz:NSZ[m.k],ph:R()*TAU,r:.5};
+ nests.push(n);m.nest=n;return n}
+function hatch(n){let m=live(n.mom)?n.mom:null;if(!m)for(const o of dinos)if(o.g===n.g&&live(o)&&!o.baby){m=o;break}
+ const par=m||{k:n.k,g:n.g,r:SP[n.k].r,ang:R()*TAU,x:n.x,y:n.y};
+ for(let i=0;i<n.eggs;i++){const b=addBaby(par,0),a=R()*TAU;b.x=n.x+Math.cos(a)*.35;b.y=n.y+Math.sin(a)*.35;if(!m)b.mom=null}
+ n.cr+=n.eggs;n.eggs=0;burst(n.x,n.y,'#f4ecd2',10,3,1.2);if(near2(n,P)<14){if(!eggSnd('hatch',n.x,n.y,20)){sfxAt('crack',n.x,n.y,20);setTimeout(()=>sfxAt('peep',n.x,n.y,20),250)}ftext(n.x,n.y,'Hatching!','#fff3c8',10)}
+ if(m&&m.nest===n)m.nest=null}
+function nestTick(dt){for(const n of nests){
+  if(!live(n.mom)||n.mom.nest!==n){n.mom=null;if(n.eggs>0)for(const o of dinos)if(o.g===n.g&&live(o)&&!o.baby&&!o.nest){n.mom=o;o.nest=n;break}}
+  if(n.eggs>0){n.t-=dt;if(n.t<=0)hatch(n)}else{if(n.mom&&n.mom.nest===n)n.mom.nest=null;n.et=(n.et||0)+dt;if(n.et>150)n.fade=(n.fade||0)+dt}
+  if(near2(n,P)>DESP+10||n.fade>1.6){n.gone=1;if(n.mom&&n.mom.nest===n)n.mom.nest=null}}
+ if(nests.some(n=>n.gone))nests=nests.filter(n=>!n.gone)}
+/* a raider at a nest: up to it, then an egg at a time */
+function atNest(d,n,dt){const ax=n.x-d.x,ay=n.y-d.y,q=Math.hypot(ax,ay)||.001,rch=d.r+.45*n.sz;d.st='raid';
+ if(q>rch){let mx=ax/q,my=ay/q;if(wallAhead(d,mx,my)){setG(d,null);return[0,0,0,null]}return[mx,my,d.sp.spd*(d.k==='compy'?.8:.7),null]}
+ if((d.ft=(d.ft||0)-dt)<=0){d.ft=d.k==='compy'?1.6:1.1;n.eggs--;n.cr++;d.bite=.3;d.hun=Math.max(0,d.hun-(d.k==='compy'?.3:.22));burst(n.x,n.y,'#f4ecd2',6,4,1);if(near2(d,P)<14&&!eggSnd('crack',n.x,n.y,16))sfxAt('crack',n.x,n.y,16);if(n.eggs<=0)setG(d,null)}
+ return[0,0,0,Math.atan2(ay,ax)]}
+const myKid=m=>{let b=null,bq=1e9;for(const o of dinos)if(o.mom===m&&live(o)){const q=near2(o,m);if(q<bq){bq=q;b=o}}return b};
+/* room between groups on land: a new herd keeps HGAP from any other animal, anything else a smaller gap, so groups
+   spread out instead of piling into the one patch of their ground that happens to be near you */
+const HGAP=WPAR[2],SGAP=HGAP*.55;
+function roomFor(x,y,gap){for(const d of dinos)if(!d.dead&&!d.dying&&!d.baby&&!d.sp.fly&&!d.sp.aq&&Math.abs(d.x-x)<gap&&Math.abs(d.y-y)<gap&&Math.hypot(d.x-x,d.y-y)<gap)return false;return true}
+function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||15)*SPF/15;const gap=s.fly||s.aq?0:HERB[k]?HGAP:SGAP;
+ /* a maximum of each kind round the player */
+ {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame)c++;const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(c>=cp)return false;n=Math.min(n,cp-c)}
+ for(let t=0;t<(at?1:120);t++){const a=R()*TAU,d=far+R()*(SPN-far),x=at?at[0]:P.x+Math.cos(a)*d,y=at?at[1]:P.y+Math.sin(a)*d;
+  if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
+  for(let m=0;m<n;m++){const sa=m/n*TAU+R(),sr=m?s.r*2.6+.8:0;let ax=x+Math.cos(sa)*sr,ay=y+Math.sin(sa)*sr;if(!canSpawn(s,ax,ay)){ax=x+(R()-.5)*3;ay=y+(R()-.5)*3;if(!canSpawn(s,ax,ay)){ax=x;ay=y}}
+   const e={k,sp:s,x:ax,y:ay,r:s.r,hp:s.hp,g,dino:1,st:'wander',tx:ax,ty:ay,wt:R()*3,wp:R(),it:R()*5,ang:a0+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,side:R()<.5?-1:1,ph:R()*9,
+    hun:!HUN[k]?0:k==='rex'?.65+R()*.3:k==='raptor'&&dark()>.5?.7+R()*.25:.3+R()*.55,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0};
+   if(k==='quetz'){e.st='soar';e.cruise=e.alt=110+R()*25;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=9+R()*5;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*.22;e.cd=20+R()*20;e.wt=0;e.hun=.3+R()*.3}
+   else if(s.fly){e.st='soar';e.cruise=e.alt=54+R()*20;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=3.5+R()*3;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*(.55+R()*.3);e.flap=0;e.cd=25+R()*25}
+   dinos.push(e);if(k==='aurochs'&&!m)bullSet(e)}
+  {const B=BABY[k],NS=NEST[k];if(NS&&R()<NS.ch){const ad=dinos.filter(o=>o.g===g);addNest(ad[Math.floor(R()*ad.length)])}else if(B&&R()<B.ch){const ad=dinos.filter(o=>o.g===g);for(let i=0,nb=B.n[0]+Math.floor(R()*(B.n[1]-B.n[0]+1));i<nb;i++)addBaby(ad[Math.floor(R()*ad.length)],Math.pow(R(),1.6)*.78)}}
+  return true}return false}
+/* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
+function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
+function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();reseed(WSEED);
+ genMap();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
+ /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
+    differences; then play goes on from a fresh random seed */
+ svBase();reseed(newSeed());placing=null;setPlaceUI(false);
+ P={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:3,coco:1,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};P.ang=STARTA;
+ FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
+ kronoSeen=0;
+ if(sv)svApply(sv);else{
+ spawnGroup('compy',2);spawnGroup('compy',3);spawnGroup('compy',2);spawnGroup('compy',2);spawnGroup('trike',2);spawnGroup('trike',1);spawnGroup('trike',2);spawnGroup('para',4);spawnGroup('para',3);spawnGroup('pachy',2);spawnGroup('pachy',1);spawnGroup('stego',2);/* no spinosaurus at the start: it arrives on day 3 (BACK) */
+ spawnGroup('bronto',2,12);spawnGroup('bronto',1,12);spawnGroup('ptero',1,10);spawnGroup('ptero',1,14)}
+ for(let i=0;i<6;i++)spawnSchool(i<3);
+ for(let i=0;i<gN(4);i++)spawnFlock(i<2);
+ /* each tile's list of things exactly as long as it is (lists grown one push at a time keep room for ~17) */
+ pg.forEach((L,k)=>{pg[k]=L.slice()});
+ updInv()}
+/* bodies never share space: any two creatures closer than their sizes allow (land with land, swimmers with swimmers)
+   are eased apart every frame, standing or moving, the smaller one more. Never into water, cliffs or walls; at most a
+   quarter tile a frame, so a pile-up spreads out over a few frames instead of jumping */
+function separate(){const L=dinos.filter(d=>!d.dead&&!d.dying&&!d.sp.fly);
+ for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j];if(!a.sp.aq!==!b.sp.aq)continue;const m=(a.r+b.r)*.92,dx=b.x-a.x,dy=b.y-a.y;
+  if(Math.abs(dx)>=m||Math.abs(dy)>=m)continue;let q=Math.hypot(dx,dy),ux,uy;if(q>=m)continue;
+  if(q<1e-3){const t=R()*TAU;ux=Math.cos(t);uy=Math.sin(t)}else{ux=dx/q;uy=dy/q}
+  const ov=Math.min(m-q,.25),wa=b.r*b.r/(a.r*a.r+b.r*b.r),wb=1-wa;nudge(a,-ux*ov*wa,-uy*ov*wa);nudge(b,ux*ov*wb,uy*ov*wb)}}}
+/* feelers: a short look ahead along the way it means to go. If a trunk or boulder is in the way it turns just enough
+   to clear it, keeping to the side it picked last time (for half a second), so it goes round instead of dithering.
+   Big animals push through trees and over-step rocks, so they don't need it */
+function dodge(d,mx,my){if(d.r>.5)return null;const L=.7+d.r*1.6,r=d.r*.85,a0=Math.atan2(my,mx);
+ const ok=(a,l=L)=>clearLine(d.x,d.y,d.x+Math.cos(a)*l,d.y+Math.sin(a)*l,r,false);
+ /* going round something: stay on that side until the way it wants to go is clear well ahead (half as far again) */
+ if(d.dgT>0){d.dgT-=DT1;if(ok(a0,L*1.6)){d.dgT=0;d.dgA=null;return null}
+  for(let k=1;k<=9;k++){const a=a0+d.dgS*k*.28;if(ok(a)){d.dgT=.6;return ease(d,a)}}d.dgS=-d.dgS;d.dgT=.3;return null}
+ if(ok(a0))return null;
+ /* blocked: pick the side that opens up first */
+ let sd=0;for(let k=1;k<=9&&!sd;k++){const a=ok(a0+k*.28),b=ok(a0-k*.28);if(a&&b)sd=d.side||1;else if(a)sd=1;else if(b)sd=-1}
+ if(!sd)return null;d.dgS=sd;d.dgT=.6;for(let k=1;k<=9;k++){const a=a0+sd*k*.28;if(ok(a))return ease(d,a)}return null}
+/* turn the heading towards a, quickly but not in one jump */
+function ease(d,a){if(d.dgA==null)d.dgA=a;else d.dgA+=angD(a,d.dgA)*Math.min(1,DT1*12);return[Math.cos(d.dgA),Math.sin(d.dgA)]}
+/* after prey that's out of sight behind cover: a route round the obstacles (the same planner wandering uses), refreshed
+   as the prey moves; heads for the furthest point on it still in a clear line */
+function preyRoute(d,o){if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
+ if(!d.pr||now-d.prT>.7||Math.hypot(d.prX-o.x,d.prY-o.y)>1.5){if(AST.n<3){d.pr=tilePath(d,o.x,o.y);d.prT=now;d.prX=o.x;d.prY=o.y}}
+ const R0=d.pr;if(!R0||!R0.length)return null;while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.5)R0.shift();
+ let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],d.r*.8,false)){w=R0[i];R0.splice(0,i);break}
+ const ax=w[0]-d.x,ay=w[1]-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+/* following: a hunter keeps a herd it can eat in range, a little beyond where it would be seen as a threat; compys trail
+   the T-rex for its leftovers. FOLLOW: the kinds each follows; FBAND: how far it keeps from them (when peckish, and when
+   full it hangs further back); FSCENT: how far off it can find them */
+const FOLLOW={rex:{trike:1,para:1,stego:1},saber:{mammoth:1,aurochs:1,pachyrhino:1},imperobator:{aurochs:1},compy:{rex:1}},FBAND={rex:[10,13],saber:[9,12],imperobator:[10,13],compy:[6,10]},FBANDH={rex:[5,7],saber:[7,9],imperobator:[7,9]},FSCENT=40;
+function followPick(d){const F=FOLLOW[d.k];if(!F)return null;let c=d.fol;
+ if(c&&!live(c)){const g=c.g;c=null;for(const o of dinos)if(o.g===g&&live(o)&&!o.baby){c=o;break}}
+ if(c&&live(c)&&near2(c,d)<FSCENT+8)return d.fol=c;
+ let b=null,bd=FSCENT;for(const o of dinos){if(!F[o.k]||!live(o)||o.baby||o===d)continue;const q=near2(o,d);if(q<bd){bd=q;b=o}}return d.fol=b}
+/* the middle of the herd o belongs to */
+function herdMid(o){let x=0,y=0,n=0;for(const q of dinos)if(q.g===o.g&&live(q)&&!q.baby&&near2(q,o)<16){x+=q.x;y+=q.y;n++}return n?[x/n,y/n]:[o.x,o.y]}
+/* a way to (x,y): straight on if the line is clear, else along a planned route (refreshed now and then) */
+function routeTo(d,x,y){const big=d.r>.5;if(clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+ if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);d.rtT=now;d.rtX=x;d.rtY=y}}
+ const R0=d.rt;if(!R0||!R0.length){const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+ while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.6)R0.shift();
+ let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big)){w=R0[i];R0.splice(0,i);break}
+ const ax=w[0]-d.x,ay=w[1]-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+/* shadowing: keep the band from the middle of the herd (further back when full). Out of it: walk to the near edge of the
+   band; too close: back off; inside: stand and watch (resting when they rest), moving again only once well out of it */
+function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[d.k]:FBAND[d.k]||[10,13],full=d.hun<.2,lo=full?B[1]:B[0],hi=full?B[1]+7:B[1],c=d.k==='compy'?[o.x,o.y]:herdMid(o),ax=c[0]-d.x,ay=c[1]-d.y,q=Math.hypot(ax,ay)||1;
+ d.st='shadow';const slack=d.shIn?1.5:0;
+ if(q>hi+slack){d.shIn=0;const m=(lo+hi)/2,r=routeTo(d,c[0]-ax/q*m,c[1]-ay/q*m);return[r[0],r[1],q>hi+10?s.wsp*1.6:hg&&q<hi+7?s.wsp*.8:s.wsp*1.15,null]}
+ if(q<lo-slack){d.shIn=0;return[-ax/q,-ay/q,s.wsp*.9,null]}
+ d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
+function avoid(d){let ax=0,ay=0;for(const o of dinos){if(o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq)continue;const dx=d.x-o.x,dy=d.y-o.y,Rr=d.r+o.r+.6;if(Math.abs(dx)>Rr||Math.abs(dy)>Rr)continue;
+ const q=Math.hypot(dx,dy);if(q<Rr&&q>1e-3){const w=(1-q/Rr)*1.5*(o.r*o.r/(o.r*o.r+d.r*d.r)*2);ax+=dx/q*w;ay+=dy/q*w}}return spikeAvoid(d,ax,ay)}
+let DT1=0;function updDino(d,dt){const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
+  const pw=d.wp,pst=d.st;updQuetz(d,dt);
+  if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
+ if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
+ const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,pl=P.alive&&state==='play';let mx=0,my=0,sp=0,tg=null;
+ d.inW=land(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
+ if(s.carn){const f=nearFire(d.x,d.y,3.3)||heldTorchNear(d.x,d.y,2.4);if(f){d.scared=1;d.fx=f.x;d.fy=f.y}}
+ d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
+ if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,0);d.wind-=dt;d.wLast=Math.max(0,d.wind);const w=d.wt2,q=d.wo,fh=d.wf&&nearFish(d.wf,d.x,d.y);tg=w?Math.atan2(cpt(w,d.x,d.y)[1]-d.y,cpt(w,d.x,d.y)[0]-d.x):q?Math.atan2(q.y-d.y,q.x-d.x):fh?Math.atan2(fh.y-d.y,fh.x-d.x):Math.atan2(dy,dx);
+  /* a bite at you on the run: it keeps coming as it opens its jaws */
+  const wr=d.wrun&&!w&&!q&&!d.wf;if(wr&&pl){const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m}
+  /* the same at another creature: the hunter keeps running at it through the wind-up, so prey that's running away (a
+     mammoth from a sabertooth, a parasaurolophus from raptors) is still in reach when the jaws close */
+  let wq=false;if(q&&!w&&live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd;wq=true;d.wrun=1;d.wmv=1}}
+  if(d.wind<=0&&d.k==='bronto'&&!w){d.wo=null;d.wrun=0;d.bite=.2;/* straight into the slam and settle frames */bStomp(d);d.cd=s.cool}
+  else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(props.includes(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
+   else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
+   else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
+ else if(d.tame)[mx,my,sp,tg]=tameMove(d,dt,pl,dist,dx,dy);
+ else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
+ else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=s.wsp*1.7;d.st='wander'}
+ else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
+ else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
+ else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;
+ else if(d.ram)[mx,my,sp,tg]=pachyRam(d,dt,pl,dist);
+ else if(d.bw)[mx,my,sp,tg]=bullMove(d,dt,pl,dist);
+ else if(G==='fish'&&o&&o.f&&o.f.length)[mx,my,sp,tg]=spinoFish(d,o,dt);
+ /* running from something: each one veers its own way, so a group scatters */
+ else if(G==='flee'&&d.baby&&live(d.mom)&&!d.mom.dying){const t=live(o)?o:P,m=d.mom,ax=m.x-t.x,ay=m.y-t.y,q=Math.hypot(ax,ay)||1,hx=m.x+ax/q*(m.r+d.r+.4),hy=m.y+ay/q*(m.r+d.r+.4),ex=hx-d.x,ey=hy-d.y,qe=Math.hypot(ex,ey);
+  /* behind mum, away from the danger; there it cowers, facing the danger */
+  d.st='flee';if(qe>.35){mx=ex/qe;my=ey/qe;sp=Math.min(s.spd,.6+qe*1.2)}else tg=Math.atan2(t.y-d.y,t.x-d.x)}
+ else if(G==='flee'){const t=live(o)?o:P,ax=d.x-t.x,ay=d.y-t.y,q=Math.hypot(ax,ay)||1;mx=ax/q-ay/q*d.side*.6;my=ay/q+ax/q*d.side*.6;sp=s.spd*(d.k==='compy'?.85:.8);d.st='flee';
+  /* the way straight off leads into the water (or a wall of rock): bend along the shore instead, keeping to dry land */
+  if((d.fc2=(d.fc2||0)-dt)<=0){d.fc2=.3;const a0=Math.atan2(my,mx);d.fla=null;const ok=a=>{const x=d.x+Math.cos(a)*1.6,y=d.y+Math.sin(a)*1.6;return canStand(x,y,Math.min(d.r,.35))};
+   if(!ok(a0))for(const da of[.6,-.6,1.2,-1.2,1.75,-1.75,2.3,-2.3].map(v=>v*d.side)){if(ok(a0+da)){d.fla=a0+da;break}}}
+  if(d.fla!=null){mx=Math.cos(d.fla);my=Math.sin(d.fla)}
+  if(d.inW>3){const L=landNear(d.x,d.y,Math.min(d.r,.35));if(L){const ex=L[0]-d.x,ey=L[1]-d.y,el=Math.hypot(ex,ey)||1;mx=ex/el;my=ey/el}}}
+ /* going after another creature: a hunter after its prey, or a plant-eater charging a predator */
+ else if((G==='prey'||G==='fight')&&live(o)){const ax=o.x-d.x,ay=o.y-d.y,q=Math.hypot(ax,ay)||.001,rch=s.reach+d.r+o.r;d.st=G==='prey'?'hunt':'fight';
+  if(q<rch&&!lvlGap(d,o)){if(d.cd<=0){d.wind=s.wind;d.wo=o}tg=Math.atan2(ay,ax)}
+  else if(d.k==='bronto'&&q>rch+2.5)setG(d,null);
+  else{const ld=Math.min(.6,q/(s.spd*2));mx=ax+(o.vx||0)*ld;my=ay+(o.vy||0)*ld;const ml=Math.hypot(mx,my)||1;mx/=ml;my/=ml;
+   if(G==='prey'){const rt=preyRoute(d,o);if(rt){mx=rt[0];my=rt[1]}}
+   if(d.sst>0){d.sst-=dt;const ux=mx;mx=mx*.35-my*d.sd;my=my*.35+ux*d.sd}
+   sp=d.k==='bronto'?s.wsp*1.4:d.k==='raptor'&&G==='prey'?stalkSp(d,q):s.spd*(G==='fight'?1.05:1);
+   if(wallAhead(d,mx,my)){setG(d,null);d.gu=6;sp=0}}}
+ else if((G==='feed'||G==='scav')&&!(d.guard>0)&&o&&!o.fade&&o.meat>.05)[mx,my,sp,tg]=atCarc(d,o,dt,pl);
+ else if(G==='raid'&&o&&o.nest&&o.eggs>0)[mx,my,sp,tg]=atNest(d,o,dt);
+ else if(G==='shadow'&&live(o))[mx,my,sp,tg]=shadowMove(d,o);
+ /* mammoths close ranks, facing the threat */
+ else if(G==='bunch'){let cx=0,cy=0,n=0;for(const q of dinos)if(q!==d&&q.g===d.g&&live(q)){cx+=q.x;cy+=q.y;n++}d.st='bunch';
+  if(n){cx/=n;cy/=n;const ax=cx-d.x,ay=cy-d.y,q=Math.hypot(ax,ay)||1;if(q>d.r*2.4+.4){mx=ax/q;my=ay/q;sp=q>4?s.spd*.8:s.wsp*1.4}}
+  if(!sp&&live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
+ /* a fed T-rex holds its ground: inside TERR_W it turns to face you and roars; inside TERR_C it charges to drive you off
+    (a short rush, then it lets you go for a while) */
+ else if(d.k==='rex'&&pl&&d.hun<HUNGRY&&!(d.guard>0)&&!(d.prov>0)&&!(d.terrCd>0)&&d.st!=='chase'&&dist<TERR_W&&land(P.x,P.y)){
+  if(dist<TERR_C){d.guard=2.4;d.terrCd=9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.35)}
+  else{d.st='stand';tg=Math.atan2(dy,dx);if(!(d.warnT>0)){d.warnT=6;d.call=.9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.2)}}}
+ else{const ag=s.aggro*(dark()>.5?1.4:1),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
+  hunt=pl&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0)&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
+  if(hunt){if(d.st!=='chase'){d.st='chase';for(const o of dinos)if(o.g===d.g&&!o.goal)o.st='chase';
+    if(d.k==='rex'&&rexRoar<=0){rexRoar=25;if(vox(d,'R',90,{vol:1.2,max:6})<0)sfx('roar');shake=.8;}}
+   /* walled off from you: it picks ONE section, the nearest in the way, and keeps at it until it breaks (or you're
+      no longer behind a wall for a moment), instead of pacing along the wall hitting whichever section lines up */
+   const wbNow=wallBetweenNear(d);if(wbNow)d.sgT=0;else if((d.sgT=(d.sgT||0)+dt)>1.5)d.siege=null;
+   if(d.siege&&(d.siege.gone||!props.includes(d.siege)||Math.hypot(...sub2(cpt(d.siege,d.x,d.y),d))>6))d.siege=null;
+   if(!d.siege&&wbNow&&Math.hypot(...sub2(cpt(wbNow,d.x,d.y),d))<4)d.siege=wbNow;
+   const wb=d.siege;
+   if(wb&&Math.hypot(...sub2(cpt(wb,d.x,d.y),d))<d.r+.6){if(d.cd<=0){d.wind=s.wind;d.wt2=wb;d.wmv=0}tg=Math.atan2(cpt(wb,d.x,d.y)[1]-d.y,cpt(wb,d.x,d.y)[0]-d.x);d.wl=1}
+   /* on its way to that section: to the middle of it */
+   else if(wb){const gx=(wb.ax+wb.bx)/2-d.x,gy=(wb.ay+wb.by)/2-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;sp=s.spd*.75;tg=Math.atan2(gy,gx);d.wl=1}
+   /* the bite starts early enough that it lands as the hunter runs in (allowing for how fast you're getting away), and
+      it keeps running through it; between bites it stays on you instead of standing still */
+   else if(d.cd<=0&&dist<biteFrom(d,dist,dx,dy)){d.wind=s.wind;d.wrun=1;d.wt2=d.wo=d.wf=null;tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m;d.wmv=!!m||d.mv}
+   else if(dist<s.reach+d.r+P.r){tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,.85);if(m)[mx,my,sp]=m}
+   else{/* (no chase target yet, as when it comes straight off a hunt that got stuck: pick one now) */if((d.nt=(d.nt||0)-dt)<=0||d.gx==null){d.nt=.18+R()*.08;steer(d)}const gx=d.gx-d.x,gy=d.gy-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;
+    if(d.sst>0){d.sst-=dt;const ux=mx;mx=mx*.35-my*d.sd;my=my*.35+ux*d.sd}
+    if(d.los&&dist>2.2&&d.k!=='trike'){mx+=-dy/dist*.4*d.side;my+=dx/dist*.4*d.side}sp=d.k==='raptor'?stalkSp(d,dist):s.spd;
+    const wa=wallAhead(d,mx,my);if(wa){sp=0;if(d.cd<=0){d.wind=s.wind;d.wt2=wa}if(wbNow)d.siege=wa;tg=Math.atan2(my,mx);d.wl=1}}
+   if((d.pt2=(d.pt2||0)-dt)<=0){d.pt2=2;if(d.ld!==undefined&&dist>d.ld-.4&&dist>s.reach+d.r+1.2&&!d.wl)d.np=(d.np||0)+2;else d.np=0;d.ld=dist;d.wl=0;
+    if(d.np>=6){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
+  /* nothing to do: rest, graze and travel (see wander) */
+  else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
+ const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;{const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}const av=avoid(d),ka=Math.min(1,dt*5);d.ax=(d.ax||0)+(av[0]-(d.ax||0))*ka;d.ay=(d.ay||0)+(av[1]-(d.ay||0))*ka;mx+=d.ax;my+=d.ay;q=Math.hypot(mx,my)||1;mx/=q;my/=q;move(d,mx*sp*dt,my*sp*dt);tg=Math.atan2(my,mx)}
+ const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*(wd?.08:d.mv?.18:.25);d.run=wd?d.wv>s.wsp*1.45:sp>s.wsp*(d.run?1.25:1.5);if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
+ if(sp){if(mvd<sp*dt*.3){d.stk=(d.stk||0)+dt;const ch=d.st==='chase'||d.st==='hunt'||d.st==='fight';if(d.stk>(ch?.3:.5)){d.stk=0;if(ch){d.sd=R()<.5?-1:1;d.sst=.45+R()*.3;d.nt=d.sst}else if(d.st==='flee')d.side=-d.side;else d.wt=0}}else d.stk=0}
+ if(d.mv){const pw=d.wp;d.wp+=mvd/(d.run?s.rcyc:s.cyc);if(Math.floor(pw*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;
+ if(tg!==null){const a0=d.ang;turn(d,tg,dt,wd&&!(d.wv>.05)?Math.min(s.tr,1.4):s.tr);
+  /* turning on the spot (the stegosaurus swinging its tail round, anything facing a threat): it steps its feet round
+     with the walk cycle instead of sliding round on the spot */
+  const da=Math.abs(Math.atan2(Math.sin(d.ang-a0),Math.cos(d.ang-a0)));
+  if(!d.mv&&da>dt*.3){const pw=d.wp;d.wp+=da*Math.max(.6,d.r)*.6/s.cyc;d.pivT=.18;if(Math.floor(pw*2)!==Math.floor(d.wp*2))step(d)}}
+ if(d.pivT>0)d.pivT-=dt}
+
+/* closing in on you to bite: straight at you, up to where its jaws are on you (BITE_IN of its reach in from the tip) and
+   no further (and it picks its chase path afresh when it next needs one). f: share of its running speed. Returns [mx,my,speed], or null when it's already there or a wall's between */
+const BITE_IN=.15;
+function pressIn(d,dist,dx,dy,f){d.nt=0;const s=d.sp,cl=d.r+P.r+s.reach*(1-BITE_IN),gap=dist-cl;
+ /* the speed eases off as it gets there and matches yours if you're edging away, so it settles in one smooth step
+    instead of twitching between standing and running */
+ const vr=((P.vx||0)*dx+(P.vy||0)*dy)/dist,sp=Math.min(s.spd*(d.brst>0?1.15:1)*f,Math.max(0,vr+Math.sqrt(Math.max(0,gap)*s.spd*8)));
+ if(sp<s.wsp*(d.mv?.25:.6)||wallBetween(d))return null;
+ const mx=dx/dist,my=dy/dist;if(wallAhead(d,mx,my))return null;return[mx,my,sp]}
+/* how close you have to be for the hunter to start its bite: in reach, or near enough that it will have run the rest
+   of the way in by the time the bite lands (less if you're getting away, more if you're coming at it) */
+function biteFrom(d,dist,dx,dy){const s=d.sp,rch=s.reach+d.r+P.r,cl=d.r+P.r+s.reach*(1-BITE_IN),vr=((P.vx||0)*dx+(P.vy||0)*dy)/dist;
+ return Math.max(rch,cl+Math.max(0,Math.min(s.spd*1.4,s.spd-vr))*s.wind*.9)}
+/* a raptor hunting from tall grass creeps in slowly and quietly, then bursts out: when it's close (STALK_D), when it has
+   crept for STALK_T, when it's hit, or when it leaves the grass. The pack goes together. Returns the speed to move at */
+const STALK_D=4.5,STALK_T=4;
+function stalkSp(d,q){const s=d.sp;if(d.brst>0)return s.spd*1.15;
+ /* each raptor decides as the hunt starts: in tall grass it stalks, out of it it just runs */
+ if(!d.burst&&!d.stalk){if(inTall(d.x,d.y))d.stalk=1;else d.burst=1}
+ if(d.stalk&&q>STALK_D&&(d.stT||0)<STALK_T&&!(d.hurt>0)){d.stT=(d.stT||0)+DT1;return s.wsp*.8}
+ if(d.stalk){for(const o of dinos)if(o.g===d.g&&live(o)&&o.stalk&&near2(o,d)<10){o.burst=1;o.brst=1.4;o.stalk=0}d.burst=1;d.brst=1.4;d.stalk=0;vox(d,'C',24,{ids:PICK.raptorGo})}
+ return s.spd}
+const sub2=(q,d)=>[q[0]-d.x,q[1]-d.y];
+function nearWalls(x,y,f){const ti=Math.floor(x),tj=Math.floor(y);for(let j=tj-2;j<=tj+2;j++)for(let i=ti-2;i<=ti+2;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L)if(WALL[p.k]&&!p.gone&&f(p))return p}return null}
+function wallAhead(d,mx,my){return nearWalls(d.x,d.y,p=>{const[qx,qy]=cpt(p,d.x,d.y),ax=qx-d.x,ay=qy-d.y,q=Math.hypot(ax,ay);return q<d.r+.5&&(ax*mx+ay*my)/(q||1)>.15})}
+function segX(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(Math.abs(r)<1e-9)return false;const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/r,u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/r;return t>=0&&t<=1&&u>=0&&u<=1}
+/* on different cliff levels (more than half a level apart): nothing on the ground can bite, stomp or hit across that.
+   Fliers and sea creatures aren't held to it */
+function lvlGap(a,b){if((a.sp&&(a.sp.fly||a.sp.aq))||(b.sp&&(b.sp.fly||b.sp.aq))||!PHG)return false;return Math.abs(gz(a.x,a.y)-gz(b.x,b.y))>CTH*.5}
+function wallBetween(d){return nearWalls(d.x,d.y,p=>segX(d.x,d.y,P.x,P.y,p.ax,p.ay,p.bx,p.by))}
+/* the wall section in the way to you that's nearest this creature (wallBetween gives the first it finds) */
+function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,d.y,P.x,P.y,p.ax,p.ay,p.bx,p.by)){const c=cpt(p,d.x,d.y),q=Math.hypot(c[0]-d.x,c[1]-d.y);if(q<bd){bd=q;b=p}}return false});return b}
+/* spike walls hurt, so creatures keep clear of them; not while breaking in (d.siege), when it goes for its section */
+function spikeAvoid(d,ax,ay){if(d.siege||!walls.length)return[ax,ay];nearWalls(d.x,d.y,p=>{if(p.k!=='spike')return false;const c=cpt(p,d.x,d.y),ex=d.x-c[0],ey=d.y-c[1],q=Math.hypot(ex,ey),R=d.r+1.1;
+ if(q<R&&q>1e-3){const w=(1-q/R)*2.5;ax+=ex/q*w;ay+=ey/q*w}return false});return[ax,ay]}
+function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,3,p.x,p.y,0);
+ if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(p.k==='gate'?'Gate broken':'Wall broken')}}
+function step(d){footSnd(d);if(d.k==='compy'||(d.baby&&d.age<.8))return;const f=d.k==='rex'||d.k==='bronto'?.55:d.k==='trike'||d.k==='spino'||d.k==='pachyrhino'?.5:.2,a=d.ang+(Math.floor(d.wp*2)%2?1:-1)*PI/2;
+ puff(d.x+Math.cos(a)*d.r*f,d.y+Math.sin(a)*d.r*f,'dust');
+ if((d.k==='rex'||d.k==='bronto')&&state==='play'){const q=Math.hypot(d.x-P.x,d.y-P.y);if(q<12){shake=Math.max(shake,(d.k==='rex'?.22:.14)*(1-q/12));if(!SNDB.ft_claw)sfx('stomp',1-q/12)}puff(d.x,d.y,'dust')}}
+/* ---------- signs of life: calls in the distance, so there's something to go and find ---------- */
+/* sounds with a place: quieter with distance, panned to the side of the screen they come from. Returns the distance */
+function sfxAt(k,x,y,range){if(!P)return 1e9;const d=Math.hypot(x-P.x,y-P.y);if(d>range)return d;const v=vw(x,y),q=vw(P.x,P.y),sx=((v[0]-v[1])-(q[0]-q[1]))*16;
+ sfx(k,Math.pow(1-d/range,1.4)*.9+.1,Math.max(-1,Math.min(1,sx/((d+1)*22)))*.8);return d}
+/* calls: each kind's sound, how far it carries (tiles), and how often a group calls (per second) */
+const CALL={rex:['roarFar',80,1/45],bronto:['bellow',60,1/35],mammoth:['trumpet',55,1/40],aurochs:['low',45,1/45],para:['honk',60,1/40],pachy:['snort',30,1/50],stego:['bellow',45,1/55],spino:['bellow',50,1/50],trike:['snort',30,1/45],pachyrhino:['snort',34,1/45],raptor:['yip',40,1/30],imperobator:['yip',45,1/35],terrorbird:['screech',45,1/45],saber:['growl',30,1/50],quetz:['screech',70,1/35],ptero:['screech',35,1/50]};
+let callCd=0;
+function callsTick(dt){callCd-=dt;if(state!=='play'||callCd>0)return;const seen=new Set;
+ for(const d of dinos){const c=CALL[d.k];if(!c||!live(d)||d.baby||seen.has(d.g))continue;seen.add(d.g);
+  if(d.stalk)continue;const rate=c[2]*(d.k==='raptor'&&dark()>.5?2.5:1)*(d.goal==='prey'||d.st==='chase'?2:1);if(R()>=rate*dt)continue;
+  let q=vox(d,d.sp.carn&&Math.random()<.35?'R':'C',c[1]);if(q<0)q=sfxAt(c[0],d.x,d.y,c[1]);if(q>c[1])continue;callCd=3+R()*3;
+  break}}
+/* ---------- sea reptiles ---------- */
+/* ---------- the food chain (see the hunting plan): who eats whom, hunger, and how prey answers back ----------
+   hun: 0 full .. 1 starving. A predator hunts once past HUNGRY, eats for a while after a kill, then stays full a few
+   minutes. r: hunger gained a second; b: hunger a mouthful takes off; m: meat a mouthful takes; ft: seconds a mouthful */
+const TERR_W=8,TERR_C=5,HUNGRY=.45,CLOSE=2.5,CARC_T=480,BONE_T=720,ACT=WPAR[3];
+const HUN={rex:{r:.005,b:.13,m:1,ft:2.2},raptor:{r:.003,b:.2,m:.7,ft:1.6},saber:{r:.0026,b:.18,m:.8,ft:1.7},imperobator:{r:.003,b:.2,m:.7,ft:1.6},terrorbird:{r:.003,b:.2,m:.7,ft:1.5},compy:{r:.004,b:.3,m:.25,ft:1.1},
+ ptero:{r:.0035,b:.3,m:.35,ft:1.4},krono:{r:.0022,b:.12,m:1,ft:2},spino:{r:.0024,b:.12,m:1,ft:2},elasmo:{r:.003,b:.2,m:.6,ft:1.8}};
+/* the Food chain tab: prey each hunter will go after (fish are handled by the sea code) */
+const DIET={rex:{trike:1,raptor:1,compy:1,para:1,pachy:1,stego:1},raptor:{compy:1,trike:1,para:1,pachy:1,santuccimeryx:1,terrorbird:1},compy:{santuccimeryx:1},saber:{mammoth:1,aurochs:1,pachyrhino:1,compy:1},imperobator:{aurochs:1,compy:1},terrorbird:{santuccimeryx:1,compy:1,para:1,raptor:1},ptero:{compy:1},krono:{elasmo:1},spino:{compy:1}};
+/* the ones that also go for the player (when hungry, provoked, or you walk right up to them) */
+const PCHASE={raptor:1,rex:1,saber:1,imperobator:1,terrorbird:1,ptero:1,krono:1,spino:1};
+/* pecking order at a carcass and who counts as "bigger" */
+const RANK={quetz:2,compy:0,ptero:1,elasmo:1,raptor:2,saber:2,imperobator:2.2,terrorbird:2.4,para:2,pachy:2,trike:3,stego:3,mammoth:3,aurochs:3,pachyrhino:3,archelon:3,santuccimeryx:1,rex:4,spino:3.5,krono:4,bronto:5};
+/* land dinosaurs that will swim, and how far from shore (tiles) */
+const SWIM={spino:3.5,bronto:3,mammoth:2.5,aurochs:1.6,pachyrhino:1.2,santuccimeryx:.4,rex:2,para:2,raptor:1.4,trike:1.4,saber:1.4,imperobator:1.2,stego:.8,pachy:.8,compy:.4};
+const dSwimOk=(e,x,y)=>{const r=SWIM[e.k];if(!r||land(x,y)||x<2||y<2||x>N-2||y>N-2)return false;const i=Math.floor(x),j=Math.floor(y);if(!(NEAR&&NEAR[j*N+i]))return false;return -SDw(x,y)<r};
+const HERB={trike:1,mammoth:1,aurochs:1,pachyrhino:1,santuccimeryx:1,bronto:1,para:1,pachy:1,stego:1},BIG={rex:1,krono:1,spino:1};
+/* most of each kind alive at once round the player */
+const CAP={quetz:1,compy:14,trike:9,para:12,pachy:8,stego:6,spino:2,bronto:5,ptero:3,elasmo:4,krono:2,mammoth:8,aurochs:10,pachyrhino:10,santuccimeryx:10,saber:3,imperobator:4,terrorbird:2,raptor:9,rex:1};
+let carcs=[],schools=[],flocks=[];
+/* spacing by world size: SPF/SPN the nearest and farthest a new group appears, DESP where creatures far from you are
+   removed, GM how many more groups are kept round you (over a bigger ring, so fewer per area: they're spread out) */
+const SPF=WPAR[4],SPN=WPAR[5],DESP=WPAR[6],GM=WPAR[7];
+const gN=n=>Math.round(n*GM);
+const live=o=>!!o&&!o.dead&&!o.dying;
+const near2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+/* a parasaurolophus that spots a predator stops, throws its head up and honks; its herd and any other herd in earshot
+   stampede away from the danger, and compys nearby scatter too. You hear it from a long way off */
+let paraSeen=0;
+function paraAlarm(d,th){if(d.goal==='flee'&&d.tgt===th)return;const src=th||P;
+ const heard=dinos.some(o=>o!==d&&o.k==='para'&&live(o)&&o.callCd>6&&near2(o,d)<16);
+ if(!(d.callCd>0)&&!heard){d.call=.9;d.callCd=8;const pd=Math.hypot(d.x-P.x,d.y-P.y);if(state==='play'&&pd<40){if(vox(d,'A',40)<0){sfx('honk',Math.max(.2,1-pd/40));setTimeout(()=>sfx('honk',Math.max(.15,.8-pd/40)),380)}}
+  if(state==='play'&&!paraSeen&&pd<30){paraSeen=1;}}
+ setG(d,'flee',th,4.5+R()*2);
+ for(const o of dinos){if(o===d||!live(o))continue;const q=near2(o,d);
+  if(o.k==='para'&&q<16&&o.goal!=='flee')setG(o,'flee',th,4+R()*2.5);
+  else if(o.k==='compy'&&q<10&&o.goal!=='feed')setG(o,'flee',th,2+R())}}
+/* the pachycephalosaurus: warn (face you, bob and snort), then charge head-down, steering only a little so you can
+   sidestep. Contact is a headbutt that throws you back and dazes you; a wall in the way takes the ram instead (two
+   break a gate). Sparring partners charge each other and clash. Returns [mx,my,speed,facing] */
+/* the stegosaurus: when something threatening comes close (you, or a predator), it turns slowly to put its tail
+   toward it; anything beside or behind it within the tail's reach gets swung at (a wind-up, then the sweep). Its face
+   is the safe side, if you can stay in front of the turn. Returns [mx,my,speed,facing], or null to carry on as usual */
+/* the thagomizer tip sits about 2.1 tiles behind the stegosaurus' middle (47 model units, 22.6 to a tile) */
+const STEGO_TIP=2.1;
+function stegoTail(d,dt,pl,dist){const s=d.sp;let T=null,td=1e9;
+ if(pl&&dist<(d.prov>0?7:4.2)&&land(P.x,P.y)){T=P;td=dist}
+ for(const o of dinos){if(o===d||!live(o)||!o.sp.carn||o.k==='compy'||o.sp.fly||o.sp.aq)continue;const q=near2(o,d);if(q<5&&q<td){T=o;td=q}}
+ if(!T){d.tw=0;return null}
+ const a=Math.atan2(T.y-d.y,T.x-d.x),rel=Math.atan2(Math.sin(a-d.ang),Math.cos(a-d.ang)),tr=T===P?P.r:T.r,reach=STEGO_TIP+tr;d.st='guard';
+ if(d.tw>0){d.tw-=dt;if(d.tw<=0){d.bite=.3;d.cd=s.cool;nSndAt('steg_tail',d.x,d.y,18,.9);voxCd(d,'T',1.2,24);const q=Math.hypot(T.x-d.x,T.y-d.y),r2=Math.atan2(Math.sin(a-d.ang),Math.cos(a-d.ang));
+   const be=PI-Math.abs(r2);if(be<.85&&q>.45&&q<reach+.15-.3*Math.min(1,be/.75)){if(T===P){if(!wallBetween(d))stegoHit(d)}else bite(d,T)}}return[0,0,0,null]}
+ if(Math.abs(rel)>PI-.6&&Math.hypot(T.x-d.x,T.y-d.y)<reach-.1&&d.cd<=0){d.tw=s.wind;return[0,0,0,null]}
+ return[0,0,0,a+PI]}
+function stegoHit(d){if(P.iv>0||!P.alive)return;hitPlayer(d);if(!P.alive)return;const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;P.kbx=ax/q*1.2;P.kby=ay/q*1.2;P.kbt=.22;shake=Math.max(shake,.5)}
+/* the aurochs bull keeps watch over his herd. Come close (to him, or to his cows and calves) and he turns to face you,
+   lowers his horns, paws the ground and snorts: that's the warning. Stay, come closer, or run about near the herd and
+   his temper rises until he charges: a straight rush that gores and throws you if it connects. Then he walks back to the
+   herd and, if you're still about, warns again, quicker to anger the second time. Back off and he settles */
+const BULLSP=Object.assign({},SP.aurochs,{hp:46,dmg:26,r:.7,sh:20,hz:32,kb:.05,spd:3.8,reach:1.3}),BULL_W=9,BULL_WH=6,BULL_C=3.8;
+let bullSeen=0;
+function bullSet(e){e.bull=1;e.sp=BULLSP;e.r=BULLSP.r;e.mdk='aurochsB';if(e.hp===SP.aurochs.hp)e.hp=BULLSP.hp}
+function herdOf(d){let cx=0,cy=0,n=0,near=1e9;for(const o of dinos)if(o!==d&&o.g===d.g&&live(o)){cx+=o.x;cy+=o.y;n++;near=Math.min(near,Math.hypot(P.x-o.x,P.y-o.y))}return n?{x:cx/n,y:cy/n,n,near}:{x:d.x,y:d.y,n:0,near:1e9}}
+function bullThink(d,pl,dist){if(d.bw||!pl||d.bcd>0||!land(P.x,P.y)||d.goal==='fight')return;const h=herdOf(d);
+ if(dist<BULL_W||h.near<BULL_WH){d.bw={st:'warn',t:0,ang:d.bAng||0,sn:.4,pw:.2,out:0};d.bAng=0;setG(d,null);(vox(d,'A',22,{max:2.2})<0&&sfxAt('snort',d.x,d.y,20));
+  if(!bullSeen&&dist<14){bullSeen=1;toast('An aurochs bull is warning you off his herd. Back away, or he charges.')}}}
+function bullMove(d,dt,pl,dist){const W=d.bw,s=d.sp,h=herdOf(d),ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||.001;W.t+=dt;
+ if(!pl){d.bw=null;return[0,0,0,null]}
+ if(W.st==='warn'){d.st='warn';const inZ=dist<BULL_W+1||h.near<BULL_WH+1;
+  /* temper: rises faster the closer you are, if you run, or if you're in among the cows; falls once you back off */
+  if(inZ){const cl=1-Math.min(1,Math.max(0,(dist-BULL_C)/(BULL_W-BULL_C)));W.ang+=dt*(.14+.42*cl+(P.run&&P.mv?.3:0)+(h.near<3.5?.35:0));W.out=0}
+  else{W.ang-=dt*.45;W.out+=dt;if(W.out>1.6&&W.ang<=0){d.bw=null;d.bcd=2;return[0,0,0,null]}}
+  W.ang=Math.max(0,W.ang);
+  if((W.ang>=1||dist<BULL_C)&&W.t>.9){W.st='charge';W.t=0;W.dx=ax/q;W.dy=ay/q;(vox(d,'R',40)<0&&sfxAt('low',d.x,d.y,40));if(dist<10)shake=Math.max(shake,.25);return[0,0,0,Math.atan2(ay,ax)]}
+  /* he paws the ground and snorts now and then */
+  if((W.pw-=dt)<=0){W.pw=.75+R()*.4;puff(d.x+Math.cos(d.ang)*d.r*.9,d.y+Math.sin(d.ang)*d.r*.9,'dust');{const q=sPos(d.x,d.y,16);if(q&&AC&&!muted)sPlay(sPick('paw',PICK.paw),q[0]*.7*vjit(),q[1],.9*pjit('paw',.1),0,1.2)}}
+  if((W.sn-=dt)<=0){W.sn=1.6+R()*1.2;d.toss=.5;(vox(d,'A',22,{max:2.2})<0&&sfxAt('snort',d.x,d.y,20))}
+  /* and keeps himself between you and the herd */
+  let mx=0,my=0,sp=0;if(h.n){const hx=P.x-h.x,hy=P.y-h.y,hl=Math.hypot(hx,hy)||1,gx=h.x+hx/hl*Math.min(3,hl*.5),gy=h.y+hy/hl*Math.min(3,hl*.5),ex=gx-d.x,ey=gy-d.y,el=Math.hypot(ex,ey);
+   if(el>1.2){mx=ex/el;my=ey/el;sp=s.wsp*(el>4?1.6:1)}}
+  return[mx,my,sp,sp?null:Math.atan2(ay,ax)]}
+ if(W.st==='charge'){d.st='charge';const k=Math.min(1,dt*.9);W.dx+=(ax/q-W.dx)*k;W.dy+=(ay/q-W.dy)*k;const l=Math.hypot(W.dx,W.dy)||1;W.dx/=l;W.dy/=l;
+  const wa=wallAhead(d,W.dx,W.dy);
+  if(wa){hitWall(d,wa);if(dist<8)shake=Math.max(shake,.3);puff(d.x+W.dx*.6,d.y+W.dy*.6,'dust');nudge(d,-W.dx*.6,-W.dy*.6);d.bite=.3;W.st='back';W.t=-.5;return[0,0,0,null]}
+  if(dist<s.reach+d.r+P.r&&!wallBetween(d)){bullHit(d,W);d.bite=.3;W.st='back';W.t=-.6;return[0,0,0,null]}
+  /* past you, or out of steam: he skids to a stop */
+  if(W.t>2.6||(W.dx*ax+W.dy*ay<0&&q>1.5)){puff(d.x,d.y,'dust');W.st='back';W.t=-.4;return[0,0,0,null]}
+  return[W.dx,W.dy,s.spd*1.15,null]}
+ /* back to the herd, then a breather before he warns again */
+ d.st='wander';if(W.t<0)return[0,0,0,Math.atan2(ay,ax)];const ex=h.x-d.x,ey=h.y-d.y,el=Math.hypot(ex,ey)||1;
+ if(W.t>4||!h.n||el<2.5){d.bw=null;d.bcd=1.5+R();d.bAng=.45;return[0,0,0,null]}
+ return[ex/el,ey/el,s.wsp*1.3,null]}
+function bullHit(d,W){if(P.iv>0||!P.alive)return;hitPlayer(d);if(!P.alive)return;const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1,bx=ax/q+W.dx,by=ay/q+W.dy,bl=Math.hypot(bx,by)||1;
+ P.kbx=bx/bl*2.2;P.kby=by/bl*2.2;P.kbt=.3;P.stun=.8;shake=Math.max(shake,.55);nSnd('player_rammed',.7);ftext(P.x,P.y,'Gored','#ffe08a',24)}
+let pachySeen=0;
+function pachyRam(d,dt,pl,dist){const R0=d.ram,s=d.sp,T=R0.tg===P?P:R0.tg,ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||.001;R0.t-=dt;
+ if(R0.tg!==P&&!live(T)){d.ram=null;return[0,0,0,null]}
+ if(R0.st==='warn'){d.st='warn';if(R0.t<=0){if(pl&&dist<8&&land(P.x,P.y)){R0.st='charge';R0.t=2.6;R0.dx=ax/q;R0.dy=ay/q;if(!pachySeen&&dist<12){pachySeen=1;}}else{d.ram=null;d.tcd=3}}return[0,0,0,Math.atan2(ay,ax)]}
+ /* charge (at you) or spar (at a rival): locked heading, turning a little toward the target */
+ const k=Math.min(1,dt*(R0.st==='spar'?2.5:1.1));if(R0.dx==null){R0.dx=ax/q;R0.dy=ay/q}R0.dx+=(ax/q-R0.dx)*k;R0.dy+=(ay/q-R0.dy)*k;const l=Math.hypot(R0.dx,R0.dy)||1;R0.dx/=l;R0.dy/=l;
+ d.st='charge';const wa=wallAhead(d,R0.dx,R0.dy);
+ if(wa){hitWall(d,wa);if(dist<8)shake=Math.max(shake,.3);puff(d.x+R0.dx*.5,d.y+R0.dy*.5,'dust');nudge(d,-R0.dx*.6,-R0.dy*.6);d.bite=.3;d.ram=null;d.tcd=2.2+R()*1.2;return[0,0,0,null]}
+ if(R0.st==='spar'){const o=T;if(q<d.r+o.r+.75){nSndAt('player_rammed',d.x,d.y,20,.8);puff((d.x+o.x)/2,(d.y+o.y)/2,'dust');for(const e of[d,o]){const bx=e.x-(d.x+o.x)/2,by=e.y-(d.y+o.y)/2,bl=Math.hypot(bx,by)||1;nudge(e,bx/bl*.9,by/bl*.9);e.ram=null;e.sparCd=30+R()*35;e.bite=.3}return[0,0,0,null]}
+  if(R0.t<=0){d.ram=null;d.sparCd=20;return[0,0,0,null]}return[R0.dx,R0.dy,s.spd*.8,null]}
+ if(pl&&dist<s.reach+d.r+P.r&&!wallBetween(d)){pachyHit(d);d.ram=null;d.bite=.3;d.tcd=7+R()*4;setG(d,'flee',null,1.4);return[0,0,0,null]}
+ if(R0.t<=0||!pl||(R0.dx*ax+R0.dy*ay<0&&q>1.4)){d.ram=null;d.tcd=3.5;return[0,0,0,null]}
+ return[R0.dx,R0.dy,s.spd,null]}
+function pachyHit(d){if(P.iv>0||!P.alive)return;hitPlayer(d);if(!P.alive)return;const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;
+ P.kbx=ax/q*1.5;P.kby=ay/q*1.5;P.kbt=.22;P.stun=.7;shake=Math.max(shake,.45);nSnd('player_rammed',.65);ftext(P.x,P.y,'Dazed','#ffe08a',24)}
+function setG(d,g,t,time){d.goal=g;d.tgt=t||null;d.gt=time||0;if(!g){d.wo=null;d.wf=null}}
+function packSize(d,R){let n=0;for(const o of dinos)if(o.k===d.k&&o.g===d.g&&live(o)&&near2(o,d)<R)n++;return n}
+function herdNear(o,R){for(const q of dinos)if(q!==o&&q.k===o.k&&live(q)&&near2(q,o)<R)return true;return false}
+/* could d bring o down? raptors count their pack before taking on a triceratops, and only a lone one;
+   a saber-tooth only takes a mammoth that has wandered from its herd */
+function canTake(d,o){if(!live(o)||lvlGap(d,o)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k])))return false;
+ /* a baby with its herd close by is guarded; one that has strayed is fair game */
+ if(o.baby)return!herdNear(o,d.k==='rex'?2.5:4.5);
+ if(d.k==='compy')return o.k==='santuccimeryx'&&packSize(d,6)>=2;
+ if(d.k==='raptor'&&o.k==='trike')return packSize(d,6)>=3&&!herdNear(o,5);
+ /* raptors and terror birds: a pack of three or more raptors takes on a terror bird; a terror bird picks off a raptor
+    caught on its own, away from its pack */
+ if(d.k==='raptor'&&o.k==='terrorbird')return packSize(d,6)>=3;
+ if(d.k==='terrorbird'&&o.k==='raptor')return!herdNear(o,6);
+ /* the imperobator: hunts in pairs, trailing an aurochs herd and taking one that strays from it */
+ if(d.k==='terrorbird'&&o.k==='para')return!herdNear(o,6);
+ /* compys that wander onto the frozen island are prey for its hunters too: easy pickings, alone or in a pair */
+ if(o.k==='compy'&&(d.k==='imperobator'||d.k==='saber'))return true;
+ if(d.k==='imperobator')return packSize(d,8)>=2&&!herdNear(o,5);
+ if(d.k==='saber'&&(o.k==='mammoth'||o.k==='aurochs'||o.k==='pachyrhino'))return!herdNear(o,5);
+ return true}
+/* something of higher rank is already eating here */
+function outranked(d,c){for(const o of dinos)if(o!==d&&live(o)&&o.goal==='feed'&&o.tgt===c&&RANK[o.k]>RANK[d.k])return true;return false}
+/* a big ground creature close by: pterodactyls on the ground keep clear of them */
+function bigNear(p,R){for(const o of dinos)if(live(o)&&!o.sp.fly&&!o.sp.aq&&RANK[o.k]>=2&&near2(o,p)<R)return true;return false}
+/* what d reacts to: compys run from anything bigger, raptors from the T-rex; plant-eaters stand up to a predator that
+   is hunting near them (one busy eating is left alone) */
+function threat(d,o,q){const k=d.k;
+ if(k==='para')return o.sp.carn&&o.k!=='compy'&&o.goal!=='feed'&&q<8;
+ if(k==='compy')return o.k!=='compy'&&o.k!=='santuccimeryx'&&(o.goal==='feed'?q<1.8:q<3.5);
+ if(k==='raptor')return(o.k==='rex'||o.k==='spino')&&q<7||o.k==='terrorbird'&&o.goal==='prey'&&o.tgt===d&&packSize(d,6)<3&&q<7;/* a lone raptor runs from a terror bird that's after it */
+ if(k==='santuccimeryx')return o.sp.carn&&o.goal!=='feed'&&q<9;
+ if(HERB[k]){if(!o.sp.carn||o.k==='compy'||o.goal==='feed')return false;const R0=k==='trike'?4.5:k==='pachyrhino'?6.5:k==='mammoth'?7:k==='aurochs'?6.5:2.8;
+  /* one hunting their kind, or one that walks right into them */
+  return q<R0&&((o.goal==='prey'&&o.tgt&&o.tgt.k===k)||q<R0*.55)}
+ return false}
+/* hunger and timers every frame; the decisions a few times a second, and only near the player */
+function foodTick(d,dt,dx,dy,dist,pl){if(d.tame)return;const h=HUN[d.k];if(h)d.hun=Math.min(1,d.hun+h.r*dt);
+ d.gt-=dt;d.guard-=dt;d.prov-=dt;d.calm-=dt;d.gu-=dt;d.rivCd=(d.rivCd||0)-dt;
+ d.unT-=dt;d.terrCd-=dt;if(d.goal&&d.gt<=0&&d.goal!=='feed'&&d.goal!=='scav'){if(d.goal==='prey'||d.goal==='fish')d.gu=6;if(d.goal==='fight')d.calm=7;setG(d,null)}
+ /* every two seconds: is the chase closing in, is the flight getting anywhere? Twice not, and it gives up */
+ if(d.goal&&(d.pgt=(d.pgt||0)-dt)<=0){d.pgt=2;const G=d.goal,t=d.tgt;let m=null;
+  if((G==='prey'||G==='fight')&&live(t))m=near2(t,d);else if(G==='fish'&&t&&t.f.length){const f=nearFish(t,d.x,d.y);m=Math.hypot(f.x-d.x,f.y-d.y)}else if(G==='flee')m=-Math.hypot(d.x-(d.px??d.x),d.y-(d.py??d.y));
+  if(m!==null){const near=G!=='flee'&&m<d.sp.reach+d.r+(t.r||0)+.6;if(!near&&d.pm!=null&&d.pg2===G&&(G==='flee'?m>-.6:m>d.pm-.5))d.np2=(d.np2||0)+1;else d.np2=0;
+   if(d.np2>=2){d.np2=0;if(G==='flee')d.side=-d.side;else d.gu=8;if(G==='fight')d.calm=7;setG(d,null)}}
+  d.pm=m;d.pg2=G;d.px=d.x;d.py=d.y}
+
+ if(Math.abs(dx)<ACT&&Math.abs(dy)<ACT){if((d.th-=dt)<=0){d.th=.4+R()*.3;(d.sp.aq?thinkSea:d.sp.fly?thinkFly:think)(d,dist,pl)}}
+ else if(d.goal)setG(d,null)}
+function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
+ /* a baby: runs from any hunter close by, or from you if you come too near (or run at it) */
+ if(d.baby){let th=null,td=1e9;for(const o of dinos){if(o===d||!live(o)||o.sp.aq||o.sp.fly||!o.sp.carn)continue;const q=near2(o,d);if(q<8&&q<td){td=q;th=o}}
+  if(pl&&dist<(P.run?5.5:3.2)&&dist<td){th=P;td=dist}
+  if(th&&G!=='flee')setG(d,'flee',th===P?null:th,2+R()*1.5);return}
+ /* danger first */
+ let th=null,td=1e9;
+ for(const o of dinos){if(o===d||!live(o)||o.sp.aq||o.sp.fly)continue;const q=near2(o,d);if(q<9&&q<td&&threat(d,o,q)){td=q;th=o}}
+ if(k==='compy'&&pl&&dist<3.4&&dist<td){th=P;td=dist}
+ if(k==='santuccimeryx'&&pl&&dist<(P.run?9:6)&&dist<td){th=P;td=dist}
+ if(th){const tt=th===P?null:th;
+  if(k==='para'){paraAlarm(d,tt);return}
+  if(k==='santuccimeryx'){merAlarm(d,tt,td);return}
+  if(k==='stego')return;
+  if(k==='pachy'){d.ram=null;const rch=s.reach+d.r+(th.r||.2)+1.2;if(th.k==='rex'||th.k==='spino')setG(d,'flee',tt,4);else if(td<rch)setG(d,'fight',tt,3);return}
+  if(HERB[k]){if(d.calm>0&&G!=='fight')return;const rch=s.reach+d.r+(th.r||.2)+1.2;
+   if(k==='trike'){if(G!=='fight')setG(d,'fight',tt,5)}
+   else if(k==='aurochs'){if(d.bull){d.bw=null;if(G!=='fight')setG(d,'fight',tt,5)}else if(G!=='flee')setG(d,'flee',tt,3+R())}
+   /* pachyrhinosaurus: the herd stands its ground; adults bunch up round their young, facing out, and charge
+      anything that comes right up; one caught alone runs */
+   else if(k==='pachyrhino'){if(!herdNear(d,6))setG(d,'flee',tt,4);else if(td<rch)setG(d,'fight',tt,4);else if(G!=='fight')setG(d,'bunch',tt,3)}
+   else if(k==='mammoth'){if(!herdNear(d,6))setG(d,'flee',tt,4);else if(td<rch)setG(d,'fight',tt,4);else if(G!=='fight')setG(d,'bunch',tt,3)}
+   else if(td<rch)setG(d,'fight',tt,3);
+   return}
+  setG(d,'flee',tt,k==='compy'?1.4+R():3+R()*2);return}
+ /* a mother with her baby: come too close to it and she charges you (a parasaurolophus sounds the alarm and the
+    herd hurries off); a hunter near it and a triceratops or stegosaurus mother goes for the hunter */
+ /* aurochs: the bull deals with you; the cows just move off if you come close or run at them */
+ if(k==='aurochs'){if(d.bull)bullThink(d,pl,dist);else if(pl&&G!=='flee'&&(dist<3.6||(P.run&&P.mv&&dist<6))){setG(d,'flee',null,2+R()*1.5);return}}
+ /* a brachiosaurus doesn't guard its young the way other herds do: it just stomps whatever comes too close to it, you
+    or a hunter, and doesn't go after anything */
+ if(k==='bronto'&&!d.baby&&!(d.calm>0)){const near=d.r+2.2;if(pl&&dist<near&&!lvlGap(d,P))d.mad=Math.max(d.mad,1.4);
+  else if(G!=='fight')for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(d,o))continue;if(near2(o,d)<near+o.r){setG(d,'fight',o,1.6);break}}}
+ if(BABY[k]&&!d.baby&&k!=='aurochs'&&k!=='bronto'){const kid=myKid(d),nst=d.nest&&d.nest.eggs>0?d.nest:null;for(const T of[kid,nst]){if(!T)continue;
+  if(pl&&!(d.calm>0)){const q=Math.hypot(P.x-T.x,P.y-T.y);if(q<(k==='para'?5.5:T===nst?3.8:4.2)){
+   if(k==='para'){if(G!=='flee')paraAlarm(d,null)}else{d.mad=Math.max(d.mad,6);if(k==='stego')d.prov=12;if(!(d.warnT>0)){d.warnT=8;(vox(d,'A',CALL[k][1])<0&&sfxAt(CALL[k][0],d.x,d.y,CALL[k][1]))}}return}}
+  if(k!=='para'&&G!=='fight'){for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq)continue;if(near2(o,T)<6){setG(d,'fight',o,6);return}}}}}
+ if(k==='pachy'&&!d.ram&&G!=='flee'&&G!=='fight'){
+  if(pl&&!(d.tcd>0)&&dist<5.5&&land(P.x,P.y)){d.ram={st:'warn',t:1.1,tg:P};vox(d,'A',22,{max:2.4});return}
+  if(!(d.sparCd>0)&&(!pl||dist>10)&&R()<.05){for(const o of dinos)if(o!==d&&o.k==='pachy'&&live(o)&&!o.ram&&!o.goal&&!(o.sparCd>0)){const q=near2(o,d);if(q>2.2&&q<7){d.ram={st:'spar',t:3,tg:o};o.ram={st:'spar',t:3,tg:d};break}}}}
+ if(k==='para'&&pl&&G!=='flee'&&(dist<3.2||(P.run&&dist<5.5))){for(const o of dinos)if(o.k==='para'&&live(o)&&near2(o,d)<9&&o.goal!=='flee')setG(o,'flee',null,2.5+R()*1.5);return}
+ if(HERB[k]&&!G&&!d.baby)for(const o of dinos)if(o.goal==='shadow'&&live(o)&&o.tgt&&o.tgt.g===d.g&&near2(o,d)<15){
+  if(!(d.unT>0)&&d.wm==='rest')d.wtm=Math.min(d.wtm??9,.6+R());d.unT=8;d.unX=o.x;d.unY=o.y;break}
+ if(G==='flee'||G==='fight'||G==='bunch'||HERB[k])return;
+ if(RIVAL[k]&&rivalCheck(d,G))return;
+ /* food: keep eating while there's meat and room for it; keep chasing while the prey is still worth it */
+ if(G==='feed'){const c=d.tgt;if(c&&c.meat>.05&&!c.fade&&d.hun>.04&&!(k!=='compy'&&outranked(d,c)))return;setG(d,null)}
+ if(G==='fish'){if(d.tgt&&d.tgt.f.length&&d.hun>.05)return;setG(d,null)}
+ if(G==='prey'){if(canTake(d,d.tgt)&&near2(d,d.tgt)<s.aggro*2)return;setG(d,null);d.gu=6}
+ if(G==='raid'){const n=d.tgt;if(n&&n.eggs>0&&!n.gone&&!(live(n.mom)&&n.mom.nest===n&&near2(n.mom,n)<3.2)&&d.hun>.05)return;setG(d,null);d.gu=4}
+ /* a follower: you, close by, when it's hungry or riled, still come first (the chase code below handles you) */
+ const fol=FOLLOW[k]?followPick(d):null;
+ if(fol&&PCHASE[k]&&pl&&dist<s.aggro&&(d.hun>=HUNGRY||d.prov>0||dist<CLOSE+d.r+.5||(k==='rex'&&dist<TERR_W))){if(G)setG(d,null);return}
+ if(d.hun<HUNGRY){if(G==='scav')setG(d,null);if(fol){if(G!=='shadow'||d.tgt!==fol)setG(d,'shadow',fol,30)}else if(G==='shadow')setG(d,null);return}
+ if((k==='compy'||k==='raptor')&&d.gu<=0&&!(PCHASE[k]&&pl&&dist<s.aggro))for(const n of nests){if(n.eggs<=0||n.gone||near2(n,d)>16||(k==='compy'&&n.k==='compy'))continue;if(live(n.mom)&&n.mom.nest===n&&near2(n.mom,n)<4.5)continue;
+  setG(d,'raid',n,18);for(const o of dinos)if(o!==d&&o.k===k&&o.g===d.g&&live(o)&&!o.goal)setG(o,'raid',n,18);return}
+ if(k==='spino'&&d.gu<=0&&!(pl&&dist<s.aggro)){const sc=spinoSchool(d);if(sc){setG(d,'fish',sc,16);return}}
+ let bc=null,bcd=k==='compy'?22:12,wc=null,wcd=22;
+ for(const c of carcs){if(c.meat<=.05||c.fade||c.aq||lvlGap(d,c))continue;const q=near2(c,d);if(q<bcd&&!outranked(d,c)&&!(k==='compy'&&c.by&&live(c.by)&&c.by.goal==='feed'&&c.by.tgt===c)){bcd=q;bc=c}else if(k==='compy'&&q<wcd){wcd=q;wc=c}}
+ let bp=null,bpd=Math.min(bcd,(s.aggro||8)*1.3);
+ if(d.gu<=0&&DIET[k])for(const o of dinos){if(o===d||o.sp.fly||o.sp.aq)continue;const q=near2(o,d);{const qe=o.baby?q*.6:q;if(qe<bpd&&canTake(d,o)){bpd=qe;bp=o}}}
+ /* the player counts as prey too, and the closest wins: the chase code below handles you */
+ if(PCHASE[k]&&pl&&dist<s.aggro&&dist<Math.min(bcd,bp?bpd:1e9)){if(G)setG(d,null);return}
+ if(bp&&(!bc||bpd<bcd)){setG(d,'prey',bp,14);
+  if(k==='raptor')for(const o of dinos)if(o!==d&&o.k==='raptor'&&o.g===d.g&&live(o)&&o.goal!=='feed'&&near2(o,d)<8)setG(o,'prey',bp,14)}
+ else if(bc)setG(d,'feed',bc,0);
+ else if(wc)setG(d,'scav',wc,0);
+ /* hungry, nothing in reach: keep close to the herd and wait for a chance */
+ else if(fol){if(G!=='shadow'||d.tgt!==fol)setG(d,'shadow',fol,30)}
+ else if(G==='shadow')setG(d,null)}
+/* at a carcass: wait your turn round the edge, or step up and eat */
+function mouthOf(md){const A=md&&md.fr[FL.eat];if(!A)return null;let mx=-1e9;for(let i=0;i<A.n;i++){const b=i*16,pt=A.D[b+13];if(pt!==3&&pt!==4)continue;
+ mx=Math.max(mx,A.D[b]+Math.hypot(A.D[b+3],A.D[b+6],A.D[b+9]))}return mx>-1e9?mx/TU:null}
+function atCarc(d,c,dt,pl){const s=d.sp,ax=c.x-d.x,ay=c.y-d.y,q=Math.hypot(ax,ay)||.001;
+ if(d.goal==='scav'||outranked(d,c)){
+  d.ra=(d.ra??Math.atan2(-ay,-ax))+dt*.25*d.side;const rr=c.r+2.6,tx=c.x+Math.cos(d.ra)*rr,ty=c.y+Math.sin(d.ra)*rr,ex=tx-d.x,ey=ty-d.y,el=Math.hypot(ex,ey);d.st='scav';
+  return el>.35?[ex/el,ey/el,el>2?s.spd*.6:s.wsp,null]:[0,0,0,Math.atan2(ay,ax)]}
+ const md=MD[d.k];if(md&&md.mouth===undefined)md.mouth=mouthOf(md);
+ /* where the jaws reach the body: the snout tip a little way into the carcass from its edge */
+ const ring=md&&md.mouth?Math.max(d.r*.6,md.mouth*(d.bsz||1)+c.r*.35-.05):c.r+d.r*.7+.1;d.st='feed';
+ /* each feeder has its own place round the body, spread out so the pack doesn't queue up on one side */
+ if(d.fc!==c){d.fc=c;d.fa=Math.atan2(-ay,-ax)}
+ for(const o of dinos){if(o===d||o.fc!==c||!live(o)||o.goal!=='feed')continue;const da=angD(d.fa,o.fa),m=(d.r+o.r)*1.1/Math.max(.6,ring);if(Math.abs(da)<m)d.fa+=(da>0?1:da<0?-1:d.side)*Math.min(m-Math.abs(da),dt*1.4)}
+ const tx=c.x+Math.cos(d.fa)*ring,ty=c.y+Math.sin(d.fa)*ring,ex=tx-d.x,ey=ty-d.y,el=Math.hypot(ex,ey);
+ if(el>.3)return[ex/el,ey/el,el>3?s.spd*.75:s.wsp*1.2,el<1.2?Math.atan2(ay,ax):null];
+ d.eatT=.35;d.eatPh=(d.eatPh||0)+dt;
+ /* a predator on its kill: the player coming close is a threat to the meal */
+ if(PCHASE[d.k]&&pl&&near2(c,P)<c.r+2.2)d.guard=4;
+ if((d.ft-=dt)<=0){const h=HUN[d.k];d.ft=h.ft*(.8+R()*.4);d.bite=.3;c.meat-=h.m;d.hun=Math.max(0,d.hun-h.b);d.hp=Math.min(s.hp,d.hp+s.hp*.04);
+  burst(c.x,c.y,'#c8303a',2,4,.5);if(state==='play')feedSnd(c)}
+ return[0,0,0,Math.atan2(ay,ax)]}
+/* one creature biting another. Plant-eaters only drive the big hunters off: they can't bring a T-rex down */
+/* a hunter that's attacked stands its ground and fights back, unless it's badly hurt or clearly outmatched (then it
+   runs); its pack joins in. Compys always run */
+function defend(o,a){if(!live(o)||!live(a)||!o.sp.carn||o.sp.fly||o.sp.aq)return;
+ const weak=o.hp<o.sp.hp*.3,outm=!BIG[o.k]&&(RANK[a.k]??0)>(RANK[o.k]??0)+.6;
+ if(o.k==='compy'||weak||outm){if(o.goal!=='flee')setG(o,'flee',a,2.5+R());return}
+ o.scared=0;o.calm=0;if(!(o.goal==='fight'&&o.tgt===a))setG(o,'fight',a,7);else o.gt=Math.max(o.gt,4);
+ for(const m of dinos)if(m!==o&&m.k===o.k&&m.g===o.g&&live(m)&&m.goal!=='fight'&&m.goal!=='flee'&&near2(m,o)<10)setG(m,'fight',a,6)}
+/* a brachiosaurus doesn't bite: it rears up and stomps. The front feet come down just ahead of it and everything in a
+   ring there is hit (you, or any creature not of its own herd), thrown back, with a cloud of dust, a heavy double
+   thud and the ground shaking */
+function bStomp(d){const s=d.sp,cx=d.x+Math.cos(d.ang)*(d.r+.9),cy=d.y+Math.sin(d.ang)*(d.r+.9),R0=2.3;
+ burst(cx,cy,'#b8a070',12,2,1.6);for(let i=0;i<10;i++){const a=i/10*TAU;puff(cx+Math.cos(a)*1.5,cy+Math.sin(a)*1.5,'dust')}
+ if(state==='play'){const q=Math.hypot(P.x-cx,P.y-cy);if(q<18){shake=Math.max(shake,.55*(1-q/18));rumble(.9*(1-q/18),.6,300)}stompSnd(d,cx,cy)}
+ if(P.alive&&Math.hypot(P.x-cx,P.y-cy)<R0+P.r&&!wallBetween(d)&&!lvlGap(d,P))hitPlayer(d);
+ for(const o of dinos){if(o===d||!live(o)||o.g===d.g||o.sp.fly||o.sp.aq||lvlGap(d,o))continue;const ax=o.x-cx,ay=o.y-cy,q=Math.hypot(ax,ay)||.01;if(q>R0+o.r)continue;
+  const dmg=BIG[o.k]?Math.min(s.dmg,o.hp-o.sp.hp*.4):s.dmg;if(dmg>=1)damageDino(o,Math.round(dmg),cx,cy,0,d);else{o.hurt=.12;defend(o,d)}
+  nudge(o,ax/q*.35,ay/q*.35)}}
+/* ---------- rivals: the T-rex and the spinosaurus never hunt each other, but they fight when they meet ----------
+. They stop, face each other and
+   roar, then fight. It's a contest, not a hunt: once one is badly hurt (under 45%) it backs off and the winner gives
+   a victory roar. Only now and then (1 fight in 8) does it go to the death, and the winner roars over the body. Each
+   then leaves the other alone for a few minutes */
+const RIVAL={rex:'spino',spino:'rex'},RIV_R=7;
+function victoryRoar(d){if(!live(d))return;d.call=1.3;d.st='call';d.wind=0;if(vox(d,'R',70)<0)sfxAt('roar',d.x,d.y,70);
+ if(state==='play'){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<26){shake=Math.max(shake,.35*(1-q/26));rumble(.5*(1-q/26),.3,350)}}}
+function rivalCheck(d,G){if(d.rivCd>0||d.baby||d.st==='chase'||!land(d.x,d.y))return false;const rk=RIVAL[d.k];let o=null,od=RIV_R;
+ for(const e of dinos)if(e.k===rk&&live(e)&&!e.baby&&!(e.rivCd>0)&&e.goal!=='flee'&&land(e.x,e.y)&&!lvlGap(d,e)){const q=near2(e,d);if(q<od){od=q;o=e}}if(!o)return false;
+ const toDeath=R()<1/8;for(const[a,b]of[[d,o],[o,d]]){setG(a,'fight',b,12);a.rivF=b;a.toDeath=toDeath;a.cd=Math.max(a.cd,1.4+R()*.6);a.call=.9;a.ang=Math.atan2(b.y-a.y,b.x-a.x)}
+ if(vox(d,'R',50)<0)sfxAt('roar',d.x,d.y,50);setTimeout(()=>{if(live(o)&&vox(o,'R',50)<0)sfxAt('roar',o.x,o.y,50)},450);
+ if(state==='play'){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<20)shake=Math.max(shake,.25*(1-q/20))}return true}
+function rivalHit(d,o,dmg){if(!(d.rivF===o&&o.rivF===d)||o.toDeath)return dmg;dmg*=.4;/* a contest: bites hold back */const floor=o.sp.hp*.3;dmg=Math.min(dmg,Math.max(0,o.hp-floor));
+ if(o.hp-dmg<o.sp.hp*.45){/* the loser backs off, the winner lets it go with a roar */if(dmg>=1)damageDino(o,Math.round(dmg),d.x,d.y,0,d);setG(o,'flee',d,6);o.scared=0;setG(d,null);d.guard=0;setTimeout(()=>victoryRoar(d),350);
+  for(const e of[d,o]){e.rivF=null;e.toDeath=false;e.rivCd=150+R()*90}if(state==='play')dinoBiteSnd(d);return -1}
+ return dmg}
+/* santuccimeryx: when it senses danger it FREEZES, stock-still and watching, then BOLTS. The whole group freezes
+   together; it bolts as soon as the danger comes close (4 tiles) or after a second or so frozen */
+function merAlarm(d,tt,td){if(d.goal==='flee')return;if(td<4){merBolt(d,tt);return}if(d.frz>0)return;
+ for(const o of dinos)if(o.k===d.k&&o.g===d.g&&live(o)&&near2(o,d)<10&&o.goal!=='flee'&&!(o.frz>0)){o.frz=.9+R()*.9;o.frzBy=tt||P;setG(o,null);o.wind=0}}
+function merBolt(d,tt){let first=true;for(const o of dinos)if(o.k===d.k&&o.g===d.g&&live(o)&&near2(o,d)<12&&o.goal!=='flee'){o.frz=0;setG(o,'flee',tt,4+R()*2);if(first){first=false;vox(o,'A',22)}}}
+/* ---------- archelon: a rare night event. A giant sea turtle swims in, hauls itself up the beach, digs a nest,
+   lays its eggs and crawls back into the sea, where it's gone. Peaceful: hit it and it just hurries back to the
+   water. Its eggs never hatch here; you (or raiding compys and raptors) can take them */
+let archDay=-1,archSeen=0;
+function archSpawn(){if(archDay===dayN||dinos.some(d=>d.k==='archelon'&&!d.dead)||!MD.archelon)return;
+ for(let t=0;t<50;t++){const a=R()*TAU,r=12+R()*14,bx=Math.floor(P.x+Math.cos(a)*r),by=Math.floor(P.y+Math.sin(a)*r);
+  if(bx<4||by<4||bx>N-4||by>N-4||tile(bx,by)!==1||!canStand(bx+.5,by+.5,1))continue;
+  /* the nearest open sea, and a start point out in it */
+  let sx=null,sy=null,best=1e9;for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const x=bx+i,y=by+j;if(x<2||y<2||x>N-3||y>N-3||!OCN[y*N+x])continue;const q=i*i+j*j;if(q<best){best=q;sx=x+.5;sy=y+.5}}
+  if(sx===null)continue;const ux=(sx-bx-.5)/Math.sqrt(best),uy=(sy-by-.5)/Math.sqrt(best),x0=sx+ux*5,y0=sy+uy*5;
+  if(!spawnGroup('archelon',1,0,[bx+.5,by+.5]))return;const d=dinos[dinos.length-1];if(d.k!=='archelon')return;
+  d.x=x0;d.y=y0;d.ang=Math.atan2(-uy,-ux);d.ar={st:'in',tx:bx+.5-ux*1.2,ty:by+.5-uy*1.2,ox:x0,oy:y0,t:0};archDay=dayN;
+  if(!archSeen&&near2(d,P)<30){archSeen=1;toast('A giant sea turtle is coming ashore to lay its eggs. Stay back and watch.')}return}}
+function updArch(d,dt){const s=d.sp,A=d.ar;d.hurt-=dt;d.bite=Math.max(0,d.bite-dt);d.mad-=dt;
+ if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
+ if(!A){d.dead=true;anyDead=true;return}A.t+=dt;let tx=null,ty=null,sp=0;
+ if(A.st!=='out'&&(d.hurt>0||d.mad>0)){A.st='out';A.t=0}
+ if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0}}
+ else if(A.st==='dig'){/* digging the nest with the back flippers, sand flying */d.wind=0;if(R()<dt*3)puff(d.x-Math.cos(d.ang)*d.r,d.y-Math.sin(d.ang)*d.r,'dust');if(A.t>7){A.st='lay';A.t=0}}
+ else if(A.st==='lay'){if(A.t>6){const n={nest:1,k:'archelon',g:d.g,mom:null,x:d.x-Math.cos(d.ang)*d.r*.8,y:d.y-Math.sin(d.ang)*d.r*.8,eggs:5+(R()*4|0),max:8,cr:0,t:1e12,sz:NSZ.archelon,ph:R()*TAU,r:.5};n.max=n.eggs;nests.push(n);A.st='out';A.t=0}}
+ else{tx=A.ox;ty=A.oy;sp=land(d.x,d.y)?s.wsp*(d.hurt>0||d.mad>0?1.5:1):s.spd;if(Math.hypot(tx-d.x,ty-d.y)<1||A.t>120){d.dead=true;anyDead=true;return}}
+ const ox=d.x,oy=d.y;if(tx!==null){const ax=tx-d.x,ay=ty-d.y,q=Math.hypot(ax,ay)||1,ta=Math.atan2(ay,ax);let da=((ta-d.ang+PI)%TAU+TAU)%TAU-PI;d.ang+=Math.max(-dt*.8,Math.min(dt*.8,da));
+  if(Math.abs(da)<.9){/* on land it heaves along in surges, one with each stroke of the front flippers */const surge=land(d.x,d.y)?.35+.65*Math.max(0,Math.sin(d.wp*TAU)):1,v=sp*surge*dt;d.x+=Math.cos(d.ang)*v;d.y+=Math.sin(d.ang)*v}}
+ const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=tx!==null;d.run=false;d.st=A.st==='dig'?'dig':'walk';
+ if(d.mv)d.wp+=Math.max(mvd,dt*.25)/s.cyc;else d.it+=dt;if(A.st==='dig'||A.st==='lay')d.mv=false}
+function bite(d,o){if(!live(o)||lvlGap(d,o))return;let dmg=d.sp.dmg;const riv=RIVAL[d.k]===o.k&&d.rivF===o;if(RIVAL[d.k]===o.k){dmg=rivalHit(d,o,dmg);if(dmg<0)return}
+ /* a plant-eater can drive off one of the big hunters but not kill it */
+ if(!d.sp.carn&&(BIG[o.k]||o.k==='saber'))dmg=Math.min(dmg,o.hp-o.sp.hp*.4);/* the sabertooth too: its prey drives it off hurt rather than killing it, so a lone cat wears a mammoth down over several attacks */
+ if(dmg>=1)damageDino(o,Math.round(dmg),d.x,d.y,0,d);else{o.hurt=.12;defend(o,d);const ax=o.x-d.x,ay=o.y-d.y,q=Math.hypot(ax,ay)||1;nudge(o,ax/q*o.sp.kb,ay/q*o.sp.kb)}
+ if(state==='play')dinoBiteSnd(d);
+ if(riv&&!live(o)){d.rivF=null;d.toDeath=false;d.rivCd=180;setG(d,null);setTimeout(()=>victoryRoar(d),400)}}/* a fight to the death: the winner roars over the body */
+/* the furry ones (mammals) skin for fur, the rest for leather */
+const FURRY={mammoth:1,saber:1,aurochs:1,santuccimeryx:1};
+function mkCarc(d,by){const s=d.sp,c={carc:1,k:d.k,sp:s,mdk:d.mdk,bsz:d.bsz,x:d.x,y:d.y,ang:d.ang,r:s.r,meat:s.meat*2,max:s.meat*2,fur:0,hide:Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone:Math.max(1,Math.min(5,Math.round(s.meat*.4))),t:0,by,aq:!!s.aq,furSkin:!!FURRY[d.k]};carcs.push(c);
+return c}
+/* carcasses rot away if nothing finishes them; the last of one blinks out */
+/* a carcass lasts long enough to work: skin it for leather, butcher it for meat, then
+   take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
+   meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
+function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
+  if(c.aq){if(c.meat<=.05||c.t>CARC_T||near2(c,P)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
+  if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
+  if(c.bones)c.bt+=dt;
+  if((c.bones&&(c.bone<=0||c.bt>BONE_T))||near2(c,P)>DESP*1.6)c.fade=(c.fade||0)+dt}
+ if(carcs.some(c=>c.fade>1.2))carcs=carcs.filter(c=>!(c.fade>1.2))}
+/* a nest: the ring of earth, the eggs in the hollow, and broken shells (hatched or eaten) */
+const EGGP=[[.3,3],[2.4,3.4],[4.5,3],[1.4,.4],[3.5,1.2],[5.6,3.6]],SHP=[[1,5],[3.1,4.6],[5.2,5.3],[.2,6],[2.2,5.8]];
+function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const g=gz(n.x,n.y),W=snapW(wpt(n.x,n.y,g)),c=Math.cos(n.ph),s=Math.sin(n.ph),S=n.sz;
+ SCL=S;pushM(MD.nest,0,-1,0,W,n.ph);
+ const at=(a,r,y)=>[W[0]+(c*Math.cos(a)*r-s*Math.sin(a)*r)*S,W[1]+y*S,W[2]+(s*Math.cos(a)*r+c*Math.sin(a)*r)*S];
+ for(let i=0;i<Math.min(n.eggs,EGGP.length);i++){const[a,r]=EGGP[i];pushM(MD.egg,0,-1,0,at(a,r,1),n.ph+a*2)}
+ for(let i=0;i<Math.min(n.cr,SHP.length);i++){const[a,r]=SHP[i];pushM(MD.shell,0,-1,0,at(a,r,1.2),n.ph+a*3)}
+ SCL=1;shadow(n.x,n.y,g,9*S,undefined,.18)}
+function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&Math.floor(c.fade*14)%2))return;
+ if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
+ const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;
+ /* a body in the sea floats rolled over at the surface while there's meat on it, sinking lower as it's eaten, and only
+   goes right under (faded) once it's finished or left */
+ const fd=c.aq?F.die+(c.fade||c.meat<=.05?3:k<.35?0:1):F.die+3;SCL=c.bsz||1;pushM(md,fd,-1,0,snapW(wpt(c.x,c.y,h)),c.ang+ja,c.aq&&(c.fade||c.meat<=.05)?128:0);SCL=1;MSWAP=null;if(!c.aq)shadow(c.x,c.y,g,c.sp.sh*1.1*(1-k*.4))}
+/* ---------- pterodactyls: snatch compys out in the open, circle down over carcasses ---------- */
+function thinkFly(d,dist,pl){if(d.st!=='soar'&&d.st!=='circ')return;
+ if(d.hun<HUNGRY){if(d.st==='circ'){d.st='soar';d.cc=null}return}
+ if(d.cd<=0&&dark()<.45&&R()<.5){let b=null,bd=9;for(const o of dinos)if(o.k==='compy'&&live(o)){const q=near2(o,d);if(q<bd&&canopyAt(o.x,o.y,3)<=0&&!nearFire(o.x,o.y,3)){bd=q;b=o}}
+  if(b&&!(pl&&dist<bd)){d.st='dive';d.dt=0;d.prey=b;if(state==='play'&&dist<14&&vox(d,'T',20)<0)sfx('screech');return}}
+ let bc=null,bd=30;for(const c of carcs){if(c.meat<=.05||c.fade)continue;const q=Math.hypot(c.x-d.cx,c.y-d.cy);if(q<bd){bd=q;bc=c}}
+ if(bc){if(d.cc!==bc){d.cc=bc;d.crr=d.cr}d.st='circ'}else if(d.st==='circ')d.st='soar'}
+/* after going for the player: head off and soar somewhere else for a while */
+function pteroLeave(d){const a=Math.atan2(d.y-P.y,d.x-P.x)+(R()-.5)*1.2,L=18+R()*12;d.cx=d.x;d.cy=d.y;d.wx=Math.max(4,Math.min(N-4,d.x+Math.cos(a)*L));d.wy=Math.max(4,Math.min(N-4,d.y+Math.sin(a)*L));d.wt=20+R()*10;d.away=1;d.prov=0}
+/* the quetzalcoatlus: soars high in wide circles, now and then passing over you (a big shadow sweeping by). In
+   daylight, when hungry, it picks prey in the open (a compy, or you if you're out in the open), glides down to land a
+   few tiles off and stalks it on foot, then lunges with its long neck: a compy is snatched and eaten, you're bitten.
+   It gives up and takes off if the prey gets under trees or away, after eating, at dusk, or when badly hurt.
+   Between hunts it also comes down every so often to forage: it lands on clear open ground away from you and strides
+   about pecking at the ground, then takes off again after a while, or straight away if you or a big predator come close */
+function qOpen(x,y){return walk(x,y)&&canStand(x,y,1)&&canopyAt(x,y,3.6)<=0}
+/* flyers don't fly about at night: they come down to roost, up on the top of a high (level 2) cliff where there's
+   one near, otherwise on open ground away from you; by day they sometimes stop on a high cliff top for a while too.
+   NIGHT_ON: dusk, when they go down; they stay down until dark is under NIGHT_OFF (dawn) */
+const NIGHT_ON=.55,NIGHT_OFF=.35,flyNight=()=>dark()>NIGHT_ON;
+/* the level-2 cliff tops, every other tile, worked out once per world (CLS is a new array for each world).
+   e: a drop within 2.5 tiles, so it sits looking out over the edge */
+let PERCH=null;
+function perchList(){if(PERCH&&PERCH.cls===CLS)return PERCH;PERCH=[];PERCH.cls=CLS;if(!CLS.length||!PHG)return PERCH;const H=2*CTH-6;
+ for(let j=4;j<N-4;j+=2)for(let i=4;i<N-4;i+=2){const x=i+.5,y=j+.5;if(!walk(x,y)||gz(x,y)<H)continue;let ok=true,e=0;
+  for(let a=0;a<8;a++){const c=Math.cos(a*PI/4),s=Math.sin(a*PI/4);if(gz(x+c*.7,y+s*.7)<H||!walk(x+c*.7,y+s*.7)){ok=false;break}if(gz(x+c*2.5,y+s*2.5)<H-20)e=1}
+  if(ok)PERCH.push([x,y,e])}return PERCH}
+/* a free cliff-top perch near (x,y) for a flyer of radius rad: flat and clear round it, not under trees, not taken, away from you */
+function pickPerch(d,r,rad){const L=perchList();if(!L.length)return null;let b=null,bs=1e9;
+ for(const q of L){const ds=Math.hypot(q[0]-d.x,q[1]-d.y);if(ds>r)continue;const sc=ds-(q[2]?10:0)+R()*6;if(sc>=bs)continue;
+  if(P.alive&&Math.hypot(q[0]-P.x,q[1]-P.y)<8)continue;if(canopyAt(q[0],q[1],rad+.6)>0)continue;
+  if(dinos.some(o=>o!==d&&o.sp.fly&&o.px!=null&&Math.hypot(o.px-q[0],o.py-q[1])<rad*2+.6))continue;
+  if(rad>.8){const H=gz(q[0],q[1])-6;let ok=true;for(let a=0;a<8&&ok;a++){const x=q[0]+Math.cos(a*PI/4)*rad,y=q[1]+Math.sin(a*PI/4)*rad;if(!walk(x,y)||gz(x,y)<H)ok=false}if(!ok)continue}
+  bs=sc;b=q}
+ return b?[b[0],b[1]]:null}
+/* no cliff top near: somewhere open on the ground, well away from you and from big hunters */
+function roostGround(d,r,open){for(let t=0;t<24;t++){const a=R()*TAU,q=4+R()*r,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(x<6||y<6||x>N-6||y>N-6)continue;
+ if(!open(x,y)||(P.alive&&Math.hypot(x-P.x,y-P.y)<12)||bigNear({x,y},5))continue;return[x,y]}return null}
+/* how long the take-off runs before ordinary flapping takes over */
+const QLT=1.9,QLA=32;
+/* how far through the landing it is, by height: 0 at QLA, 1 once it's down to about the last pixel */
+const qLandU=a=>Math.max(0,Math.min(1,1-(a-1)/(QLA-1)));
+function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bite||0)-dt);d.hun=Math.min(1,(d.hun||0)+dt*.004);
+ if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(24+d.dying*70));if(d.alt<=0&&!d.down){d.down=1;puff(d.x,d.y,'dust');for(let m=0;m<s.meat;m++){let x=d.x+(R()-.5)*1.4,y=d.y+(R()-.5)*1.4;if(!land(x,y)){const sp=shoreSpot(d.x,d.y);if(!sp)break;x=sp[0];y=sp[1]}drops.push({drop:1,x,y,b:R()*7})}}
+  if(d.dying>2.6){d.dead=true;anyDead=true}return}
+ if(d.st==='climb'){if(d.alt<.5){d.st='stalk';d.tgt=P;d.stT=0}else d.st='soar'}
+ const pl=P.alive&&state==='play',day=dark()<.4;let sp=0,tx=d.x,ty=d.y,talt=d.cruise,tr=s.tr;d.mv=true;
+ const T=d.tgt===P?(pl?P:null):live(d.tgt)?d.tgt:null;
+ /* soaring like a vulture or an albatross: circle in a thermal, banked, climbing; then leave on a long straight-ish glide
+    (weaving a little, slowly losing height) to find the next one. A few deep wingbeats when it needs height */
+ if(d.st==='soar'){
+  if(!d.fm){d.fm='th';d.fmT=10+R()*12;d.thU=0;d.cw=(R()<.5?-1:1)*(.2+R()*.08);d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}
+  d.fmT-=dt;
+  if((d.ft=(d.ft??3+R()*6)-dt)<=0&&!(d.flap>0)){d.ft=(d.fm==='gl'?7:12)+R()*10;if(d.fm==='gl'||d.alt<d.cruise-6){d.wp=Math.floor(d.wp);d.flap=(3+Math.floor(R()*3))/1.6}}
+  if(d.fm==='th'){/* round the thermal: fly the circle's tangent, easing in or out to hold its radius (smooth, no overshoot) */
+   const rx=d.x-d.cx,ry=d.y-d.cy,rq=Math.hypot(rx,ry)||1,sd=d.cw<0?-1:1,h=Math.atan2(ry,rx)+sd*(PI/2+Math.max(-.8,Math.min(.8,(rq-d.cr)/d.cr*1.6)));
+   d.cx+=dt*.12*Math.cos(d.ph||0);d.cy+=dt*.12*Math.sin(d.ph||0);tx=d.x+Math.cos(h)*6;ty=d.y+Math.sin(h)*6;sp=s.spd*.62;d.thU=Math.min(30,(d.thU||0)+dt*1.5);talt=d.cruise+d.thU;
+   if(d.fmT<=0){let a=d.ang+(R()-.5)*1.2,L=26+R()*24;if(R()<.35&&Math.abs(angD(Math.atan2(P.y-d.y,P.x-d.x),d.ang))<1.2){a=Math.atan2(P.y-d.y,P.x-d.x)+(R()-.5)*.8;L=Math.hypot(P.x-d.x,P.y-d.y)+6+R()*10}
+    d.gx=Math.max(8,Math.min(N-8,d.x+Math.cos(a)*L));d.gy=Math.max(8,Math.min(N-8,d.y+Math.sin(a)*L));d.fm='gl';d.fmT=45;d.wob=R()*TAU;d.gz=d.alt}}
+  else{const ax=d.gx-d.x,ay=d.gy-d.y,q=Math.hypot(ax,ay),a=Math.atan2(ay,ax)+.3*Math.sin(d.wob=(d.wob||0)+dt*.3);
+   tx=d.x+Math.cos(a)*8;ty=d.y+Math.sin(a)*8;sp=s.spd*.85;d.gz=Math.max(d.cruise-14,(d.gz??d.alt)-dt*1.6);talt=d.gz;
+   /* reached it: start circling, the turn's centre off to one side so it simply rolls into the turn */
+   if(q<10||d.fmT<=0){const sd=R()<.5?-1:1;d.fm='th';d.fmT=10+R()*12;d.thU=0;d.cr=8+R()*6;d.cw=sd*(.2+R()*.08);
+    d.cx=d.x-Math.sin(d.ang)*d.cr*sd;d.cy=d.y+Math.cos(d.ang)*d.cr*sd;d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}}
+  if(day&&d.cd<=0&&d.hun>.45&&R()<dt*.12){let best=null,bd=28;
+   for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
+   if(pl&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28&&(!best||R()<.35)){best=P;bd=q}}
+   if(best){for(let t=0;t<10;t++){const a=Math.atan2(d.y-best.y,d.x-best.x)+(R()-.5)*1.2,r=4.5+R()*1.5,lx=best.x+Math.cos(a)*r,ly=best.y+Math.sin(a)*r;if(qOpen(lx,ly)){d.tgt=best;d.lx=lx;d.ly=ly;d.st='descend';break}}}
+   if(d.st!=='descend')d.cd=8}
+  /* at dusk it heads down to roost for the night; by day now and then it stops a while on a high cliff top */
+  if(d.st==='soar'){const nt=flyNight();if(nt&&(d.qr??9)>4)d.qr=R()*4;
+   if((d.qr=(d.qr??40+R()*50)-dt)<=0){d.qr=nt?3:50+R()*60;const sp=pickPerch(d,nt?60:40,1.5)||(nt?roostGround(d,30,qOpen):null);
+    if(sp){d.st='descend';d.rest=1;d.roost=1;d.rN=nt?1:0;d.lx=d.px=sp[0];d.ly=d.py=sp[1];d.tgt=null}}}
+  if(d.st==='soar'&&(d.rt=(d.rt??20+R()*25)-dt)<=0){d.rt=6;
+   /* within sight of the player where it can (on its side of them, not on top of them), otherwise ahead of it */
+   const sight=pl&&Math.hypot(P.x-d.x,P.y-d.y)<70;
+   if(dark()<.6)for(let t=0;t<30;t++){let lx,ly;if(sight&&t<24){const a=Math.atan2(d.y-P.y,d.x-P.x)+(R()-.5)*(t<12?2.2:5),r=9+R()*11;lx=P.x+Math.cos(a)*r;ly=P.y+Math.sin(a)*r}
+    else{const a=d.ang+(R()-.5)*2.4,r=4+R()*14;lx=d.x+Math.cos(a)*r;ly=d.y+Math.sin(a)*r}
+    if(lx<6||ly<6||lx>N-6||ly>N-6||!qOpen(lx,ly))continue;if(pl&&Math.hypot(P.x-lx,P.y-ly)<9)continue;if(bigNear({x:lx,y:ly},4))continue;
+    d.st='descend';d.rest=1;d.tgt=null;d.lx=lx;d.ly=ly;break}}}
+ else if(d.st==='descend'){const q=Math.hypot(d.lx-d.x,d.ly-d.y);tx=d.lx;ty=d.ly;talt=Math.min(d.cruise,q*7);sp=Math.max(1.2,Math.min(s.spd*.8,q*1.4));tr=3;
+  /* coming in to land: flare, fold, reach down; held up so the feet land, not the belly (the air poses hang from the
+     body, 37 above the feet). It comes in with the wings half open, flared, until its feet touch; only then does it
+     fold them and settle down into standing */
+  if(q<.8)talt=0;d.qlift=37*sm(qLandU(d.alt));
+  if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
+   else if(q<.6&&d.alt<.8&&d.roost){d.st='roost';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.ldT=0;d.rT=d.rN?0:15+R()*25;d.ra=null}
+   else if(q<.6&&d.alt<.8){d.st='forage';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.fT=20+R()*20;d.fpause=1.5;d.fx=null;d.ldT=0}}
+  else if(!T||!day){d.st='takeoff'}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
+ else if(d.st==='forage'){d.alt=0;talt=0;d.fT-=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
+  const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3);
+  if(d.fT<=0||scare||dark()>.6||d.hp<s.hp*.5||d.hurt>0){d.st='takeoff';d.rest=0;d.fx=null}
+  else{if(d.bite>0)d.mv=false;
+   else if(d.fpause>0){d.fpause-=dt;d.mv=false;if(R()<dt*.8)d.bite=.45}
+   else{if(d.fx==null){for(let t=0;t<8;t++){const a=R()*TAU,r=.8+R()*1.8,x=d.x+Math.cos(a)*r,y=d.y+Math.sin(a)*r;if(qOpen(x,y)){d.fx=x;d.fy=y;break}}if(d.fx==null)d.fpause=1}
+    if(d.fx!=null){const ax=d.fx-d.x,ay=d.fy-d.y,q=Math.hypot(ax,ay)||1;turn(d,Math.atan2(ay,ax),dt,2);
+     if(q<.25){d.fx=null;d.fpause=1+R()*3}else{const v=s.wsp*.45;move(d,ax/q*v*dt,ay/q*v*dt);d.wp+=v*dt/1.3}}}
+   if(!d.mv)d.it+=dt}
+  return}
+ else if(d.st==='roost'){d.alt=0;talt=0;d.mv=false;d.it+=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
+  const nt=dark()>NIGHT_OFF,scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||d.hurt>0;
+  if(d.rN&&!nt){d.rN=0;d.rT=2+R()*25}
+  if(scare||(!d.rN&&(d.rT-=dt)<=0)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null;d.ra=null;if(scare&&nt)d.qr=2}
+  else{if(R()<dt*.08)d.ra=d.ang+(R()-.5)*1.6;if(d.ra!=null)turn(d,d.ra,dt,.8)}
+  return}
+ else if(d.st==='stalk'){d.alt=0;d.stT+=dt;talt=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
+  if(!T||!day||d.stT>25||underTrees(T.x,T.y)||Math.hypot(T.x-d.x,T.y-d.y)>12||d.hp<s.hp*.5){d.st='takeoff';d.tgt=null}
+  else{const ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||1,rch=s.reach+(T===P?P.r:T.r);turn(d,Math.atan2(ay,ax),dt,2.5);
+   if(d.eat>0){d.eat-=dt;d.mv=false;if(d.eat<=0){d.st='takeoff';d.tgt=null}}
+   else if(q<rch){d.mv=false;if(d.cd<=0&&!(d.bite>0)){d.bite=.45;d.cd=s.cool;d.snapT=.22}}
+   else{const mx=ax/q,my=ay/q;if(qOpen(d.x+mx*.5,d.y+my*.5)){move(d,mx*s.wsp*dt,my*s.wsp*dt)}else{d.st='takeoff';d.tgt=null}d.wp+=s.wsp*dt/1.3}
+   if(d.snapT>0&&(d.snapT-=dt)<=0){const q2=Math.hypot(T.x-d.x,T.y-d.y);if(q2<rch+.4){if(T===P)hitPlayer(d);else{T.dead=true;anyDead=true;burst(T.x,T.y,'#c8303a',4,6);d.hun=Math.max(0,d.hun-.7);d.eat=2.5}}}
+   if(!d.mv)d.it+=dt}
+  return}
+ else if(d.st==='takeoff'&&(d.lt=(d.lt??(d.alt<.5?0:9))+dt)<QLT){/* a few quick strides, slow into a crouch, vault up off the
+    folded wings, then open them and beat down: the height follows the throw of the vault, slowing into a steady climb */
+  tx=d.x+Math.cos(d.ang)*6;ty=d.y+Math.sin(d.ang)*6;tr=1.5;const t=d.lt,v=s.wsp*1.8,mx=Math.cos(d.ang),my=Math.sin(d.ang);d.flap=0;d.qlift=0;
+  const fwd=f=>{if(qOpen(d.x+mx*.8,d.y+my*.8))move(d,mx*f*dt,my*f*dt)};
+  if(t<.6){sp=0;d.alt=0;fwd(v);d.wp+=v*dt/1.3;d.mv=true;d.lwf=Math.floor(d.wp*8)%8}
+  else if(t<1){sp=0;d.alt=0;d.mv=false;fwd(v*Math.max(0,1-(t-.6)/.3))}
+  else if(t<1.36){sp=0;const u=(t-1)/.36;d.alt=6*sm(u);d.qlift=t<1.18?0:37*sm((t-1.18)/.18);d.mv=false;fwd(v*.6*u)}
+  else{const u=(t-1.36)/(QLT-1.36),e=u*u*(3-2*u),C=43+31*u-8.35*u*u;d.qlift=37*(1-e);d.alt=C-d.qlift;sp=s.spd*(.2+.4*u)}
+  talt=d.alt}
+ else if(d.st==='takeoff'){if(d.lt!=null&&d.lt<QLT+.5&&!d.qfl){d.qfl=1;d.wp=Math.floor(d.wp)+.75;d.qlift=0}
+  /* a landing broken off part-way: hand the hang of the air pose back to the height, gently */
+  if(d.qlift>0){const m=Math.min(d.qlift,dt*40);d.qlift-=m;d.alt+=m}sp=s.spd*.7;tx=d.x+Math.cos(d.ang)*6;ty=d.y+Math.sin(d.ang)*6;talt=d.cruise;d.flap=1;if(d.alt>d.cruise-10){d.st='soar';d.flap=(Math.ceil(d.wp)-d.wp)/1.6+dt;d.ft=8+R()*10;d.cx=d.x;d.cy=d.y;d.cd=30+R()*30;d.wt=0;d.rt=25+R()*25;d.lt=null;d.qfl=0;d.fm=null}}
+ const qa0=d.ang,qz0=d.alt;
+ turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ d.alt+=Math.max(-dt*26,Math.min(dt*(d.st==='takeoff'?22:14),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);
+ /* banked into the turn (steeper the tighter and faster it turns), nose up when climbing, down when gliding down */
+ if(dt>0){const air=d.alt>4&&!d.dying&&!(d.st==='takeoff'&&d.lt<QLT)&&!(d.st==='descend'&&d.alt<QLA),tw=air?Math.max(-.62,Math.min(.62,angD(d.ang,qa0)/dt*sp*.34)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-qz0)/dt/70)):0,k=Math.min(1,dt*1.8);
+  d.bank=(d.bank||0)+(tw-(d.bank||0))*k;d.pit=(d.pit||0)+(pw-(d.pit||0))*k}
+ d.flap=(d.st==='takeoff'&&!(d.lt<QLT))||(d.st==='descend'&&d.alt<12)?1:Math.max(0,(d.flap||0)-dt);if(d.flap>0)d.wp+=dt*1.6;d.it+=dt}
+/* a flyer's height is kept over a smoothed ground (d.gb) that looks ahead and around it: it rises early for a plateau in
+   its path (at most 80 px/s) and sinks back gently (25 px/s) after, so a cliff edge passing underneath no longer jerks it
+   up or drops it. With cliffs about, airborne flyers also keep a little higher (pteros +30 px, quetz +20). Both blend in
+   with height above the ground, so landing, perching and dives still meet the ground itself */
+function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
+ for(let k=1;k<=5;k++){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ for(let a=0;a<6;a++){const x=d.x+Math.cos(a*1.0472)*1.5,y=d.y+Math.sin(a*1.0472)*1.5;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ d.gb+=Math.max(-dt*25,Math.min(dt*80,m-d.gb))}
+const flyH=(d,g)=>{const w=Math.min(1,(d.alt||0)/30),lift=CLS.length?(d.k==='quetz'?20:30):0;return g+(Math.max(g,d.gb??g)+lift-g)*w};
+function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
+/* ----

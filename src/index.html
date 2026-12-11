@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tooth &amp; Claw</title><meta name="claude:search" content="A 3D pixel-art dinosaur survival game. Explore an island of beaches, jungles, swamps, badlands and snowfields, hunt or hide from roaming dinosaurs and herds, and survive by eating, drinking and fighting. Blocky voxel-style graphics with real creature roars and area ambience; similar to survival sandbox games.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><meta name="theme-color" content="#120a06">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tooth &amp; Claw">
+<style><!--@include css/base.css-->
+<!--@include css/boot.css-->
+</style>
+</head>
+<body class="title">
+<div id="boot"><div id="bootArt"><img src="img/splash.webp" alt=""></div><div id="bootPress"></div><img id="bootMark" src="img/studio_mark.webp" alt="SuperBusy Studios"><div id="bootCopy">&copy; 2026 SuperBusy Studios. All rights reserved.</div><video id="logoVid" src="video/superbusy_logo.mp4" playsinline webkit-playsinline preload="auto"></video><div id="bootLoad"><div class="lt">Tooth &amp; Claw</div><div class="lb"><i id="bootBar"></i></div><div id="bootTip"></div></div></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="cv" aria-label="Tooth &amp; Claw game world"></canvas>
+<div id="hurt"></div><div id="perf" class="ui pn" aria-live="off"></div><div id="wakefade"></div><div id="rot" role="alert"><canvas id="rotIc" width="16" height="16"></canvas>Turn your phone sideways</div><canvas id="frost" width="160" height="90" aria-hidden="true"></canvas>
+
+<style><!--@include css/hud.css-->
+</style>
+<div id="hud" class="ui pn">
+  <div class="dayl"><canvas id="clock" width="44" height="15" role="img" aria-label="Morning"></canvas></div>
+  
+  
+  
+  
+  
+  <div id="inv"></div>
+</div>
+<div id="compass" class="ui pn"><canvas id="cmp" width="64" height="11" role="img" aria-label="Compass"></canvas></div>
+<div id="mapw" class="ui">
+  <canvas id="mm" width="128" height="64" aria-hidden="true"></canvas>
+  <button id="bPause" class="sq" aria-label="Pause"><span class="pzi" aria-hidden="true"></span></button>
+  <button id="bTurn" class="sq" aria-label="Turn the view">Turn</button>
+</div>
+<div id="toast" class="ui pn" role="status"></div>
+<div id="hbName" class="ui" aria-live="polite"></div>
+<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><canvas id="cvSta" width="95" height="9" role="img" aria-label="Stamina"></canvas></div>
+<div id="hotbar" class="ui pn" role="toolbar" aria-label="Hotbar"></div>
+<button id="bBag" class="sq ui touchonly">Bag</button>
+<div id="pick" class="ui pn" aria-live="polite"></div>
+
+<style><!--@include css/touch.css-->
+</style>
+<div id="pad" class="ui touchonly"><div id="base"></div><div id="knob"></div></div>
+<div id="btns" class="ui">
+  <button id="bAct" class="rb touchonly">Use</button>
+  <button id="bRun" class="rb touchonly">Run</button>
+  <button id="bJump" class="rb touchonly">Jump</button>
+  <button id="bEat" class="rb" style="display:none">Rotate</button>
+  <button id="bCraft" class="rb">Craft</button>
+  <button id="bBagD" class="rb deskonly">Bag (I)</button>
+  </div>
+<div id="keys" class="ui pn deskonly"><span class="kb">WASD move · Space jump · F or click use / pick up · 1-8 hotbar · Shift run · C craft · Q or right-drag turn · P pause</span><span class="gp">L-stick move · A jump · X use / pick up · LT run · Y craft · R-stick turn · Start pause</span></div>
+
+<style><!--@include css/menus.css-->
+</style><!--@include html/menus.html-->
+<script><!--@include js/00-sprites.js-->
+<!--@include js/01-models-creatures.js-->
+<!--@include js/02-models-props.js-->
+<!--@include js/03-sprites-2d.js-->
+<!--@include js/04-game-core.js-->
+<!--@include js/05-worldgen.js-->
+<!--@include js/06-cliffs.js-->
+<!--@include js/07-ground.js-->
+<!--@include js/08-movement-nav.js-->
+<!--@include js/09-creatures.js-->
+<!--@include js/10-sea-and-birds.js-->
+<!--@include js/11-player.js-->
+<!--@include js/12-weather-time.js-->
+<!--@include js/13-render-2d.js-->
+<!--@include js/14-render-3d-setup.js-->
+<!--@include js/15-render-3d-frame.js-->
+<!--@include js/16-hud.js-->
+<!--@include js/17-audio.js-->
+<!--@include js/18-perf-debug.js-->
+<!--@include js/19-input.js-->
+<!--@include js/20-menus.js-->
+<!--@include js/21-saving.js-->
+<!--@include js/22-splash-loading.js-->
+<!--@include js/99-start.js-->
+</script>
+
+<style id="stone-ui"><!--@include css/stone-ui.css-->
+</style>
+
+<style id="stone-menus"><!--@include css/stone-menus.css-->
+</style>
+<style id="phone-hud"><!--@include css/phone-hud.css-->
+</style>
+<style id="ochre-panels"><!--@include css/ochre-panels.css-->
+</style>
+<script id="cave-walls"><!--@include js/cave-walls.js-->
+</script>
+<script id="cave-art"><!--@include js/cave-art.js-->
+</script>
+<!-- installable and playable offline once added to the home screen (sw.js). Only on the hosted site (or a local test server),
+     in its own window: not when opened from a file or inside another page -->
+<script>if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost')&&window.top===window)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
+</html>

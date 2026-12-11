@@ -1,0 +1,3 @@
+prfShow();boot();requestAnimationFrame(frame);
+
+})();

@@ -1,0 +1,26 @@
+
+/* the splash, studio logo and loading screen (js/22-splash-loading.js): black over everything from the first paint */
+#boot{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
+#boot.out{opacity:0;pointer-events:none}
+#boot>*{display:none}
+#boot[data-phase=press] #bootArt,#boot[data-phase=press] #bootMark,#boot[data-phase=press] #bootPress,#boot[data-phase=press] #bootCopy,#boot[data-phase=logo] #logoVid,#boot[data-phase=load] #bootLoad{display:block}
+/* the splash art (img/splash.webp, 1672x941) fills the screen, cropped at the edges if the screen's shape differs
+   (whole on a portrait screen), and "Press any button" sits on it, in the dark ground under the tagline */
+#bootArt{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 1672 / 941));aspect-ratio:1672/941;transform:translate(-50%,-50%);animation:bootIn .8s ease both}
+@media(orientation:portrait){#bootArt{width:100vw}#bootPress{--artH:56.28vw}}
+@keyframes bootIn{from{opacity:0}}
+/* the studio mark sits in the screen's own bottom-left corner, so trimming the art's edges never cuts it */
+#bootMark{position:absolute;left:max(2.4vmin,env(safe-area-inset-left,0px));bottom:max(2.4vmin,env(safe-area-inset-bottom,0px));width:calc(min(100vw,100vh * 1672 / 941) * .2);min-width:120px;height:auto;animation:bootIn .8s ease both;pointer-events:none}
+#bootArt img{display:block;width:100%;height:100%;image-rendering:auto}
+/* the copyright line, small and quiet in the bottom-right corner, opposite the studio mark */
+#bootCopy{position:absolute;right:max(2.4vmin,env(safe-area-inset-right,0px));bottom:max(2.4vmin,env(safe-area-inset-bottom,0px));font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(10px,1.05vw,15px);letter-spacing:.04em;color:#9a8f86;opacity:.85;text-shadow:0 1px 0 #000;animation:bootIn .8s ease both;pointer-events:none;user-select:none}
+/* "Press any button": in the dark ground 83% down the art (the art is centred, as tall as max(56.28vw,100vh)), but
+   never lower than the bottom of the screen when the art is trimmed there */
+#bootPress{--artH:max(56.28vw,100vh);position:absolute;left:0;right:0;top:min(calc(50vh + .33 * var(--artH)),calc(100vh - 1.3em - 5vmin));text-align:center;font-family:'Kindlewild',sans-serif;font-size:clamp(22px,3.6vw,52px);letter-spacing:.08em;color:#f2e6c8;text-shadow:0 3px 0 #000;animation:bootBlink 1.4s steps(2) infinite;user-select:none}
+@keyframes bootBlink{50%{opacity:.25}}
+#logoVid{width:100%;height:100%;object-fit:contain;background:#000}
+#bootLoad{width:min(440px,80vw);text-align:center;user-select:none}
+#bootLoad .lt{font-family:'Tooth and Claw Carved','Kindlewild',sans-serif;font-size:clamp(30px,6vw,58px);color:#f2e6c8;text-shadow:0 4px 0 #3a1c06;margin-bottom:22px}
+#bootLoad .lb{height:14px;background:#1b1611;border:2px solid #4a3c2c;box-shadow:inset 0 0 0 1px #2c261f;padding:2px}
+#bootBar{display:block;height:100%;width:0;background:#d8a632;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.3);transition:width .25s linear}
+#bootTip{margin-top:18px;font-family:'Kindlewild',sans-serif;font-size:clamp(13px,1.8vw,17px);line-height:1.4;color:#bfb08e}

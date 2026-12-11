@@ -1,0 +1,6 @@
+
+/* the painted logo is the title: cream letters outlined in charcoal under a red-ochre sun */
+.mtitle h1.mlogo{margin:0;line-height:0;font-size:0}
+.mtitle h1.mlogo img{display:block;height:calc(var(--tw) * .18);width:auto;max-width:calc(var(--tw) - 100px);object-fit:contain;filter:drop-shadow(0 3px 0 rgba(20,14,10,.55))}
+.mtitle .tag{margin-top:2px}
+@media(max-height:460px) and (orientation:landscape){#title .mtitle{padding-bottom:16px}#title .mtitle .mnav{gap:4px}#title .mtitle .mb{height:30px}.mtitle h1.mlogo img{height:calc(var(--tw) * .14);filter:drop-shadow(0 2px 0 rgba(20,14,10,.55))}}

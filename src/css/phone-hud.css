@@ -1,0 +1,29 @@
+
+/* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and
+   compass go to about 1.6x (whole device pixels, set in touchLayout), the stone frames get thinner, the hotbar slots
+   and the Use / Run / Craft squares shrink a little (70px, comfortably thumb-sized), and the joystick ring gets smaller */
+@media(max-height:520px){
+ body.touch #compass,body.touch #hud,body.touch #hotbar{border-width:7px;border-image-width:7px}
+ body.touch #compass{padding:2px 5px 3px;top:max(6px,env(safe-area-inset-top))}
+ body.touch #hud{padding:2px 5px 3px;top:max(6px,env(safe-area-inset-top));right:calc(max(8px,env(safe-area-inset-right)) + 42px)}
+ body.touch #vitals{gap:3px;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
+ body.touch #mapw{top:max(6px,env(safe-area-inset-top))}
+ body.touch #mapw{right:max(8px,env(safe-area-inset-right))}
+ body.touch #bPause{width:36px;min-width:36px;height:36px;min-height:36px;border-width:6px;border-image-width:6px}
+ body.touch .pzi{width:12px;height:15px;border-left-width:4px;border-right-width:4px}
+ body.touch #hotbar{padding:1px;gap:2px;bottom:max(6px,env(safe-area-inset-bottom))}
+ body.touch .hs{width:clamp(28px,calc((100vw - 400px) / 8),36px);height:clamp(28px,calc((100vw - 400px) / 8),36px);border-width:5px;border-image-width:5px}
+ body.touch .hs .k{font-size:9px;left:1px;top:-3px}
+ body.touch .hs .n{font-size:11px;right:0;bottom:-3px}
+ body.touch #bBag{font-size:13px;padding:0 7px;border-width:6px;border-image-width:6px}
+ body.touch #btns{width:146px;height:146px;bottom:max(6px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
+ body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bJump{width:70px;height:70px;font-size:16px;border-width:7px;border-image-width:7px}
+ body.touch #bAct{font-size:20px}
+ body.touch #bAct.long{font-size:13px}
+ body.touch #bRun{right:76px;bottom:0}
+ body.touch #bCraft{right:0;bottom:76px}
+ body.touch #bEat{right:76px;bottom:76px}body.touch #bJump{right:0;bottom:76px}
+ body.touch #base{width:80px;height:80px;margin:-40px 0 0 -40px}
+ body.touch #knob{width:42px;height:42px;margin:-21px 0 0 -21px}
+ body.touch #hbName{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 44px)}
+}

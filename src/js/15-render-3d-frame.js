@@ -1,0 +1,557 @@
+------ per-frame instance assembly ---------- */
+/* a damaged wall section shows a health bar above it; it goes once the section is mended back to full */
+const WBH={spike:22,gate:22,logw:28,stonew:28};
+function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)||p.hp<=0)continue;const q=at(p);if(!q)continue;const X=Math.round(q[0])-8,Y=Math.round(q[1]);
+ if(X<-20||Y<-20||X>pbW+20||Y>pbH+40)continue;const f=Math.max(0,Math.min(1,p.hp/mx)),w=Math.max(1,Math.round(14*f));
+ px.fillStyle='rgba(20,14,10,.85)';px.fillRect(X,Y,16,4);px.fillStyle=f>.6?'#7fd65a':f>.3?'#e8c547':'#e0533c';px.fillRect(X+1,Y+1,w,2)}}
+
+let IB=new Float32Array(20*8192),nI=0,IB2=new Float32Array(20*2048),nI2=0,IB3=new Float32Array(20*1024),nI3=0,DB3=[],DB=[],BBB=[],DSC=[],oid=0;
+const growI=n=>{if(n*20>IB.length){const nb=new Float32Array(Math.max(n*20,IB.length*2));nb.set(IB);IB=nb}};
+function snapW(W){const X=dot3(R3.r,W),Y=-dot3(R3.u,W),dx=Math.round(X)-X,dy=Math.round(Y)-Y;return[W[0]+R3.r[0]*dx-R3.u[0]*dy,W[1]+R3.r[1]*dx-R3.u[1]*dy,W[2]+R3.r[2]*dx-R3.u[2]*dy]}
+/* fl: 2*blur + 8*tint (1 white, 2 ok-ghost, 3 bad-ghost) + 32*screen-door fade level (1..3) */
+let LEAN=null;const FLINCH_T=.28;/* how long a creature's hit flinch lasts (s) */
+/* its shape: snaps to full in 0.05 s, eases back with a slight overshoot past upright */
+const flinchAmt=e=>e<.05?e/.05:(()=>{const u=(e-.05)/(FLINCH_T-.05);return Math.pow(1-u,2)-.18*Math.sin(u*Math.PI)*u})();/* [lean x, lean z, model height] for the model being pushed, or null */
+function pushM(md,fa,fb,t,W,ang,fl=0,decs=true){if(!md)return;const A=md.fr[fa];if(!A)return;
+ /* 1024: a tree near the player whose leaves may be cut away round them: the canopy goes to the second list at full
+    strength, while trunk and branches stay solid in the main one, so a thinned forest still reads as a forest */
+ if(fl&1024){const f2=fl&~1536,split=A.trunk&&A.trunk.some(v=>v),sv=IB,sn=nI;IB=IB2;nI=nI2;pushM2(md,fa,fb,t,W,ang,f2,decs,split?1:0);IB2=IB;nI2=nI;IB=sv;nI=sn;
+  if(split)pushM2(md,fa,fb,t,W,ang,f2,false,2);return}
+ /* translucent things (covering trees, damage blink, build preview) are built in the second list */
+ if(R3.toP){const sv=IB,sn=nI,sd=DB;IB=IB3;nI=nI3;DB=DB3;pushM2(md,fa,fb,t,W,ang,fl,decs);IB3=IB;nI3=nI;IB=sv;nI=sn;DB=sd;return}
+ if(fl&96){const split=!(fl&512)&&A.trunk&&A.trunk.some(v=>v),f2=fl&~512;
+  const sv=IB,sn=nI;IB=IB2;nI=nI2;pushM2(md,fa,fb,t,W,ang,f2,decs,split?1:0);IB2=IB;nI2=nI;IB=sv;nI=sn;
+  if(split)pushM2(md,fa,fb,t,W,ang,f2&~96,false,2);return}
+ pushM2(md,fa,fb,t,W,ang,fl,decs)}
+/* SCL: size of the thing being drawn, about its base (trees and palms vary in height). MROT: an extra turn of the model
+   in its own frame before its heading, such as a flier banking into a turn and pitching (null for none) */
+let SCL=1,MROT=null;
+/* LEGS: when set ([frame A data, frame B data or null, t]), the legs (parts 5 and 6) are posed from these frames instead,
+   so a creature biting on the run keeps its stride while the rest of it strikes */
+let LEGS=null;
+/* MSWAP: materials swapped while one model is drawn. SKINSW turns a skinned carcass's hide to raw meat; horn, beak,
+   bone, plates, crests and frills keep their own colours */
+let MSWAP=null;const SKINSW=(()=>{const keep=new Set(['horn','beak','bone','splate','crest','fril','frilR','mouth']),a=new Float32Array(MAT.length);
+ for(const n in MI)a[MI[n]]=keep.has(n)?MI[n]:MI.raw;return a})();
+function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];let B=fb>=0?md.fr[fb]:null;if(!B||B.n!==A.n||!(t>0))B=null;
+ const ca=Math.cos(ang),sa=Math.sin(ang),n=A.n,Da=A.D,Db=B&&B.D,sl=A.sl,id=++oid,f0=fl+2*md.blur;growI(nI+n);if(R3.dbg)R3.dbg[id]=R3.cur;
+ const HS=decs?headSnap(A,B,t,W,ca,sa):null;
+ let m=0;for(let i=0;i<n;i++){if(sel&&(A.trunk[i]?sel===1:sel===2))continue;const b=i*16,o=(nI+m)*20;m++;
+  const lg=LEGS&&(Da[b+13]===5||Da[b+13]===6),PA=lg?LEGS[0]:Da,PB=lg?LEGS[1]:Db,tt=lg?LEGS[2]:t;const v=k=>PB?PA[b+k]+(PB[b+k]-PA[b+k])*tt:PA[b+k];
+  let x=v(0)*SCL,y=v(1)*SCL,z=v(2)*SCL;if(MROT){const M=MROT,x0=x,y0=y;x=M[0]*x0+M[1]*y0+M[2]*z;y=M[3]*x0+M[4]*y0+M[5]*z;z=M[6]*x0+M[7]*y0+M[8]*z}IB[o]=W[0]+ca*x-sa*z;IB[o+1]=W[1]+y;IB[o+2]=W[2]+sa*x+ca*z;const hs=HS&&Da[b+13]===HS[3];
+  /* a pushed tree: rotate about its base; the angle grows up the trunk, so the trunk curves and the crown tips over whole */
+  let rk=null;if(LEAN){const A=Math.hypot(LEAN[0],LEAN[1]);if(A>1e-4){const th=A*Math.pow(Math.min(1,Math.max(0,y/LEAN[2])),LEAN[3]??.6),c=Math.cos(th),sn=Math.sin(th),kx=LEAN[1]/A,kz=-LEAN[0]/A;
+   rk=(vx,vy,vz)=>{const kv=kx*vx+kz*vz;return[vx*c-kz*vy*sn+kx*kv*(1-c),vy*c+(kz*vx-kx*vz)*sn,vz*c+kx*vy*sn+kz*kv*(1-c)]};
+   const r=rk(IB[o]-W[0],y,IB[o+2]-W[2]);IB[o]=W[0]+r[0];IB[o+1]=W[1]+r[1];IB[o+2]=W[2]+r[2]}}
+  if(hs){IB[o]+=HS[0];IB[o+1]+=HS[1];IB[o+2]+=HS[2]}
+  const Ax=PB?blendAxes(PA,PB,b,tt):PA.subarray(b+3,b+12);
+  for(let j=0;j<3;j++){let ax=Ax[j*3],ay=Ax[j*3+1],az=Ax[j*3+2];const q=o+3+j*3;if(MROT){const M=MROT,a0=ax,a1=ay;ax=M[0]*a0+M[1]*a1+M[2]*az;ay=M[3]*a0+M[4]*a1+M[5]*az;az=M[6]*a0+M[7]*a1+M[8]*az}IB[q]=(ca*ax-sa*az)*SCL;IB[q+1]=ay*SCL;IB[q+2]=(sa*ax+ca*az)*SCL;if(rk){const r=rk(IB[q],IB[q+1],IB[q+2]);IB[q]=r[0];IB[q+1]=r[1];IB[q+2]=r[2]}}
+  const pt=Da[b+13];IB[o+12]=MSWAP?MSWAP[Da[b+12]]:Da[b+12];IB[o+13]=id*16+(md.cg[pt]??pt);IB[o+14]=id*16+(md.sg[pt]??pt);IB[o+15]=Da[b+14]+f0;
+  IB[o+16]=sl[i*4];IB[o+17]=sl[i*4+1];IB[o+18]=sl[i*4+2];IB[o+19]=sl[i*4+3]}
+ nI+=m;
+ if(decs){const LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
+ for(let di=0;di<A.dec.length;di++){const d=A.dec[di];if(d.mk)continue;const e=Bd&&Bd[di];
+  /* the dot moves with the blended pose, not just the first of the two frames */
+  let p=e?[d.p[0]+(e.p[0]-d.p[0])*t,d.p[1]+(e.p[1]-d.p[1])*t,d.p[2]+(e.p[2]-d.p[2])*t]:d.p,bias=d.b??1.5,vis=true,fac=1;
+  if(d.n){let q=e&&e.n?[d.n[0]+(e.n[0]-d.n[0])*t,d.n[1]+(e.n[1]-d.n[1])*t,d.n[2]+(e.n[2]-d.n[2])*t]:d.n;if(MROT)q=mv(MROT,q);
+   const wx=ca*q[0]-sa*q[2],wz=sa*q[0]+ca*q[2],ql=Math.hypot(wx,q[1],wz)||1;
+   /* on the far side of the part it sits on: hidden, as paint would be */
+   fac=(wx*cb0+q[1]*cb1+wz*cb2)/ql;if(fac<-.3)vis=false;
+   bias=Math.min(bias,((e&&e.s!=null?d.s+(e.s-d.s)*t:d.s)*1.5+.45)*SCL)}
+  if(!vis&&!d.eye)continue;
+  const c3=hex3(d.c);if(MROT)p=mv(MROT,p);let x=(ca*p[0]-sa*p[2])*SCL,y=p[1]*SCL,z=(sa*p[0]+ca*p[2])*SCL;
+  if(LA>1e-4){const th=LA*Math.pow(Math.min(1,Math.max(0,y/LEAN[2])),LEAN[3]??.6),c=Math.cos(th),sn=Math.sin(th),kx=LEAN[1]/LA,kz=-LEAN[0]/LA,kv=kx*x+kz*z;
+   [x,y,z]=[x*c-kz*y*sn+kx*kv*(1-c),y*c+(kz*x-kx*z)*sn,z*c+kx*y*sn+kz*kv*(1-c)]}
+  if(HS&&d.pt===HS[3]){x+=HS[0];y+=HS[1];z+=HS[2]}
+  DO.push({x,y,z,c3,bias,vis,fac,eye:d.eye,s:d.p[2]})}
+ eyePairs(DO,W);
+ for(const o of DO)if(o.vis)DB.push(W[0]+o.x,W[1]+o.y,W[2]+o.z,o.c3[0],o.c3[1],o.c3[2],o.bias,1)}}
+/* a pair of eyes is placed as a pair, like a hand-drawn
+   sprite: their midpoint is rounded to a pixel (so they move with the head as one), both sit on the same pixel row,
+   and the gap between them is a fixed 3, 2 or 0 pixels by how much of the face is towards you (0: just the nearer eye,
+   in profile). Each eye is moved only across the screen (not in depth), so it stays on its face */
+/* a world-space step that moves a point one pixel down the screen without changing its depth or its X */
+function scrDown(){const r=R3.r,u=R3.u,b=R3.b;let cx=b[1]*r[2]-b[2]*r[1],cy=b[2]*r[0]-b[0]*r[2],cz=b[0]*r[1]-b[1]*r[0];const k=-(cx*u[0]+cy*u[1]+cz*u[2]);return Math.abs(k)<1e-6?null:[cx/k,cy/k,cz/k]}
+/* where a model dot ends up (offset from the model's origin), with the same turn, scale and lean as the parts */
+function dotAt(d,e,t,ca,sa){let p=e?[d.p[0]+(e.p[0]-d.p[0])*t,d.p[1]+(e.p[1]-d.p[1])*t,d.p[2]+(e.p[2]-d.p[2])*t]:d.p;if(MROT)p=mv(MROT,p);
+ let x=(ca*p[0]-sa*p[2])*SCL,y=p[1]*SCL,z=(sa*p[0]+ca*p[2])*SCL;const LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0;
+ if(LA>1e-4){const th=LA*Math.pow(Math.min(1,Math.max(0,y/LEAN[2])),LEAN[3]??.6),c=Math.cos(th),sn=Math.sin(th),kx=LEAN[1]/LA,kz=-LEAN[0]/LA,kv=kx*x+kz*z;
+  [x,y,z]=[x*c-kz*y*sn+kx*kv*(1-c),y*c+(kz*x-kx*z)*sn,z*c+kx*y*sn+kz*kv*(1-c)]}return[x,y,z]}
+/* the head is snapped to the pixel grid as one
+   piece, by the point between its eyes: its parts and dots all shift by the same fraction of a pixel (across the screen
+   only, not in depth), so the head, brows, beard and eyes rasterise the same way every frame instead of each edge
+   rounding on its own as the head bobs. Returns the shift and the head's part number, or null */
+function headSnap(A,B,t,W,ca,sa){const dec=A.dec,Bd=B&&B.dec.length===dec.length?B.dec:null;let i=-1,j=-1;
+ for(let q=0;q<dec.length;q++)if(dec[q].eye&&dec[q].pt!=null){if(i<0)i=q;else{j=q;break}}
+ if(j<0||dec[i].pt!==dec[j].pt)return null;const a=dotAt(dec[i],Bd&&Bd[i],t,ca,sa),b=dotAt(dec[j],Bd&&Bd[j],t,ca,sa),dn=scrDown();if(!dn)return null;
+ const r=R3.r,u=R3.u,m=[W[0]+(a[0]+b[0])/2,W[1]+(a[1]+b[1])/2,W[2]+(a[2]+b[2])/2],X=dot3(r,m),Y=-dot3(u,m),dx=Math.round(X)-X,dy=Math.round(Y)-Y;
+ return[r[0]*dx+dn[0]*dy,r[1]*dx+dn[1]*dy,r[2]*dx+dn[2]*dy,dec[i].pt]}
+function eyePairs(DO,W){const r=R3.r,u=R3.u,sx=o=>(W[0]+o.x)*r[0]+(W[1]+o.y)*r[1]+(W[2]+o.z)*r[2],sy=o=>-((W[0]+o.x)*u[0]+(W[1]+o.y)*u[1]+(W[2]+o.z)*u[2]);
+ const dn=scrDown();if(!dn)return;const[cx,cy,cz]=dn;
+ const mvTo=(o,X,Y)=>{const dx=X+.5-sx(o),dy=Y+.5-sy(o);o.x+=r[0]*dx+cx*dy;o.y+=r[1]*dx+cy*dy;o.z+=r[2]*dx+cz*dy};
+ for(let i=0;i<DO.length;i++){const a=DO[i];if(!a.eye||a.pd)continue;let j=-1;
+  for(let q=i+1;q<DO.length;q++){const o=DO[q];if(o.eye&&!o.pd&&Math.sign(o.s)===-Math.sign(a.s)&&o.c3===a.c3||o.eye&&!o.pd&&Math.sign(o.s)===-Math.sign(a.s)&&o.c3[0]===a.c3[0]&&o.c3[1]===a.c3[1]){j=q;break}}
+  if(j<0){a.pd=1;continue}const o=DO[j];a.pd=o.pd=1;
+  const Xa=sx(a),Xb=sx(o),Ym=Math.round((sy(a)+sy(o))/2),Xm=(Xa+Xb)/2,ad=Math.abs(Xb-Xa),sep=ad>=2.4?3:ad>=1.1?2:0;
+  const[L,Rr]=Xa<=Xb?[a,o]:[o,a];
+  if(sep){const lx=Math.round(Xm-sep/2);mvTo(L,lx,Ym);mvTo(Rr,lx+sep,Ym)}
+  else{const c=!L.vis?Rr:!Rr.vis?L:L.fac>=Rr.fac?L:Rr,h=c===L?Rr:L;mvTo(c,Math.round(Xm),Ym);h.vis=false}}}
+/* blending two poses of one ellipsoid: a part's axes can flip sign between frames (same shape), and a plain lerp
+   would squash it flat half-way; so flip to match, lerp, rebuild an orthonormal frame and restore the radii */
+const BA=new Float32Array(9),bv=[[0,0,0],[0,0,0],[0,0,0]],bl=[0,0,0];
+function blendAxes(Da,Db,b,t){const ord=[0,1,2];
+ for(let j=0;j<3;j++){const k=b+3+j*3;let a0=Da[k],a1=Da[k+1],a2=Da[k+2],c0=Db[k],c1=Db[k+1],c2=Db[k+2];if(a0*c0+a1*c1+a2*c2<0){c0=-c0;c1=-c1;c2=-c2}
+  const la=Math.hypot(a0,a1,a2),lb=Math.hypot(c0,c1,c2);bl[j]=la+(lb-la)*t;bv[j][0]=a0+(c0-a0)*t;bv[j][1]=a1+(c1-a1)*t;bv[j][2]=a2+(c2-a2)*t}
+ ord.sort((p,q)=>bl[q]-bl[p]);const[i0,i1,i2]=ord,e0=nrm(bv[i0]),m1=bv[i1],d=m1[0]*e0[0]+m1[1]*e0[1]+m1[2]*e0[2];
+ const e1=nrm([m1[0]-d*e0[0],m1[1]-d*e0[1],m1[2]-d*e0[2]]);let e2=crs(e0,e1);if(e2[0]*bv[i2][0]+e2[1]*bv[i2][1]+e2[2]*bv[i2][2]<0)e2=scl(e2,-1);
+ const E=[];E[i0]=e0;E[i1]=e1;E[i2]=e2;for(let j=0;j<3;j++){BA[j*3]=E[j][0]*bl[j];BA[j*3+1]=E[j][1]*bl[j];BA[j*3+2]=E[j][2]*bl[j]}return BA}
+const cyc=(q,n,base)=>{const f=Math.floor(q),t=q-f;return[base+((f%n)+n)%n,base+(((f+1)%n)+n)%n,t]};
+/* ---------- the sun (and moon): one path, shared with the sky clock. At noon it sits where the art was first lit from
+   (57 degrees up), and swings from one side at sunrise to the other at sunset. Shading eases back to that noon light
+   when the sun or moon is low, so nothing jumps when one sets and the other rises ---------- */
+const NOON=nrm([-.4206,.8426,.3366]),NAZ=Math.atan2(NOON[2],NOON[0]),NEL=Math.asin(NOON[1]);
+function sunNow(){const sp=sunPos(time),h=Math.sin(Math.PI*sp.u),az=NAZ+(sp.u-.5)*Math.PI*.72,el=(sp.day?NEL:NEL*.8)*Math.pow(h,.85);
+ const L=[Math.cos(el)*Math.cos(az),Math.sin(el),Math.cos(el)*Math.sin(az)],se=Math.max(el,.25),Ls=[Math.cos(se)*Math.cos(az),Math.sin(se),Math.cos(se)*Math.sin(az)];
+ const k=Math.min(1,Math.max(0,(h-.03)/.17)),st=k*k*(3-2*k)*(sp.day?.8:.3),mx=Math.min(1,h*2.5);
+ return{L:nrm(NOON.map((v,i)=>v+(L[i]-v)*mx)),Ls,st,day:sp.day}}
+const SUN={st:0};const SMAPN=1024;
+/* round contact shadows only stand in when there are no real ones (around sunrise and sunset), so nothing has two */
+/* a flyer's stand-in shadow: its outline from above (a narrow body and long thin wings) turned to its heading */
+function shadowWing(x,y,hpx,span,ang,a=.3){a*=SUN.ok?Math.max(0,1-(SUN.st||0)/.2):1;if(a<=.01)return;const W=wpt(x,y,hpx),c=[.031,.094,.059];
+ DSC.push(W[0],W[1]+.6,W[2],span,c[0],c[1],c[2],a,.13,ang+PI/2,0,1);DSC.push(W[0],W[1]+.6,W[2],span*.3,c[0],c[1],c[2],a*.8,.3,ang,0,1)}
+function shadow(x,y,hpx,rx,col=[.031,.094,.059],a=.36){a*=SUN.ok?Math.max(0,1-(SUN.st||0)/.2):1;if(a<=.01)return;const W=wpt(x,y,hpx);DSC.push(W[0],W[1]+.6,W[2],rx*1.12,col[0],col[1],col[2],a,1,0,0,1)}
+/* wakes: foam left on the water by anything moving through the sea. Moving things drop points at the bow; each point's
+   two arms spread sideways as it ages, so together they draw a V that follows the real path, breaking up and dithering
+   away, with churned foam down the middle once the body has passed. Still things send out faint broken ripples.
+   b: bow ahead of centre, w: half-width where the arms start, l: life (s), r/q/g: ripple start radius, squash, growth (px) */
+let WT=0;const WAKES=[],WKS={elasmo:{b:16,w:4,l:2.3,r:11,q:.72,g:14},krono:{b:27,w:6,l:2.5,r:15,q:.72,g:16},raft:{b:18,w:12,l:2.2,r:19,q:.82,g:12},swim:{b:5,w:2,l:1.3,r:4,q:.85,g:8}};
+function wakeSrc(o,kind,ang){const c=WKS[kind],s=o.wk||(o.wk={x:o.x,y:o.y,t:WT,mt:-9,rt:WT+R()}),d=Math.hypot(o.x-s.x,o.y-s.y);
+ if(d>2.5||WT<s.t){s.x=o.x;s.y=o.y;s.t=WT;s.mt=WT;return}
+ if(d>=.14){const v=Math.min(4,Math.max(.5,d/Math.max(.02,WT-s.t))),h=c.b/TU;
+  WAKES.push({x:o.x+Math.cos(ang)*h,y:o.y+Math.sin(ang)*h,a:ang,t:WT,w:c.w,sp:v*TU*.36,v:v*TU,l:c.l,sd:R(),k:0});s.x=o.x;s.y=o.y;s.t=WT;s.mt=WT}
+ else if(WT-s.mt>.35&&WT>=s.rt){s.rt=WT+1.1+R()*.8;WAKES.push({x:o.x,y:o.y,a:ang,t:WT,w:c.r,q:c.q,g:c.g,l:1.7,sd:R(),k:1})}}
+function drawWakes(){if(state!=='pause')WT+=rdt;const sy=-CLIFF*HU+.5;let j=0;
+ for(const w of WAKES){const e=WT-w.t,f=e/w.l;if(f>=1||f<0)continue;WAKES[j++]=w;const X=w.x*TU,Z=w.y*TU,ca=Math.cos(w.a),sa=Math.sin(w.a);
+  if(w.k){const r=w.w+w.g*Math.pow(f,.7);DSC.push(X,sy,Z,r,.86,.97,1,(1-f)*.75,w.q+(1-w.q)*f,w.a,1-2.3/r,-2-w.sd*.99);continue}
+  /* arms: solid overlapping dashes while fresh, so they read as lines and not as the sea's own sparkle; past halfway they
+     break into gaps and dither out, and the foam cools from white to pale blue */
+  const lat=w.w+w.sp*e,th=Math.atan2(w.sp,w.v),al=f<.55?1:1-(f-.55)/.45,cr=.97-f*.2,cg=1-f*.07,hl=2.7-f*.9,tk=f<.2?2.6:f<.5?2:1.5;
+  for(const s of[-1,1]){if(f>.4&&(w.sd*(s+3)*7.31)%1<(f-.4)*1.1)continue;
+   const jt=lat+((w.sd*(s+5)*3.7)%1-.5)*(1+f*2.2);DSC.push(X-sa*s*jt,sy,Z+ca*s*jt,hl,cr,cg,1,al,tk/hl,w.a-s*th,0,-1)}
+  /* churned water down the middle */
+  if(f<.5){const jl=(w.sd*13.7%1-.5)*(w.w*.9+w.sp*e*.5),r=1.4+(w.sd*5.3%1)*1.1;DSC.push(X-sa*jl,sy,Z+ca*jl,r,.93,.99,1,f<.25?1:1-(f-.25)/.25,1,0,0,-1)}}
+ WAKES.length=j;if(j>2500)WAKES.splice(0,j-2500)}
+const SEAT_H=7.5;/* how high the seat of the sitting log is (model units) */
+/* a gate stands tall when a log or stone wall meets either of its ends; checked once a second */
+function gateTall(p){if(!(now-(p.tT??-9)<1)){p.tT=now;const E=[[p.ax,p.ay],[p.bx,p.by]];p.tall=walls.some(w=>(w.k==='logw'||w.k==='stonew')&&!w.gone&&[[w.ax,w.ay],[w.bx,w.by]].some(([x,y])=>E.some(([u,v])=>Math.abs(x-u)+Math.abs(y-v)<.05)))}return p.tall}
+/* the raft's own wake source (it keeps its state on the object) */
+const RWO={x:0,y:0};
+/* how much lighter each cliff level is (see FS_GROUND) */
+let GLIFT=.12;
+function playerM(){R3.toP=1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.bknife?'bknife':P.knife?'knife':'fist'):P.grab>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
+ let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
+ if(P.riding&&P.alive&&mset('raft')){const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;pushM(mset('raft'),0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
+ else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
+ if(P.riding&&P.alive){W=[W0[0],W0[1]+4*HU,W0[2]]}
+ const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
+ if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
+ if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
+ else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
+ else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
+  fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
+ else if(!P.alive){const k=pick(DTT,P.dying);fa=PO.die+k;if(k<DTT.length-1){fb=fa+1;t=Math.min(1,(P.dying-DTT[k])/(DTT[k+1]-DTT[k]))}}
+ else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=PO.act+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
+ else if(P.climb&&P.climb.off&&P.alive)[fa,fb,t]=cyc(P.wp*8,8,PO.walk);/* stepping in off the lip at the top */
+ else if(P.climb&&P.alive)[fa,fb,t]=cyc(P.climb.h*8/20,8,PO.climb);/* a full cycle (both hands) every 20 px climbed */
+ else if(P.grab>0){const q=(1-P.grab/GRAB_T)*5,k=Math.min(4,Math.floor(q));fa=PO.grab+k;fb=fa+1;t=q-k}
+ else if(P.shk>0)[fa,fb,t]=cyc((SHK_T-P.shk)*7,4,PO.shake);
+ else if(P.skn>0)[fa,fb,t]=cyc((SKN_T-P.skn)*5.5,4,PO.skin);
+ else if(P.hurt>0&&P.hurt<=.22)fa=PO.hurt+(P.hurt<.09?1:0);
+ else if(swimD&&P.alive)[fa,fb,t]=cyc(P.mv?P.wp*3.2:P.it*1.1,8,PO.swim);
+ /* in the air: legs tucked mid-stride going up, reaching down coming in */
+ else if(P.jz>0){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}
+ else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
+ if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=128;if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
+ pushM(md,fa,fb,t,W,P.ang,fl);R3.toP=0;return W}
+function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF:d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
+ fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
+ W=snapW(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;
+ if(d.k==='quetz'){const gr=d.alt<.5&&(d.st==='stalk'||d.st==='forage'||d.st==='roost');
+  if(d.dying)fa=QF.die+(d.down?1:0);else if(d.st==='descend'&&d.alt<QLA&&!(d.flap>0&&d.alt>QLA*.7)){const p=Math.min(1.999,qLandU(d.alt)*2),i=Math.floor(p);fa=QF.launch+5-i;fb=fa-1;t=p-i}
+  else if(gr&&d.ldT!=null&&d.ldT<.7&&!(d.bite>0)){const L=QF.launch,u=d.ldT;if(u<.35){fa=L+3;fb=L;t=sm(u/.35)}else{fa=L;fb=QF.idle;t=sm((u-.35)/.4)}}
+  /* (the first frame after it decides to go, before the take-off has run once, counts as the start of it) */
+  else if(d.st==='takeoff'&&(d.lt??(d.alt<.5?0:9))<QLT){const L=QF.launch,u=d.lt??0,sm2=x=>x*x*(3-2*x);
+   if(u<.6)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else if(u<.85){fa=QF.walk+(d.lwf||0);fb=L;t=sm2((u-.6)/.25)}else if(u<1)fa=L;
+   else if(u<1.18){fa=L;fb=L+1;t=sm2((u-1)/.18)}else if(u<1.36){fa=L+1;fb=L+2;t=sm2((u-1.18)/.18)}else{const p=Math.min(3.999,(u-1.36)/(QLT-1.36)*4),i=Math.floor(p);fa=L+2+i;fb=fa+1;t=p-i}}else if(gr){if(d.bite>0)fa=QF.atk+Math.min(3,Math.floor((1-d.bite/.45)*4));else if(d.mv)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else[fa,fb,t]=cyc(d.it*2.5,4,QF.idle)}
+  else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide)}
+ else if(d.sp.fly&&!d.dying&&(d.st==='eat'||d.st==='roost'))fa=8+(d.bite>0?1:0);
+ else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
+  else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
+ else{const F=d.sp.aq?FA:FL;d.vocOn=0;
+  if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
+  else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,d.run?F.run:0):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
+  else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
+   wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: rears up through the wind-up, highest just before the feet come down */fa=F.atk;fb=F.atk+1;t=Math.min(1,(1-d.wind/d.sp.wind)*1.25)}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
+  /* straight out of a bite into the run: ease from the end of the bite into the stride */
+  else if(d.mv&&d.rec>0){[fa,fb,t]=cyc(d.wp*8,8,d.run?F.run:0);fb=F.atk+3;t=Math.min(1,d.rec/.2)}
+  else if(d.mv||d.pivT>0)[fa,fb,t]=cyc(d.wp*8,8,d.mv&&d.run?F.run:0);else[fa,fb,t]=cyc(d.it*3.5,4,F.idle);
+  /* easing into and out of feeding: the head comes down to the food and lifts back up (about half a second each way)
+     instead of snapping between the feeding pose and standing */
+  if(md.fr.length>FL.eat&&!d.sp.aq&&!d.dying){const dd=Math.min(.1,Math.max(0,now-(d.eDT??now)));d.eDT=now;
+   const busy=d.call>0||d.vocOn||d.tw>0||d.wind>0||(d.bite>0&&!(d.eatT>0)),eating=d.eatT>0&&!busy;
+   if(busy)d.eW=0;
+   else if(eating){d.eLF=t>.5&&fb>=0?fb:fa;d.eW=Math.min(1,(d.eW||0)+dd/.4);if(d.eW<1){const st=d.mv?Math.floor(((d.wp*8)%8+8)%8):F.idle;fb=d.eLF;fa=st;t=sm(d.eW)}}
+   else if(d.eW>0){d.eW=Math.max(0,d.eW-dd/.55);const nf=t>.5&&fb>=0?fb:fa;fa=d.eLF??FL.eat+3;fb=nf;t=1-sm(d.eW)}}}
+ d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}
+ /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
+ if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
+  if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):null;const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+ dbgList(d,L0);
+ if((d.sp.aq||wet)&&!(d.dying>1.1))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
+ if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
+ if(!d.sp.aq&&!wet){if(d.sp.fly&&d.alt>=.5&&!d.dying)shadowWing(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?Math.max(24,44-d.alt/7):Math.max(8,15-d.alt/10),d.ang,d.k==='quetz'?.3:.26);
+  else shadow(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?d.sp.sh:d.sp.fly?Math.max(2,6-d.alt/14):d.sp.sh*(d.dying?1.2:1))}}
+/* does any part of this model, nearer the camera than the player, sit over the window round the player on screen?
+   Marks which window samples it covers (COV), so the frame knows how thickly the player is hemmed in */
+const PSAMP=[[-5,-25],[0,-25],[5,-25],[-5,-17],[0,-17],[5,-17],[-5,-9],[0,-9],[5,-9],[-4,-2],[4,-2]];
+/* the see-through window: a circle of WIN pixels round the player's middle */
+const WIN=40;for(const rr of[14,27,WIN])for(let k=0;k<10;k++){const a=k/10*TAU+rr*.1;PSAMP.push([Math.cos(a)*rr,-13+Math.sin(a)*rr])}
+const COV=new Uint8Array(PSAMP.length);
+function occl(md,f,W,PW,pX,pY,ang=0){const A=md&&md.fr[f];if(!A)return false;const{r,u,b}=R3,pz=dot3(b,PW)-20,D=A.D,n=PSAMP.length,ca=Math.cos(ang),sa=Math.sin(ang);let hit=false;
+ const S=SCL;for(let i=0;i<A.n;i++){const k=i*16,c=[W[0]+(ca*D[k]-sa*D[k+2])*S,W[1]+D[k+1]*S,W[2]+(sa*D[k]+ca*D[k+2])*S];if(dot3(b,c)<=pz)continue;
+  let hx=0,hy=0;for(let j=0;j<3;j++){const q=k+3+j*3,a=[(ca*D[q]-sa*D[q+2])*S,D[q+1]*S,(sa*D[q]+ca*D[q+2])*S];hx+=dot3(r,a)**2;hy+=dot3(u,a)**2}hx=Math.sqrt(hx)+.5;hy=Math.sqrt(hy)+.5;
+  const X=dot3(r,c)-R3.bx,Y=-dot3(u,c)-R3.by;if(Math.abs(X-pX)>hx+WIN+2||Math.abs(Y-(pY-13))>hy+WIN+2)continue;
+  for(let s=0;s<n;s++){const dx=(pX+PSAMP[s][0]-X)/hx,dy=(pY+PSAMP[s][1]-Y)/hy;if(dx*dx+dy*dy<=1){COV[s]=1;hit=true}}}
+ return hit}
+const FADE_LV=a=>a>.95?0:a>.68?32:a>.38?64:96;
+function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.y));if(p.sh>0){const s=Math.sin(p.sh*70)>0?1:-1;W=[W[0]+R3.r[0]*s,W[1],W[2]+R3.r[2]*s]}
+ /* trees over the window go to the cut layer at full strength; how much shows through is decided per pixel later */
+ const fade=(md,f,ang=0)=>md&&PW&&P.alive&&Math.abs(p.x-P.x)+Math.abs(p.y-P.y)<9&&occl(md,f,W,PW,pX,pY,ang)?1024:0;
+ switch(p.k){
+ case'tree':{const st=mset(p.ts||'tree'),md=st&&st[p.v%st.length];const ra=treeA(p),S=treeS(p);SCL=S;if(p.hp<=0){const sm=p.ts==='dead'&&MD.dstump?MD.dstump[[0,1,0,2,2,0][p.v%6]]:p.ts==='cyp'&&MD.cstump?MD.cstump:MD.stump;pushM(sm,0,-1,0,W,ra);felledM(p,md,0,W,ra);SCL=1;return}if(!st){SCL=1;return}
+  {const[a,b,t]=cyc(now*.9+p.ph,4,0);LEAN=LEANW(p,(md.h||40)*S,0);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),17*S);break}
+ case'palm':{const st=MD.palm,S=treeS(p),ra=treeA(p);SCL=S;if(p.hp<=0){pushM(MD.stump,1,-1,0,W,ra);if(st)felledM(p,st[p.v%3],0,W,ra);SCL=1;return}if(!st){SCL=1;return}const md=st[p.v%3],co=Math.min(3,p.co)*4;
+  {const[a,b,t]=cyc(now*.8+p.ph,4,co);LEAN=LEANW(p,(md.h||40)*S,1);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),11*S);break}
+ case'therm':{const md=MD.therm&&MD.therm[p.v%3];if(!md)return;SCL=p.sz;pushM(md,0,-1,0,W,p.ang||0);SCL=1;break}
+ case'rock':{const st=mset(p.rs||'rock');if(!st)return;pushM(st[p.v%3],p.amt>=4?0:p.amt>=2?1:p.amt>=1?2:3,-1,0,W,0);if(p.amt>0)shadow(p.x,p.y,gz(p.x,p.y),9);break}
+ case'bush':{const md=MD.bush&&MD.bush[p.v%3];if(!md)return;pushM(md,0,-1,0,W,0,0,false);shadow(p.x,p.y,gz(p.x,p.y),9);
+  let k=0;for(const d of md.fr[0].dec){if(!d.mk)continue;if(k++>=p.be)break;DB.push(W[0]+d.p[0],W[1]+d.p[1],W[2]+d.p[2],.91,.22,.29,2,2)}break}
+ case'fire':{pushM(MD.fire,p.fuel>0?0:1,-1,0,W,0);pushM(MD.fireF,0,-1,0,W,0);/* food on the fire: raw on the spit while cooking, roasted when it's ready */if((p.ck&&p.ck.length)||(p.dn&&p.dn.length))pushM(MD.spit,p.ck&&p.ck.length?1:0,-1,0,W,0);
+  if(p.fuel>0){const tier=p.fuel>90?0:p.fuel>35?1:2,fl=SPR.flame[tier][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+1,W[2],...r);
+   DSC.push(W[0],W[1]+.5,W[2],22,1,.6,.24,.22+Math.sin(now*9+p.ph)*.05,1,0,0,1)}else shadow(p.x,p.y,gz(p.x,p.y),10);break}
+ case'raft':pushM(MD.raft,0,-1,0,W,p.ang||0,128);wakeSrc(p,'raft',p.ang||0);break;
+ case'dlog':{if(p.taken)return;if(MD.dlog)pushM(MD.dlog,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8);break}
+ case'arrow':{if(p.taken||!MD.arrowF)return;pushM(MD.arrowF,0,-1,0,[W[0],W[1]+.8,W[2]],p.ang||0);break}
+ case'torch':{if(MD.torchP)pushM(MD.torchP,0,-1,0,W,0);if(p.fuel>0){const fl=SPR.flame[2][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+11,W[2],...r)}break}
+ case'stick':case'stones':{if(p.taken)return;const st=MD[p.k];if(!st)return;pushM(st[p.v%3],0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),p.k==='stick'?6:4);break}
+ case'coco':{if(p.taken||!MD.cocoI)return;const t=now-p.t0,g=520,zg=gz(p.x,p.y),z0=p.z0??zg,tf=Math.sqrt(2*Math.max(0,z0-zg)/g);let x=p.x,y=p.y,z=zg,spin=0;
+  if(t<tf){const u=t/tf;x=p.x0+(p.x-p.x0)*u;y=p.y0+(p.y-p.y0)*u;z=z0-.5*g*t*t;spin=t*9}
+  else{const u=t-tf,bt=.22;if(u<bt)z=zg+Math.max(0,(g*bt/2)*.5*u-(g*.5/2)*u*u);if(!p.thud){p.thud=1;puff(p.x,p.y,'dust');nSndAt('coconut_land',p.x,p.y,14,.6)}}
+  pushM(MD.cocoI,0,-1,0,snapW(wpt(x,y,z)),p.ang+spin);shadow(p.x,p.y,zg,3);break}
+ case'spike':pushM(MD.spike,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
+ case'logw':pushM(MD.logw,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
+ case'stonew':pushM(MD.stonew,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
+ case'gate':pushM(MD.gate,Math.round((p.open||0)*2)+(gateTall(p)?3:0),-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
+ case'bundle':pushM(MD.bundle,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),4);break;
+ case'basket':pushM(MD.basket,Math.round((p.lid||0)*3),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),5);break;
+ case'hole':if(MD.hole)pushM(MD.hole,p.sand?1:0,-1,0,W,p.v*.5);break;
+ case'nbox':if(MD.nbox){const a=p.ang||0;pushM(MD.nbox,0,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);
+  if(MD.egg){const c=Math.cos(a),s=Math.sin(a),at=(u,v,y)=>[W[0]+u*c-v*s,W[1]+y,W[2]+u*s+v*c];
+   if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
+   for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
+ case'cairn':if(MD.cairn){pushM(MD.cairn,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),10)}break;
+ case'seat':if(MD.seat){pushM(MD.seat,0,-1,0,W,(p.ang||0)+PI/2);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
+ case'fwp':if(MD.fwp){pushM(MD.fwp,Math.min(4,Math.ceil((p.logs|0)/5)),-1,0,W,(p.ang||0)+PI/2);shadow(p.x,p.y,gz(p.x,p.y),9)}break;
+ case'dry':if(MD.dry){const w=(p.hang||[]).length>0,d=(p.dm|0)+(p.df|0)>0;pushM(MD.dry,w&&d?3:d?2:w?1:0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),6)}break;
+ case'rain':if(MD.rain){pushM(MD.rain,(p.w||0)>=2.5?2:(p.w||0)>=.5?1:0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),6)}break;
+ case'trap':if(MD.trap)pushM(MD.trap,p.fish>0?1:0,-1,0,W,p.ang||0);break;
+ case'farm':if(MD.farm){const fr=!p.crop?0:p.crop==='wheat'?(p.g<.34?1:p.g<1?2:3):(p.g<.5?4:5);pushM(MD.farm,fr,-1,0,W,0,!p.crop&&p.t>FARM_T*.6?FADE_LV(1-(p.t-FARM_T*.6)/(FARM_T*.4))|512:0)}break;
+ case'sap':if(MD.sap){pushM(MD.sap,(p.kind==='palm'?2:0)+(p.g<.5?0:1),-1,0,W,p.v*.5);shadow(p.x,p.y,gz(p.x,p.y),3)}break;
+ case'bench':if(MD.bench){pushM(MD.bench,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),9)}break;
+ case'rack':if(MD.rack){pushM(MD.rack,p.fur>0?1:p.lth>0?2:0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),6)}break;
+ case'lean':pushM(p.tent&&MD.tent?MD.tent:MD.lean,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),16);break}}
+function ghostM(){if(!placing||state!=='play'||!P.alive)return;const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),fl=(ok?16:24)|(Math.sin(now*6)>0?32:64);
+ if(WALL[placing.id])pushM(MD[placing.id==='gate'?'gate':MD[placing.id]?placing.id:'spike'],0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='lean')pushM(MD.lean,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='tent')pushM(MD.tent,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='basket')pushM(MD.basket,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='bench'&&MD.bench)pushM(MD.bench,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rack'&&MD.rack)pushM(MD.rack,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='trap'&&MD.trap)pushM(MD.trap,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='nbox'&&MD.nbox)pushM(MD.nbox,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='cairn'&&MD.cairn)pushM(MD.cairn,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='seat'&&MD.seat)pushM(MD.seat,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='fwp'&&MD.fwp)pushM(MD.fwp,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='dry'&&MD.dry)pushM(MD.dry,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rain'&&MD.rain)pushM(MD.rain,0,-1,0,W,s.dir*PI/4,fl);else{pushM(MD.fire,0,-1,0,W,0,fl);pushM(MD.fireF,0,-1,0,W,0,fl)}
+ return{s,ok}}
+
+/* cloud shadows (see cloudAt in FS_COMP): cover by the weather, easing over about a minute as it changes; they drift
+   with the wind, faster when it blows */
+const CLD={x:0,y:0,c:.4,v:0},CLDK={clear:.4,light:.52,windy:.45,shower:.62,storm:.72};
+function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:CLDK[WX.kind]??.4;CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
+ /* seen from above: the clouds come in as you climb toward a level-2 cliff top (up its ramp or a vine), from a
+    little above the first level to full strength at the top, and thin out the same way going down */
+ let up=0;if(state==='play'&&P&&P.alive&&!P.riding&&CLS.length){const h=P.climb?P.climb.h:gz(P.x,P.y),u=Math.max(0,Math.min(1,(h-1.1*CTH)/(.85*CTH)));up=u*u*(3-2*u)}
+ CLD.v+=(up-CLD.v)*Math.min(1,dt*2.5);if(CLD.v<.01&&up===0)CLD.v=0;
+ const sp=.35+1.6*(WX.wind||0);CLD.x+=Math.cos(WX.wd||0)*sp*dt;CLD.y+=Math.sin(WX.wd||0)*sp*dt}
+/* ---------- camera ---------- */
+const camW=[0,0,0];let camInit=false;
+function updYaw(dt){const y0=yaw;let rate=0;
+ if(state==='play'){if(keys.KeyQ)rate+=keys.ShiftLeft||keys.ShiftRight?-1:1;rate+=(GP.turn||0)+(GP.rx||0)}
+ if(state==='title')yawT+=dt*.07;yawT+=rate*dt*2.1;
+ /* ease out, but never slower than 0.9 rad/s: the last sliver of a turn finishes in a frame instead of creeping
+    through sub-pixel steps, which is what made details tick and jitter as the view came to rest */
+ {const d=yawT-yaw,ad=Math.abs(d);if(ad<1e-6)yaw=yawT;else yaw+=Math.sign(d)*Math.min(ad,Math.max(ad*(1-Math.exp(-14*dt)),.9*dt))}
+ const w=dt>0?Math.abs(yaw-y0)/dt:0,tg=R3.aaForce??(w>.012?1:0);R3.aa=(R3.aa||0)+(tg-(R3.aa||0))*Math.min(1,dt*(tg?20:7));if(R3.aa<.02)R3.aa=0}
+
+/* ---------- the frame ---------- */
+const M4V=new Float32Array(16),M4P=new Float32Array(16),M4VP=new Float32Array(16);
+function render3D(dt){rdt=dt;
+ if(!ready||!R3.ok||!GRN){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);if(ready&&!R3.ok&&!R3.warned){R3.warned=1;toast('This 3D version needs WebGL 2')}return}
+ frameNo++;updYaw(dt);cloudTick(dt);basis(yaw);
+ /* follow: the player's own pixel plus a smooth lag, as in the 2D version */
+ let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y));
+ if(!camInit||state==="title"){camW[0]=tgt[0];camW[1]=tgt[1];camW[2]=tgt[2];camInit=true}
+ const ck=1-Math.exp(-5*dt);for(let i=0;i<3;i++)camW[i]+=(tgt[i]-camW[i])*ck;
+ const XT=dot3(R3.r,tgt),YT=-dot3(R3.u,tgt),XC=dot3(R3.r,camW),YC=-dot3(R3.u,camW);
+ /* the world scrolls with sub-pixel precision (whole-pixel render + fractional shift when scaling up); the player is
+    drawn on its own grid that moves with it, so its pixels never re-shuffle, and is placed at its exact spot */
+ let fx=XC,fy=YC-12;
+ if(shake>0){fx+=Math.round((R()-.5)*shake*9);fy+=Math.round((R()-.5)*shake*9)}
+ const lx0=fx-pbW/2,ly0=fy-pbH/2,bx=Math.floor(lx0),by=Math.floor(ly0),offX=Math.round((lx0-bx)*S),offY=Math.round((ly0-by)*S);R3.bx=bx;R3.by=by;
+ const Xc=bx+pbW/2,Yc=by+pbH/2,Dz=dot3(R3.b,camW)+2500,{r,u,b}=R3;
+ M4V.set([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,-Xc,Yc,-Dz,1]);M4P.set([2/pbW,0,0,0,0,2/pbH,0,0,0,0,-1/2500,0,0,0,-1,1]);
+ const kx=Math.round(XT-lx0)+1,ky=Math.round(YT-ly0)+1,bxP=XT-kx,byP=YT-ky,offPX=Math.round((lx0-bxP)*S),offPY=Math.round((ly0-byP)*S);
+ M4VP.set([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,-(bxP+pbW/2),byP+pbH/2,-Dz,1]);
+ /* gather */
+ const tg0=performance.now();nI=0;nI2=0;nI3=0;DB3.length=0;DB.length=0;BBB.length=0;DSC.length=0;oid=0;
+ /* the part of the world that can be on screen: a square round what the camera follows (generous: the camera lags, cliffs
+    stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
+ R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
+ const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9)}
+ const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
+ COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,90))propM(p,PW,pX,pY);
+  if(CLB&&MD.talu){const b0=Math.max(0,Math.floor((R3.fx-R3.vr)/8)),b1=Math.min(CLW-1,Math.floor((R3.fx+R3.vr)/8)),c0=Math.max(0,Math.floor((R3.fy-R3.vr)/8)),c1=Math.min(CLW-1,Math.floor((R3.fy+R3.vr)/8));
+  for(let bj=c0;bj<=c1;bj++)for(let bi=b0;bi<=b1;bi++){const b=bj*CLW+bi,L=CLB[b];if(!L||!L.length)continue;const cx=(b%CLW)*8+4,cy=Math.floor(b/CLW)*8+4;if(!inV(cx,cy,200))continue;
+   for(const c of L){if(c.tl==null){const q=(Math.floor(c.x*13.7)*31+Math.floor(c.y*11.3)*17)&255;c.tl=q<150&&!c.side&&!c.nch?1:0;c.tr=q%9<2&&!c.side&&!c.nch?1:0;c.ts=.5+(q%11)/10;/* only where the ground is really at the foot (or top) of this wall: none floating on a face where the two levels run flush, none on a ledge too narrow to hold them, none near a ramp */const base=c.lv*CTH,top=(c.lv+(c.tall||1))*CTH,d=.32+(c.v%3)*.08,gf=gridAt(PHG,c.x+c.nx*d,c.y+c.ny*d);if(c.tl&&(Math.abs(gf-base)>5||(c.h0o!=null&&c.h0o<base-6)||rampZone(c.x,c.y)))c.tl=0;if(c.tr){let ok=!rampZone(c.x,c.y);for(const dd of[.15,.5,1])if(Math.abs(gridAt(PHG,c.x-c.nx*dd,c.y-c.ny*dd)-top)>4)ok=false;if(c.lv===0)for(const o of clNear(c.x,c.y))if(o.lv===1&&Math.abs(o.x-c.x)<1.6&&Math.abs(o.y-c.y)<1.6&&Math.hypot(o.x-c.x,o.y-c.y)<1.4)ok=false;if(!ok)c.tr=0}}
+    if(c.tl&&inV(c.x,c.y,60)){const d=.32+(c.v%3)*.08;SCL=c.ts;pushM(MD.talu[c.m][c.v],0,-1,0,wpt(c.x+c.nx*d,c.y+c.ny*d,c.lv*CTH),c.ang);SCL=1}
+    if(c.tr&&inV(c.x,c.y,60)){SCL=c.ts*.8;pushM(MD.talu[c.m][(c.v+3)%6],0,-1,0,wpt(c.x-c.nx*.08,c.y-c.ny*.08,(c.lv+(c.tall||1))*CTH-1),c.ang);SCL=1}}}}
+ /* open the window only when the canopy round the player is thick: a lone tree or a small clump stays whole (the
+    player shows through it as an outline instead); opens a little faster than it closes */
+ {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
+  R3.wo=wo+(sm(tg)-wo)*Math.min(1,dt*(tg>wo?4.5:2.2));if(R3.wo<.003)R3.wo=0}
+ for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
+  if(state==='play')logFrame(pbW,pbH);
+ for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
+ if(MD.arrowF)for(const a of arrows){const W=wpt(a.x,a.y,gz(a.x,a.y));pushM(MD.arrowF,0,-1,0,[W[0],W[1]+11,W[2]],a.ang)}
+ for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
+ /* fish below the surface, whole: dark shapes through the water, no foam */
+ if(MD.fish)for(const sc of schools)if(inV(sc.x,sc.y,40))for(const f of sc.f)pushM(MD.fish,(Math.floor(now*9+f.ph)%4+4)%4,-1,0,snapW(wpt(f.x,f.y,-CLIFF-2.6/HU)),f.a,128);
+ /* birds: flapping or gliding in the air, standing, pecking or hopping on the ground */
+ if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const h=gz(b.x,b.y);let fa,fb=-1,t=0;
+  if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
+  else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
+  pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
+ for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)+1+Math.round(Math.max(0,Math.sin(now*4+o.b))*2)));pushM(o.k==='fur'?MD.furI:MD.meat,0,-1,0,W,o.b||0);shadow(o.x,o.y,gz(o.x,o.y),4)}
+ const gh=ghostM();drawWakes();
+ tallPush(dt);
+ const vents=[];for(const d of nc.d){if(!inV(d.x,d.y,20)||grassCut(d))continue;const fr=d.fr;let im;
+  if(d.k==='tall'){const tg=d.bk;d.bk=0;if(tg||d.bn){d.bn+=(tg-d.bn)*Math.min(1,dt*(Math.abs(tg)>Math.abs(d.bn)?14:2.6));if(!tg&&Math.abs(d.bn)<.02)d.bn=0}
+   im=Math.abs(d.bn)>.1?fr[Math.max(0,Math.min(8,4+Math.round(d.bn*4)))]:fr[[3,4,5,4][(Math.floor(now*DSPK[d.k]+d.ph)%4+4)%4]]}
+  else im=fr.length>1?fr[(Math.floor(now*(d.sp??DSPK[d.k]??0)+d.ph)%fr.length+fr.length)%fr.length]:fr[0];const W=wpt(d.x,d.y,gz(d.x,d.y));
+  BBB.push(W[0],W[1],W[2],...bbRect(im));if(d.k==='vent'){vents.push(d);if(R()<dt*.9)puff(d.x,d.y,'smoke',3)}}
+ for(const p of THERM)if(inV(p.x,p.y,14)){vents.push(p);thermSmoke(p,dt)}
+ R3.tg=(R3.tg||0)*.9+(performance.now()-tg0)*.1;
+ /* upload: only the atlas rows that changed */
+ if(atDirty){logEv('model atlas upload');if(!TX.at||TX.atH!==ATH){if(TX.at)gl.deleteTexture(TX.at);TX.at=mkTex(ATW,ATH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,atl);TX.atH=ATH}
+  else{const y0=atUp,y1=Math.min(ATH,atY+atRow);gl.bindTexture(gl.TEXTURE_2D,TX.at);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y0,ATW,y1-y0,gl.RGBA,gl.UNSIGNED_BYTE,atl.subarray(y0*ATW*4,y1*ATW*4))}atUp=atY;atDirty=false}
+ if(BBdirty&&BBcv){if(TX.bb)gl.deleteTexture(TX.bb);TX.bb=mkTex(BBcv.width,BBcv.height,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,BBcv);BBdirty=false}
+ /* ---- shadow map: everything gathered this frame, drawn from the sun over the ground the camera can see ---- */
+ Object.assign(SUN,sunNow());SUN.st*=1-.8*overcast();SUN.ok=false;SUN.ray=state==='title'?0:godRay();
+ if((SUN.st>.01||SUN.ray>.01)&&!R3.noShadow){const Lb=SUN.Ls,Lr=nrm([Lb[2],0,-Lb[0]]),Lu=crs(Lb,Lr);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z1=-1e9;
+  for(const vx of[-pbW/2-8,pbW/2+8])for(const vy of[-pbH/2-8,pbH/2+8])for(const Y of[-CLIFF*HU-20,150]){const a=vx+Xc,c2=vy-Yc,t=(Y-u[1]*c2)/b[1],w=[r[0]*a+u[0]*c2+b[0]*t,Y,r[2]*a+u[2]*c2+b[2]*t];
+   const lx=dot3(Lr,w),ly=dot3(Lu,w),lz=dot3(Lb,w);x0=Math.min(x0,lx);x1=Math.max(x1,lx);y0=Math.min(y0,ly);y1=Math.max(y1,ly);z1=Math.max(z1,lz)}
+  const k=Math.max(1,Math.ceil(Math.max(x1-x0,y1-y0)/SMAPN*4)/4);x0=Math.floor(x0/k)*k;y0=Math.floor(y0/k)*k;const tz=-(z1+300),sx=2/(SMAPN*k);
+  Object.assign(SUN,{Lr,Lu,Lb,x0,y0,k,tz,ok:true});
+  if(!FBO.sh){const t=mkTex(SMAPN,SMAPN,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),d=gl.createRenderbuffer(),f=gl.createFramebuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,SMAPN,SMAPN);
+   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.sh={f,t,d}}
+  const LVm=new Float32Array([Lr[0],Lu[0],Lb[0],0,Lr[1],Lu[1],Lb[1],0,Lr[2],Lu[2],Lb[2],0,0,0,tz,1]),LPm=new Float32Array([sx,0,0,0,0,sx,0,0,0,0,-1/2500,0,-1-x0*sx,-1-y0*sx,-1,1]);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.sh.f);gl.viewport(0,0,SMAPN,SMAPN);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
+  const pr=PG.obj;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u.uV,false,LVm);gl.uniformMatrix4fv(pr.u.uP,false,LPm);gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uBy,Lb[1]);gl.uniform1f(pr.u.uShd,1);
+  if(CFM&&CFM.n){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0);gl.useProgram(pr.p)}
+  if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now);bindT(pr,'tAt',0,TX.at);gl.bindVertexArray(VB.vObj);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);
+  for(const[B,n]of[[IB,nI],[IB2,nI2],[IB3,nI3]])if(n){gl.bufferData(gl.ARRAY_BUFFER,B.subarray(0,n*20),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
+  gl.uniform1f(pr.u.uShd,0)}
+ /* G-buffer */
+ gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.g.f);gl.viewport(0,0,pbW,pbH);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+ gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+ const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
+ {const pr=PG.ground;cam(pr);bindT(pr,'tTT',0,TX.tt);bindT(pr,'tSD',1,TX.sd);bindT(pr,'tNT',2,TX.nt);bindT(pr,'tVN',3,TX.vn);bindT(pr,'tGP',4,TX.gp);bindT(pr,'tCH',5,TX.ch||(TX.ch=mkTex(1,1,gl.R16F,gl.RED,gl.FLOAT,new Float32Array(1),1)));
+  gl.uniform1f(pr.u.uNow,now);gl.uniform1i(pr.u.uN,N);gl.uniform1f(pr.u.uWet,state==='title'?0:WX.wet);gl.uniform1f(pr.u.uLift,GLIFT);gl.uniform1f(pr.u.uRain,state==='title'||WX.cold?0:WX.rain);gl.uniform1f(pr.u.uWind,state==='title'?0:WX.wind);gl.uniform2f(pr.u.uWd,Math.cos(WX.wd),Math.sin(WX.wd));gl.uniform3fv(pr.u.uR,R3.r);gl.uniform3fv(pr.u.uU,R3.u);gl.uniform1f(pr.u.uAA,R3.aa||0);gl.uniform1f(pr.u.uSW,R3.sw??.45);
+  {const f=[R3.r[2],0,-R3.r[0]],sg=-dot3(R3.u,f);gl.uniform3fv(pr.u.uF,f.map(v=>v/sg))}
+  /* only the chunks whose box (from sea level up to the hilltops) lands on screen; those just off screen are built a few
+     a frame ahead of time, so walking doesn't have to wait for them */
+  let pre=3;const C=GRN.cache,GWn=Math.ceil(N/GCH),wc0=Math.max(0,Math.floor((R3.fx-R3.vr)/GCH)),wc1=Math.min(GWn-1,Math.floor((R3.fx+R3.vr)/GCH)),wr0=Math.max(0,Math.floor((R3.fy-R3.vr)/GCH)),wr1=Math.min(GWn-1,Math.floor((R3.fy+R3.vr)/GCH));
+  for(let gj=wr0;gj<=wr1;gj++)for(let gi=wc0;gi<=wc1;gi++){const c=GRN.ch[gj*GWn+gi];let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;for(const x of[c.x0,c.x1])for(const y of[c.y0,c.y1])for(const hh of[-CLIFF,CLS.length?2*CTH+8:48]){const W=wpt(x,y,hh),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;
+    if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y}
+   if(X1<-120||X0>pbW+120||Y1<-120||Y0>pbH+120)continue;
+   let g=C.get(c.id);const vis=!(X1<-16||X0>pbW+16||Y1<-16||Y0>pbH+16);
+   if(!g){if(!vis&&pre<=0)continue;if(!vis)pre--;g=grnBuild(c)}else{C.delete(c.id);C.set(c.id,g)}
+   if(vis){gl.bindVertexArray(g.v);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,0)}}
+  while(C.size>GRN_KEEP){const[k,g]=C.entries().next().value;gl.deleteBuffer(g.b);gl.deleteVertexArray(g.v);C.delete(k)}
+  gl.bindVertexArray(GRN.svao);gl.drawElements(gl.TRIANGLES,GRN.sn,gl.UNSIGNED_SHORT,0);
+  if(CFM&&CFM.cn){R3.cfv=cfVis(40);gl.bindVertexArray(CFM.cv);cfDraw(R3.cfv,1)}}
+ {if(CFM&&CFM.n){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}}
+ if(DSC.length){const pr=PG.disc;cam(pr);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
+  gl.bindBuffer(gl.ARRAY_BUFFER,VB.disc);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(DSC),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vDisc);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,DSC.length/12);
+  gl.disable(gl.BLEND);gl.depthMask(true);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}
+ if(nI){const pr=PG.obj;cam(pr);bindT(pr,'tAt',0,TX.at);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);gl.bufferData(gl.ARRAY_BUFFER,IB.subarray(0,nI*20),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vObj);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nI)}
+ if(BBB.length&&TX.bb){const pr=PG.bb;cam(pr);bindT(pr,'tBB',0,TX.bb);gl.bindBuffer(gl.ARRAY_BUFFER,VB.bbI);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(BBB),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vBB);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,BBB.length/7)}
+ if(DB.length){const pr=PG.dec;cam(pr);gl.bindBuffer(gl.ARRAY_BUFFER,VB.dec);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(DB),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vDec);gl.drawArrays(gl.POINTS,0,DB.length/8)}
+ /* translucent layer: same depth buffer, so whatever stands in front of a faded tree still hides it */
+ gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.g2.f);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);
+ if(nI2){const pr=PG.obj;cam(pr);bindT(pr,'tAt',0,TX.at);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);gl.bufferData(gl.ARRAY_BUFFER,IB2.subarray(0,nI2*20),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vObj);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nI2)}
+ /* the player layer */
+ const BP=[-kx,-ky];gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.g3.f);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT);
+ if(nI3){const pr=PG.obj;cam(pr,M4VP,BP);bindT(pr,'tAt',0,TX.at);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);gl.bufferData(gl.ARRAY_BUFFER,IB3.subarray(0,nI3*20),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vObj);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,nI3)}
+ if(DB3.length){const pr=PG.dec;cam(pr,M4VP,BP);gl.bindBuffer(gl.ARRAY_BUFFER,VB.dec);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(DB3),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vDec);gl.drawArrays(gl.POINTS,0,DB3.length/8)}
+ /* composite at pixel scale, then scale up with the sub-pixel camera offset */
+ gl.disable(gl.DEPTH_TEST);
+ for(const[src,dst,lay,LB]of[[FBO.g,FBO.c,0,[bx,by]],[FBO.g2,FBO.c2,1,[bx,by]],[FBO.g3,FBO.c3,2,BP]]){gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+  const pr=PG.comp;gl.useProgram(pr.p);bindT(pr,'tG0',0,src.t[0]);bindT(pr,'tG1',1,src.t[1]);bindT(pr,'tMat',2,TX.mat);gl.uniform2i(pr.u.uB,LB[0],LB[1]);gl.uniform1i(pr.u.uH,pbH);gl.uniform2i(pr.u.uSzI,pbW,pbH);
+  gl.uniform1i(pr.u.uLay,lay);gl.uniform3fv(pr.u.uSea,hex3('#1c8cc0'));gl.uniform1f(pr.u.uNow,now);
+  {const fa=state==='title'?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
+   gl.uniform3f(pr.u.uFogC,(222+22*warm)/255,(233-6*warm)/255,(238-30*warm)/255);
+   const rs=SUN.ok?SUN.ray||0:0,am=time<.3||time>.9;gl.uniform1f(pr.u.uRay,rs);if(am)gl.uniform3f(pr.u.uRayC,1,.86,.6);else gl.uniform3f(pr.u.uRayC,1,.66,.36)}
+  {const V=lay===2?M4VP:M4V,L=SUN.L||NOON;gl.uniformMatrix4fv(pr.u.uVc,false,V);gl.uniform3f(pr.u.uLv,dot3(r,L),dot3(u,L),dot3(b,L));
+   if(SUN.ok&&FBO.sh){bindT(pr,'tSh',3,FBO.sh.t);gl.uniform3fv(pr.u.uLr,SUN.Lr);gl.uniform3fv(pr.u.uLu,SUN.Lu);gl.uniform3fv(pr.u.uLb,SUN.Lb);gl.uniform2f(pr.u.uLo,SUN.x0,SUN.y0);
+    gl.uniform1f(pr.u.uLt,SUN.tz);gl.uniform1f(pr.u.uLk,SUN.k);gl.uniform1i(pr.u.uShN,SMAPN);gl.uniform1f(pr.u.uShS,SUN.st);gl.uniform3f(pr.u.uShC,.62,.66,.84);gl.uniform1f(pr.u.uSlp,Math.min(4,Math.hypot(SUN.Lb[0],SUN.Lb[2])/Math.max(.2,SUN.Lb[1])))}else gl.uniform1f(pr.u.uShS,0)}gl.bindVertexArray(VB.vFull);gl.drawArrays(gl.TRIANGLES,0,3)}
+ try{gpuProbe()}catch(e){if(!GPB.er){GPB.er=1;LOGR.err.push('gpuProbe: '+e.message)}}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
+ {const pr=PG.up;gl.useProgram(pr.p);bindT(pr,'tC',0,FBO.c.t[0]);bindT(pr,'tF',1,FBO.c2.t[0]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tCd',3,FBO.c.t[1]);bindT(pr,'tFd',4,FBO.c2.t[1]);bindT(pr,'tPd',5,FBO.c3.t[1]);
+  gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
+   if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
+ {const PI2=[];const MZ=M4V[14];for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
+   if(p.pf==='vsmoke'){const fi=10+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
+   else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
+   else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1)}}
+  if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
+  if(PI2.length){if(!TX.pa){const ca=mkC(180,15),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));TX.pa=mkTex(180,15,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+   const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
+   gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
+   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
+   gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(PI2),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND)}}
+ gl.bindVertexArray(null);
+ /* 2D overlay: particles, floating text, dusk and night light */
+ px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pbW,pbH);px.imageSmoothingEnabled=false;
+ /* no placement outline: the item's own preview,
+    tinted for a spot that works or doesn't, is the guide */
+ wallBars(p=>{const[X,Y]=prj(p.x,p.y,gz(p.x,p.y));return[X,Y-(WBH[p.k]||24)]});
+ for(const t of texts){const[X,Y]=prj(t.x,t.y,gz(t.x,t.y)).map(Math.round),im=textSpr(t.txt,t.col);/* fades out over its last moments instead of blinking */px.globalAlpha=Math.min(1,t.l/.35);px.drawImage(im,X-(im.width>>1),Math.round(Y-t.z))}px.globalAlpha=1;
+ const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
+ if(state!=='title')drawWeather(rdt);
+ const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
+  for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
+  for(const v of vents.slice(0,12)){const[X,Y]=prj(v.x,v.y,gz(v.x,v.y));L.push({x:X,y:Y-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1})}
+  lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
+ if(state!=='title')drawBolt();
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);
+ {const el=$('pick'),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||BH)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
+  if(lt){let[X,Y]=prj(lt.x,lt.y,gz(lt.x,lt.y));
+   /* keep it off the player: anchored 10px above the thing, but never lower than just over the player's head (the player
+      stands about 30px tall), and when the thing is right beside the player it goes over the head */
+   Y-=10;{const[PX,PY]=prj(P.x,P.y,gz(P.x,P.y)),top=PY-(P.jz||0)-33;if(lt===P||(Math.abs(X-PX)<26&&Y>top))Y=Math.min(Y,top),X=lt===P?PX:X}
+   const key=inMode==='pad'?'X':'F',hp=BH&&BH.p===it.p?Math.min(1,BH.t/HOLD_T):RH&&!RH.done&&it.k==='raftctx'?Math.min(1,RH.t/HOLD_T):0,txt=`<b>${key}</b> ${it.label}`+(it.hint?` <span class="ph">· ${it.hint}</span>`:'')+(hp?`<i class="hbar" style="width:${Math.round(hp*20)*5}%"></i>`:'');
+   if(hudC.pk!==txt){el.innerHTML=txt;hudC.pk=txt}el.style.left=((X*S-offX)/DPR).toFixed(1)+'px';el.style.top=((Y*S-offY)/DPR).toFixed(1)+'px'}
+  if(hudC.pkOn!==!!lt){hudC.pkOn=!!lt;el.classList.toggle('on',!!lt)}}
+ if(DBG.on&&state!=='title')drawDbg(c,offX,offY);
+ drawMini()}
+
+function render(dt){rdt=dt;
+ if(!ready){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);return}
+ frameNo++;let tx,ty,fx=0,fy=0;if(state==='title'){const a=now*TPAN;tx=Math.cos(a)*N*2.6;ty=N*8+Math.sin(a)*N*1.3-30}else{[fx,fy]=scrF(P);tx=fx;ty=fy-12}
+ const ck=1-Math.exp(-5*dt);cam.x+=(tx-cam.x)*ck;cam.y+=(ty-cam.y)*ck;
+ /* pixel-locked follow: the view centre is the player's own rounded pixel plus a smooth lag,
+    so the player never shimmers against the screen while the ground scrolls in whole pixels */
+ let ox=cam.x,oy=cam.y;if(state!=='title'){ox=Math.round(fx)+(cam.x-fx);oy=Math.round(fy)+(cam.y-fy)}
+ const shx=shake>0?Math.round((R()-.5)*shake*9):0,shy=shake>0?Math.round((R()-.5)*shake*9):0,vx=ox-cv.width/S/2+shx,vy=oy-cv.height/S/2+shy,bx=Math.floor(vx),by=Math.floor(vy);
+ px.setTransform(1,0,0,1,-bx,-by);px.imageSmoothingEnabled=false;
+ px.fillStyle=WP[Math.floor(now*5)%8];px.fillRect(bx,by,pbW,pbH);
+ {const c0=Math.floor((bx+OX)/CS),c1=Math.floor((bx+OX+pbW)/CS),r0=Math.floor(by/CS),r1=Math.floor((by+pbH)/CS);let pre=0;
+  const fa=.55+.35*Math.sin(now*1.9),fdy=Math.sin(now*.95)>.35?1:0;
+  for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++)if(cx>=0&&cy>=0&&cx<CXN&&cy<CYN){const ch=chunk(cx,cy);px.drawImage(ch.c,cx*CS-OX,cy*CS);if(ch.f){px.globalAlpha=fa;px.drawImage(ch.f,cx*CS-OX,cy*CS+fdy);px.globalAlpha=1}}
+  for(let cy=r0-1;cy<=r1+1&&!pre;cy++)for(let cx=c0-1;cx<=c1+1&&!pre;cx++)if(cx>=0&&cy>=0&&cx<CXN&&cy<CYN&&!CHK.has(cy*1000+cx)){chunk(cx,cy);pre=1}}
+ const X0=bx-40,X1=bx+pbW+40,Y0=by-10,Y1=by+pbH+90;
+ const vents=[];for(const d of decor){if(d.X===undefined){const v=vw(d.x,d.y);d.X=Math.round((v[0]-v[1])*16);d.Y=Math.round((v[0]+v[1])*8)}if(d.X<X0||d.X>X1||d.Y<Y0||d.Y>by+pbH+12||grassCut(d))continue;const fr=d.fr,im=fr.length>1?fr[(Math.floor(now*(d.sp??DSPK[d.k]??0)+d.ph)%fr.length+fr.length)%fr.length]:fr[0];
+  px.drawImage(im,d.X-(im.width>>1),d.Y-im.height+1);if(d.k==='vent'){vents.push(d);if(R()<dt*.9)puff(d.x,d.y,'smoke',3)}}
+ for(const p of THERM){const[X,Y]=scr(p);if(X<X0||X>X1||Y<Y0||Y>Y1)continue;vents.push({X,Y,ph:p.ph});thermSmoke(p,dt)}
+ list.length=0;const vis=o=>{const v=vw(o.x,o.y),X=(v[0]-v[1])*16,Y=(v[0]+v[1])*8;return X>X0&&X<X1&&Y>Y0&&Y<Y1};
+ const sky=[];for(const p of props)if(vis(p))list.push(p);for(const d of dinos)if(!d.dead&&vis(d))(d.sp.fly&&d.alt>20?sky:list).push(d);for(const o of drops)if(vis(o))list.push(o);if(state!=='title')list.push(P);
+ for(const p of parts)if(!p.top&&vis(p))list.push(p);
+ list.sort((a,b)=>dep(a)-dep(b));
+ for(const f of fires)if(f.fuel>0&&vis(f)){const[X,Y]=scr(f),g=SPR.glow;px.globalAlpha=.75+Math.sin(now*9+f.ph)*.15;px.drawImage(g,X-(g.width>>1),Y-(g.height>>1)-1);px.globalAlpha=1}
+ for(const o of list){if(o.pt)continue;const[X,Y]=scr(o);if(o===P)shd(X,Y,P.alive?6:9);else if(o.dino)shd(X,Y,o.sp.fly?Math.max(2,6-o.alt/14):o.sp.sh*(o.dying?1.2:1));else if(o.drop)shd(X,Y,4);else if(WALL[o.k]){const w=wallShadow(((o.d||0)+rot*2)%8);px.drawImage(w,X-13,Y-8)}else if(!(o.k==='tree'&&o.hp<=0)&&o.k!=='raft')shd(X,Y,SHR[o.k]||6)}
+ for(const o of sky){const[X,Y]=scr(o);shd(X,Y,Math.max(2,6-o.alt/14))}
+ for(const o of list){if(o.pt){drawPart(o);continue}const[X,Y]=scr(o);if(o===P)drawPlayer(X,Y);else if(o.dino)o.sp.fly?drawPtero(o,X,Y):drawDino(o,X,Y);else if(o.drop)spr(o.k==='fur'?SPR.furI:SPR.meat,0,0,X,Y-1-Math.round(Math.max(0,Math.sin(now*4+o.b))*2));else drawProp(o,X,Y)}
+ if(state!=='title'&&P.alive&&covered(list)){const[X,Y]=scr(P);px.globalAlpha=.34;drawPlayer(X,Y);px.globalAlpha=1}
+ drawGhost();
+ sky.sort((a,b)=>dep(a)-dep(b));for(const o of sky){const[X,Y]=scr(o);drawPtero(o,X,Y)}
+ for(const p of parts)if(p.top)drawPart(p);
+ wallBars(p=>{const[X,Y]=scr(p);return[X,Y-(WBH[p.k]||24)]});
+ for(const t of texts){const[X,Y]=scr(t),im=textSpr(t.txt,t.col);px.globalAlpha=Math.min(1,t.l/.35);px.drawImage(im,X-(im.width>>1),Math.round(Y-t.z))}px.globalAlpha=1;
+ px.setTransform(1,0,0,1,0,0);
+ const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
+ const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=scr(P);if(heldTorchNear(P.x,P.y,1))L.push({x:X-bx,y:Y-by-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
+  for(const f of fires)if(f.fuel>0){const[X,Y]=scr(f);L.push({x:X-bx,y:Y-by-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
+  for(const v of vents.slice(0,12))L.push({x:v.X-bx,y:v.Y-by-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1});
+  lighting(dk,L,bx,by);
+  if(dk>.4)for(const d of dinos){if(!d.sp.carn||d.dr!==frameNo||d.dying)continue;const ey=SPR[d.k].eyes[d.dd][d.df];px.fillStyle=`rgba(255,228,90,${Math.min(1,(dk-.4)*1.8)})`;for(const[a,b]of ey)px.fillRect(d.X-bx+a,d.Y-by+b,1,1)}}
+ c.imageSmoothingEnabled=false;c.drawImage(pb,-Math.round((vx-bx)*S),-Math.round((vy-by)*S),pbW*S,pbH*S);
+ drawMini()}
+/* under cloud the world goes darker, greyer and a little cooler: done in the final GL passes (uWx), where the
+   colour drains a little and the whole picture is multiplied down. Light rain is a touch dimmer, a shower clearly
+   darker, a thunderstorm properly gloomy. The rain and snow themselves are 3D (wxParts) */
+const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,ov*.35]};
+function drawWeather(dt){}
+/* every frame, whatever the screen: weather beds, area ambience, music */
+function sndTick(dt){rainTick();fireTick();loopTick();ambTick(dt);muTick(dt);flapTick();pWaterTick()}
+/* rain and snow in the world: each drop is a point falling through the air over the ground in view, drawn as a short
+   streak along its fall, depth-tested like everything else (so it passes behind trees and creatures). Where it lands
+   it makes a tiny splash; on water, a tiny splash and then a small ring spreading out. Snowflakes drift down and
+   just settle. A drop is placed by where it will land, anywhere on screen; one landing near the top of the view
+   starts above the top edge and falls into sight, so splashes and rings cover the whole view, not just the middle */
+const WP3={d:[],f:[],fx:[]},RAINC=[.8,.87,.96],SPLC=[.9,.95,1],RINGC=[.84,.93,.99],SNOWC=[.97,.98,1];
+function wxSpot(top){for(let t=0;t<24;t++){const S=(pbW+pbH)/16+6,x=P.x+(R()*2-1)*S,y=P.y+(R()*2-1)*S,g=gz(x,y),[X,Y]=prj(x,y,g);
+  if(X>-12&&X<pbW+12&&Y>-8&&Y<pbH+8)return{x,y,h:top?g+120+R()*50:g+R()*170,g,v:.85+R()*.3}}return null}
+function wxParts(dt,PI2,MZ){const sn=WX.cold?WX.rain:0,rn=WX.cold?0:WX.rain,A=pbW*pbH/(400*300),D=WP3.d,F=WP3.f,FX=WP3.fx;
+ const dep=(x,y,h)=>{const W=wpt(x,y,h);return-(dot3(R3.b,W)+MZ)},put=(X,Y,dd,c,a)=>PI2.push(X,Y,1,1,dd,-1,0,0,c[0],c[1],c[2],a);
+ const wv=WX.wind*3.2,wx=Math.cos(WX.wd)*wv,wy=Math.sin(WX.wd)*wv,nl=1-.5*dark();
+ /* rain */
+ const nR=Math.round(rn*560*A);while(D.length<nR){const p=wxSpot(false);if(!p)break;D.push(p)}if(D.length>nR)D.length=nR;
+ for(let i=0;i<D.length;i++){const d=D[i],vz=260*d.v;d.h-=vz*dt;d.x+=wx*dt;d.y+=wy*dt;
+  if(d.h<=d.g){const w=!land(d.x,d.y);if(FX.length<900)FX.push({x:d.x,y:d.y,h:d.g,t:0,w});const p=wxSpot(true);if(p)D[i]=p;continue}
+  if((frameNo+i)%8===0){d.g=gz(d.x,d.y);const[X]=prj(d.x,d.y,d.h);if(X<-16||X>pbW+16){const p=wxSpot(true);if(p)D[i]=p;continue}}
+  /* the streak: from where it is now back up along its path, about 5 pixels */
+  const k=.018,x1=d.x-wx*k,y1=d.y-wy*k,h1=d.h+vz*k,[Xa,Ya]=prj(d.x,d.y,d.h),[Xb,Yb]=prj(x1,y1,h1),n=Math.max(1,Math.round(Math.max(Math.abs(Xb-Xa),Math.abs(Yb-Ya)))),da=dep(d.x,d.y,d.h),db=dep(x1,y1,h1);
+  for(let q=0;q<n;q++){const u=q/n;put(Math.round(Xa+(Xb-Xa)*u),Math.round(Ya+(Yb-Ya)*u),da+(db-da)*u,RAINC,(.62-.3*u)*nl)}}
+ /* splashes and rings */
+ let j=0;for(const e of FX){e.t+=dt;const life=e.w?.5:.16;if(e.t>=life)continue;FX[j++]=e;const[X0,Y0]=prj(e.x,e.y,e.h),X=Math.round(X0),Y=Math.round(Y0),dd=dep(e.x,e.y,e.h)-1;
+  if(e.t<.1){if(e.t<.05)put(X,Y-1,dd,SPLC,.75*nl);else{put(X-1,Y-1,dd,SPLC,.65*nl);put(X+1,Y-1,dd,SPLC,.65*nl)}}
+  if(e.w&&e.t>.04){const u=(e.t-.04)/.46,r=1+u*3,m=r<2?6:10;for(let q=0;q<m;q++){const a=q/m*TAU;put(Math.round(X+Math.cos(a)*r),Math.round(Y+Math.sin(a)*r*.5),dd,RINGC,.68*(1-u*u)*nl)}}}
+ FX.length=j;
+ /* snow */
+ const nS=Math.round(sn*450*A);while(F.length<nS){const p=wxSpot(false);if(!p)break;p.ph=R()*TAU;p.b=R()<.25;F.push(p)}if(F.length>nS)F.length=nS;
+ for(let i=0;i<F.length;i++){const f=F[i];f.h-=(22+16*f.v)*dt;f.x+=(wx*.6+Math.sin(now*1.2+f.ph)*.25)*dt;f.y+=(wy*.6+Math.cos(now*.9+f.ph)*.25)*dt;
+  if(f.h<=f.g){const p=wxSpot(true);if(p){p.ph=R()*TAU;p.b=R()<.25;F[i]=p}continue}
+  if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=wxSpot(true);if(p){p.ph=R()*TAU;p.b=R()<.25;F[i]=p}continue}}
+  const[X,Y]=prj(f.x,f.y,f.h),dd=dep(f.x,f.y,f.h);if(f.b)PI2.push(Math.round(X),Math.round(Y),2,2,dd,-1,0,0,SNOWC[0],SNOWC[1],SNOWC[2],.9*nl);else put(Math.round(X),Math.round(Y),dd,SNOWC,.9*nl)}}
+/* lightning: the whole view lights up (flickering), and the bolt cracks down from the top of the view to the ground */
+function drawBolt(){if(WX.fl>.01){const f=WX.fl*(Math.sin(now*60+WX.flS)>-.3?1:.45);px.fillStyle=`rgba(232,238,255,${(f*.42).toFixed(3)})`;px.fillRect(0,0,pbW,pbH)}
+ const b=WX.bolt;if(!b)return;const[X,Y]=prj(b.x,b.y,gz(b.x,b.y)),top=-4,P2=b.pts.map(([dx,u])=>[Math.round(X+dx),Math.round(top+(Y-top)*u)]);
+ const line=(a,c,w)=>{const n=Math.max(Math.abs(c[0]-a[0]),Math.abs(c[1]-a[1]),1);for(let k=0;k<=n;k++)px.fillRect(Math.round(a[0]+(c[0]-a[0])*k/n)-(w>>1),Math.round(a[1]+(c[1]-a[1])*k/n),w,1)};
+ px.fillStyle='rgba(150,180,255,.55)';for(let i=0;i<P2.length-1;i++)line(P2[i],P2[i+1],3);
+ px.fillStyle='#f4f8ff';for(let i=0;i<P2.length-1;i++)line(P2[i],P2[i+1],1);
+ const k=b.br,q=P2[k],e=[q[0]+(P2[k+1][0]>q[0]?-1:1)*(8+k),q[1]+10+k];line(q,e,1)}
+function lighting(A,L,bx,by){LVb.fill(0);WMb.fill(0);
+ for(const l of L){const r=l.r,x0=Math.max(0,Math.floor(l.x-r)),x1=Math.min(pbW-1,Math.ceil(l.x+r)),y0=Math.max(0,Math.floor(l.y-r/2)),y1=Math.min(pbH-1,Math.ceil(l.y+r/2));
+  for(let y=y0;y<=y1;y++){const dy=(y-l.y)*2;for(let x=x0;x<=x1;x++){const dx=x-l.x,d=Math.sqrt(dx*dx+dy*dy)/r;if(d>=1)continue;
+   const k=y*pbW+x,v=Math.max(0,Math.min(4,Math.floor((1-d)*5.4+B4[((x+bx)&3)+(((y+by)&3)<<2)]-.5)));if(v>LVb[k])LVb[k]=v;if(l.w&&v>WMb[k])WMb[k]=v}}}
+ const dk=[],wm=[];for(let v=0;v<=4;v++){dk.push(C32('#0a1034',A*.86*(1-v/4)));wm.push(C32('#ff9a3c',A*.2*v/4))}
+ for(let k=0;k<LVb.length;k++){const v=LVb[k],w=WMb[k];ov32[k]=w>=2&&v>=2?wm[w]:dk[v]}
+ ovX.putImageData(ovI,0,0);px.drawImage(ovC,0,0)}
+const mm=$('mm'),mx=mm.getContext('2d');
+/* ----

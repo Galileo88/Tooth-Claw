@@ -1,0 +1,54 @@
+/* ---------- studio logo, splash and loading screen ----------
+   One black screen (#boot) covers everything from the first paint until the game is ready to show:
+   1. the SuperBusy Studios logo (video/superbusy_logo.mp4, 8 s). It plays straight away, with sound where it's allowed
+      (in a wrapped PC or phone app always; in a browser only after a click or tap, so there it plays silent). Once it
+      has been seen to the end once, any press skips it. Meanwhile the menu's world builds behind it.
+   2. splash: "Press any button" ("Tap to start" on phones). That press starts the game's audio, then
+   3. loading: a bar, while anything is still being built (the world, then the models baked after it). The menu (or the
+      game) only appears once all of it is done.
+   A page reloaded to go straight into a game (New Game at another size, or loading a save) skips 1 and 2: it shows the
+   loading bar and starts the game when everything is ready. Starting a game that needs a new world from the menu also
+   shows the loading bar while it builds. While the screen is up, keys, taps and pad buttons go to it, not the menus. */
+const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$('bootLoad'),bar=$('bootBar'),tip=$('bootTip');
+ const TIPS=['Climb up a vine to get to the top of a cliff.',
+  'Jumping off a cliff will hurt you. Use a vine instead.',
+  'Rest in your lean-to during the day to save your game.',
+  'Sleep in your lean-to at night to skip to morning.',
+  'Cook your meat on a fire. Raw meat does not help much.',
+  'Fill your waterskin at a lake. A drink gives you more energy.',
+  'Watch out for raptors hiding in tall grass!',
+  'Flying dinosaurs attack in the daytime. Stay near trees or a fire.'];
+ const intoGame=AUTOSTART||PENDLOAD!=null;
+ let seen=false;try{seen=localStorage.getItem('tcLogoSeen')==='1'}catch(e){}
+ const B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null};
+ const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
+ B.progress=p=>{B.prog=Math.max(B.prog,Math.min(1,p));bar.style.width=(B.prog*100).toFixed(1)+'%'};
+ /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
+ const allBuilt=()=>ready&&lateI>=LATE.length;
+ B.runAfter=fn=>{if(B.on)B.after=fn;else fn()};
+ function finish(){if(!B.on)return;B.on=false;setPhase('done');const fn=B.after;B.after=null;if(fn)fn();
+  el.classList.add('out');setTimeout(()=>{el.style.display='none'},650);if(state==='title'&&MENU==='title'){try{(typeof menuFocus==='function'?menuFocus:(b=>b.focus()))($('start'))}catch(e){}}}
+ /* after the splash press (or straight away for a reload into a game): the menu as soon as it's all built, else the bar */
+ function next(){if(allBuilt())finish();else setPhase('load')}
+ function toSplash(){try{vid.pause()}catch(e){}vid.removeAttribute('src');vid.load();setPhase('press')}
+ function startAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}try{sndUnlock();sPreload()}catch(e){}}
+ function playLogo(){setPhase('logo');let done=false;const end=()=>{if(done)return;done=true;toSplash()};
+  vid.onended=()=>{seen=true;try{localStorage.setItem('tcLogoSeen','1')}catch(e){}end()};vid.onerror=end;setTimeout(end,12000);
+  vid.muted=false;vid.currentTime=0;const p=vid.play();if(p&&p.catch)p.catch(()=>{vid.muted=true;vid.play().catch(end)})}
+ function onPress(){if(B.phase==='press'){startAudio();next()}else if(B.phase==='logo'&&seen)toSplash()}
+ /* while the screen is up, input is its own: nothing reaches the menus behind it */
+ const keep=e=>{if(!B.on)return;e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!/^(F5|F11|F12)$/.test(e.key))onPress();else if(e.type==='pointerdown')onPress()};
+ for(const t of['keydown','keyup','pointerdown','pointerup','click','touchstart','touchend','wheel','contextmenu'])addEventListener(t,keep,true);
+ /* pad buttons: a browser doesn't count them as a press that allows sound, so the logo may play silent after one */
+ let padHeld=true;(function padPoll(){if(!B.on)return;let any=false;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.buttons.some(b=>b.pressed))any=true}catch(e){}
+  if(any&&!padHeld)onPress();padHeld=any;requestAnimationFrame(padPoll)})();
+ /* the loading bar fills with the world build (85%) and then the models baked after it, and goes as soon as both are
+    done (and it has been up a moment, so it never just flashes) */
+ (function loadTick(){if(!B.on)return;B.progress(ready?.85+.15*Math.min(1,lateI/LATE.length):B.prog);
+  if(B.phase==='load'&&allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
+ /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
+ B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{fn();B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
+ press.textContent=MOBILE?'Tap to start':'Press any button';
+ if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
+ return B})();

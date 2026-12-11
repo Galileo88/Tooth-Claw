@@ -1,0 +1,247 @@
+
+.ov{position:fixed;inset:0;z-index:6;display:none;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.ov.on{display:flex}
+#title{align-items:flex-end;background:linear-gradient(to top,rgba(6,18,14,.96),rgba(6,18,14,.6) 50%,rgba(6,18,14,0) 82%)}
+.card{max-width:580px}
+#trex{display:block;height:auto;margin:0 0 4px -12px;max-width:80vw}
+.logo{display:flex;flex-direction:column;align-items:flex-start}
+#title h1{font-family:"Frijole","Rubik",sans-serif;font-weight:400;line-height:1.05;font-size:clamp(30px,7vw,56px);white-space:nowrap;color:var(--gold);text-shadow:0 5px 0 #b4561c,0 10px 0 #3a1806;letter-spacing:.01em}
+.tag{font-size:clamp(17px,2.4vw,20px);margin:14px 0 16px;max-width:34ch}
+.go{border:3px solid #2a1206;background:var(--ember);color:#fff;font-size:24px;font-weight:700;padding:10px 26px;min-height:58px;text-shadow:2px 2px 0 #2a1206;box-shadow:inset 0 -6px 0 #b84a14,inset 0 4px 0 #ffb27a,0 5px 0 rgba(0,0,0,.5)}
+.go:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 #b84a14,inset 0 4px 0 #ffb27a}
+.go:disabled{background:#4a3a2a;box-shadow:inset 0 -6px 0 #2e2218;color:#d8c8b0;cursor:progress}
+.go:focus-visible,.sq:focus-visible,.cb:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.small{font-size:15px;opacity:.85}
+#dead,#pause,#craft,#bag{align-items:center;justify-content:center;background:rgba(6,14,11,.7)}
+/* backpack: a title row (title, square close button),then one panel: the 4x4 grid */
+#bag{--sl:54px;--sg:6px}#bag .box{width:auto;max-width:none;padding:14px 16px 16px}
+#bag .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}#bag .hd h2{margin:0;font-size:30px;line-height:1}
+@media(max-width:440px){#bag{--sl:50px;--sg:5px}}
+/* a basket open: its 16 slots on the left,the backpack on the right{display:flex;gap:18px}
+#bag .lbl[hidden]{display:none}
+#bag{padding-bottom:calc(max(12px,env(safe-area-inset-bottom)) + 80px)}
+/* while the backpack is open the real hotbar stays usable,at the bottom of the screen,above the dimmed game */
+body.bagopen #hotbar{z-index:7}body.touch.bagopen #hotbar{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}body.bagopen #hbName{opacity:0}
+.hs.pk{border-color:var(--gold)!important;background:#3a3112!important;box-shadow:inset 0 0 0 2px #a07a1c,0 0 0 3px rgba(255,210,94,.45)!important;transform:translateY(-2px)}
+.hs.gsel,.mn .tab.gsel{outline:3px solid #fff;outline-offset:1px}
+#bBagD{}#mapw #bBag{order:0}
+/* crafting: a title row (title, what you carry, square close button),then the recipes as a grid of tiles grouped
+   by kind on the left,and the chosen recipe in full on the right: what it does,what it costs against what you
+   have,and the one Craft button */
+#craft{--rt:66px;--cols:6;--dw:260px}#craft .box{width:auto;max-width:100%;padding:14px 16px 16px}
+#craft .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}#craft .hd h2{margin:0;font-size:30px;line-height:1}
+#ivClose,#cClose{width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;font-size:20px;line-height:1;flex:none}
+/* the recipe grid gets the room; the detail pane beside it is a fixed{display:grid;grid-template-columns:auto var(--dw);gap:14px;align-items:stretch}
+/* one tab per kind of recipe; the grid below shows that tab only,three rows tall{display:flex;align-items:stretch;gap:4px}
+#rec{display:grid;grid-template-columns:repeat(var(--cols),var(--rt));grid-auto-rows:var(--rt);gap:6px;background:#08110d;border:2px solid var(--edge);padding:10px;
+ height:calc(var(--rt)*3 + 12px + 24px);overflow-y:auto;align-content:start;scrollbar-width:thin;scrollbar-color:#2c4a3a #08110d}
+.rt.e{background:#0b1510;box-shadow:none;border-color:#0f1d16;pointer-events:none}
+.rt{position:relative;width:var(--rt);height:var(--rt);padding:0;display:grid;place-items:center;background:#13241c;border:3px solid var(--edge);box-shadow:inset 0 0 0 2px var(--hi)}
+.rt img{display:block}.rt.no img{opacity:.38;filter:grayscale(.7)}.rt.own img{opacity:.5}
+.rt.ok::after{content:'';position:absolute;right:4px;top:4px;width:7px;height:7px;background:#6fe08e;box-shadow:0 0 0 2px var(--edge)}
+.rt.own::after{content:'✓';position:absolute;right:3px;bottom:0;font-size:15px;font-weight:700;color:#9fd8a8;text-shadow:1px 1px 0 var(--edge)}
+.rt.on{border-color:var(--gold);background:#3a3112;box-shadow:inset 0 0 0 2px #a07a1c,0 0 0 3px rgba(255,210,94,.4)}
+body.pad .rt.on{outline:3px solid #fff;outline-offset:1px}
+.dt{min-width:0}.st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.st{font-size:15px;margin-top:4px;color:#9fd8a8}.st.no{color:#ffb3a8}.st.own{color:#b8c4bc}
+.sl{display:flex;flex-direction:column;gap:2px}.sr{display:flex;align-items:baseline;gap:8px;font-size:16px;line-height:1.5;border-bottom:2px dashed #1f3a2c;white-space:nowrap}.sr span{opacity:.8}.sr b{margin-left:auto;font-size:18px;color:#fff}
+.cl{display:flex;flex-wrap:nowrap;gap:5px;overflow:hidden}.cl .chip{flex:none}.cl .chip.ok{color:#c8f0d0}
+/* Options' Zoom row is for touch screens only (keyboard: Z, pad: d-pad up) */
+body:not(.touch) #options .tonly{display:none}
+/* narrow (portrait) screens: the recipe grid on top,the chosen recipe under it */
+@media(max-width:600px){#craft{--rt:46px;--cols:6}#craft .box{padding:12px}#rec{justify-content:center}#craft .hd h2{font-size:26px}}
+/* short landscape screens: smaller tiles,a tighter detail pane */
+@media(max-height:520px){#craft{--rt:50px;--cols:6;--dw:230px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+ #craft .box{padding:9px 12px 12px}#craft .hd{margin-bottom:8px}#craft .hd h2{font-size:23px}#cClose{width:32px;height:32px;font-size:17px}
+ #rec{gap:5px;padding:7px;height:calc(var(--rt)*3 + 10px + 18px)}.rt{border-width:2px}.st{font-size:13px;margin-top:2px}
+ .sr{font-size:13px;line-height:1.35}.sr b{font-size:14px}.cl .chip{font-size:13px}.cl .ico{width:22px;height:22px}.cl .ico img{max-width:22px;max-height:22px}}
+/* short landscape screens: smaller slots and tighter margins,so the same layout fits above the hotbar */
+@media(max-height:520px){#bag{--sl:36px;--sg:4px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 60px)}
+ #bag .box{padding:9px 12px 12px}#bag .hd{margin-bottom:8px}#bag .hd h2{font-size:23px}#ivClose{width:32px;height:32px;font-size:17px}}
+/* the backpack never scrolls: the panel is locked (no scrollbar, no drag-scrolling),every slot takes its size from
+   --sl (so the hotbar's phone sizing can't stretch the grid),and on short screens the slots shrink to whatever height
+   is left above the hotbar. 214px = the panel's frame,padding,title row and grid gaps,plus the room kept for the hotbar */
+#bag .box{overflow:hidden;touch-action:none}
+.ov.veil{opacity:0!important;pointer-events:none}
+.ov.hold{display:flex!important;pointer-events:none}
+.ov.warm{display:flex!important;visibility:hidden!important;pointer-events:none}
+/* a menu panel stays invisible until its cave wall is painted (from the very first frame of the page) */
+.tablet:not([style*="background"]),.box.pn:not([style*="background"]){visibility:hidden}
+@media(max-height:520px){/* sideways phones: the panel stays clear of the hotbar */#bag{padding-bottom:calc(max(2px,env(safe-area-inset-bottom)) + 82px)!important;--sg:4px;--sl:clamp(26px,calc((100vh - 214px) / 5),40px);--sl:clamp(26px,calc((100dvh - 214px) / 5),40px)}#bag.boxed{--sl:clamp(24px,calc((100vh - 234px) / 5),40px);--sl:clamp(24px,calc((100dvh - 234px) / 5),40px)}#bag .hd{margin:0;height:0}#bag{--cp:3px}#bag .hd h2{position:absolute;top:9px;left:18px;font-size:20px;line-height:1;margin:0}#bag .box.pn{padding-top:39px!important;padding-bottom:5px!important}}
+/* very short phones: a thinner stone frame buys the slots a few more pixels */
+@media(max-height:340px){#bag .box.pn{border-width:16px;border-image-width:16px}#bag{--sl:clamp(26px,calc((100vh - 198px) / 4),40px);--sl:clamp(26px,calc((100dvh - 198px) / 4),40px)}#bag.boxed{--sl:clamp(22px,calc((100vh - 214px) / 4),40px);--sl:clamp(22px,calc((100dvh - 214px) / 4),40px)}}
+/* Backpack and Craft: the close button sits up in the panel's top-right corner,a little in from the rock rim (18px
+   from the edge, 16px on phones). The panel's invisible top and right frame is thinned to make room and the same space is given back
+   as padding,so the heading and contents stay exactly where they were; the button sits in the space this frees */
+#bag .box.pn,#craft .box.pn{position:relative;border-top-width:8px;border-right-width:8px;padding-top:30px;padding-right:32px}
+#bag #ivClose,#craft #cClose{position:absolute;top:10px;right:10px}
+@media(max-width:600px){#craft .box.pn{padding-top:28px;padding-right:28px}}
+@media(max-height:520px){#bag .box.pn,#craft .box.pn{padding-top:25px;padding-right:28px}#bag #ivClose,#craft #cClose{top:8px;right:8px}}
+@media(max-height:340px){#bag .box.pn{border-top-width:8px;border-right-width:8px;padding-top:17px;padding-right:20px}}
+.box{padding:22px;max-width:480px;width:100%;max-height:100%;overflow:auto;touch-action:pan-y}
+.box h2{font-size:clamp(32px,8vw,46px);color:var(--gold);text-shadow:3px 3px 0 #3a1806;margin-bottom:12px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.rc{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:2px dashed #2c4a3a}
+.rc h3{font-size:21px}.rc p{margin:3px 0 7px;font-size:15px;opacity:.88}
+.cost{display:flex;gap:4px;flex-wrap:wrap}
+.cb{border:3px solid var(--edge);background:#2f8f4e;color:#fff;font-size:18px;font-weight:700;min-width:88px;min-height:46px;flex:none;text-shadow:2px 2px 0 var(--edge);box-shadow:inset 0 -4px 0 #1d5e32,inset 0 3px 0 #5cc07a}
+.cb:disabled{background:#1e2c25;color:#6f8478;box-shadow:none;text-shadow:none;cursor:default}
+@media(max-height:520px){#title h1{font-size:clamp(28px,7vh,44px)}.logo{flex-direction:row;align-items:flex-end;gap:10px}#trex{height:min(26vh,96px)!important;width:auto!important;margin:0 0 -4px -8px}.tag{margin:8px 0 10px;font-size:16px}
+ .box{padding:12px 14px;max-width:760px}.box h2{font-size:28px}.hd{margin-bottom:0}
+ .rc{padding:7px 0;gap:8px}.rc h3{font-size:17px}.rc p{font-size:13px;margin:1px 0 4px;line-height:1.25}.cb{min-width:70px;min-height:40px;font-size:15px}.go{min-height:48px;font-size:20px;padding:6px 20px}}
+
+/* ingredient slots: where the recipe is made,then a slot per ingredient (2 by hand or at a fire, 4 at a bench){display:flex;flex-direction:column;gap:4px}
+
+/* worn slots: a column to the left of the inventory,set off by a divider line; the slot name sits small at the
+   bottom of each slot. The pouch row sits under the inventory grid in leather brown */
+#wornCol{padding-right:14px;margin-right:4px;position:relative}
+/* the column separator starts below the column labels */
+#wornCol::after{content:'';position:absolute;right:0;top:24px;bottom:2px;width:3px;background:#1b1611;box-shadow:2px 0 0 #4a4239}
+
+#bagLbl,#wornCol>.lbl,#boxCol>.lbl{margin:0 0 6px;text-align:center}
+
+/* hand crafting in the inventory: a Craft column on the bag's row grid. Rows 1-2: the 8 hand recipes;
+   row 3: a separator with the chosen recipe's name under it; row 4: its ingredient slots and Make */
+#craftCol{position:relative;padding-left:14px;margin-left:4px}
+#craftCol::before{content:'';position:absolute;left:0;top:24px;bottom:2px;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
+#bag.boxed #craftCol{display:none}
+#bag{--cp:6px}
+/* the recipe slots and the ingredient slots sit on the same recessed panel as the bag {background:#2c261f;border:2px solid #1b1611;box-shadow:inset 0 4px 0 #1f1a15,inset 4px 0 0 #1f1a15,inset 0 -2px 0 #4a4239,inset -2px 0 0 #4a4239;padding:var(--cp);margin:calc(-1 * var(--cp) - 2px)}
+@media(max-height:520px){#bag{--cp:3px}}
+/* the separator sits halfway between the recipe slots and the top of the recipe name (--lh: the name's height plus its gap) */
+#bag{--lh:31px}
+/* trial: no bevelled background behind the worn{background:none!important;border-color:transparent!important;box-shadow:none!important}
+/* every slot has the same darker frame,filled or not; the icon and count inside stay
+   full brightness,and a selected or picked-up slot keeps its highlight */
+#bag .hs.e,#hotbar .hs.e{opacity:1}
+#bag .hs:not(.on):not(.pk),#hotbar .hs:not(.on):not(.pk){filter:brightness(.86)}
+#bag .hs:not(.on):not(.pk)>*,#hotbar .hs:not(.on):not(.pk)>*{filter:brightness(1.16)}
+/* sideways phones,without the bevels: the slot grids lose their padding and borders,and the room goes to the title */
+@media(max-height:520px){#bag .box.pn{padding-top:49px!important}#bag .hd h2{top:13px}}
+@media(max-height:520px){#bag{--lh:15px}}
+/* no bevelled backgrounds anywhere: not behind the recipe grid,the item icon,the ingredient slots or the stat boxes.
+   The ingredient slots and the icon box use the stone slot frame,and every slot and recipe tile has the same darker shade */
+#rec,.chip{background:none!important;border-color:transparent!important;box-shadow:none!important}
+#craft .rt.e{opacity:1}
+#craft .rt:not(.on),#craft .hs:not(.on){filter:brightness(.86)}#craft .rt:not(.on)>*,#craft .hs:not(.on)>*{filter:brightness(1.16)}
+#craft{--rg:6px;--rp:24px}@media(max-height:520px){#craft{--rg:5px;--rp:18px}}/* the panel is at least as tall as the details */
+/* ===== menus v2: the inventory,the crafting bench and the campfire share one look. One slot
+   size everywhere (--s: 54px on desktop, 40px on sideways phones, smaller only if the screen is too short or narrow),columns on one row grid,every panel 5 rows tall so the pouch row never resizes it,the close button alone in the
+   panel's top-right corner (as far from the top edge as from the side),no panel titles ===== */
+#bag.ov,#craft.ov{--g:6px;--G:22px;--hh:42px;--cb:30px;--s:clamp(34px,calc((100dvh - 250px) / 5),54px);padding:12px 12px calc(max(12px,env(safe-area-inset-bottom)) + 84px)!important}
+#bag.ov{--s:min(clamp(34px,calc((100dvh - 250px) / 5),54px),calc((100vw - 230px) / 11))}
+#craft.ov{--s:min(clamp(34px,calc((100dvh - 250px) / 5),54px),calc((100vw - 250px) / 14))}
+@media(max-height:520px){#bag.ov,#craft.ov{--g:4px;--G:14px;--hh:32px;--cb:24px;--s:clamp(26px,calc((100dvh - 190px) / 5),40px);padding:max(6px,env(safe-area-inset-top)) 10px calc(max(2px,env(safe-area-inset-bottom)) + 82px)!important}
+ #bag.ov{--s:min(clamp(26px,calc((100dvh - 190px) / 5),40px),calc((100vw - 170px) / 11))}#craft.ov{--s:min(clamp(26px,calc((100dvh - 190px) / 5),40px),calc((100vw - 190px) / 14))}}
+#bag.ov .box.pn.mn,#craft.ov .box.pn.mn{position:relative;width:auto;max-width:none;overflow:visible;padding:16px!important;border-top-width:8px;border-right-width:8px}
+@media(max-height:520px){#bag.ov .box.pn.mn,#craft.ov .box.pn.mn{padding:8px 16px 16px!important}}
+.mn [hidden]{display:none!important}
+.mn .xb{position:absolute!important;top:13px!important;right:11px!important;width:var(--cb)!important;height:var(--cb)!important;min-width:0;min-height:0;padding:0;font-size:16px;display:flex;align-items:center;justify-content:center;z-index:2}
+@media(max-height:520px){.mn .xb{top:5px!important;right:6px!important;font-size:13px}}
+.mn .mcw{display:flex;align-items:flex-start;gap:var(--G);min-height:calc(var(--hh) + 5px + var(--s)*5 + var(--g)*4)}
+@media(max-height:520px){.mn .mcw{min-height:calc(var(--hh) + 3px + var(--s)*5 + var(--g)*4)}}
+.mn .lbl{margin:0 0 5px;padding:0;font-size:13px;letter-spacing:1px;text-transform:uppercase;opacity:.8;line-height:16px;height:var(--hh);display:flex;align-items:flex-end;text-align:left}
+@media(max-height:520px){.mn .lbl{line-height:13px;margin-bottom:3px;font-size:11px}}
+.mn .hs{width:var(--s);height:var(--s);display:flex;align-items:center;justify-content:center;position:relative;flex:none;padding:0;min-width:0;min-height:0;margin:0}
+.mn .hs img{max-width:66%;max-height:66%;margin:0}.mn .hs .n{position:absolute;right:3px;bottom:0;font-size:12px;line-height:1.2;text-shadow:1px 1px 0 #000;z-index:1}
+@media(max-height:520px){.mn .hs .n{font-size:10px;right:2px}}
+.mn .g4{display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g);padding:0;margin:0;background:none;border:0;box-shadow:none}
+.mn .g1{display:grid;grid-template-columns:var(--s);grid-auto-rows:var(--s);gap:var(--g);padding:0;margin:0;background:none;border:0;box-shadow:none}
+.mn .aK{align-self:stretch;padding-left:var(--G);border-left:3px solid #1b1611;box-shadow:-2px 0 0 #4a4239;margin:0;position:static}
+.mn .aK::before,.mn #wornCol::after{display:none}
+.mn #wornCol{padding:0;margin:0}
+/* worn slots: the slot's name shows while it's empty */
+.mn #mWorn .wl{position:absolute;left:0;right:0;bottom:2px;font-size:10px;letter-spacing:.5px;text-transform:uppercase;text-align:center;opacity:.5;pointer-events:none}
+.mn #mWorn .hs:not(.e) .wl{display:none}.mn #mWorn .hs img{margin:0}
+@media(max-height:520px){.mn #mWorn .wl{font-size:8px}}
+/* the player: a dark slot-style panel 4 rows tall,turned with the arrows under it,by dragging,or the right stick */
+.mn .pc{display:grid;grid-template-rows:calc(var(--s)*4 + var(--g)*3) var(--s);gap:var(--g)}
+.mn .ptb{width:calc(var(--s)*2 + var(--g));height:calc(var(--s)*4 + var(--g)*3);cursor:grab;touch-action:none}
+.mn #mPort{height:calc(var(--s)*3.4);width:auto;image-rendering:pixelated;filter:none!important}
+.mn .rot{display:flex;gap:var(--g)}.mn .rot .sq{width:var(--s);height:var(--s);min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center}.mn .rot svg{width:58%;height:58%}
+/* the pouch row: leather-tinted slots */
+.mn .hs.pch::before{content:'';position:absolute;inset:-6px;background:#c07a3a;mix-blend-mode:overlay;opacity:.8;pointer-events:none}.mn .hs.pch img{position:relative;z-index:1}
+/* crafting parts shared by all three screens: ingredient slots,an arrow,the result slot (tap it to make),the recipe's
+   name and what it needs (have/need, green or red),and recipe tiles (greyed when you're short) */
+.mn .arw{font-size:24px;font-weight:700;color:#e8d8b8;text-shadow:2px 2px 0 #000;text-align:center;width:calc(var(--s) - var(--g)*2);flex:none}
+@media(max-height:520px){.mn .arw{font-size:19px}}
+.mn .krow{display:flex;align-items:center;gap:var(--g);height:var(--s)}
+.mn .rcp{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}.mn .rcp p{margin:0}
+.mn .rn{font-size:17px;color:#fff;white-space:nowrap}.mn .rq{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}.mn .rq b{margin-left:2px}.mn .rq b.ok{color:#9fd36a}.mn .rq b.bad{color:#ff9a86}
+.mn .ri{width:22px;height:22px;display:inline-flex;flex:none}.mn .ri img{width:100%;height:100%;image-rendering:pixelated}
+@media(max-height:520px){.mn .rcp{gap:3px}.mn .rn{font-size:14px}.mn .rq{font-size:12px}.mn .ri{width:16px;height:16px}}
+.mn .hs.dim:not(.on):not(.pk)>img{filter:brightness(1.16) grayscale(1);opacity:.35}.mn .hs.dim.on>img{filter:grayscale(1);opacity:.35}
+.mn .hs.no::after{content:'';position:absolute;inset:0;background:#c0402a;mix-blend-mode:overlay;opacity:.7;pointer-events:none}
+.mn .hs.own::after{content:'✓';position:absolute;right:3px;bottom:0;font-size:13px;font-weight:700;color:#9fd8a8;text-shadow:1px 1px 0 #000}
+.mn .hs.res.ok{cursor:pointer}
+/* inventory craft column: row 1 make slots,rows 2-3 the recipe,rows 4-5 the 8 hand recipes */
+.mn .kg{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g)}
+.mn #mCraft .rcp{grid-row:2/4}.mn #mCraft .rg{grid-row:4/6;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
+/* bench: recipes 6 across on rows 1-3,the tabs on row 5; craft column: 2x2 ingredients,arrow and result on rows 1-2,the recipe on rows 3-4 */
+.mn .rcg{display:grid;grid-template-columns:repeat(6,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
+.mn .tab{grid-row:5;grid-column:span 2;height:var(--s);min-height:0;padding:0;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.mn .tab.on{color:#ffd25e}
+@media(max-height:520px){.mn .tab{font-size:12px}}
+.mn .bc{display:grid;grid-template-columns:repeat(2,var(--s)) calc(var(--s) - var(--g)*2) var(--s);grid-template-rows:repeat(5,var(--s));gap:var(--g);align-items:center}
+.mn .bc>.hs:nth-child(1){grid-area:1/1}.mn .bc>.hs:nth-child(2){grid-area:1/2}.mn .bc>.hs:nth-child(3){grid-area:2/1}.mn .bc>.hs:nth-child(4){grid-area:2/2}
+.mn .bc .arw{grid-column:3;grid-row:1/3}.mn .bc .res{grid-column:4;grid-row:1/3}.mn .bc .rcp{grid-column:1/-1;grid-row:3/5;align-self:stretch}
+/* campfire: make slots,fuel,the recipe,the cooking recipes */
+#craft.fire #cRecCol{display:none}
+.mn .fk{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g)}
+.mn .fk .rcp{grid-row:3/5}.mn .fk .rg{grid-row:5;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g)}
+.fk .rg .pg{display:flex;align-items:center;justify-content:center;color:var(--gold,#ffd25e);font:700 calc(var(--s)*.55)/1 inherit;cursor:pointer}.fk .rg .pg b{margin-top:-.12em}
+.mn .fu{grid-row:2;display:flex;align-items:center;gap:var(--g)}
+.mn .fb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-left:8px}.mn .fb p{margin:0;font-size:14px}
+.mn .fb i{display:block;height:12px;background:#1b1611;box-shadow:inset 0 0 0 2px #000}.mn .fb i b{display:block;height:100%;background:linear-gradient(#ffb347,#e8702a);box-shadow:inset 0 0 0 2px #000;transition:width .3s}
+@media(max-height:520px){.mn .fb{gap:3px;padding-left:5px}.mn .fb p{font-size:12px}.mn .fb i{height:9px}}
+/* the hotbar keeps its own size while a menu is open */
+#craft .hs:not(.on):not(.pk){filter:brightness(.86)}#craft .hs:not(.on):not(.pk)>*{filter:brightness(1.16)}
+/* the HUD's craft button is only Cancel while placing */
+body:not(.placing) #bCraft{display:none!important}
+#bag.ov .lbl,#craft.ov .lbl{margin:0 0 5px;text-align:left}@media(max-height:520px){#bag.ov .lbl,#craft.ov .lbl{margin-bottom:3px}}
+/* the panel's invisible frame is the same on all four sides,so the slots sit centred left to right; the close
+   button's ✕ is drawn,so it sits dead centre in its button */
+#bag.ov .box.pn.mn,#craft.ov .box.pn.mn{border-width:8px}
+.mn .xb svg{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);display:block;pointer-events:none}@media(max-height:520px){.mn .xb svg{width:11px;height:11px}}
+/* the make row sits on the recipe grid's 4 columns: ingredient,ingredient,the arrow centred in a slot-wide cell,then the result,so the result lines up with the 4th recipe column */
+.mn .krow{display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);align-items:center;justify-items:center}.mn .krow .arw{width:var(--s)}
+/* naming a cairn: a small stone panel with one text box */
+#nameov{align-items:center;justify-content:center;background:rgba(6,14,11,.55);z-index:9}
+#nameov .box.pn.mn{position:relative;width:min(340px,92vw);max-width:none;padding:18px 22px 20px!important;border-width:8px;overflow:visible;display:flex;flex-direction:column;gap:10px}
+#nameov .lbl{height:auto;margin:0}
+#nmIn{font:inherit;font-size:20px;color:#f3e6c8;background:#1b1611;border:3px solid #0e0b08;box-shadow:inset 0 3px 0 #000,0 2px 0 #4a4239;padding:8px 10px;outline:none;width:100%;box-sizing:border-box}
+#nmIn:focus{border-color:#a07a1c}
+#nameov .nmr{display:flex;gap:10px;justify-content:flex-end}#nameov .nmr .sq{min-width:96px;height:44px;font-size:17px;padding:0 14px}
+@media(max-height:520px){#nameov{align-items:flex-start;padding-top:12px}#nmIn{font-size:17px;padding:6px 8px}#nameov .nmr .sq{height:38px;font-size:15px}}
+#nameov .nmm{display:flex;flex-wrap:wrap;gap:10px}#nameov .nmm[hidden]{display:none}#nameov .nmm .sq{flex:1;height:44px;font-size:16px;padding:0 10px}#nameov .nmm .sq.on{color:#ffd25e}#nameov .nmm .sq:disabled{opacity:.45}
+#nameov .nmm .small{flex-basis:100%;margin:0;font-size:13px;opacity:.75}#nameov .nmm .small:empty{display:none}
+@media(max-height:520px){#nameov .nmm .sq{height:36px;font-size:14px}}
+/* on touch screens the HUD's slot sizing (body.touch.hs) must not reach into the menus: menu slots keep the
+   menu's one size and the stone frame they have on desktop,and the player panel keeps its size */
+#bag .mn .hs,#craft .mn .hs{width:var(--s);height:var(--s);border-width:8px;border-image-width:8px}
+#bag .mn .ptb{width:calc(var(--s)*2 + var(--g));height:calc(var(--s)*4 + var(--g)*3)}
+#bag .mn .hs img,#craft .mn .hs img{max-width:66%;max-height:66%}
+/* the Craft / Cook button beside the chosen recipe: the recipe's name and needs on the left,the button on the right */
+.mn .rcp{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+.mn .rtx{display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}.mn .rtx p{margin:0}
+.mn .mkb{flex:none;height:var(--s);min-height:0;min-width:0;padding:0 12px;font-size:15px;font-weight:700;color:#ffd25e;display:flex;align-items:center;justify-content:center}
+.mn .mkb.no{color:#8a7f6d}.mn .mkb.gsel{outline:3px solid #fff;outline-offset:1px}
+@media(max-height:520px){.mn .rtx{gap:3px}.mn .mkb{font-size:12px;padding:0 8px}}
+/* tight craft column (narrow phones, see rcpFit): have/need in the ingredient slots,no text lines,the name may wrap */
+.mn .hs .hv{display:none;font-style:normal}.mn.tight .hs .hv{display:inline}.mn.tight .bc>.hs .n,.mn.tight .krow>.hs .n{font-size:9px;letter-spacing:-.3px}
+.mn.wrapn .rn{white-space:normal;line-height:1.1}.mn.tight .rq{display:none}.mn.tight .rn{white-space:normal;line-height:1.1;font-size:12px}.mn.tight .mkb{padding:0 7px}
+/* the slot name above the slot you're on */
+#slotTip{position:fixed;z-index:30;display:none;pointer-events:none;transform:translate(-50%,-100%);padding:3px 8px 4px;background:rgba(27,22,17,.92);border:2px solid #6b5d4c;color:#fff4dc;font:400 15px/1.1 'Tooth and Claw Carved',sans-serif;white-space:nowrap;text-shadow:0 2px 0 #000}
+#slotTip.on{display:block}
+@media(max-height:520px){#slotTip{font-size:12px;padding:2px 6px 3px}}
+/* the recipe text never sizes its column: the slot grid does */
+.mn .rcp{width:0;min-width:100%}
+/* the campfire's second row: log | fuel | cooking now | ready to take,on the slot columns */
+.mn .fk .fu{display:grid;grid-template-columns:repeat(4,var(--s));align-items:center}
+.mn .fk .fb{padding-left:0;min-width:0}
+.mn .hs.ckg .pb{position:absolute;left:4px;right:4px;bottom:4px;height:4px;background:#1b1611;box-shadow:0 0 0 1px #000}
+.mn .hs.ckg .pb b{display:block;height:100%;background:#ffb347}
+.mn .hs.rdy:not(.e){cursor:pointer;box-shadow:0 0 0 2px #ffcf3a}
+.mn .mkc{display:flex;flex-direction:column;gap:var(--g);flex:none}
+.mn .mkb.all{font-size:13px}
+@media(max-height:520px){.mn .mkb.all{font-size:11px}}

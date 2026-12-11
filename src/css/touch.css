@@ -1,0 +1,119 @@
+
+#pad{left:0;bottom:0;width:55%;height:58%;z-index:2}
+#base,#knob{position:absolute;pointer-events:none;background-size:100% 100%;image-rendering:pixelated}
+#base{width:116px;height:116px;margin:-58px 0 0 -58px}
+#knob{width:60px;height:60px;margin:-30px 0 0 -30px}
+#btns{right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:172px;height:148px}
+/* touch: the right-hand buttons sit on the same bottom line as the hotbar and the Bag button */
+body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
+.rb{position:absolute;width:72px;height:50px;padding:0 2px;white-space:nowrap;overflow:hidden;border:3px solid var(--edge);background:#1d3a2c;color:#fff;font-size:16px;font-weight:700;text-shadow:2px 2px 0 var(--edge);box-shadow:inset 0 -5px 0 #10241a,inset 0 3px 0 #3c6a50,0 4px 0 rgba(0,0,0,.4);touch-action:none}
+.rb:active,.rb.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 #10241a,inset 0 3px 0 #3c6a50}
+.rb.on{background:#2f8f4e}
+.rb:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#bAct{right:0;bottom:0;width:92px;height:92px;background:var(--ember);font-size:24px;box-shadow:inset 0 -6px 0 #b84a14,inset 0 4px 0 #ffb27a,0 4px 0 rgba(0,0,0,.4)}
+#bAct.on{box-shadow:inset 0 -2px 0 #b84a14,inset 0 4px 0 #ffb27a}
+/* three equal squares: Use in the corner,Run to its left,Craft above it; Rotate above Run,only while placing a wall.
+   Use shows what it will do when your hands are free and something is in front of you (Pick up, Drink, Chop...) */
+#btns{width:192px;height:192px}
+#bRun,#bCraft,#bEat,#bJump{width:92px;height:92px;font-size:19px}
+#bRun{right:100px;bottom:0}
+#bCraft{right:0;bottom:100px}
+#bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump{display:none!important}
+#bAct.long{white-space:normal;line-height:1.05;font-size:17px}
+#bAct.hold::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:5px;background:linear-gradient(90deg,var(--gold) calc(var(--hp) * 100%),rgba(0,0,0,.45) 0)}
+#keys{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:7px 12px;font-size:15px;max-width:calc(100vw - 420px)}
+@media(max-width:760px){#keys{display:none}}
+@media(max-height:520px){#pad{height:52%;width:46%}#base{width:96px;height:96px;margin:-48px 0 0 -48px}#knob{width:50px;height:50px;margin:-25px 0 0 -25px}
+ #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump{width:76px;height:76px;font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump{right:0;bottom:84px}#bAct.long{font-size:14px}}
+/* desktop: the buttons stack in a column at the bottom right,clear of the centred hotbar; the action (Chop, Pick up...) on top */
+body:not(.touch) #btns{width:auto;height:auto;display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px}
+body:not(.touch) #btns .rb{position:static;width:auto;min-width:118px;height:44px;padding:0 16px}
+body:not(.touch) .touchonly{display:none}
+body.placing:not(.touch) #bAct.touchonly{display:inline-block}
+body.placing #bCraft{background:#5a2a20;box-shadow:inset 0 -5px 0 #3a1812,inset 0 3px 0 #8a4a3a,0 4px 0 rgba(0,0,0,.4)}
+body.touch .deskonly{display:none}
+body:not(.touch) #mapw .sq{display:none}
+#inv{display:none}
+#have{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+/* the map: the island seen straight down,north up,filling the screen on its own sea */
+#mapov{align-items:center;justify-content:center;padding:0}
+#bigmap{--ms:min(calc(100vw - 24px),calc(100vh - 24px));width:var(--ms);height:var(--ms);display:block;image-rendering:pixelated}
+@supports(height:100dvh){#bigmap{--ms:min(calc(100vw - 24px),calc(100dvh - 24px))}}
+#mapov{background:rgb(20,44,54)}#bigmap{touch-action:none;cursor:grab}#bigmap:active{cursor:grabbing}
+#mzb{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#mzb .sq{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
+#mClose{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;font-size:20px;line-height:1}
+#hotbar{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;align-items:center}
+.hs{position:relative;width:54px;height:54px;padding:0;background:#0b1712;border:3px solid var(--edge);box-shadow:inset 0 0 0 2px #1c3328;display:grid;place-items:center;flex:none;color:var(--ink)}
+.hs:hover{box-shadow:inset 0 0 0 2px #3c6a50}
+.hs.on{border-color:var(--gold);background:#2a2410;box-shadow:inset 0 0 0 2px #7a5a14,0 0 0 2px rgba(255,210,94,.25)}
+.hs img{display:block;max-width:44px;max-height:44px;height:auto}
+.hs .db{position:absolute;left:5px;right:5px;bottom:3px;height:4px;background:#060d0a}.hs .db i{display:block;height:100%}
+.hs .k{position:absolute;left:3px;top:0;font-size:12px;font-weight:600;opacity:.65;line-height:1.1}
+.hs .n{position:absolute;right:3px;bottom:-1px;font-size:15px;font-weight:700;text-shadow:1px 1px 0 #000,-1px 0 0 #000}
+.hs .low{color:#ffb3a8}
+.hbx{font-size:14px;opacity:.7;padding:0 4px}body:not(.pad) .hbx{display:none}.hbx{font-weight:700;color:var(--gold)}
+#vitals{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);transform:translateX(-50%);width:min(560px,calc(100vw - 20px));display:grid;grid-template-columns:1fr 1fr;gap:0 18px;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
+#vitals .bar{margin-top:4px}
+.hs.e{background:#08110d;opacity:.8}
+#hbName{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);font-size:17px;font-weight:700;color:var(--gold);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .2s steps(3);pointer-events:none;white-space:nowrap}
+#hbName.on{opacity:1}
+#keys{display:none}
+@media(max-width:760px),(max-height:520px){.hs{width:42px;height:42px}.hs img{max-width:30px;max-height:30px}.hs .n{font-size:13px}#hbName{bottom:76px}}
+@media(max-width:440px){#hotbar{gap:3px;padding:4px}.hs{width:calc((100vw - 44px)/9);height:calc((100vw - 44px)/9);border-width:2px}.hs img{max-width:70%;max-height:70%}.hs .k{font-size:10px}.hs .n{font-size:12px}}
+
+/* touch layout: one status card top-left (day, then the bars inside it),map and pause top-right. The hotbar runs
+   along the top in portrait,and sits between the thumbs at the bottom in landscape,sized to fit the gap */
+body.touch #mapw{flex-direction:column;align-items:flex-end}
+@media(max-height:520px){body.touch #mapw{flex-direction:row-reverse;align-items:flex-start}}
+body.touch #hbName{left:auto;right:max(12px,env(safe-area-inset-right));transform:none}
+@media(max-height:520px){
+ body.touch #hotbar{gap:4px;padding:4px}
+ body.touch .hs{width:clamp(30px,calc((100vw - 460px)/8),42px);height:clamp(30px,calc((100vw - 460px)/8),42px);border-width:2px}
+ body.touch .hs img{max-width:72%;max-height:72%}
+ body.touch #hbName{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px)}}
+/* HUD corners: health and stamina top left,the sky clock top centre,the map top right (portrait phones put the
+   three in a row under the hotbar, which runs along the top there) */
+#vitals{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));bottom:auto;transform:none;width:auto;display:flex;flex-direction:column;gap:4px;padding:0;
+ background:none;border:0;box-shadow:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45));pointer-events:none}
+#vitals canvas{display:block;width:190px;height:18px;image-rendering:pixelated}
+/* the sky clock top right (on phones, just left of the pause button); a compass top centre */
+#hud{top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));left:auto;transform:none;width:auto;max-width:none;padding:4px 8px 5px}
+body.touch #hud{right:calc(max(10px,env(safe-area-inset-right)) + 54px)}
+#compass{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px 8px 5px;pointer-events:none}
+#cmp{display:block;width:192px;height:33px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
+body:not(.touch) #cmp{width:256px;height:44px}
+body.title #compass{display:none}
+#compass{pointer-events:auto}
+#bPause{width:46px;min-width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}
+.pzi{display:block;width:16px;height:20px;border-left:6px solid currentColor;border-right:6px solid currentColor;box-sizing:border-box;filter:drop-shadow(2px 2px 0 var(--edge))}
+#mapw{top:max(8px,env(safe-area-inset-top))}#mm{display:none!important}body:not(.touch) #mapw{display:none!important}
+body.touch #mapw{flex-direction:row-reverse;align-items:flex-start}
+/* desktop: bigger hearts,bolts and clock; no Eat / Craft / Bag / action buttons (E, C, I and F do those, and the prompt by the player shows F) */
+body:not(.touch) #vitals canvas{width:380px;height:36px}body:not(.touch) #vitals{gap:8px}body:not(.touch) #clock{width:176px;height:60px}
+/* whole-pixel steps only (the art is 81x9 and 44x15),so it stays crisp: 4x on desktop,5x from 1600px wide,6x on 4K,3x on phones */
+@media(min-width:1600px) and (min-height:860px){body:not(.touch) #vitals canvas{width:475px;height:45px}body:not(.touch) #clock{width:220px;height:75px}body:not(.touch) #cmp{width:320px;height:55px}}
+@media(min-width:2800px) and (min-height:1500px){body:not(.touch) #vitals canvas{width:570px;height:54px}body:not(.touch) #clock{width:264px;height:90px}body:not(.touch) #cmp{width:384px;height:66px}}
+body.touch #vitals canvas{width:285px;height:27px}body.touch #vitals{gap:5px}body.touch #clock{width:132px;height:45px}
+body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:none!important}
+/* phones: the hotbar and the Bag button sit together at the bottom,between the joystick and the action buttons */
+body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
+#bBag{position:fixed;z-index:3;min-height:0;padding:0 10px;font-size:15px}
+/* portrait is not supported: phones held upright get asked to turn sideways,and the game waits */
+#rot{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
+#rot canvas{width:96px;height:96px;image-rendering:pixelated}
+@media(orientation:portrait){body.touch #rot{display:flex}}
+@media(max-height:520px){#hud{padding:3px 6px 4px}}
+@media(max-width:440px){#mm{width:92px;height:46px}#clock{width:88px;height:30px}}
+#pick{left:0;top:0;padding:3px 9px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s steps(2);transform:translate(-50%,-100%)}
+#pick.on{opacity:.95}
+#pick b{color:var(--gold);font-weight:700}
+#pick .ph{opacity:.7;font-weight:500;font-size:13px}
+/* holding to pick up: a bar fills along the bottom of the prompt */
+#pick .hbar{position:absolute;left:4px;bottom:2px;height:3px;max-width:calc(100% - 8px);background:var(--gold);display:block}
+.gp{display:none}body.pad .gp{display:inline}body.pad .kb{display:none}
+body.pad [data-pad]::after{content:attr(data-pad);opacity:.75;font-size:.8em;margin-left:.3em}
+body.pad .rc{padding-left:12px;padding-right:6px}
+.rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
+/* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
+#btns .rb.on:not(:active){transform:none}
