@@ -3169,6 +3169,17 @@ function cfVis(m=40){if(!CFM)return[];const r=R3.r,u=R3.u,out=[],vr=R3.vr+m/8,b0
  for(let bj=c0;bj<=c1;bj++)for(let bi=b0;bi<=b1;bi++){const c=CFM.g.get(bj*CLW+bi);if(!c)continue;let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;
   for(const x of[c.x0,c.x0+8])for(const y of[c.y0,c.y0+8])for(const hh of[0,2*CTH+8]){const W=wpt(x,y,hh),X=dot3(r,W)-R3.bx,Y=-dot3(u,W)-R3.by;if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y}
   if(X1>-m&&X0<pbW+m&&Y1>-m&&Y0<pbH+m)out.push(c)}return out}
+/* how deep a piece's rim strip reaches, in short sections along it (about a quarter tile each). The ground mesh behind
+   a face climbs from its last point let down onto the hidden slope back up to the top; where that climb ran past the
+   strip's inner edge, or the strip's edge stood out over a dip further in, a low camera looked under the edge and into
+   the rock (a hole in the top). So each section's strip ends just past where the mesh is back at the top there (from
+   .3 to 2 tiles); where it never gets back up within 2 (a ramp, a gully, ground rising to another level), where it
+   comes closest. An explicit rimD (0 = none) still wins. Drawing only: walking heights and the world are unchanged */
+function rimSegs(c){if(c.rimS)return c.rimS;const h1=c.h1o??c.lv*CTH+CTH*(c.tall||1),dx=c.bx-c.ax,dy=c.by-c.ay,L=Math.hypot(dx,dy)||1,K=Math.max(1,Math.ceil(L/.25));
+ const need=t=>{const fx=c.ax+dx*t,fy=c.ay+dy*t;let bd=.85,bg=-1e9;for(let d=.25;d<=2.001;d+=.05){const g=gz(fx-c.nx*d,fy-c.ny*d,2);if(g>=h1-1.5)return Math.max(.3,d+.08);if(d>=.5&&g>bg){bg=g;bd=d+.03}}return bd};
+ const nt=[];for(let i=0;i<=2*K;i++)nt.push(need(i/(2*K)));const d=[];for(let i=0;i<K;i++)d.push(Math.min(2.1,Math.max(nt[2*i],nt[2*i+1],nt[2*i+2])));
+ return c.rimS={K,d}}
+const rimDepth=c=>c.rimD!=null?c.rimD:Math.max(...rimSegs(c).d);
 function cfDraw(L,rim){for(const c of L){const g=cfGet(c),v=rim?g.cv:g.v,n=rim?g.cn:g.n;if(n){gl.bindVertexArray(v);gl.drawArrays(gl.TRIANGLES,0,n)}}}
 function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n=2*N+1;let F=PHG;if(PHG.sc){F=new Float32Array(PHG.length);for(let k=0;k<F.length;k++)F[k]=PHG[k]*PHG.sc}TX.ch=mkTex(n,n,gl.R16F,gl.RED,gl.FLOAT,F,1)}
  if(CFM){for(const g of CFM.cache.values())cfFree(g);CFM=null}
@@ -3246,11 +3257,14 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
     quad(P(t-w/L,dd-.03,h),P(t+w/L,dd-.03,h),P(t+w/L,dd+.03,h+.2),P(t-w/L,dd+.03,h+.2),[0,1,0],lc(),vp,[0,0],[1,0],[1,1],[0,1])}}
   /* the rim strip, at the top height, from just behind the face to .8 tile in */
   const ax=c.ax-tx*(shA?0:.08),ay=c.ay-ty*(shA?0:.08),bx=c.bx+tx*(shB?0:.08),by=c.by+ty*(shB?0:.08),hz=h1*HU,
-   rcut=(o,x0,y0,d)=>{if(!o)return d;const s0=(x0-o.ax)*o.nx+(y0-o.ay)*o.ny,s1=(x0-nx*d-o.ax)*o.nx+(y0-ny*d-o.ay)*o.ny;return s1>0&&s0<=0?Math.max(.1,d*s0/(s0-s1)):d},RD=c.rimD??.85,ra=rcut(shA&&c.na,ax,ay,RD),rb=rcut(shB&&c.nb,bx,by,RD);if(RD>0)C.push(ax-nx*.03,ay-ny*.03,hz,bx-nx*.03,by-ny*.03,hz,bx-nx*rb,by-ny*rb,hz,ax-nx*.03,ay-ny*.03,hz,bx-nx*rb,by-ny*rb,hz,ax-nx*ra,ay-ny*ra,hz);
+   rcut=(o,x0,y0,d)=>{if(!o)return d;const s0=(x0-o.ax)*o.nx+(y0-o.ay)*o.ny,s1=(x0-nx*d-o.ax)*o.nx+(y0-ny*d-o.ay)*o.ny;return s1>0&&s0<=0?Math.max(.1,d*s0/(s0-s1)):d},RS=c.rimD!=null?null:rimSegs(c),RD=rimDepth(c),dAt=i=>RS?RS.d[i]:RD,KS=RS?RS.K:1,ra=rcut(shA&&c.na,ax,ay,dAt(0)),rb=rcut(shB&&c.nb,bx,by,dAt(KS-1));
+  /* in sections, each as deep as its own ground needs (see rimSegs); the two end ones cut back at a sharp corner */
+  if(RD>0)for(let i=0;i<KS;i++){const u0=i/KS,u1=(i+1)/KS,x0=ax+(bx-ax)*u0,y0=ay+(by-ay)*u0,x1=ax+(bx-ax)*u1,y1=ay+(by-ay)*u1,d0=i===0?ra:dAt(i),d1=i===KS-1?rb:dAt(i);
+   C.push(x0-nx*.03,y0-ny*.03,hz,x1-nx*.03,y1-ny*.03,hz,x1-nx*d1,y1-ny*d1,hz,x0-nx*.03,y0-ny*.03,hz,x1-nx*d1,y1-ny*d1,hz,x0-nx*d0,y0-ny*d0,hz)}
   /* where this piece meets the next one at an angle, the two strips spread apart behind the bend: a patch over the
      corner (from the shared point back along both pieces' insides) closes it */
-  if(RD>0)for(const[o,px,py,rr]of[[c.na,c.ax,c.ay,ra],[c.nb,c.bx,c.by,rb]]){if(!o||o.back||(o.rimD??.85)<=0)continue;const oh=o.h1o??o.lv*CTH+CTH*(o.tall||1);if(Math.abs(oh-h1)>1)continue;
-   const dn=o.nx*nx+o.ny*ny;if(dn>.995)continue;const r2=Math.min(rr,o.rimD??.85),mx=nx+o.nx,my=ny+o.ny,ml=Math.hypot(mx,my)||1,rm=r2/Math.max(.5,ml/2);
+  if(RD>0)for(const[o,px,py,rr]of[[c.na,c.ax,c.ay,ra],[c.nb,c.bx,c.by,rb]]){if(!o||o.back||rimDepth(o)<=0)continue;const oh=o.h1o??o.lv*CTH+CTH*(o.tall||1);if(Math.abs(oh-h1)>1)continue;
+   const dn=o.nx*nx+o.ny*ny;if(dn>.995)continue;const r2=Math.min(rr,rimDepth(o)),mx=nx+o.nx,my=ny+o.ny,ml=Math.hypot(mx,my)||1,rm=r2/Math.max(.5,ml/2);
    C.push(px,py,hz,px-nx*r2,py-ny*r2,hz,px-mx/ml*rm,py-my/ml*rm,hz,px,py,hz,px-mx/ml*rm,py-my/ml*rm,hz,px-o.nx*r2,py-o.ny*r2,hz)}}
  const g={n:V.length/10,cn:C.length/3,v:null,b:null,cv:null,cb:null};
   if(g.n)[g.b,g.v]=mk(V,()=>{att(PG.cf,'aP',3,10,0);att(PG.cf,'aN',3,10,3);att(PG.cf,'aI',4,10,6)});
