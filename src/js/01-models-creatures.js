@@ -27,7 +27,7 @@ const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
 const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});
-const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28};
+const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
  raptor:{k:1,m:'rap',s:'rapS',b:'rapB',hd:.92,neck:1.12,tail:.95,leg:1.14,body:.8,arm:1.1,eye:'#ffd23a',str:1,quill:1},
@@ -544,8 +544,12 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  if(J)juvLegs(base0,dec,xS,yS,xH,yH,1-.36*J);
  if(pitch)rotP(base,d0,dec,Rz(pitch),[xH,yH-2.4*k,0]);
  if(roll){const y0=(yH+yS)/2;xform(base0,dec,Rx(roll),y0,y0+(9*k-y0)*Math.min(1,roll/1.5))}}
-/* pterodactyl: flapping membrane wings */
+/* pterodactyl: flapping membrane wings. perch: on the ground the way pterosaurs stood, on all fours on folded wings:
+   the forearms down to the ground in front of the shoulders, the long wing finger folded up and back along the body,
+   the legs under it; frame 1 pecks (head down). Built with its hands and feet at y=-2, then lifted so they stand on
+   the ground */
 function pteroM(an,f,nf,dec){const q=f/nf;let fl=0,fold=0,pitch=0,roll=0;
+ if(an==='perch'){pteroPerch(f,dec);return}
  if(an==='fly')fl=Math.sin(q*TAU)*.8;else if(an==='glide')fl=.1+.06*Math.sin(q*TAU*2);else if(an==='dive'){fl=.3-.15*f;fold=.7;pitch=-.45}else{roll=[1,2.3][f];fl=.5;fold=.5}
  const base=PR.length,sk='pte';
  E([0,0,0],[3.4,1.5,1.6],ID,sk,1);ball([3.3,.8,0],1.15,sk,1);E([5.1,1.3,0],[2,1.05,1.05],ID,sk,2);
@@ -559,6 +563,32 @@ function pteroM(an,f,nf,dec){const q=f/nf;let fl=0,fold=0,pitch=0,roll=0;
   E(add(lrp(S,e1,.5),[-1.7,0,0]),[len(d1)/2+.6,.32,2.6-fold],fr3(d1,[0,1,0]),'ptw',pid);
   E(add(lrp(e1,tip,.45),[-1.3,0,0]),[len(d2)/2+.3,.28,1.9-fold*.7],fr3(d2,[0,1,0]),'ptw',pid)}
  if(pitch)xform(base,dec,Rz(pitch),0,0);if(roll)xform(base,dec,Rx(roll),0,0)}
+function pteroPerch(f,dec){const sk='pte',R=(a,v)=>mv(Rz(a),v);
+ /* the quetzal's stance (see quetzM), at the pterodactyl's size and lower: on all fours, the body pitched up from the
+    hips to the shoulders, the long forearms planted in front, and each wing finger folded from the wrist back up past
+    the elbow so its tip stands up behind the shoulders; the membrane hangs folded along it. Feet at y=0.
+    Frame 1 pecks: the body tips forward and the head reaches down to the ground in front */
+ const pk=f===1,pit=pk?.22:.5,TC=[.3,pk?5.6:6.4,0];
+ E(TC,[3.4,1.5,1.6],Rz(pit),sk,1);
+ const tb=add(TC,R(pit,[-3,-.2,0]));seg(tb,add(tb,R(pit-.35,[-2.6,0,0])),.45,sk,1);
+ const SH=add(TC,R(pit,[2.6,.6,0])),HP=add(TC,R(pit,[-1.9,-.5,0]));
+ /* hind legs: hip to a forward knee to the foot under it */
+ const knees=[];for(const s of[-1,1]){const H=add(HP,[0,0,.9*s]),Ft=[-1.2,0,1.25*s],[K,A]=limb2(H,add(Ft,[0,.5,0]),2.9,2.9,[1,0,.2*s]);
+  seg(H,K,.48,sk,1);seg(K,A,.36,sk,1);seg(A,add(Ft,[.6,.05,0]),.3,sk,1);knees.push(K)}
+ /* wings, folded */
+ for(const s of[-1,1]){const pid=s<0?3:4,S=add(SH,[0,0,1.1*s]),Hd=[pk?4.4:5,0,1.9*s],[El,W]=limb2(S,add(Hd,[0,.7,0]),3.6,5.8,[-1,.3,.8*s]);
+  seg(S,El,.55,sk,pid);seg(El,W,.42,sk,pid);seg(W,add(Hd,[.5,.1,.15*s]),.3,sk,pid);
+  const Tp=add(El,pk?[-3,3.2,.5*s]:[-2.6,4,.5*s]),fd=sub(Tp,W);seg(W,Tp,.3,sk,pid);
+  /* the membrane: a narrow folded sheet behind the finger, and the inner part draped from the forearm back to the flank */
+  E(add(lrp(W,Tp,.55),[-.35,0,.15*s]),[len(fd)/2-.3,.22,.85],fr3(fd,[0,1,0]),'ptw',pid);
+  const K=knees[s<0?0:1],md=sub(lrp(El,W,.3),K);E(add(lrp(lrp(El,W,.3),K,.5),[0,.3,.3*s]),[len(md)/2,.2,1.3],fr3(md,[0,1,0]),'ptw',pid)}
+ /* neck and head: the head built at the origin facing +x (as in flight), then turned and placed */
+ const Hc=pk?[5.4,5.5,0]:[5.4,9.3,0],hd=pk?-.8:-.2,hp=v=>add(Hc,R(hd,v));
+ seg(SH,hp([-1.5,-.2,0]),pk?.8:.9,sk,2);
+ E(Hc,[2,1.05,1.05],Rz(hd),sk,2);
+ chain([hp([1.3,-.15,0]),hp([3.7,-.65,0]),hp([6.3,-1.15,0])],[.85,.45,.12],'ptb',2);
+ chain([hp([-.3,.7,0]),hp([-2.3,2.2,0]),hp([-4.5,3.3,0])],[.75,.45,.12],'ptc',2);
+ for(const s of[-1,1])dec.push({eye:1,p:hp([.5,.3,.95*s]),c:'#140a06',b:1.2})}
 /* sea reptiles: modelled with the water surface at y=0 */
 /* a paddle flipper rowing from a root inside the flank: el lifts it (+ up), sw sweeps it back, tw feathers the blade.
    Two tapering parts, so the count never changes between frames and poses blend smoothly */

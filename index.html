@@ -944,7 +944,7 @@ const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
 const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});
-const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28};
+const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
  raptor:{k:1,m:'rap',s:'rapS',b:'rapB',hd:.92,neck:1.12,tail:.95,leg:1.14,body:.8,arm:1.1,eye:'#ffd23a',str:1,quill:1},
@@ -1461,8 +1461,12 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  if(J)juvLegs(base0,dec,xS,yS,xH,yH,1-.36*J);
  if(pitch)rotP(base,d0,dec,Rz(pitch),[xH,yH-2.4*k,0]);
  if(roll){const y0=(yH+yS)/2;xform(base0,dec,Rx(roll),y0,y0+(9*k-y0)*Math.min(1,roll/1.5))}}
-/* pterodactyl: flapping membrane wings */
+/* pterodactyl: flapping membrane wings. perch: on the ground the way pterosaurs stood, on all fours on folded wings:
+   the forearms down to the ground in front of the shoulders, the long wing finger folded up and back along the body,
+   the legs under it; frame 1 pecks (head down). Built with its hands and feet at y=-2, then lifted so they stand on
+   the ground */
 function pteroM(an,f,nf,dec){const q=f/nf;let fl=0,fold=0,pitch=0,roll=0;
+ if(an==='perch'){pteroPerch(f,dec);return}
  if(an==='fly')fl=Math.sin(q*TAU)*.8;else if(an==='glide')fl=.1+.06*Math.sin(q*TAU*2);else if(an==='dive'){fl=.3-.15*f;fold=.7;pitch=-.45}else{roll=[1,2.3][f];fl=.5;fold=.5}
  const base=PR.length,sk='pte';
  E([0,0,0],[3.4,1.5,1.6],ID,sk,1);ball([3.3,.8,0],1.15,sk,1);E([5.1,1.3,0],[2,1.05,1.05],ID,sk,2);
@@ -1476,6 +1480,32 @@ function pteroM(an,f,nf,dec){const q=f/nf;let fl=0,fold=0,pitch=0,roll=0;
   E(add(lrp(S,e1,.5),[-1.7,0,0]),[len(d1)/2+.6,.32,2.6-fold],fr3(d1,[0,1,0]),'ptw',pid);
   E(add(lrp(e1,tip,.45),[-1.3,0,0]),[len(d2)/2+.3,.28,1.9-fold*.7],fr3(d2,[0,1,0]),'ptw',pid)}
  if(pitch)xform(base,dec,Rz(pitch),0,0);if(roll)xform(base,dec,Rx(roll),0,0)}
+function pteroPerch(f,dec){const sk='pte',R=(a,v)=>mv(Rz(a),v);
+ /* the quetzal's stance (see quetzM), at the pterodactyl's size and lower: on all fours, the body pitched up from the
+    hips to the shoulders, the long forearms planted in front, and each wing finger folded from the wrist back up past
+    the elbow so its tip stands up behind the shoulders; the membrane hangs folded along it. Feet at y=0.
+    Frame 1 pecks: the body tips forward and the head reaches down to the ground in front */
+ const pk=f===1,pit=pk?.22:.5,TC=[.3,pk?5.6:6.4,0];
+ E(TC,[3.4,1.5,1.6],Rz(pit),sk,1);
+ const tb=add(TC,R(pit,[-3,-.2,0]));seg(tb,add(tb,R(pit-.35,[-2.6,0,0])),.45,sk,1);
+ const SH=add(TC,R(pit,[2.6,.6,0])),HP=add(TC,R(pit,[-1.9,-.5,0]));
+ /* hind legs: hip to a forward knee to the foot under it */
+ const knees=[];for(const s of[-1,1]){const H=add(HP,[0,0,.9*s]),Ft=[-1.2,0,1.25*s],[K,A]=limb2(H,add(Ft,[0,.5,0]),2.9,2.9,[1,0,.2*s]);
+  seg(H,K,.48,sk,1);seg(K,A,.36,sk,1);seg(A,add(Ft,[.6,.05,0]),.3,sk,1);knees.push(K)}
+ /* wings, folded */
+ for(const s of[-1,1]){const pid=s<0?3:4,S=add(SH,[0,0,1.1*s]),Hd=[pk?4.4:5,0,1.9*s],[El,W]=limb2(S,add(Hd,[0,.7,0]),3.6,5.8,[-1,.3,.8*s]);
+  seg(S,El,.55,sk,pid);seg(El,W,.42,sk,pid);seg(W,add(Hd,[.5,.1,.15*s]),.3,sk,pid);
+  const Tp=add(El,pk?[-3,3.2,.5*s]:[-2.6,4,.5*s]),fd=sub(Tp,W);seg(W,Tp,.3,sk,pid);
+  /* the membrane: a narrow folded sheet behind the finger, and the inner part draped from the forearm back to the flank */
+  E(add(lrp(W,Tp,.55),[-.35,0,.15*s]),[len(fd)/2-.3,.22,.85],fr3(fd,[0,1,0]),'ptw',pid);
+  const K=knees[s<0?0:1],md=sub(lrp(El,W,.3),K);E(add(lrp(lrp(El,W,.3),K,.5),[0,.3,.3*s]),[len(md)/2,.2,1.3],fr3(md,[0,1,0]),'ptw',pid)}
+ /* neck and head: the head built at the origin facing +x (as in flight), then turned and placed */
+ const Hc=pk?[5.4,5.5,0]:[5.4,9.3,0],hd=pk?-.8:-.2,hp=v=>add(Hc,R(hd,v));
+ seg(SH,hp([-1.5,-.2,0]),pk?.8:.9,sk,2);
+ E(Hc,[2,1.05,1.05],Rz(hd),sk,2);
+ chain([hp([1.3,-.15,0]),hp([3.7,-.65,0]),hp([6.3,-1.15,0])],[.85,.45,.12],'ptb',2);
+ chain([hp([-.3,.7,0]),hp([-2.3,2.2,0]),hp([-4.5,3.3,0])],[.75,.45,.12],'ptc',2);
+ for(const s of[-1,1])dec.push({eye:1,p:hp([.5,.3,.95*s]),c:'#140a06',b:1.2})}
 /* sea reptiles: modelled with the water surface at y=0 */
 /* a paddle flipper rowing from a root inside the flank: el lifts it (+ up), sw sweeps it back, tw feathers the blade.
    Two tapering parts, so the count never changes between frames and poses blend smoothly */
@@ -3448,6 +3478,8 @@ const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stone
 function cpt(p,x,y){if(p.k==='lean'){const a=(p.d||0)*PI/4,c=Math.cos(a),s=Math.sin(a),rx=x-p.x,ry=y-p.y,
   f=Math.max(-.78,Math.min(.12,rx*c+ry*s)),w=Math.max(-.62,Math.min(.62,-rx*s+ry*c));return[p.x+c*f-s*w,p.y+s*f+c*w]}
  if(!WALL[p.k])return[p.x,p.y];const dx=p.bx-p.ax,dy=p.by-p.ay,t=Math.max(0,Math.min(1,((x-p.ax)*dx+(y-p.ay)*dy)/(dx*dx+dy*dy||1)));return[p.ax+dx*t,p.ay+dy*t]}
+/* the nearest campfire within r, lit or not */
+function nearCamp(x,y,r){let b=null,bd=r;for(const f of fires)if(f.k==='fire'){const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;b=f}}return b}
 function nearFire(x,y,r,camp){for(const f of fires)if(f.fuel>0&&(!camp||f.k!=='torch')&&Math.hypot(f.x-x,f.y-y)<(f.k==='torch'?r*.7:r))return f;return null}
 
 /* driftwood: logs washed up along the beaches all round the
@@ -4577,16 +4609,22 @@ function perchList(){if(PERCH&&PERCH.cls===CLS)return PERCH;PERCH=[];PERCH.cls=C
   for(let a=0;a<8;a++){const c=Math.cos(a*PI/4),s=Math.sin(a*PI/4);if(gz(x+c*.7,y+s*.7)<H||!walk(x+c*.7,y+s*.7)){ok=false;break}if(gz(x+c*2.5,y+s*2.5)<H-20)e=1}
   if(ok)PERCH.push([x,y,e])}return PERCH}
 /* a free cliff-top perch near (x,y) for a flyer of radius rad: flat and clear round it, not under trees, not taken, away from you */
+/* a camp: no flyer perches, roosts or lands to forage within LEANZ tiles of a lean-to (or tent), and one already
+   sitting there takes off, so you can sleep without fighting them off first. The list of lean-tos is refreshed
+   every few seconds or when props change */
+const LEANZ=14;let LEANC=null;
+function leanList(){if(!LEANC||LEANC.n!==props.length||Math.abs(now-LEANC.t)>3)LEANC={n:props.length,t:now,L:props.filter(p=>p.k==='lean')};return LEANC.L}
+function inCamp(x,y){for(const p of leanList())if(!p.gone&&!(p.hp<=0)&&Math.hypot(p.x-x,p.y-y)<LEANZ)return p;return null}
 function pickPerch(d,r,rad){const L=perchList();if(!L.length)return null;let b=null,bs=1e9;
  for(const q of L){const ds=Math.hypot(q[0]-d.x,q[1]-d.y);if(ds>r)continue;const sc=ds-(q[2]?10:0)+R()*6;if(sc>=bs)continue;
-  if(P.alive&&Math.hypot(q[0]-P.x,q[1]-P.y)<8)continue;if(canopyAt(q[0],q[1],rad+.6)>0)continue;
+  if(P.alive&&Math.hypot(q[0]-P.x,q[1]-P.y)<8)continue;if(canopyAt(q[0],q[1],rad+.6)>0||inCamp(q[0],q[1]))continue;
   if(dinos.some(o=>o!==d&&o.sp.fly&&o.px!=null&&Math.hypot(o.px-q[0],o.py-q[1])<rad*2+.6))continue;
   if(rad>.8){const H=gz(q[0],q[1])-6;let ok=true;for(let a=0;a<8&&ok;a++){const x=q[0]+Math.cos(a*PI/4)*rad,y=q[1]+Math.sin(a*PI/4)*rad;if(!walk(x,y)||gz(x,y)<H)ok=false}if(!ok)continue}
   bs=sc;b=q}
  return b?[b[0],b[1]]:null}
 /* no cliff top near: somewhere open on the ground, well away from you and from big hunters */
 function roostGround(d,r,open){for(let t=0;t<24;t++){const a=R()*TAU,q=4+R()*r,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(x<6||y<6||x>N-6||y>N-6)continue;
- if(!open(x,y)||(P.alive&&Math.hypot(x-P.x,y-P.y)<12)||bigNear({x,y},5))continue;return[x,y]}return null}
+ if(!open(x,y)||(P.alive&&Math.hypot(x-P.x,y-P.y)<12)||bigNear({x,y},5)||inCamp(x,y))continue;return[x,y]}return null}
 /* how long the take-off runs before ordinary flapping takes over */
 const QLT=1.9,QLA=32;
 /* how far through the landing it is, by height: 0 at QLA, 1 once it's down to about the last pixel */
@@ -4634,12 +4672,12 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
      body, 37 above the feet). It comes in with the wings half open, flared, until its feet touch; only then does it
      fold them and settle down into standing */
   if(q<.8)talt=0;d.qlift=37*sm(qLandU(d.alt));
-  if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
+  if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)||inCamp(d.lx,d.ly)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
    else if(q<.6&&d.alt<.8&&d.roost){d.st='roost';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.ldT=0;d.rT=d.rN?0:15+R()*25;d.ra=null}
    else if(q<.6&&d.alt<.8){d.st='forage';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.fT=20+R()*20;d.fpause=1.5;d.fx=null;d.ldT=0}}
   else if(!T||!day){d.st='takeoff'}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
  else if(d.st==='forage'){d.alt=0;talt=0;d.fT-=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
-  const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3);
+  const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||inCamp(d.x,d.y);
   if(d.fT<=0||scare||dark()>.6||d.hp<s.hp*.5||d.hurt>0){d.st='takeoff';d.rest=0;d.fx=null}
   else{if(d.bite>0)d.mv=false;
    else if(d.fpause>0){d.fpause-=dt;d.mv=false;if(R()<dt*.8)d.bite=.45}
@@ -4649,7 +4687,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    if(!d.mv)d.it+=dt}
   return}
  else if(d.st==='roost'){d.alt=0;talt=0;d.mv=false;d.it+=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
-  const nt=dark()>NIGHT_OFF,scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||d.hurt>0;
+  const nt=dark()>NIGHT_OFF,scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||d.hurt>0||inCamp(d.x,d.y);
   if(d.rN&&!nt){d.rN=0;d.rT=2+R()*25}
   if(scare||(!d.rN&&(d.rT-=dt)<=0)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null;d.ra=null;if(scare&&nt)d.qr=2}
   else{if(R()<dt*.08)d.ra=d.ang+(R()-.5)*1.6;if(d.ra!=null)turn(d,d.ra,dt,.8)}
@@ -4909,13 +4947,13 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
     then finds somewhere else to settle) */
  if(d.st==='roost'){d.alt=0;d.mv=false;d.it+=dt;const nt=dark()>NIGHT_OFF;
   if(d.rN&&!nt){d.rN=0;d.rT=2+R()*20}
-  if((pl&&pd<(P.run?6:4.2))||bigNear(d,2.6)||d.hurt>0||(!d.rN&&(d.rT-=dt)<=0)){d.st='climb';d.flap=2;d.px=null;d.ra=null;d.pt=nt?2:30+R()*40;d.wt=0}
+  if((pl&&pd<(P.run?6:4.2))||bigNear(d,2.6)||d.hurt>0||inCamp(d.x,d.y)||(!d.rN&&(d.rT-=dt)<=0)){d.st='climb';d.flap=2;d.px=null;d.ra=null;d.pt=nt?2:30+R()*40;d.wt=0}
   else{if(R()<dt*.12)d.ra=d.ang+(R()-.5)*2;if(d.ra!=null)turn(d,d.ra,dt,1.5);return}}
  if((d.st==='soar'||(d.st==='climb'&&d.alt>20))&&!(d.carry>0)){const nt=flyNight();if(nt&&(d.pt??9)>4)d.pt=R()*4;
   if((d.pt=(d.pt??25+R()*40)-dt)<=0){d.pt=nt?3:35+R()*45;const q=pickPerch(d,nt?45:28,.6)||(nt?roostGround(d,25,(x,y)=>canStand(x,y,.4)&&canopyAt(x,y,1.2)<=0):null);
    if(q){d.st='perchgo';d.px=q[0];d.py=q[1];d.rN=nt?1:0}}}
  if(d.st==='perchgo'){const q=Math.hypot(d.px-d.x,d.py-d.y);
-  if((pl&&Math.hypot(P.x-d.px,P.y-d.py)<5)||bigNear({x:d.px,y:d.py},2.6)){d.st='climb';d.px=null;d.pt=2;d.flap=2}
+  if((pl&&Math.hypot(P.x-d.px,P.y-d.py)<5)||bigNear({x:d.px,y:d.py},2.6)||inCamp(d.px,d.py)){d.st='climb';d.px=null;d.pt=2;d.flap=2}
   else{tx=d.px;ty=d.py;talt=Math.min(d.cruise,q*6);sp=Math.max(1.2,Math.min(s.wsp,q*1.6));if(q<5)d.flap=Math.max(d.flap,.2);
    if(q<.6&&d.alt<3){d.st='roost';d.alt=0;d.x=d.px;d.y=d.py;d.mv=false;d.rT=d.rN?0:12+R()*25;d.ra=null;return}}}
  if(d.st==='perchgo'){}
@@ -5006,7 +5044,7 @@ function die(cause){if(!P.alive)return;P.climb=null;try{logInc('died: '+cause,pb
 
 /* ---------- player ---------- */
 function faceTo(o){P.ang=Math.atan2(o.y-P.y,o.x-P.x);const q=Math.hypot(o.x-P.x,o.y-P.y)||1;P.fx=(o.x-P.x)/q;P.fy=(o.y-P.y)/q}
-const useful=p=>p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='raft'?false:WALL[p.k]?true:p.k==='tree'?p.hp>0:p.k==='palm'?p.hp>0:p.k==='rock'?p.amt>0:p.k==='bush'?p.be>0||(p.fib??3)>0:p.k==='fire'?P.inv.log>0&&p.fuel<FMAX-30:p.k==='torch'?true:false;
+const useful=p=>p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='raft'?false:WALL[p.k]?true:p.k==='tree'?p.hp>0:p.k==='palm'?p.hp>0:p.k==='rock'?p.amt>0:p.k==='bush'?p.be>0||(p.fib??3)>0:p.k==='torch'?true:false;
 const TW={mallet:[2.5,.7,.42],hoe:[2,.8,.4],shovel:[2,.75,.4],sickle:[2.5,.65,.3],bspear:[10,1.15,.44],baxe:[4,.75,.26],bpick:[4,.75,.28],club:[5,.8,.46],knife:[2,.6,.26],bclub:[7,.85,.5],bknife:[3,.62,.26],spear:[7,1.15,.48],axe:[3,.75,.36],pick:[3,.75,.4],fist:[1,.6,.3]};
 /* durability: every hit a tool lands (on a creature, a tree, a rock or a wall) uses one point; at none it breaks and is
    gone from the hotbar, and you can craft another */
@@ -5112,7 +5150,7 @@ function act(){const id=held()||'fist';
    bush), and the bar stops refilling for a second after each. With too little left you still swing, at half speed */
 let DISC_T=0;const SWING_STA=4;function swingSta(w){if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
-const LBL={torch:'Take torch',tree:'Chop',rock:'Mine rock',bush:'Pick berries',fire:'Add fuel',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
+const LBL={torch:'Take torch',tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
 const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe')&&(p.k!=='rock'||fam(held())==='pick');
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
@@ -5160,8 +5198,9 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
  if(lt)return{k:'loose',p:lt,label:'Pick up '+(lt.k==='arrow'?'arrow':lt.k==='stick'?'stick':lt.k==='dlog'?'driftwood':lt.k==='coco'?'coconut':'stones')};
  /* chopping and mining are only offered with the right tool in hand: an axe for trees and palm trunks, a pick for rock */
  /* cooked food waiting on a campfire (lit or not): take it first */
- {const f=fires.find(q=>q.k==='fire'&&q.dn&&q.dn.length&&Math.hypot(q.x-P.x,q.y-P.y)<1.15);if(f)return{k:'fire',p:f,label:'Take food',hint:'hold: cook'}}
- {const f=nearFire(P.x,P.y,1.15,1);if(f&&f.k==='fire'&&f.fuel>0)return P.inv.log>0&&f.fuel<FMAX-30?{k:'fire',p:f,label:'Add fuel',hint:'hold: cook'}:{k:'fire',p:f,label:'Cook'}}
+ {const f=fires.find(q=>q.k==='fire'&&q.dn&&q.dn.length&&Math.hypot(q.x-P.x,q.y-P.y)<1.15);if(f)return{k:'fire',p:f,label:'Take food',hint:'hold: use campfire'}}
+ /* any campfire, lit or out: everything about it (fuel, relighting, cooking) is in its menu */
+ {const f=nearCamp(P.x,P.y,1.15);if(f)return{k:'fire',p:f,label:'Use campfire'}}
  let bp=null,bd=9;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L){if(!useful(p)||!toolFits(p))continue;const[qx,qy]=cpt(p,P.x,P.y),dd=Math.hypot(qx-P.x,qy-P.y)-(solidR(p)||.25)-P.r+(WALL[p.k]?.2:0);if(dd<.55&&dd<bd){bd=dd;bp=p}}}
  if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):LBL[bp.k]||'Use'};
  /* grass: cut a tuft for fiber; it grows back */
@@ -5275,8 +5314,7 @@ function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='c
  else if(p.k==='bush'){if(p.be>0){const n=Math.min(p.be,2);p.be-=n;if(!p.be){const D=P.did||(P.did={});D.berries=(D.berries|0)+1}give('berry',n);if(R()<.3)give('bseed',1);burst(p.x,p.y,'#d8263a',4,6)}else{p.fib=(p.fib??3)-1;give('fiber',1);if(R()<.25&&room('wood')>0)give('wood',1);/* now and then a stick too */burst(p.x,p.y,'#8a9a3a',4,5)}leaves(p.x,p.y,2)}
  else if(WALL[p.k]&&P.tool==='mallet'){/* the stone mallet knocks your own walls back into shape */p.hp=Math.min(WHP[p.k],p.hp+20);burst(p.x,p.y,'#c4c8cc',6,6);ftext(p.x,p.y,'Repaired','#9dff8a')}
  else if(WALL[p.k]){const st=p.k==='stonew';p.hp-=st?(fam(P.tool)==='pick'?16:3):fam(P.tool)==='axe'?16:8;burst(p.x,p.y,st?'#a8a8a0':'#a7743f',7,8);if(p.hp<=0&&!p.gone){p.gone=1;p.refund=p.k==='gate'?3:2;NAV.t=0}}
- else if(p.k==='raft'){packRaft()}
- else if(p.k==='fire'){P.inv.log--;p.fuel=Math.min(FMAX,Math.max(0,p.fuel)+45);ftext(p.x,p.y,'+Fuel','#ffb43a');burst(p.x,p.y,'#ffd24a',8,10);updInv()}}
+ else if(p.k==='raft'){packRaft()}}
 /* a felled tree topples away from you (faster as it goes), thumps down with a small bounce, lies a moment, then fades,
    leaving the stump. It is only drawn: nothing collides with it, and the timing runs off the clock */
 const FALL_T=1.1,LIE_T=2.6,FADE_T=1.2;
@@ -5369,7 +5407,7 @@ function nearLean(){let b=null,bd=1.4;for(const p of near(P.x,P.y).p)if(p.k==='l
 function fadeTo(o,sec){const f=$('wakefade');f.style.transition=sec?`opacity ${sec}s ease-in`:'none';f.style.opacity=o;if(!sec)void f.offsetWidth}
 /* can a hunter get to you? Walk the ground out from where you stand, stopped by walls, gates, water and cliffs. Any
    hunter standing on ground that walk reaches can get to you; inside a closed fence that's only one inside it.
-   Fliers come over fences, so one close by always counts; swimmers can't leave the water */
+   Fliers come over fences, so one coming for you always counts; swimmers can't leave the water */
 function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.y),E=new Set();
  for(let j=tj-RAD-1;j<=tj+RAD+1;j++)for(let i=ti-RAD-1;i<=ti+RAD+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L)if(WALL[p.k]&&!p.gone&&p.hp>0)
   E.add(p.ax===p.bx?'x'+p.ax+','+Math.min(p.ay,p.by):'y'+Math.min(p.ax,p.bx)+','+p.ay)}
@@ -5377,7 +5415,9 @@ function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.
  while(Q.length){const[i,j]=Q.pop();for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(Math.abs(a-ti)>RAD||Math.abs(b-tj)>RAD)continue;
   if(E.has(di?'x'+(di>0?a:i)+','+j:'y'+i+','+(dj>0?b:j)))continue;const k=ix(a,b);if(seen[k]||!walk(a+.5,b+.5))continue;seen[k]=1;Q.push([a,b])}}
  for(const d of dinos){if(!live(d)||!(d.sp.aggro>0)||d.sp.baby||d.sp.aq)continue;
-  if(d.sp.fly){if(Math.hypot(d.x-P.x,d.y-P.y)<10)return d;continue}
+  /* a flier only counts while it's coming for you: diving at you, or still angry with you (you hit it) and close.
+     One soaring past or roosting nearby doesn't stop you sleeping */
+    if(d.sp.fly){if(Math.hypot(d.x-P.x,d.y-P.y)<10&&((d.st==='dive'&&!live(d.prey))||(d.prov>0&&d.st!=='roost')))return d;continue}
   const i=Math.floor(d.x),j=Math.floor(d.y);if(Math.abs(i-ti)<=RAD&&Math.abs(j-tj)<=RAD&&seen[ix(i,j)])return d}
  return null}
 function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
@@ -5684,7 +5724,7 @@ function drawDino(d,X,Y){const s=SPR[d.k],F=d.sp.aq?FA:FL;let f;
  const dir=dirV(d.ang);spr(s,dir,f,X,Y,d.hurt>0);d.dr=frameNo;d.df=f;d.dd=dir;d.X=X;d.Y=Y}
 function drawPtero(d,X,Y){const s=SPR.ptero;let f;
  if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;f=13}else f=12+(Math.floor(d.dying*8)%2)}
- else if(d.st==='dive')f=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')f=Math.floor(d.wp*8)%8;else f=8+(Math.floor(now*1.5+d.ph)%2);
+ else if(d.st==='eat'||d.st==='roost')f=PTF_PERCH+(d.bite>0?1:0);else if(d.st==='dive')f=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')f=Math.floor(d.wp*8)%8;else f=8+(Math.floor(now*1.5+d.ph)%2);
  const dir=dirV(d.ang),Ya=Y-Math.round(d.alt);spr(s,dir,f,X,Ya,d.hurt>0);d.dr=frameNo;d.df=f;d.dd=dir;d.X=X;d.Y=Ya}
 /* the getting-up timeline: [share of RISE_T, pose]; a pose listed twice is held */
 const RISE_T=3.4,RK=[[0,0],[.16,1],[.34,2],[.56,2],[.76,3],[.9,4]],ATT=[0,.08,.18,.3,.42,.58,.74,.88],DTT=[0,.1,.22,.4,.52,.62],pick=(T,u)=>{let i=0;while(i+1<T.length&&u>=T[i+1])i++;return i};
@@ -6425,7 +6465,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
    if(u<.6)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else if(u<.85){fa=QF.walk+(d.lwf||0);fb=L;t=sm2((u-.6)/.25)}else if(u<1)fa=L;
    else if(u<1.18){fa=L;fb=L+1;t=sm2((u-1)/.18)}else if(u<1.36){fa=L+1;fb=L+2;t=sm2((u-1.18)/.18)}else{const p=Math.min(3.999,(u-1.36)/(QLT-1.36)*4),i=Math.floor(p);fa=L+2+i;fb=fa+1;t=p-i}}else if(gr){if(d.bite>0)fa=QF.atk+Math.min(3,Math.floor((1-d.bite/.45)*4));else if(d.mv)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else[fa,fb,t]=cyc(d.it*2.5,4,QF.idle)}
   else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide)}
- else if(d.sp.fly&&!d.dying&&(d.st==='eat'||d.st==='roost'))fa=8+(d.bite>0?1:0);
+ else if(d.sp.fly&&!d.dying&&(d.st==='eat'||d.st==='roost'))fa=PTF_PERCH+(d.bite>0?1:0);/* on the ground: wings folded (pecking while it bites) */
  else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
   else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
  else{const F=d.sp.aq?FA:FL;d.vocOn=0;
@@ -6990,9 +7030,9 @@ function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!==
   /* the cooking slot's progress; anything finished (or added) redraws the panel */
   const f=CFIRE,sig=f?(f.ck||[]).join()+'|'+(f.dn||[]).join():'';if(sig!==fuelLoop.sig){const was=fuelLoop.sig;fuelLoop.sig=sig;if(was!=null){renderCraft();setTimeout(t,250);return}}
   const pb=document.querySelector('#cDet .ckg .pb b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.sig=null;fuelLoop.tl=0;t()}
-/* the fuel slot: a log from the bag goes on the fire */
-function addFuel(){const f=CFIRE;if(!f||f.fuel<=0){toast('The fire is out');nSnd('no_room',.4);return}if(invN('log')<1){toast('No logs');nSnd('no_room',.4);return}
- if(f.fuel>=FMAX-5){toast('The fire is full');return}P.inv.log--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+45);ftext(f.x,f.y,'+Fuel','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);hbSync();updInv();renderCraft()}
+/* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
+function addFuel(){const f=CFIRE;if(!f)return;if(invN('log')<1){toast('No logs');nSnd('no_room',.4);return}const lit=f.fuel>0;
+ if(f.fuel>=FMAX-5){toast('The fire is full');return}P.inv.log--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+45);ftext(f.x,f.y,lit?'+Fuel':'Lit','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);hbSync();updInv();renderCraft()}
 function craftTab(d){const n=RCAT.length;cTab=((cTab+d)%n+n)%n;cSel=null;nSnd('ui_switch_tabs',.4);renderCraft()}
 /* how many of a recipe your materials make (one-of-a-kind things: at most one) */
 const canN=r=>oneOnly(r)?(owns(r.id)?0:has(r.c)?1:0):Math.min(99,...Object.entries(r.c).map(([k,v])=>Math.floor(invN(k)/v)));
@@ -7087,7 +7127,7 @@ function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag',
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
  if(id&&window.wallReady){const ov=$(id),w=wallReady(ov);if(w){ov.classList.add('veil');const held=prev.map(s=>$(s));held.forEach(e=>e.classList.add('hold'));
   let fin=0;const done=()=>{if(fin++)return;ov.classList.remove('veil');held.forEach(e=>e.classList.remove('hold'))};w.then(done,done);setTimeout(done,500)}}}
-function openCraft(mode='bench'){if(state!=='play')return;craftMode=mode;cSel=null;fPage=null;CFIRE=mode==='fire'?nearFire(P.x,P.y,2.4,1):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
+function openCraft(mode='bench',fire){if(state!=='play')return;craftMode=mode;cSel=null;fPage=null;CFIRE=mode==='fire'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
 function closeCraft(){if(state!=='craft')return;state='play';CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
  /* the last kit you made goes in your hand as you leave, ready to place */
  if(P.kitSel){const k=P.kitSel;P.kitSel=null;if(P.inv[k]>0)selectId(k)}}
@@ -7123,8 +7163,9 @@ function rackTap(r){faceTo(r);
   P.cd=.3}
 function trapTap(t){faceTo(t);const n=Math.min(t.fish|0,room('fish'));if(!(t.fish>0)){toast('Nothing in the trap yet');P.cd=.3;return}if(n<1){packFull();return}
  grab(()=>{t.fish-=n;give('fish',n);pickSnd();burst(t.x,t.y,'#d8f6ff',6,3,1.2)},t)}
-/* a lit campfire: tap adds a log when you carry one and it has room, otherwise opens cooking; hold always cooks */
-function fireTap(f){faceTo(f);if(f.dn&&f.dn.length){fireTake(f);P.cd=.3;return}if(f.fuel>0&&P.inv.log>0&&f.fuel<FMAX-30){gather(f);P.cd=.3;return}if(f.fuel>0)openCraft('fire');else{toast('The fire is out: add a log');P.cd=.3}}
+/* a campfire: tap takes cooked food waiting on it, otherwise opens its menu (fuel, relighting, cooking); hold always
+   opens the menu */
+function fireTap(f){faceTo(f);if(f.dn&&f.dn.length){fireTake(f);P.cd=.3;return}openCraft('fire',f)}
 /* the cooking: the fire cooks what's on it one piece at a time while it burns (it pauses when the fire is out);
    cooked food waits on the fire (f.dn) until you take it: tap the fire, or the ready slot in its panel */
 function cookTick(f,dt,quiet){if(!(f.ck&&f.ck.length)||!(f.fuel>0))return;f.ckT=(f.ckT||0)+dt;
@@ -7900,7 +7941,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
- if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&!fightNow()&&!heldOverride(P.iT)?P.iT.label.split(' ').slice(0,2).join(' '):state==='play'&&!placing&&foodHeld()?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||'Use';b.classList.toggle('long',rc.length>4)}
+ if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&!fightNow()&&!heldOverride(P.iT)?P.iT.label.split(' ').slice(0,2).join(' '):state==='play'&&!placing&&foodHeld()?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||(placing?'Place':'Use');b.classList.toggle('long',rc.length>4)}
  {const rl=P&&P.riding?(P.row?'Stand':'Row'):'Run',ro=P&&P.riding?!!P.row:runOn;if(hudC.rl!==rl||hudC.ro!==ro){hudC.rl=rl;hudC.ro=ro;const b=$('bRun');b.textContent=rl;b.classList.toggle('on',ro)}}{const hp=BH&&!BH.done?Math.min(1,BH.t/HOLD_T):RH&&!RH.done?Math.min(1,RH.t/HOLD_T):0,b=$('bAct');if(hudC.bh!==hp){hudC.bh=hp;b.classList.toggle('hold',hp>0);b.style.setProperty('--hp',hp.toFixed(2))}}}drawFrost();
   drawClock();drawCompass();
   $('hurt').style.opacity=Math.max(flash,P.alive&&P.hp<25?.3+Math.sin(now*5)*.12:0)}

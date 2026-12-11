@@ -215,13 +215,13 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
     then finds somewhere else to settle) */
  if(d.st==='roost'){d.alt=0;d.mv=false;d.it+=dt;const nt=dark()>NIGHT_OFF;
   if(d.rN&&!nt){d.rN=0;d.rT=2+R()*20}
-  if((pl&&pd<(P.run?6:4.2))||bigNear(d,2.6)||d.hurt>0||(!d.rN&&(d.rT-=dt)<=0)){d.st='climb';d.flap=2;d.px=null;d.ra=null;d.pt=nt?2:30+R()*40;d.wt=0}
+  if((pl&&pd<(P.run?6:4.2))||bigNear(d,2.6)||d.hurt>0||inCamp(d.x,d.y)||(!d.rN&&(d.rT-=dt)<=0)){d.st='climb';d.flap=2;d.px=null;d.ra=null;d.pt=nt?2:30+R()*40;d.wt=0}
   else{if(R()<dt*.12)d.ra=d.ang+(R()-.5)*2;if(d.ra!=null)turn(d,d.ra,dt,1.5);return}}
  if((d.st==='soar'||(d.st==='climb'&&d.alt>20))&&!(d.carry>0)){const nt=flyNight();if(nt&&(d.pt??9)>4)d.pt=R()*4;
   if((d.pt=(d.pt??25+R()*40)-dt)<=0){d.pt=nt?3:35+R()*45;const q=pickPerch(d,nt?45:28,.6)||(nt?roostGround(d,25,(x,y)=>canStand(x,y,.4)&&canopyAt(x,y,1.2)<=0):null);
    if(q){d.st='perchgo';d.px=q[0];d.py=q[1];d.rN=nt?1:0}}}
  if(d.st==='perchgo'){const q=Math.hypot(d.px-d.x,d.py-d.y);
-  if((pl&&Math.hypot(P.x-d.px,P.y-d.py)<5)||bigNear({x:d.px,y:d.py},2.6)){d.st='climb';d.px=null;d.pt=2;d.flap=2}
+  if((pl&&Math.hypot(P.x-d.px,P.y-d.py)<5)||bigNear({x:d.px,y:d.py},2.6)||inCamp(d.px,d.py)){d.st='climb';d.px=null;d.pt=2;d.flap=2}
   else{tx=d.px;ty=d.py;talt=Math.min(d.cruise,q*6);sp=Math.max(1.2,Math.min(s.wsp,q*1.6));if(q<5)d.flap=Math.max(d.flap,.2);
    if(q<.6&&d.alt<3){d.st='roost';d.alt=0;d.x=d.px;d.y=d.py;d.mv=false;d.rT=d.rN?0:12+R()*25;d.ra=null;return}}}
  if(d.st==='perchgo'){}

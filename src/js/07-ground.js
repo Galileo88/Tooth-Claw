@@ -170,6 +170,8 @@ const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stone
 function cpt(p,x,y){if(p.k==='lean'){const a=(p.d||0)*PI/4,c=Math.cos(a),s=Math.sin(a),rx=x-p.x,ry=y-p.y,
   f=Math.max(-.78,Math.min(.12,rx*c+ry*s)),w=Math.max(-.62,Math.min(.62,-rx*s+ry*c));return[p.x+c*f-s*w,p.y+s*f+c*w]}
  if(!WALL[p.k])return[p.x,p.y];const dx=p.bx-p.ax,dy=p.by-p.ay,t=Math.max(0,Math.min(1,((x-p.ax)*dx+(y-p.ay)*dy)/(dx*dx+dy*dy||1)));return[p.ax+dx*t,p.ay+dy*t]}
+/* the nearest campfire within r, lit or not */
+function nearCamp(x,y,r){let b=null,bd=r;for(const f of fires)if(f.k==='fire'){const d=Math.hypot(f.x-x,f.y-y);if(d<bd){bd=d;b=f}}return b}
 function nearFire(x,y,r,camp){for(const f of fires)if(f.fuel>0&&(!camp||f.k!=='torch')&&Math.hypot(f.x-x,f.y-y)<(f.k==='torch'?r*.7:r))return f;return null}
 
 /* driftwood: logs washed up along the beaches all round the

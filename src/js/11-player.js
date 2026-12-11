@@ -1,6 +1,6 @@
 ------ player ---------- */
 function faceTo(o){P.ang=Math.atan2(o.y-P.y,o.x-P.x);const q=Math.hypot(o.x-P.x,o.y-P.y)||1;P.fx=(o.x-P.x)/q;P.fy=(o.y-P.y)/q}
-const useful=p=>p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='raft'?false:WALL[p.k]?true:p.k==='tree'?p.hp>0:p.k==='palm'?p.hp>0:p.k==='rock'?p.amt>0:p.k==='bush'?p.be>0||(p.fib??3)>0:p.k==='fire'?P.inv.log>0&&p.fuel<FMAX-30:p.k==='torch'?true:false;
+const useful=p=>p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='raft'?false:WALL[p.k]?true:p.k==='tree'?p.hp>0:p.k==='palm'?p.hp>0:p.k==='rock'?p.amt>0:p.k==='bush'?p.be>0||(p.fib??3)>0:p.k==='torch'?true:false;
 const TW={mallet:[2.5,.7,.42],hoe:[2,.8,.4],shovel:[2,.75,.4],sickle:[2.5,.65,.3],bspear:[10,1.15,.44],baxe:[4,.75,.26],bpick:[4,.75,.28],club:[5,.8,.46],knife:[2,.6,.26],bclub:[7,.85,.5],bknife:[3,.62,.26],spear:[7,1.15,.48],axe:[3,.75,.36],pick:[3,.75,.4],fist:[1,.6,.3]};
 /* durability: every hit a tool lands (on a creature, a tree, a rock or a wall) uses one point; at none it breaks and is
    gone from the hotbar, and you can craft another */
@@ -106,7 +106,7 @@ function act(){const id=held()||'fist';
    bush), and the bar stops refilling for a second after each. With too little left you still swing, at half speed */
 let DISC_T=0;const SWING_STA=4;function swingSta(w){if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
-const LBL={torch:'Take torch',tree:'Chop',rock:'Mine rock',bush:'Pick berries',fire:'Add fuel',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
+const LBL={torch:'Take torch',tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
 const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe')&&(p.k!=='rock'||fam(held())==='pick');
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
@@ -154,8 +154,9 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
  if(lt)return{k:'loose',p:lt,label:'Pick up '+(lt.k==='arrow'?'arrow':lt.k==='stick'?'stick':lt.k==='dlog'?'driftwood':lt.k==='coco'?'coconut':'stones')};
  /* chopping and mining are only offered with the right tool in hand: an axe for trees and palm trunks, a pick for rock */
  /* cooked food waiting on a campfire (lit or not): take it first */
- {const f=fires.find(q=>q.k==='fire'&&q.dn&&q.dn.length&&Math.hypot(q.x-P.x,q.y-P.y)<1.15);if(f)return{k:'fire',p:f,label:'Take food',hint:'hold: cook'}}
- {const f=nearFire(P.x,P.y,1.15,1);if(f&&f.k==='fire'&&f.fuel>0)return P.inv.log>0&&f.fuel<FMAX-30?{k:'fire',p:f,label:'Add fuel',hint:'hold: cook'}:{k:'fire',p:f,label:'Cook'}}
+ {const f=fires.find(q=>q.k==='fire'&&q.dn&&q.dn.length&&Math.hypot(q.x-P.x,q.y-P.y)<1.15);if(f)return{k:'fire',p:f,label:'Take food',hint:'hold: use campfire'}}
+ /* any campfire, lit or out: everything about it (fuel, relighting, cooking) is in its menu */
+ {const f=nearCamp(P.x,P.y,1.15);if(f)return{k:'fire',p:f,label:'Use campfire'}}
  let bp=null,bd=9;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L){if(!useful(p)||!toolFits(p))continue;const[qx,qy]=cpt(p,P.x,P.y),dd=Math.hypot(qx-P.x,qy-P.y)-(solidR(p)||.25)-P.r+(WALL[p.k]?.2:0);if(dd<.55&&dd<bd){bd=dd;bp=p}}}
  if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):LBL[bp.k]||'Use'};
  /* grass: cut a tuft for fiber; it grows back */
@@ -269,8 +270,7 @@ function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='c
  else if(p.k==='bush'){if(p.be>0){const n=Math.min(p.be,2);p.be-=n;if(!p.be){const D=P.did||(P.did={});D.berries=(D.berries|0)+1}give('berry',n);if(R()<.3)give('bseed',1);burst(p.x,p.y,'#d8263a',4,6)}else{p.fib=(p.fib??3)-1;give('fiber',1);if(R()<.25&&room('wood')>0)give('wood',1);/* now and then a stick too */burst(p.x,p.y,'#8a9a3a',4,5)}leaves(p.x,p.y,2)}
  else if(WALL[p.k]&&P.tool==='mallet'){/* the stone mallet knocks your own walls back into shape */p.hp=Math.min(WHP[p.k],p.hp+20);burst(p.x,p.y,'#c4c8cc',6,6);ftext(p.x,p.y,'Repaired','#9dff8a')}
  else if(WALL[p.k]){const st=p.k==='stonew';p.hp-=st?(fam(P.tool)==='pick'?16:3):fam(P.tool)==='axe'?16:8;burst(p.x,p.y,st?'#a8a8a0':'#a7743f',7,8);if(p.hp<=0&&!p.gone){p.gone=1;p.refund=p.k==='gate'?3:2;NAV.t=0}}
- else if(p.k==='raft'){packRaft()}
- else if(p.k==='fire'){P.inv.log--;p.fuel=Math.min(FMAX,Math.max(0,p.fuel)+45);ftext(p.x,p.y,'+Fuel','#ffb43a');burst(p.x,p.y,'#ffd24a',8,10);updInv()}}
+ else if(p.k==='raft'){packRaft()}}
 /* a felled tree topples away from you (faster as it goes), thumps down with a small bounce, lies a moment, then fades,
    leaving the stump. It is only drawn: nothing collides with it, and the timing runs off the clock */
 const FALL_T=1.1,LIE_T=2.6,FADE_T=1.2;
@@ -363,7 +363,7 @@ function nearLean(){let b=null,bd=1.4;for(const p of near(P.x,P.y).p)if(p.k==='l
 function fadeTo(o,sec){const f=$('wakefade');f.style.transition=sec?`opacity ${sec}s ease-in`:'none';f.style.opacity=o;if(!sec)void f.offsetWidth}
 /* can a hunter get to you? Walk the ground out from where you stand, stopped by walls, gates, water and cliffs. Any
    hunter standing on ground that walk reaches can get to you; inside a closed fence that's only one inside it.
-   Fliers come over fences, so one close by always counts; swimmers can't leave the water */
+   Fliers come over fences, so one coming for you always counts; swimmers can't leave the water */
 function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.y),E=new Set();
  for(let j=tj-RAD-1;j<=tj+RAD+1;j++)for(let i=ti-RAD-1;i<=ti+RAD+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L)if(WALL[p.k]&&!p.gone&&p.hp>0)
   E.add(p.ax===p.bx?'x'+p.ax+','+Math.min(p.ay,p.by):'y'+Math.min(p.ax,p.bx)+','+p.ay)}
@@ -371,7 +371,9 @@ function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.
  while(Q.length){const[i,j]=Q.pop();for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(Math.abs(a-ti)>RAD||Math.abs(b-tj)>RAD)continue;
   if(E.has(di?'x'+(di>0?a:i)+','+j:'y'+i+','+(dj>0?b:j)))continue;const k=ix(a,b);if(seen[k]||!walk(a+.5,b+.5))continue;seen[k]=1;Q.push([a,b])}}
  for(const d of dinos){if(!live(d)||!(d.sp.aggro>0)||d.sp.baby||d.sp.aq)continue;
-  if(d.sp.fly){if(Math.hypot(d.x-P.x,d.y-P.y)<10)return d;continue}
+  /* a flier only counts while it's coming for you: diving at you, or still angry with you (you hit it) and close.
+     One soaring past or roosting nearby doesn't stop you sleeping */
+    if(d.sp.fly){if(Math.hypot(d.x-P.x,d.y-P.y)<10&&((d.st==='dive'&&!live(d.prey))||(d.prov>0&&d.st!=='roost')))return d;continue}
   const i=Math.floor(d.x),j=Math.floor(d.y);if(Math.abs(i-ti)<=RAD&&Math.abs(j-tj)<=RAD&&seen[ix(i,j)])return d}
  return null}
 function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;

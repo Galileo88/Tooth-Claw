@@ -36,7 +36,7 @@ function drawDino(d,X,Y){const s=SPR[d.k],F=d.sp.aq?FA:FL;let f;
  const dir=dirV(d.ang);spr(s,dir,f,X,Y,d.hurt>0);d.dr=frameNo;d.df=f;d.dd=dir;d.X=X;d.Y=Y}
 function drawPtero(d,X,Y){const s=SPR.ptero;let f;
  if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;f=13}else f=12+(Math.floor(d.dying*8)%2)}
- else if(d.st==='dive')f=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')f=Math.floor(d.wp*8)%8;else f=8+(Math.floor(now*1.5+d.ph)%2);
+ else if(d.st==='eat'||d.st==='roost')f=PTF_PERCH+(d.bite>0?1:0);else if(d.st==='dive')f=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')f=Math.floor(d.wp*8)%8;else f=8+(Math.floor(now*1.5+d.ph)%2);
  const dir=dirV(d.ang),Ya=Y-Math.round(d.alt);spr(s,dir,f,X,Ya,d.hurt>0);d.dr=frameNo;d.df=f;d.dd=dir;d.X=X;d.Y=Ya}
 /* the getting-up timeline: [share of RISE_T, pose]; a pose listed twice is held */
 const RISE_T=3.4,RK=[[0,0],[.16,1],[.34,2],[.56,2],[.76,3],[.9,4]],ATT=[0,.08,.18,.3,.42,.58,.74,.88],DTT=[0,.1,.22,.4,.52,.62],pick=(T,u)=>{let i=0;while(i+1<T.length&&u>=T[i+1])i++;return i};

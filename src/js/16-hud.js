@@ -193,9 +193,9 @@ function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!==
   /* the cooking slot's progress; anything finished (or added) redraws the panel */
   const f=CFIRE,sig=f?(f.ck||[]).join()+'|'+(f.dn||[]).join():'';if(sig!==fuelLoop.sig){const was=fuelLoop.sig;fuelLoop.sig=sig;if(was!=null){renderCraft();setTimeout(t,250);return}}
   const pb=document.querySelector('#cDet .ckg .pb b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.sig=null;fuelLoop.tl=0;t()}
-/* the fuel slot: a log from the bag goes on the fire */
-function addFuel(){const f=CFIRE;if(!f||f.fuel<=0){toast('The fire is out');nSnd('no_room',.4);return}if(invN('log')<1){toast('No logs');nSnd('no_room',.4);return}
- if(f.fuel>=FMAX-5){toast('The fire is full');return}P.inv.log--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+45);ftext(f.x,f.y,'+Fuel','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);hbSync();updInv();renderCraft()}
+/* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
+function addFuel(){const f=CFIRE;if(!f)return;if(invN('log')<1){toast('No logs');nSnd('no_room',.4);return}const lit=f.fuel>0;
+ if(f.fuel>=FMAX-5){toast('The fire is full');return}P.inv.log--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+45);ftext(f.x,f.y,lit?'+Fuel':'Lit','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);hbSync();updInv();renderCraft()}
 function craftTab(d){const n=RCAT.length;cTab=((cTab+d)%n+n)%n;cSel=null;nSnd('ui_switch_tabs',.4);renderCraft()}
 /* how many of a recipe your materials make (one-of-a-kind things: at most one) */
 const canN=r=>oneOnly(r)?(owns(r.id)?0:has(r.c)?1:0):Math.min(99,...Object.entries(r.c).map(([k,v])=>Math.floor(invN(k)/v)));
@@ -290,7 +290,7 @@ function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag',
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
  if(id&&window.wallReady){const ov=$(id),w=wallReady(ov);if(w){ov.classList.add('veil');const held=prev.map(s=>$(s));held.forEach(e=>e.classList.add('hold'));
   let fin=0;const done=()=>{if(fin++)return;ov.classList.remove('veil');held.forEach(e=>e.classList.remove('hold'))};w.then(done,done);setTimeout(done,500)}}}
-function openCraft(mode='bench'){if(state!=='play')return;craftMode=mode;cSel=null;fPage=null;CFIRE=mode==='fire'?nearFire(P.x,P.y,2.4,1):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
+function openCraft(mode='bench',fire){if(state!=='play')return;craftMode=mode;cSel=null;fPage=null;CFIRE=mode==='fire'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
 function closeCraft(){if(state!=='craft')return;state='play';CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
  /* the last kit you made goes in your hand as you leave, ready to place */
  if(P.kitSel){const k=P.kitSel;P.kitSel=null;if(P.inv[k]>0)selectId(k)}}
@@ -326,8 +326,9 @@ function rackTap(r){faceTo(r);
   P.cd=.3}
 function trapTap(t){faceTo(t);const n=Math.min(t.fish|0,room('fish'));if(!(t.fish>0)){toast('Nothing in the trap yet');P.cd=.3;return}if(n<1){packFull();return}
  grab(()=>{t.fish-=n;give('fish',n);pickSnd();burst(t.x,t.y,'#d8f6ff',6,3,1.2)},t)}
-/* a lit campfire: tap adds a log when you carry one and it has room, otherwise opens cooking; hold always cooks */
-function fireTap(f){faceTo(f);if(f.dn&&f.dn.length){fireTake(f);P.cd=.3;return}if(f.fuel>0&&P.inv.log>0&&f.fuel<FMAX-30){gather(f);P.cd=.3;return}if(f.fuel>0)openCraft('fire');else{toast('The fire is out: add a log');P.cd=.3}}
+/* a campfire: tap takes cooked food waiting on it, otherwise opens its menu (fuel, relighting, cooking); hold always
+   opens the menu */
+function fireTap(f){faceTo(f);if(f.dn&&f.dn.length){fireTake(f);P.cd=.3;return}openCraft('fire',f)}
 /* the cooking: the fire cooks what's on it one piece at a time while it burns (it pauses when the fire is out);
    cooked food waits on the fire (f.dn) until you take it: tap the fire, or the ready slot in its panel */
 function cookTick(f,dt,quiet){if(!(f.ck&&f.ck.length)||!(f.fuel>0))return;f.ckT=(f.ckT||0)+dt;

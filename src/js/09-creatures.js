@@ -722,16 +722,22 @@ function perchList(){if(PERCH&&PERCH.cls===CLS)return PERCH;PERCH=[];PERCH.cls=C
   for(let a=0;a<8;a++){const c=Math.cos(a*PI/4),s=Math.sin(a*PI/4);if(gz(x+c*.7,y+s*.7)<H||!walk(x+c*.7,y+s*.7)){ok=false;break}if(gz(x+c*2.5,y+s*2.5)<H-20)e=1}
   if(ok)PERCH.push([x,y,e])}return PERCH}
 /* a free cliff-top perch near (x,y) for a flyer of radius rad: flat and clear round it, not under trees, not taken, away from you */
+/* a camp: no flyer perches, roosts or lands to forage within LEANZ tiles of a lean-to (or tent), and one already
+   sitting there takes off, so you can sleep without fighting them off first. The list of lean-tos is refreshed
+   every few seconds or when props change */
+const LEANZ=14;let LEANC=null;
+function leanList(){if(!LEANC||LEANC.n!==props.length||Math.abs(now-LEANC.t)>3)LEANC={n:props.length,t:now,L:props.filter(p=>p.k==='lean')};return LEANC.L}
+function inCamp(x,y){for(const p of leanList())if(!p.gone&&!(p.hp<=0)&&Math.hypot(p.x-x,p.y-y)<LEANZ)return p;return null}
 function pickPerch(d,r,rad){const L=perchList();if(!L.length)return null;let b=null,bs=1e9;
  for(const q of L){const ds=Math.hypot(q[0]-d.x,q[1]-d.y);if(ds>r)continue;const sc=ds-(q[2]?10:0)+R()*6;if(sc>=bs)continue;
-  if(P.alive&&Math.hypot(q[0]-P.x,q[1]-P.y)<8)continue;if(canopyAt(q[0],q[1],rad+.6)>0)continue;
+  if(P.alive&&Math.hypot(q[0]-P.x,q[1]-P.y)<8)continue;if(canopyAt(q[0],q[1],rad+.6)>0||inCamp(q[0],q[1]))continue;
   if(dinos.some(o=>o!==d&&o.sp.fly&&o.px!=null&&Math.hypot(o.px-q[0],o.py-q[1])<rad*2+.6))continue;
   if(rad>.8){const H=gz(q[0],q[1])-6;let ok=true;for(let a=0;a<8&&ok;a++){const x=q[0]+Math.cos(a*PI/4)*rad,y=q[1]+Math.sin(a*PI/4)*rad;if(!walk(x,y)||gz(x,y)<H)ok=false}if(!ok)continue}
   bs=sc;b=q}
  return b?[b[0],b[1]]:null}
 /* no cliff top near: somewhere open on the ground, well away from you and from big hunters */
 function roostGround(d,r,open){for(let t=0;t<24;t++){const a=R()*TAU,q=4+R()*r,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(x<6||y<6||x>N-6||y>N-6)continue;
- if(!open(x,y)||(P.alive&&Math.hypot(x-P.x,y-P.y)<12)||bigNear({x,y},5))continue;return[x,y]}return null}
+ if(!open(x,y)||(P.alive&&Math.hypot(x-P.x,y-P.y)<12)||bigNear({x,y},5)||inCamp(x,y))continue;return[x,y]}return null}
 /* how long the take-off runs before ordinary flapping takes over */
 const QLT=1.9,QLA=32;
 /* how far through the landing it is, by height: 0 at QLA, 1 once it's down to about the last pixel */
@@ -779,12 +785,12 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
      body, 37 above the feet). It comes in with the wings half open, flared, until its feet touch; only then does it
      fold them and settle down into standing */
   if(q<.8)talt=0;d.qlift=37*sm(qLandU(d.alt));
-  if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
+  if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)||inCamp(d.lx,d.ly)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
    else if(q<.6&&d.alt<.8&&d.roost){d.st='roost';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.ldT=0;d.rT=d.rN?0:15+R()*25;d.ra=null}
    else if(q<.6&&d.alt<.8){d.st='forage';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.fT=20+R()*20;d.fpause=1.5;d.fx=null;d.ldT=0}}
   else if(!T||!day){d.st='takeoff'}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
  else if(d.st==='forage'){d.alt=0;talt=0;d.fT-=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
-  const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3);
+  const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||inCamp(d.x,d.y);
   if(d.fT<=0||scare||dark()>.6||d.hp<s.hp*.5||d.hurt>0){d.st='takeoff';d.rest=0;d.fx=null}
   else{if(d.bite>0)d.mv=false;
    else if(d.fpause>0){d.fpause-=dt;d.mv=false;if(R()<dt*.8)d.bite=.45}
@@ -794,7 +800,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    if(!d.mv)d.it+=dt}
   return}
  else if(d.st==='roost'){d.alt=0;talt=0;d.mv=false;d.it+=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
-  const nt=dark()>NIGHT_OFF,scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||d.hurt>0;
+  const nt=dark()>NIGHT_OFF,scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||d.hurt>0||inCamp(d.x,d.y);
   if(d.rN&&!nt){d.rN=0;d.rT=2+R()*25}
   if(scare||(!d.rN&&(d.rT-=dt)<=0)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null;d.ra=null;if(scare&&nt)d.qr=2}
   else{if(R()<dt*.08)d.ra=d.ang+(R()-.5)*1.6;if(d.ra!=null)turn(d,d.ra,dt,.8)}
