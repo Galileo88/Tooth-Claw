@@ -9948,7 +9948,9 @@ let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPi
 function ntLoad(){if(NT_TEST||window.Peer)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement('script');
  s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>no(new Error("Couldn't reach the co-op service. Are you online?"));document.head.appendChild(s)})}
 /* a link to one other device: send(msg), onmsg, onclose, open */
-function ntWrapPJ(c){const w={open:false,send:m=>{if(w.open)try{c.send(m)}catch(e){}},close:()=>{try{c.close()}catch(e){}},onmsg:null,onclose:null,onopen:null};
+function ntWrapPJ(c){const w={open:false,send:m=>{if(w.open)try{c.send(m)}catch(e){}},
+  /* still pushing out earlier messages: a slow link (often a relay on mobile data) would otherwise queue them up and fall further and further behind */
+  busy:()=>{try{const dc=c.dataChannel;return !!dc&&dc.bufferedAmount>16000}catch(e){return false}},close:()=>{try{c.close()}catch(e){}},onmsg:null,onclose:null,onopen:null};
  c.on('open',()=>{w.open=true;if(w.onopen)w.onopen()});c.on('data',d=>{if(w.onmsg)w.onmsg(d)});
  c.on('close',()=>{if(w.dead)return;w.dead=1;w.open=false;if(w.onclose)w.onclose()});c.on('error',e=>netStatus('Link problem: '+(e.type||e)));return w}
 function ntBCHost(code,onConn){const ch=new BroadcastChannel('tcmp-'+code),cs={};
@@ -9963,7 +9965,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
 
 /* ---------- what a player looks like to the others ---------- */
 const NRS=['x','y','ang','atk','bknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
-function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*1000)/1000:v}
+function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
  p.sit=s.sit?{}:null;p.perch=s.perch?{}:null;p.fall=s.fall?{}:null;if(p._x==null){p._x=p.x;p._y=p.y}}
@@ -9989,7 +9991,7 @@ function netHostMsg(w,m){w.seen=performance.now();
   w.pid=m.pid;w.rp=rp;NET.conns.push(w);w.send({t:'welcome',size:WSIZE,save:netGuestSave(rp)});
   toast(old?'Your friend is back':'A friend joined your world');coopSync();return}
  if(!w.rp||w.dropped)return;
- if(m.t==='st')netApplyP(w.rp,m.s);else if(m.t==='bye')netDrop(w)}
+ if(m.t==='st'){netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped)return;
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast('A friend left your world');coopSync()}
 /* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
@@ -10022,7 +10024,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
    if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;reloadWith(m.size,LOOK);return}
   try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netEnter(m.save);return}
- if(m.t==='snap'&&NET.role==='guest')netSnap(m);
+ if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m)}
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='bye')netLost('The host ended the game.')}
@@ -10036,8 +10038,8 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}const g=netSt
 /* what a guest needs to draw a creature as the host sees it */
 const NDF=['alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrun','hp','baby','age','apex','tame','nm','g'];
 const NSMOOTH=['wp','it','alt','eatPh'];
-function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*1000)/1000,y:Math.round(d.y*1000)/1000,a:Math.round((d.ang||0)*1000)/1000};
- for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*1000)/1000:v}
+function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
+ for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(d.fl)o.fl={e:d.fl.e,k:d.fl.k,x:d.fl.x,y:d.fl.y};if(d.ram)o.ram={st:d.ram.st,t:d.ram.t};return o}
 function netSnap(m){clk=m.clk;time=clkPhase(clk);dayN=m.day;Object.assign(WX,m.wx||{});
  const seen=new Set();
@@ -10059,16 +10061,21 @@ function netMirrorTick(dt){const k=Math.min(1,dt*12);
 function netTick(dt){const t=performance.now();
  if(NET.role==='host'){
   for(const w of NET.conns.slice())if(t-w.seen>6000){netDrop(w);try{w.close()}catch(e){}}
-  if((NET.snapT+=dt)<.1)return;NET.snapT=0;if(!NET.conns.length)return;
+  if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;
   const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID,look:LOOK})):netPState(p));
-  for(const w of NET.conns){if(!w.rp)continue;const rx=w.rp.x,ry=w.rp.y,d=[];
-   for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<60&&Math.abs(e.y-ry)<60)d.push(netDSnap(e));
-   w.send({t:'snap',clk:Math.round(clk*1000)/1000,day:dayN,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid)})}}
+  for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
+   for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
+   w.send({t:'snap',ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid)})}}}
  else if(NET.role==='guest'){if(t-NET.hseen>6000){netLost('Lost touch with the host.');return}
-  if((NET.stT+=dt)<.1)return;NET.stT=0;NET.hc.send({t:'st',s:netPState(P)})}
+  if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
+  NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null})}}
+ netPing()
  /* other players drawn where they are, eased between updates */
  const L=NET.role==='host'?PL.slice(1):Object.values(NET.others),k=Math.min(1,dt*12);
  for(const p of L){if(p._x==null){p._x=p.x;p._y=p.y}p._x+=(p.x-p._x)*k;p._y+=(p.y-p._y)*k}}
+/* the round trip to each friend, on the Co-op screen while it is open */
+function netPing(){const e=$('coPing');if(!e||!(NET.pT=(NET.pT||0)+1)||NET.pT%10)return;
+ const v=NET.role==='host'?NET.conns.filter(w=>w.rtt!=null).map(w=>w.rtt):NET.rtt!=null?[NET.rtt]:[];e.textContent=v.length?'Ping: '+v.join(', ')+' ms':''}
 /* on the host, a creature biting a friend: their own game plays the bite (damage, knockback, sound) on its copy */
 function netHit(p,d){const w=NET.conns.find(c=>c.rp===p);if(w){if(!d.nid)d.nid=++NET.ids;w.send({t:'hit',i:d.nid})}}
 
@@ -10086,8 +10093,8 @@ function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)r
 /* ---------- the Co-op screen ---------- */
 function netStatus(s){NET.status=s||'';const e=$('coSt');if(e)e.textContent=NET.status}
 function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title';let h='';
- if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Your room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Co-op on their title screen and type this code. ${n} of ${NMAX} players here.</p><button class="mb" id="coStop">Stop sharing</button>`}
- else if(NET.role==='guest')h=`<p class="msub">You're in a friend's world (room ${NET.code}).</p><button class="mb" id="coStop">Leave</button>`;
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Your room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Co-op on their title screen and type this code. ${n} of ${NMAX} players here.</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Stop sharing</button>`}
+ else if(NET.role==='guest')h=`<p class="msub">You're in a friend's world (room ${NET.code}).</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Leave</button>`;
  else if(inGame&&(WSIZE==='xl'||DEATH==='perma'))h=`<p class="msub">${WSIZE==='xl'?'Extra large worlds are too big for phones, so they are single-player only.':'Permadeath worlds are single-player only.'} Start a Small, Medium or Large world to play with friends.</p><button class="mb" disabled>Share this world</button>`;
  else if(inGame)h=`<p class="msub">Let up to 3 friends join this world. They play on their own phone or computer.</p><button class="mb sel" id="coHost">Share this world</button>`;
  else h=`<p class="msub">Join a friend's world: type the room code they see.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
