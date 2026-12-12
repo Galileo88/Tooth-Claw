@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tooth &amp; Claw - co-op connection test</title>
+<style>
+ html,body{margin:0;height:100%;background:#16110c;color:#efe6c8;font:16px/1.35 system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+ #ui{position:fixed;left:0;right:0;top:0;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(22,17,12,.88);z-index:2}
+ button,input{font:inherit;border-radius:8px;border:2px solid #6b5a44;background:#3a2f24;color:#efe6c8;padding:8px 14px}
+ button:active{background:#5a4733}
+ input{width:5.5em;text-transform:uppercase;letter-spacing:.15em;text-align:center}
+ #code{font-size:28px;letter-spacing:.2em;color:#ffd27a;font-weight:700}
+ #log{position:fixed;left:8px;bottom:8px;right:8px;max-height:34%;overflow:auto;font:12px/1.4 ui-monospace,Menlo,monospace;background:rgba(0,0,0,.45);padding:6px 8px;border-radius:8px;z-index:2;white-space:pre-wrap}
+ #who{position:fixed;right:10px;top:64px;z-index:2;font-size:14px;text-align:right}
+ canvas{position:fixed;inset:0;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui">
+ <button id="bHost">Host</button>
+ <span>or</span>
+ <input id="iCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters">
+ <button id="bJoin">Join</button>
+ <span id="code"></span>
+</div>
+<div id="who"></div>
+<div id="log"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+/* Tooth & Claw co-op, step 1: can two to four devices find each other with a room code and see each other move?
+   One player hosts (gets a 4-letter code), the others join with it. Everyone drags their own dot (or uses WASD /
+   arrow keys); the host collects everyone's position and sends the lot back out about 15 times a second, the way the
+   game's host will. The panel shows each link's round trip and whether it runs direct or through a relay.
+   Matchmaking: the free PeerJS cloud server (0.peerjs.com) with PeerJS's default STUN/TURN. */
+const $=id=>document.getElementById(id),PFX='toothclaw-',MAXP=4,COLS=['#ffd27a','#7ad0ff','#ff8a7a','#9dff8a'];
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ';/* no I or O: easy to read out */
+let peer=null,host=false,me={id:'',x:.5,y:.6,c:0},players={},conns=[],hostConn=null,code='';
+const log=(...a)=>{const t=new Date().toLocaleTimeString();$('log').textContent=`${t}  ${a.join(' ')}\n`+$('log').textContent.slice(0,4000)};
+const cv=$('cv'),g=cv.getContext('2d');
+function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}addEventListener('resize',size);size();
+
+/* ---- your dot: drag it, or keys ---- */
+let drag=false;
+cv.addEventListener('pointerdown',e=>{drag=true;mv(e)});cv.addEventListener('pointermove',e=>{if(drag)mv(e)});
+addEventListener('pointerup',()=>drag=false);addEventListener('pointercancel',()=>drag=false);
+function mv(e){me.x=Math.max(0,Math.min(1,e.clientX/innerWidth));me.y=Math.max(0,Math.min(1,e.clientY/innerHeight))}
+const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+
+/* ---- hosting ---- */
+$('bHost').onclick=()=>{if(peer)return;host=true;code=[...Array(4)].map(()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
+ log('Hosting... asking the matchmaker for room',code);peer=new Peer(PFX+code,{debug:1});
+ peer.on('open',id=>{me.id=id;me.c=0;players[id]=me;$('code').textContent='Room '+code;log('Room ready. Others join with code',code)});
+ peer.on('connection',c=>{if(conns.length>=MAXP-1){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
+  c.on('open',()=>{conns.push(c);const used=new Set(Object.values(players).map(p=>p.c));let col=0;while(used.has(col))col++;
+   players[c.peer]={id:c.peer,x:.5,y:.5,c:col};c.send({t:'hi',c:col,code});log('Player joined:',c.peer.slice(-6),'('+(conns.length+1)+' in the room)');linkInfo(c)});
+  c.on('data',d=>{if(d.t==='pos'&&players[c.peer]){players[c.peer].x=d.x;players[c.peer].y=d.y}else if(d.t==='ping')c.send({t:'pong',s:d.s});else if(d.t==='pong')rtt[c.peer]=Math.round(performance.now()-d.s)});
+  c.on('close',()=>{conns=conns.filter(o=>o!==c);delete players[c.peer];log('Player left:',c.peer.slice(-6))});
+  c.on('error',e=>log('Link error:',e.type||e))});
+ peer.on('error',e=>{log('Problem:',e.type||e);if(e.type==='unavailable-id'){log('That code is taken, try Host again');peer.destroy();peer=null}});
+ peer.on('disconnected',()=>log('Lost the matchmaker (players already joined stay connected)'))};
+
+/* ---- joining ---- */
+$('bJoin').onclick=()=>{if(peer)return;const cd=$('iCode').value.trim().toUpperCase();if(cd.length!==4){log('Type the 4-letter code first');return}
+ code=cd;log('Joining room',cd,'...');peer=new Peer({debug:1});
+ peer.on('open',id=>{me.id=id;const c=peer.connect(PFX+cd,{reliable:false,serialization:'json'});hostConn=c;
+  const t0=setTimeout(()=>{if(!c.open)log('Still trying... (no answer after 15 s: wrong code, or the networks can\'t reach each other)')},15000);
+  c.on('open',()=>{clearTimeout(t0);log('Connected to the host!');linkInfo(c)});
+  c.on('data',d=>{if(d.t==='hi'){me.c=d.c;$('code').textContent='Room '+d.code}else if(d.t==='all'){for(const id in players)if(!d.p[id])delete players[id];
+    for(const id in d.p){if(id===me.id)continue;players[id]=d.p[id]}}else if(d.t==='pong'){rtt[c.peer]=Math.round(performance.now()-d.s)}else if(d.t==='ping'){c.send({t:'pong',s:d.s})}else if(d.t==='full')log('That room is full (4 players)')});
+  c.on('close',()=>{log('The host left');players={}});c.on('error',e=>log('Link error:',e.type||e))});
+ peer.on('error',e=>log('Problem:',e.type==='peer-unavailable'?'no room with that code':e.type||e))};
+
+/* ---- the link: direct or relayed, and its round trip ---- */
+const rtt={},via={};
+async function linkInfo(c){try{const pc=c.peerConnection;if(!pc)return;const st=await pc.getStats();let pair=null;
+  st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)pair=st.get(r.selectedCandidatePairId)});
+  if(!pair)st.forEach(r=>{if(r.type==='candidate-pair'&&r.state==='succeeded'&&(r.nominated||r.selected))pair=r});
+  if(pair){const L=st.get(pair.localCandidateId),R=st.get(pair.remoteCandidateId),rel=(L&&L.candidateType==='relay')||(R&&R.candidateType==='relay');
+   via[c.peer]=rel?'relay':'direct';log('Link to',c.peer.slice(-6),'runs',rel?'through the relay':'direct')}}catch(e){}}
+setInterval(()=>{const now=performance.now();if(hostConn&&hostConn.open)hostConn.send({t:'ping',s:now});
+ for(const c of conns)if(c.open)c.send({t:'ping',s:now})},2000);
+
+/* ---- sending: guests send their dot, the host sends everyone's ---- */
+setInterval(()=>{const sp=.012;if(keys.a||keys.arrowleft)me.x-=sp;if(keys.d||keys.arrowright)me.x+=sp;if(keys.w||keys.arrowup)me.y-=sp;if(keys.s||keys.arrowdown)me.y+=sp;
+ me.x=Math.max(0,Math.min(1,me.x));me.y=Math.max(0,Math.min(1,me.y));
+ if(host){players[me.id]=me;const p={};for(const id in players)p[id]={id,x:+players[id].x.toFixed(4),y:+players[id].y.toFixed(4),c:players[id].c};for(const c of conns)if(c.open)c.send({t:'all',p})}
+ else if(hostConn&&hostConn.open)hostConn.send({t:'pos',x:+me.x.toFixed(4),y:+me.y.toFixed(4)})},66);
+
+
+/* ---- drawing ---- */
+const shown={};
+function draw(){const W=cv.width,H=cv.height,s=devicePixelRatio;g.fillStyle='#16110c';g.fillRect(0,0,W,H);
+ g.strokeStyle='#2a2119';g.lineWidth=1;for(let x=0;x<W;x+=40*s){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<H;y+=40*s){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ const all={...players,[me.id||'me']:me};let n=0;
+ for(const id in all){const p=all[id];const k=shown[id]||(shown[id]={x:p.x,y:p.y});k.x+=(p.x-k.x)*.35;k.y+=(p.y-k.y)*.35;n++;
+  g.fillStyle=COLS[p.c%4];g.beginPath();g.arc(k.x*W,k.y*H,(id===(me.id||'me')?20:16)*s,0,Math.PI*2);g.fill();
+  if(id===(me.id||'me')){g.strokeStyle='#fff';g.lineWidth=3*s;g.stroke()}}
+ let t=`${n} player${n>1?'s':''}`;if(host)for(const c of conns)t+=`<br>${c.peer.slice(-6)}: ${rtt[c.peer]??'…'} ms, ${via[c.peer]||'…'}`;
+ else if(hostConn)t+=`<br>host: ${rtt[hostConn.peer]??'…'} ms, ${via[hostConn.peer]||'…'}`;$('who').innerHTML=t;
+ requestAnimationFrame(draw)}
+draw();
+log('Co-op connection test. One device taps Host; the others type its code and tap Join. Then drag your dot around.');
+</script>
+</body>
+</html>
