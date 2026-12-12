@@ -40,7 +40,13 @@ const NRS=['x','y','ang','atk','bknife','knife','drown','dying','alive','eat','e
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
- p.sit=s.sit?{}:null;p.perch=s.perch?{}:null;p.fall=s.fall?{}:null;if(p._x==null){p._x=p.x;p._y=p.y}}
+ p.sit=s.sit?{}:null;p.perch=s.perch?{}:null;p.fall=s.fall?{}:null;if(p._x==null){p._x=p.x;p._y=p.y}
+ /* animation clocks only arrive 10 times a second: keep them running in between (netAnim) so legs don't step or look slow */
+ const now=performance.now(),dtr=p._at?Math.max(.04,(now-p._at)/1000):.1,v=p._b&&typeof s.wp==='number'&&s.wp>=p._b.wp?Math.min(8,(s.wp-p._b.wp)/dtr):0;
+ p._wpv=(p._wpv||0)*.4+v*.6;p._b={};for(const k of NANI)p._b[k]=p[k];p._at=now}
+const NANI=['wp','it','dying','atk','eat','hurt','shk','skn','wake','grab','iv'],NDOWN=['atk','eat','hurt','shk','skn','wake','grab','iv'];
+function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.now()-p._at)/1000);
+ if(typeof b.wp==='number')p.wp=b.wp+p._wpv*e;for(const k of NDOWN)if(b[k]>0)p[k]=Math.max(0,b[k]-e);if(b.it>0)p.it=b.it+e;if(b.dying>0)p.dying=b.dying+e}
 
 /* ---------- hosting ---------- */
 function netHost(){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
@@ -101,13 +107,15 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='bye')netLost('The host ended the game.')}
 function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
- BOOT.loadThen(()=>netEnter2(save))}
+ BOOT.hold=false;BOOT.loadThen(()=>netEnter2(save))}
 function netEnter2(save){
  newGame(save);dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
  fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
  /* building the world took a while: start the silence clock now and tell the host we're in */
  NET.hseen=performance.now();NET.stT=0;if(NET.hc)NET.hc.send({t:'st',s:netPState(P)})}
-function netFail(msg){netStop();netStatus(msg);if(state==='title')coopSync()}
+function netFail(msg){netStop();netStatus(msg);netUnhold();if(state==='title')coopSync()}
+/* a join after a size reload that didn't work out: take the loading screen down and show why on the Co-op screen */
+function netUnhold(){if(!BOOT.hold)return;BOOT.hold=false;if(state==='title')BOOT.runAfter(()=>{try{menuOpen('coop')}catch(e){}})}
 function netLost(msg){if(NET.role==='joining'){netFail(msg);return}const g=netStop();if(g){toTitle();toast(msg)}}
 
 /* ---------- the world, sent and received ---------- */
@@ -159,7 +167,7 @@ function netHit(p,d){const w=NET.conns.find(c=>c.rp===p);if(w){if(!d.nid)d.nid=+
 /* ---------- drawing the other players ---------- */
 function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host'?PL.slice(1):Object.values(NET.others);
  for(const p of L){if(p._x==null)continue;const sx=p.x,sy=p.y;p.x=p._x;p.y=p._y;
-  withP(p,()=>{try{playerM()}catch(e){}});shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy}}
+  netAnim(p);withP(p,()=>{try{playerM()}catch(e){}});shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy}}
 /* a friend of the other look (man or woman): their models are built when first needed, one at a time */
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
@@ -181,5 +189,6 @@ function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title
 /* after a reload into the host's world size, join again by itself */
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
 let NJOIN=null;try{NJOIN=sessionStorage.getItem('tcJoin');sessionStorage.removeItem('tcJoin')}catch(e){}
-setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;BOOT.runAfter(()=>netJoin(c))},500);
+if(NJOIN){BOOT.hold=true;try{$('bootTip').textContent="Joining your friend's world…"}catch(e){}}
+setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;netJoin(c)},500);
 addEventListener('pagehide',()=>{if(NET.role)netStop()});
