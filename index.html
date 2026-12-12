@@ -10000,7 +10000,7 @@ function netHostMsg(w,m){w.seen=performance.now();
   let rp=PL.find(p=>p!==P&&p.pid===m.pid)||NET.left[m.pid];
   if(!rp){rp=mkP();rp.wake=0;rp.inv={...rp.inv};const s=netSpot(P.x,P.y);rp.x=s[0];rp.y=s[1]}
   Object.assign(rp,{pid:m.pid,look:m.look,remote:1,alive:true,dying:0});delete NET.left[m.pid];if(!PL.includes(rp))PL.push(rp);
-  w.pid=m.pid;w.rp=rp;NET.conns.push(w);w.send({t:'welcome',size:WSIZE,save:netGuestSave(rp)});
+  w.pid=m.pid;w.rp=rp;NET.conns.push(w);netSendWorld(w,rp);
   toast(old?'Your friend is back':'A friend joined your world');coopSync();return}
  if(!w.rp||w.dropped)return;
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
@@ -10010,12 +10010,17 @@ function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==
    from the host as they move) */
 function netGuestSave(rp){const s=svMake();s.dinos=[];s.nests=[];s.carcs=[];s.drops=[];s.fog=null;s.death='things';
  s.P={x:rp.x,y:rp.y,map:1,jrV:2,inv:{}};return s}
+/* the world goes as small text pieces (a large island is a few hundred KB): one big message can stall on a slow link
+   with no sign of life; pieces let the friend's screen count up, and their join only gives up when nothing arrives */
+const NCH=12000;
+function netSendWorld(w,rp){const j=JSON.stringify(netGuestSave(rp)),n=Math.ceil(j.length/NCH);
+ w.send({t:'welcome',size:WSIZE,n});for(let i=0;i<n;i++)w.send({t:'wpart',i,d:j.slice(i*NCH,(i+1)*NCH)})}
 /* a free spot to stand near (x, y) */
 function netSpot(x,y){for(let r=2;r<8;r+=.5)for(let a=0;a<12;a++){const u=x+Math.cos(a/12*TAU+r)*r,v=y+Math.sin(a/12*TAU+r)*r;if(walk(u,v)&&canStand(u,v,.4))return[u,v]}return[x,y]}
 function netStop(){if(NET.role==='host'){for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
  if(NET.role==='guest'||NET.role==='joining'){if(NET.hc){NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}}
  try{if(NET.tr)NET.tr.close();if(NET.peer)NET.peer.destroy()}catch(e){}
- const wasGuest=NET.role==='guest';Object.assign(NET,{role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{}});
+ const wasGuest=NET.role==='guest';Object.assign(NET,{role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},wparts:null});
  for(const d of NET.mir.values())d.dead=true;NET.mir.clear();anyDead=true;coopSync();return wasGuest}
 
 /* ---------- joining ---------- */
@@ -10023,7 +10028,9 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
  if(NET.role)netStop();netStatus('Looking for the game…');
  ntLoad().then(()=>{NET.role='joining';NET.code=code;
   /* never hang: if the join hasn't got into the world in 30 s, say where it stopped */
-  const jt=NET.jt=(NET.jt||0)+1;setTimeout(()=>{if(NET.jt===jt&&NET.role==='joining')netFail(NET.hc&&NET.hc.open?"The host didn't answer. Is their game still open?":"Couldn't reach the host. Check the code and try again.")},30000);
+  const jt=NET.jt=(NET.jt||0)+1;NET.hseen=performance.now();
+  const chk=()=>{if(NET.jt!==jt||NET.role!=='joining')return;if(performance.now()-NET.hseen<30000){setTimeout(chk,2000);return}
+   netFail(!(NET.hc&&NET.hc.open)?"Couldn't reach the host. Check the code and try again.":NET.wparts?'The world stopped arriving at '+Math.floor(NET.wgot/NET.wparts.length*100)+'%. Try again.':"The host didn't answer. Is their game still open?")};setTimeout(chk,2000);
   const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK,sz:WSIZE})};
   if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
   const peer=new Peer();NET.peer=peer;
@@ -10038,7 +10045,12 @@ function netGuestMsg(m){NET.hseen=performance.now();
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
    if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;NET.jt=0;
    const pr=NET.peer;setTimeout(()=>{try{if(pr)pr.destroy()}catch(e){}reloadWith(m.size,LOOK)},250);return}
-  NET.jt=0;netStatus("Building your friend's island…");netEnter(m.save);return}
+  if(m.save){NET.jt=0;netStatus("Building your friend's island…");netEnter(m.save);return}
+  NET.wparts=new Array(m.n);NET.wgot=0;netStatus('Getting the world… 0%');return}
+ if(m.t==='wpart'&&NET.role==='joining'&&NET.wparts){if(NET.wparts[m.i]==null){NET.wparts[m.i]=m.d;NET.wgot++}
+  const n=NET.wparts.length;netStatus('Getting the world… '+Math.floor(NET.wgot/n*100)+'%');
+  if(NET.wgot<n)return;let save=null;try{save=JSON.parse(NET.wparts.join(''))}catch(e){netFail("The world didn't arrive whole. Try joining again.");return}
+  NET.wparts=null;NET.jt=0;netStatus("Building your friend's island…");netEnter(save);return}
  if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m)}
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
