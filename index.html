@@ -4515,7 +4515,7 @@ function atCarc(d,c,dt,pl){const s=d.sp,ax=c.x-d.x,ay=c.y-d.y,q=Math.hypot(ax,ay
  /* a predator on its kill: the player coming close is a threat to the meal */
  if(PCHASE[d.k]&&pl&&near2(c,P)<c.r+2.2)d.guard=4;
  if((d.ft-=dt)<=0){const h=HUN[d.k];d.ft=h.ft*(.8+R()*.4);d.bite=.3;c.meat-=h.m;d.hun=Math.max(0,d.hun-h.b);d.hp=Math.min(s.hp,d.hp+s.hp*.04);
-  burst(c.x,c.y,'#c8303a',2,4,.5);if(state==='play')feedSnd(c)}
+  burst(c.x,c.y,'#c8303a',2,4,.5);if(state==='play')feedSnd(c,d)}
  return[0,0,0,Math.atan2(ay,ax)]}
 /* one creature biting another. Plant-eaters only drive the big hunters off: they can't bring a T-rex down */
 /* a hunter that's attacked stands its ground and fights back, unless it's badly hurt or clearly outmatched (then it
@@ -7546,7 +7546,7 @@ let voxT=0;
 function voxTick(dt){if(state!=='play'||!AC||muted||!P)return;if((voxT-=dt)>0)return;voxT=.5;
  for(const d of dinos){if(!live(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>22)continue;
   if(d.baby){if(q<18&&Math.random()<.04)voxCd(d,'B',6+Math.random()*6,18,{vol:.8});continue}
-  if(d.st==='feed'&&d.sp.carn&&q<16){if(Math.random()<.18&&!((d.vcF||0)>now)){d.vcF=now+3+Math.random()*3;biteSnd('meat',d.x,d.y,16,.8)}continue}
+  if(d.st==='feed'&&d.sp.carn&&q<16){if(d.k==='compy')continue;if(Math.random()<.18&&!((d.vcF||0)>now)){d.vcF=now+3+Math.random()*3;biteSnd('meat',d.x,d.y,16,.8)}continue}
   if(d.sp.fly&&d.alt>3)continue;   /* wings: flapTick */
   if(!d.sp.carn&&!d.mv&&!d.goal&&q<10&&Math.random()<.05&&!((d.vcG||0)>now)){d.vcG=now+6+Math.random()*6;biteSnd('plant',d.x,d.y,10,.6);continue}
   if(q<9&&!d.mv&&Math.random()<.08)voxCd(d,'I',7+Math.random()*7,10,{vol:.7})}}
@@ -7741,8 +7741,9 @@ function uiSnd(k,vol=.4){if(!AC||muted)return;sPlay(k==='click'?NS('ui_click'):U
 function treeFallSnd(p){if(!AC||muted)return;const q=sPos(p.x,p.y,30);if(q)sPlay(NS('tree_fall'),q[0]*vjit(.1),q[1],pjit('tf',.06),0,0)}
 /* one creature biting another: the crunch on the jaw-snap frame, 0.1 s into the bite */
 function dinoBiteSnd(d){if(!AC||muted)return;const q=sPos(d.x,d.y,20);if(q)sPlay(sPick('dbite'+(d.r>.7?'B':'S'),d.r>.7?PICK.dbiteBig:PICK.dbiteSmall),q[0]*.8*vjit(),q[1],pjit('db',.1),0,1.2,null,AC.currentTime+.1)}
-/* carnivores feeding: a stretch of one of the two long meat-eating takes, from a random point, at most every 2.5 s */
-function feedSnd(c){if(!AC||muted||!SVOL.fx||(c.fsT||0)>now)return;const q=sPos(c.x,c.y,16);if(!q)return;c.fsT=now+2.5+Math.random();
+/* carnivores feeding: a stretch of one of the two long meat-eating takes, from a random point, at most every 2.5 s (compys: their chewing loop) */
+function feedSnd(c,d){if(d&&d.k==='compy')return;   /* compys: the chewing loop (loopTick) */
+ if(!AC||muted||!SVOL.fx||(c.fsT||0)>now)return;const q=sPos(c.x,c.y,16);if(!q)return;c.fsT=now+2.5+Math.random();
  const n=PICK.feed[Math.floor(Math.random()*2)];sBuf(n).then(buf=>{if(!buf||!AC)return;try{const s=AC.createBufferSource(),g=AC.createGain(),len=Math.min(3,buf.duration),off=Math.random()*Math.max(0,buf.duration-len),t=AC.currentTime;
   s.buffer=buf;s.playbackRate.value=pjit('feed',.1);let out=g;s.connect(g);if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=q[1];g.connect(pn);out=pn}out.connect(bus('fx'));
   const v=q[0]*.8*VOXV;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.15);g.gain.setValueAtTime(v,t+len-.5);g.gain.linearRampToValueAtTime(.0001,t+len);s.start(t,off);s.stop(t+len+.05)}catch(e){}})}
@@ -7771,21 +7772,24 @@ function nSndAt(k,x,y,range=16,vol=.8,at){if(!AC||muted)return;const q=sPos(x,y,
 function hitSnd(tool){nSnd(tool==='fist'?'punch':tool==='club'?'club_hit':'spear_stab',.6,AC?AC.currentTime+.09:undefined)}
 /* streamed loops: wind (Ambience) follows the wind's strength; the sea-creature swim (Effects) follows the nearest one
    swimming within 16 tiles */
-const WINDV=.5,SWIMV=.6,BREATHV=.2,LOOPS={};
+const WINDV=.5,SWIMV=.6,BREATHV=.2,CEATV=.5,LOOPS={};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 let ACW=0;let PADW=null;
 /* short loops (wind, sea swim, breathing, campfire) are Web Audio buffers that loop for ever from the first tap, at
    zero volume when not heard: starting and stopping <audio> elements makes iPhones drop all sound for a moment */
-function nLoop(k,b,url){if(LOOPS[k])return LOOPS[k];const L=LOOPS[k]={g:null,src:null};
- try{L.g=AC.createGain();L.g.gain.value=0;L.g.connect(bus(b));
+function nLoop(k,b,url,pan){if(LOOPS[k])return LOOPS[k];const L=LOOPS[k]={g:null,src:null,p:null};
+ try{L.g=AC.createGain();L.g.gain.value=0;if(pan&&AC.createStereoPanner){L.p=AC.createStereoPanner();L.g.connect(L.p);L.p.connect(bus(b))}else L.g.connect(bus(b));
   sBuf(url||NS(k)).then(buf=>{if(!buf||L.src)return;const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.connect(L.g);s.start();L.src=s})}catch(x){}return L}
-function nLoopSet(L,v,tc=.4){if(L.g)L.g.gain.setTargetAtTime(v,AC.currentTime,tc)}
+function nLoopSet(L,v,tc=.4,pan){if(L.g)L.g.gain.setTargetAtTime(v,AC.currentTime,tc);if(L.p&&pan!=null)L.p.pan.setTargetAtTime(pan,AC.currentTime,.15)}
 function loopTick(){if(!AC)return;if(!NPW){NPW=1;sBuf(NPACKF)}if(AC.state!=='running'&&!muted){const t=performance.now();if(t-ACW>1000){ACW=t;try{AC.resume()}catch(e){}}}try{const on=!muted&&state==='play'&&!!P;
  /* paddling: one stroke each time the blade enters the water (a quarter into the rowing cycle, P.wp) */
  if(on&&P.riding&&P.alive&&P.mv&&P.atk<=0){const w=((P.wp||0)%1+1)%1,o=PADW,E=.27;if(o!=null&&(o<=w?o<E&&w>=E:o<E||w>=E))nSnd('paddle',.18,undefined,.14);PADW=w}else PADW=null;
  nLoopSet(nLoop('wind','amb'),on?Math.min(1,WX.wind||0)*(.45+.55*Math.min(1,WX.gust||0))*WINDV:0);
  let d=99;if(on)for(const o of dinos)if(o.sp&&o.sp.aq&&!o.dead&&!o.dying){const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<d)d=q}
  nLoopSet(nLoop('seaswim','fx'),d<16?SWIMV*Math.pow(1-d/16,1.3):0);
+ /* compys chewing (the user's loop): follows the nearest compy eating within 12 tiles, a little louder for a pack */
+ let cq=null,cn=0;if(on)for(const o of dinos)if(o.k==='compy'&&o.eatT>0&&live(o)){const q=sPos(o.x,o.y,12);if(q){cn++;if(!cq||q[2]<cq[2])cq=q}}
+ if(cq||LOOPS.compyeat)nLoopSet(nLoop('compyeat','fx',null,1),cq?CEATV*cq[0]*Math.min(1.4,1+.15*(cn-1)):0,cq?.25:.3,cq?cq[1]:null);
  /* catching your breath (the user's loops, by character): fades in below 25 stamina, full while exhausted (stamina
     ran out; it lasts until stamina is back over 30), easing off as you recover; not while drowning or asleep */
  const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=LOOK==='woman'?'breath_f':'breath_m';

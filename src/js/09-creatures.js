@@ -592,7 +592,7 @@ function atCarc(d,c,dt,pl){const s=d.sp,ax=c.x-d.x,ay=c.y-d.y,q=Math.hypot(ax,ay
  /* a predator on its kill: the player coming close is a threat to the meal */
  if(PCHASE[d.k]&&pl&&near2(c,P)<c.r+2.2)d.guard=4;
  if((d.ft-=dt)<=0){const h=HUN[d.k];d.ft=h.ft*(.8+R()*.4);d.bite=.3;c.meat-=h.m;d.hun=Math.max(0,d.hun-h.b);d.hp=Math.min(s.hp,d.hp+s.hp*.04);
-  burst(c.x,c.y,'#c8303a',2,4,.5);if(state==='play')feedSnd(c)}
+  burst(c.x,c.y,'#c8303a',2,4,.5);if(state==='play')feedSnd(c,d)}
  return[0,0,0,Math.atan2(ay,ax)]}
 /* one creature biting another. Plant-eaters only drive the big hunters off: they can't bring a T-rex down */
 /* a hunter that's attacked stands its ground and fights back, unless it's badly hurt or clearly outmatched (then it
