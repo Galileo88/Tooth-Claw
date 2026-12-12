@@ -10021,7 +10021,7 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
 function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
-   if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device.");return}
+   if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
    if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;reloadWith(m.size,LOOK);return}
   netEnter(m.save);return}
@@ -10106,7 +10106,9 @@ function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost();if(q('coStop'))q('coStop').onclick=()=>{const g=netStop();if(g)toTitle()};
  if(q('coJoin'))q('coJoin').onclick=()=>netJoin(q('coCode').value);if(q('coCode'))q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()}}
 /* after a reload into the host's world size, join again by itself */
-setInterval(()=>{if(!ready||lateI<LATE.length)return;let c=null;try{c=sessionStorage.getItem('tcJoin');if(c)sessionStorage.removeItem('tcJoin')}catch(e){}if(c&&!NET.role){BOOT.on=false;netJoin(c)}},500);
+/* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
+let NJOIN=null;try{NJOIN=sessionStorage.getItem('tcJoin');sessionStorage.removeItem('tcJoin')}catch(e){}
+setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;BOOT.on=false;netJoin(c)},500);
 addEventListener('pagehide',()=>{if(NET.role)netStop()});
 prfShow();boot();requestAnimationFrame(frame);
 
