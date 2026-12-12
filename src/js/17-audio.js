@@ -30,8 +30,8 @@ function sPreload(){if(sLoad||!AC)return;sLoad=1;const all=[NPACKF,U('player_eat
  let i=0;const next=()=>{if(i>=all.length)return;const n=all[i++];if(SRAW[n]){next();return}
   SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(next)};for(let k=0;k<4;k++)next()}
 function sBuf(n){const b=SBUF.get(n);if(b){if(b.then)return b;SBUF.delete(n);SBUF.set(n,b);return Promise.resolve(b)}
- const pk=typeof n==='string'?n.startsWith('sfx/n/')&&NPACK[n.slice(6,-4)]:VPACK[n];
- if(pk){const p=sBuf(typeof n==='string'?NPACKF:VPACKF).then(B=>{if(!B){SBUF.delete(n);return null}const sr=B.sampleRate,a=Math.max(0,Math.round((pk[0]-.01)*sr)),e=Math.min(B.length,Math.round((pk[0]+pk[1]+.03)*sr)),
+ const sp=typeof n==='string'&&n.startsWith('sfx/n/')&&SUBP[n.slice(6,-4)],pk=sp?sp.slice(1):typeof n==='string'?n.startsWith('sfx/n/')&&NPACK[n.slice(6,-4)]:VPACK[n];
+ if(pk){const p=sBuf(sp?sp[0]:typeof n==='string'?NPACKF:VPACKF).then(B=>{if(!B){SBUF.delete(n);return null}const sr=B.sampleRate,a=Math.max(0,Math.round((pk[0]-.01)*sr)),e=Math.min(B.length,Math.round((pk[0]+pk[1]+.03)*sr)),
   o=AC.createBuffer(B.numberOfChannels,e-a,sr);for(let c=0;c<B.numberOfChannels;c++)o.copyToChannel(B.getChannelData(c).subarray(a,e),c);
   SBUF.set(n,o);SBYTES+=o.length*o.numberOfChannels*4;return o}).catch(()=>{SBUF.delete(n);return null});SBUF.set(n,p);return p}
  if(!SRAW[n])SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
@@ -312,6 +312,9 @@ function fireTick(){if(!AC)return;try{
    sBuf like the sfx/n pack: id -> [start s, length s] */
 const VPACKF='sfx/v/pack1.mp4',VPACK={"401":[0.3,1.95],"402":[2.55,1.955],"403":[4.805,1.985],"404":[7.09,1.99],"405":[9.38,1.965],"406":[11.645,0.975],"407":[12.92,1.975],"408":[15.195,2.0],"409":[17.495,1.3],"410":[19.095,1.89],"411":[21.285,1.87],"412":[23.455,0.995],"413":[24.75,1.975],"414":[27.025,1.615],"415":[28.94,1.955],"416":[31.195,0.905],"417":[32.4,1.605],"418":[34.305,1.995],"419":[36.6,2.0],"420":[38.9,1.63],"421":[40.83,2.0],"422":[43.13,1.0],"423":[44.43,1.0],"424":[45.73,1.97],"425":[48.0,0.99],"426":[49.29,0.68],"427":[50.27,0.525],"428":[51.095,0.525],"429":[51.92,0.385],"430":[52.605,0.525],"431":[53.43,0.525],"432":[54.255,0.525],"433":[55.08,0.505],"434":[55.885,0.525],"435":[56.71,0.495],"436":[57.505,0.525],"437":[58.33,0.665],"438":[59.295,0.725],"439":[60.32,0.725],"440":[61.345,0.725],"441":[62.37,0.725],"442":[63.395,0.725],"443":[64.42,0.725],"444":[65.445,1.0]};
 const NPACKF='sfx/n/pack.mp4',NPACK={"arrow_hit":[0.3,0.205],"arrow_tree_hit":[0.805,0.29],"bag_open_close":[1.395,0.4865],"basket_close":[2.1815,0.4865],"basket_open":[2.968,0.345],"basket_pickup":[3.613,0.4865],"birds":[4.3995,1.945],"bundle_collect":[6.6445,0.4865],"club_hit":[7.431,0.4865],"coconut_land":[8.2175,0.875],"female_cooking_done":[9.3925,0.99],"female_death":[10.6825,1.0],"female_hurt":[11.9825,0.985],"female_jump":[13.2675,0.325],"female_land":[14.2825,0.335],"finish_craft":[14.9175,0.355],"inventory_full":[15.5725,0.33],"male_cooking_done":[16.2025,0.875],"male_death":[17.3775,0.96],"male_hurt":[18.6375,0.51],"male_jump":[19.4475,0.235],"male_land":[19.9825,0.465],"move_items_inventory":[20.7475,0.4865],"no_room":[21.534,0.39],"no_sleep_yet":[22.224,0.8],"ocean_dino_bite":[23.324,0.995],"open_close_map":[24.619,0.4865],"paddle":[25.4055,0.4865],"pick_up_bone":[26.192,0.4865],"pickup_raft":[26.9785,0.4865],"place_build":[27.765,0.4865],"place_raft":[28.5515,0.78],"plant_torch":[29.6315,0.4865],"player_rammed":[30.418,0.58],"punch":[31.298,0.38],"raft_board":[31.978,1.0],"save":[33.278,0.4865],"skinning":[34.0645,1.0],"spear_stab":[35.3645,0.4865],"steg_tail":[36.151,0.45],"tool_weapon_break":[36.901,0.345],"tree_fall":[37.546,2.05],"tree_shake":[39.896,1.0],"ui_click":[41.196,0.09],"ui_click2":[41.586,0.14],"ui_select":[42.026,0.265],"ui_switch_tabs":[42.591,0.155],"wooden_ram":[43.046,1.0]};let NPW=0;
+/* small packs of their own, cut the same way: name -> [file, start s, length s]. tarsteps.mp4 holds Tavis's six
+   steps through tar, split apart with silence between */
+const SUBP={},TSTEPS=[];[[.25,.5],[1,.46],[1.71,.62],[2.58,.63],[3.46,.48],[4.19,.52]].forEach((o,i)=>{SUBP['tarstep'+i]=['sfx/n/tarsteps.mp4',o[0],o[1]];TSTEPS.push('sfx/n/tarstep'+i+'.mp4')});
 const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>(LOOK==='woman'?'female_':'male_')+k;
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
@@ -320,7 +323,7 @@ function nSndAt(k,x,y,range=16,vol=.8,at){if(!AC||muted)return;const q=sPos(x,y,
 function hitSnd(tool){nSnd(tool==='fist'?'punch':tool==='club'?'club_hit':'spear_stab',.6,AC?AC.currentTime+.09:undefined)}
 /* streamed loops: wind (Ambience) follows the wind's strength; the sea-creature swim (Effects) follows the nearest one
    swimming within 16 tiles */
-const WINDV=.5,SWIMV=.6,BREATHV=.2,CEATV=.5,LOOPS={};
+const WINDV=.5,SWIMV=.6,BREATHV=.2,CEATV=.5,TARV=1,TSTEPV=.75,LOOPS={};
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 let ACW=0;let PADW=null;
 /* short loops (wind, sea swim, breathing, campfire) are Web Audio buffers that loop for ever from the first tap, at
@@ -338,6 +341,11 @@ function loopTick(){if(!AC)return;if(!NPW){NPW=1;sBuf(NPACKF)}if(AC.state!=='run
  /* compys chewing (the user's loop): follows the nearest compy eating within 12 tiles, a little louder for a pack */
  let cq=null,cn=0;if(on)for(const o of dinos)if(o.k==='compy'&&o.eatT>0&&live(o)){const q=sPos(o.x,o.y,12);if(q){cn++;if(!cq||q[2]<cq[2])cq=q}}
  if(cq||LOOPS.compyeat)nLoopSet(nLoop('compyeat','fx',null,1),cq?CEATV*cq[0]*Math.min(1.4,1+.15*(cn-1)):0,cq?.25:.3,cq?cq[1]:null);
+ /* a tar pit bubbling (Tavis's loop): the nearest pit, measured from its edge: full strength in it and up to 3 tiles out,
+    fading to nothing 22 tiles away, panned towards it */
+ let tv=0,tp=0,te=99;if(on&&typeof LMPOOL!=='undefined')for(const p of LMPOOL){if(p.t!=='tar')continue;const dx=p.x-P.x,dy=p.y-P.y,dd=Math.hypot(dx,dy),e=Math.max(0,dd-p.r);
+  if(e<22&&e<te){te=e;tv=e<3?1:Math.pow(1-(e-3)/19,1.3);const q=sPos(P.x+dx*(e/(dd||1)),P.y+dy*(e/(dd||1)),23);tp=e<1?0:q?q[1]:0}}
+ if(tv||LOOPS.tarpit)nLoopSet(nLoop('tarpit','amb',null,1),TARV*tv,tv?.6:.8,tp);
  /* catching your breath (the user's loops, by character): fades in below 25 stamina, full while exhausted (stamina
     ran out; it lasts until stamina is back over 30), easing off as you recover; not while drowning or asleep */
  const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=LOOK==='woman'?'breath_f':'breath_m';
@@ -377,7 +385,9 @@ function stompSnd(d,x,y){if(!AC||muted||!P)return;const B=SNDB.ft_flat;if(!B)ret
    Foliage and water takes start at their loudest part (at), so the sound lands on the step. */
 /* a spear jab into the water: the swimming splash, a little higher */
 function fishSplash(){if(!AC||muted||!SNDB.ft_flat)return;sPlay(sPick('pjab',SNDB.ft_flat.water),.42*vjit(),0,1.2*pjit('pjab',.12),0,1.1,null,AC.currentTime+.09)}
-function pStep(){if(!AC||muted||state!=='play'||P.riding)return;const now0=AC.currentTime,j=k=>pjit(k,.14);
+function pStep(){if(!AC||muted||state!=='play'||P.riding)return;
+ /* in tar: one of Tavis's sucking tar steps per stride, never the same one twice running, in place of the wading splash */
+ if(P.tarW){sPlay(sPick('ptar',TSTEPS),TSTEPV*vjit(.1),0,pjit('ptar',.06),0,.9);return}const now0=AC.currentTime,j=k=>pjit(k,.14);
  if(P.swim){if(Math.floor(P.wp*2)%2||!SNDB.ft_flat)return;sPlay(sPick('pswim',SNDB.ft_flat.water),(P.run?.3:.22)*vjit(),0,1.25*j('pswim'),0,1.1,null,now0+.05);return}
  if(now-(P.folHit??-9)<.35&&SNDB.fol)sPlay(sPick('pfol',SNDB.fol.small),(P.run?.7:.5)*vjit(),0,1.1*j('pfol'),0,.6,null,now0+.04);
  if(!land(P.x,P.y)&&(P.dep||0)>.25&&SNDB.ft_claw){const dp=Math.min(1,P.dep/1.5);sPlay(sPick('pwade',SNDB.ft_claw.water),(P.run?.3:.2)*(.6+.6*dp)*vjit(),0,1.35*j('pwade'),0,.9,null,now0+.03);return}

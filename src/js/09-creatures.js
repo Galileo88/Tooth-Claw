@@ -81,7 +81,7 @@ function nboxTick(dt){for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(
   if(tames().length>=TAME_MAX){p.it=0;if(!p.fullT||now-p.fullT>60){p.fullT=now;if(Math.hypot(p.x-P.x,p.y-P.y)<14)toast('Your nest box egg is ready, but you already have '+TAME_MAX+' compys')}continue}
   p.inc=0;p.it=0;const a=R()*TAU,d=addTame(p.x+Math.cos(a)*.6,p.y+Math.sin(a)*.6,{hx:p.x,hy:p.y});d.box=p;
   burst(p.x,p.y,'#f4ecd2',10,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
-  toast(`A compy hatched in your nest box! Go and tap it to give it a name`)}}
+  toast(`A compy hatched in your nest box! Go and tap it to give it a name`);feat('hatchling')}}
 const nestOf=g=>{for(const n of nests)if(n.g===g&&n.eggs>0&&!n.gone)return n;return null};
 /* a nest goes on open ground: not under any tree's crown, clear of trunks,
    rocks, bushes and anything else solid, and not too close to another nest. It looks a little further out if it must;
@@ -129,7 +129,7 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();reseed(WSEED);
- EDGE_DEEP=false;genMap();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();EDGE_DEEP=true;
+ EDGE_DEEP=false;genMap();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
@@ -199,7 +199,7 @@ function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[
  d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
 function avoid(d){let ax=0,ay=0;for(const o of dinos){if(o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq)continue;const dx=d.x-o.x,dy=d.y-o.y,Rr=d.r+o.r+.6;if(Math.abs(dx)>Rr||Math.abs(dy)>Rr)continue;
  const q=Math.hypot(dx,dy);if(q<Rr&&q>1e-3){const w=(1-q/Rr)*1.5*(o.r*o.r/(o.r*o.r+d.r*d.r)*2);ax+=dx/q*w;ay+=dy/q*w}}return spikeAvoid(d,ax,ay)}
-let DT1=0;function updDino(d,dt){const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
+let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
@@ -730,7 +730,7 @@ function perchList(){if(PERCH&&PERCH.cls===CLS)return PERCH;PERCH=[];PERCH.cls=C
 const LEANZ=14;const leanList=()=>LEANS;
 function inCamp(x,y){for(const p of leanList())if(!p.gone&&!(p.hp<=0)&&Math.hypot(p.x-x,p.y-y)<LEANZ)return p;return null}
 function pickPerch(d,r,rad){const L=perchList();if(!L.length)return null;let b=null,bs=1e9;
- for(const q of L){const ds=Math.hypot(q[0]-d.x,q[1]-d.y);if(ds>r)continue;const sc=ds-(q[2]?10:0)+R()*6;if(sc>=bs)continue;
+ for(const q of L){const ds=Math.hypot(q[0]-d.x,q[1]-d.y);if(ds>r)continue;const sc=ds-(q[2]?10:0)-(rookAt(q[0],q[1])?22:0)+R()*6;if(sc>=bs)continue;
   if(P.alive&&Math.hypot(q[0]-P.x,q[1]-P.y)<8)continue;if(canopyAt(q[0],q[1],rad+.6)>0||inCamp(q[0],q[1]))continue;
   if(dinos.some(o=>o!==d&&o.sp.fly&&o.px!=null&&Math.hypot(o.px-q[0],o.py-q[1])<rad*2+.6))continue;
   if(rad>.8){const H=gz(q[0],q[1])-6;let ok=true;for(let a=0;a<8&&ok;a++){const x=q[0]+Math.cos(a*PI/4)*rad,y=q[1]+Math.sin(a*PI/4)*rad;if(!walk(x,y)||gz(x,y)<H)ok=false}if(!ok)continue}
@@ -767,7 +767,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
     d.cx=d.x-Math.sin(d.ang)*d.cr*sd;d.cy=d.y+Math.cos(d.ang)*d.cr*sd;d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}}
   if(day&&d.cd<=0&&d.hun>.45&&R()<dt*.12){let best=null,bd=28;
    for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
-   if(pl&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28&&(!best||R()<.35)){best=P;bd=q}}
+   if(pl&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28&&(!best||R()<.35||d.apex)){best=P;bd=q}}
    if(best){for(let t=0;t<10;t++){const a=Math.atan2(d.y-best.y,d.x-best.x)+(R()-.5)*1.2,r=4.5+R()*1.5,lx=best.x+Math.cos(a)*r,ly=best.y+Math.sin(a)*r;if(qOpen(lx,ly)){d.tgt=best;d.lx=lx;d.ly=ly;d.st='descend';break}}}
    if(d.st!=='descend')d.cd=8}
   /* at dusk it heads down to roost for the night; by day now and then it stops a while on a high cliff top */

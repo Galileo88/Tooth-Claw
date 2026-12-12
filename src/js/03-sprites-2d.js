@@ -66,8 +66,8 @@ function driftSpr(v){const r=mkR(2300+v),W=13+(v*4),H=5;return px2(W,H,D=>{for(l
 function ventFrames(){return[0,1,2].map(f=>px2(13,7,D=>{for(let y=0;y<7;y++)for(let x=0;x<13;x++){const d=Math.hypot((x-6)/6.5,(y-3)/3.5);if(d>1)continue;
  let c=d>.72?'#1a1614':d>.5?'#3a2a22':((x+y+f)%3===0?'#ffe080':'#ff7a20');if(d<=.5&&hsh(x+f*7,y)<.2)c='#c83a10';D[y*13+x]=C32(c)}}))}
 function flowerSpr(c){return px2(3,4,D=>{D[1+3*3]=C32('#3f7a3a');D[1+2*3]=C32('#3f7a3a');D[1]=C32(c);D[3]=C32(c);D[5]=C32(c);D[4]=C32('#ffe680')})}
-function smokeLFrames(){return[3,4,5,6,7].map((r,i)=>px2(15,15,D=>{const a=[.62,.5,.38,.26,.14][i];for(let y=0;y<15;y++)for(let x=0;x<15;x++){const dx=x-7,dy=y-7,d=Math.hypot(dx,dy*1.1);
- if(d>r+.3||(d>r-1.2&&hsh(x*3+i,y*5)<.45))continue;const sh=(dx+dy)/(2*r);D[y*15+x]=C32(sh>.25?'#6c6a6a':sh<-.25?'#b4b2ae':'#8e8c8a',a*(1-.35*(d/r)*(d/r)))}}))}
+function smokeLFrames(C=['#6c6a6a','#b4b2ae','#8e8c8a']){return[3,4,5,6,7].map((r,i)=>px2(15,15,D=>{const a=[.62,.5,.38,.26,.14][i];for(let y=0;y<15;y++)for(let x=0;x<15;x++){const dx=x-7,dy=y-7,d=Math.hypot(dx,dy*1.1);
+ if(d>r+.3||(d>r-1.2&&hsh(x*3+i,y*5)<.45))continue;const sh=(dx+dy)/(2*r);D[y*15+x]=C32(sh>.25?C[0]:sh<-.25?C[1]:C[2],a*(1-.35*(d/r)*(d/r)))}}))}
 /* a soft little cloud: a few overlapping round lumps, rounded all round, lit
    on top and a touch darker underneath (the same colour, not black), the rim thinned out so it fades into the air; it
    swells and thins out over its 5 frames */

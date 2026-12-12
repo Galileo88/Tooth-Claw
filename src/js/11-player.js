@@ -63,6 +63,13 @@ const fightNow=()=>{const id=held();if(!(TOOLS[id]&&P[id]))return false;const rr
  for(const d of dinos){if(!live(d)||(d.sp.fly&&d.alt>14))continue;if(Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r<rr)return true}return false};
 /* food in hand: the Use button eats it, whatever is in front of you (boarding or landing a raft aside) */
 const foodHeld=()=>!!FOODS[held()];
+/* eating takes a moment: the food goes up to the mouth and is bitten at EAT_B of the way through (that's when it counts),
+   then chewed. You stand still while you eat; a hit before the bite makes you drop your hand (and keep the food) */
+const EAT_T=1.25,EAT_B=.36,DROP_MAX=120;
+function startEat(k){if(!(P.inv[k]>0))return;if(P.swim){toast(k==='heal'?"Can't do that while swimming":"Can't eat while swimming");P.cd=.4;return}P.eat=EAT_T;P.eatK=k;P.eatDone=0;P.cd=EAT_T}
+function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.eatDone)){P.eat=0;return}const u=1-P.eat/EAT_T;
+ if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(100,P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
+ P.eat=Math.max(0,P.eat-dt)}
 const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
    a school within the spear's reach can be jabbed. About half the jabs land one (raw fish); hit or miss, the school
@@ -77,8 +84,8 @@ function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.
  const ax=sc.x-P.x,ay=sc.y-P.y,q=Math.hypot(ax,ay)||1;sc.tx=sc.x+ax/q*3.5;sc.ty=sc.y+ay/q*3.5;sc.wt=1.5;sc.scare=1.5;wear(id);return true}
 function useBtn(){const t=iTarget();if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
 function act(){const id=held()||'fist';
- if(FOODS[id]){eatItem(id);P.cd=.45;return}
- if(id==='heal'){if(P.swim){toast("Can't do that while swimming");P.cd=.4;return}if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(100,P.hp+50);pSnd('player_eating');updInv()}P.cd=.5;return}
+ if(FOODS[id]){startEat(id);return}
+ if(id==='heal'){startEat('heal');return}
  if(KIT[id]){if(!placing)startPlace(KIT[id]);return}
  if(id==='map'){openMap();return}
  if(fam(id)==='bow'&&P[id]){shoot();return}
@@ -112,6 +119,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
 function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
+ {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
  const ti=Math.floor(P.x),tj=Math.floor(P.y);let lt=null,ld=.95;
@@ -163,7 +171,7 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
  {let bg=null,bd=.75;for(let j=tj-1;j<=tj+1;j++)for(let dq=dgLo(j*N+ti-1),dqe=dgLo(j*N+ti+2);dq<dqe;dq++){{const d=DS[dq];if(!GRASS[d.k]||grassCut(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q<bd){bd=q;bg=d}}}
   if(bg)return{k:'grass',d:bg,label:'Cut grass'}}
  if(rc==='Launch'&&P.sta>=95)return{k:'raftctx',label:'Launch raft'};
- for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!P.swim&&!land(x,y)&&!isSea(x,y))return{k:'drink',a:a*PI/4,x,y,label:'Drink'}}
+ for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!P.swim&&!land(x,y)&&!isSea(x,y)&&!lmq(x,y))return{k:'drink',a:a*PI/4,x,y,label:'Drink'}}
  return rc?{k:'raftctx',label:rc+' raft'}:null}
 /* the grab animation: bend, reach, come back up; a picked-up item leaves the ground when the hand gets there */
 /* shaking a palm: both hands on the trunk, rock it; the crown sways, and partway through a coconut drops from the top
@@ -194,22 +202,30 @@ const GRAB_T=.5;function grab(fn,face){P.grab=GRAB_T;P.grabFn=fn;P.grabDone=0;if
 /* ---------- bow and arrows ----------
    An arrow flies the way you face (with a little help onto the nearest animal ahead), hits the first one it meets for
    ARROW_DMG, and sometimes survives to be picked up again: where it lands, or where the animal was */
-let arrows=[];const ARROW_SPD=13,ARROW_RNG=10,ARROW_DMG=6,ARROW_DMG_B=10;/* bone arrows hit harder and break less often */
+let arrows=[];const ARROW_SPD=13,ARROW_RNG=10,ARROW_DMG=6,ARROW_DMG_B=10,ARROW_ALT=40,AZ0=11*cp;/* AZ0: an arrow's usual height, in the same units as a flyer's alt *//* bone arrows hit harder and break less often */
 function shoot(){const bn=P.inv.barrow>0;if(!bn&&!(P.inv.arrow>0)){toast('No arrows: craft some from sticks, stone and fiber');P.cd=.4;return}
- let tg=null,bs=1e9;for(const d of dinos){if(!live(d)||(d.sp.fly&&d.alt>14))continue;const dx=d.x-P.x,dy=d.y-P.y,q=Math.hypot(dx,dy);if(q>ARROW_RNG)continue;
-  const da=Math.abs(((Math.atan2(dy,dx)-P.ang)%TAU+TAU+PI)%TAU-PI);if(da>.6)continue;const sc=q+da*6;if(sc<bs){bs=sc;tg=d}}
- if(tg)faceTo(tg);if(bn)P.inv.barrow--;else P.inv.arrow--;const bw=fam(held())==='bow'?held():P.bbow?'bbow':'bow';P.tool=bw;P.atk=.3;P.cd=.75;swingSnd('bow');
- const a=P.ang;arrows.push({x:P.x+Math.cos(a)*.35,y:P.y+Math.sin(a)*.35,vx:Math.cos(a)*ARROW_SPD,vy:Math.sin(a)*ARROW_SPD,ang:a,d:0,b:bn?1:0,bb:bw==='bbow'?1:0});wear(bw);updInv()}
+ /* aim help: the creature nearest where you face (within about 35 degrees and the arrow's reach), aimed where it will
+    be when the arrow gets there. A flyer counts if it will be low enough by then (one diving at you). Never your compys */
+ let tg=null,bs=1e9,tx=0,ty=0,tz=AZ0;for(const d of dinos){if(!live(d)||d.tame)continue;const L=arrowLead(d);if(!L)continue;const dx=L[0]-P.x,dy=L[1]-P.y,q=Math.hypot(dx,dy);if(q>ARROW_RNG+.5)continue;
+  const da=Math.abs(((Math.atan2(dy,dx)-P.ang)%TAU+TAU+PI)%TAU-PI),da0=Math.abs(((Math.atan2(d.y-P.y,d.x-P.x)-P.ang)%TAU+TAU+PI)%TAU-PI);if(Math.min(da,da0)>.6)continue;const sc=q+Math.min(da,da0)*6;if(sc<bs){bs=sc;tg=d;tx=L[0];ty=L[1];tz=L[2]}}
+ if(tg){P.ang=Math.atan2(ty-P.y,tx-P.x);faceTo({x:tx,y:ty})}if(bn)P.inv.barrow--;else P.inv.arrow--;const bw=fam(held())==='bow'?held():P.bbow?'bbow':'bow';P.tool=bw;P.atk=.3;P.cd=.75;swingSnd('bow');
+ const a=P.ang;/* an arrow loosed at a flyer climbs toward the height it will be at (z), so a pterosaur diving in can be shot */
+ arrows.push({x:P.x+Math.cos(a)*.35,y:P.y+Math.sin(a)*.35,vx:Math.cos(a)*ARROW_SPD,vy:Math.sin(a)*ARROW_SPD,ang:a,d:0,b:bn?1:0,bb:bw==='bbow'?1:0,z:AZ0,tz,td:tg?Math.max(1,Math.hypot(tx-P.x,ty-P.y)):1});wear(bw);updInv()}
+/* where to shoot at d so the arrow meets it: its speed this frame, solved twice for the arrow's flight time; null for a
+   flyer that will still be too high to hit when the arrow arrives */
+function arrowLead(d){const vx=d.avx||0,vy=d.avy||0;let x=d.x,y=d.y,t=0;
+ for(let i=0;i<3;i++){t=Math.hypot(x-P.x,y-P.y)/ARROW_SPD;x=d.x+vx*t;y=d.y+vy*t}
+ const z=d.sp.fly?Math.max(0,(d.alt||0)+(d.aa||0)*t):AZ0;if(d.sp.fly&&z>ARROW_ALT&&d.alt>ARROW_ALT)return null;return[x,y,Math.max(AZ0,Math.min(ARROW_ALT,z))]}
 function dropArrow(x,y,ang,b){if(land(x,y)&&canStand(x,y,.1))addProp({k:'arrow',x,y,ang,v:0,b:b?1:0})}
 function arrowTick(dt){if(!arrows.length)return;for(const a of arrows){const st=Math.max(1,Math.ceil(dt*ARROW_SPD/.25));
- for(let k=0;k<st&&!a.done;k++){const e=dt/st;a.x+=a.vx*e;a.y+=a.vy*e;a.d+=ARROW_SPD*e;
-  for(const d of dinos){if(!live(d)||(d.sp.fly&&d.alt>14))continue;if(Math.hypot(d.x-a.x,d.y-a.y)<d.r+.18){damageDino(d,(a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1),P.x,P.y,1);/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
+ for(let k=0;k<st&&!a.done;k++){const e=dt/st;a.x+=a.vx*e;a.y+=a.vy*e;a.d+=ARROW_SPD*e;a.z=AZ0+((a.tz||AZ0)-AZ0)*Math.min(1,a.d/(a.td||1));
+  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12))continue;if(Math.hypot(d.x-a.x,d.y-a.y)<d.r+.18){FTW='bow';damageDino(d,(a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1),P.x,P.y,1);FTW=null;/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
   if(a.done)break;
   const L=pg[Math.floor(a.y)*N+Math.floor(a.x)];if(L)for(const p of L){const sr=solidR(p);if(sr&&Math.hypot(p.x-a.x,p.y-a.y)<sr){a.done=1;nSndAt('arrow_tree_hit',a.x,a.y,20,.7);if(R()<(a.b?.65:.5))dropArrow(a.x-a.vx*.04,a.y-a.vy*.04,a.ang,a.b);break}}
   if(!a.done&&a.d>=ARROW_RNG){a.done=1;if(R()<.7)dropArrow(a.x,a.y,a.ang)}}}
  arrows=arrows.filter(a=>!a.done)}
 /* ---------- waterskin: fill it at fresh water (three drinks), drink from it anywhere ---------- */
-function freshNear(){if(P.swim)return null;for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!land(x,y)&&!isSea(x,y))return{x,y}}return null}
+function freshNear(){if(P.swim)return null;for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!land(x,y)&&!isSea(x,y)&&!lmq(x,y))return{x,y}}return null}
 function useFlask(){const w=freshNear();
  if(w&&(P.flaskW||0)<FCAP()){grab(()=>{P.flaskW=FCAP();pSnd('fill');ftext(P.x,P.y,'Waterskin full','#bfe8ff');burst(w.x,w.y,'#d8f6ff',6,2,1.4);hudC.hb=null;updInv()},w);return}
  if((P.flaskW||0)>0){P.flaskW--;P.sta=Math.min(100,P.sta+35);P.fresh=30;P.ex=false;pSnd('player_drinking');P.cd=.6;hudC.hb=null;updInv();return}
@@ -407,9 +423,9 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
  if(P.kbt>0){const u=Math.min(dt,P.kbt)/.22;move(P,P.kbx*u,P.kby*u);P.kbt-=dt}if(P.stun>0)P.stun-=dt;
  /* a thermal vent burns you if you touch it, and throws you back off it */
- if(P.burnT>0)P.burnT-=dt;else if(P.alive&&!P.riding)for(const q of THERM){const ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);
-  if(d<.5*q.sz+P.r+.1){hurtP(8,'burn');if(!P.alive)break;P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);
-   burst(P.x,P.y,'#ff8a2a',8,12,1,1);ftext(P.x,P.y,'Burned!','#ff9a5a');const k=d||1;P.kbx=ax/k*.9;P.kby=ay/k*.9;P.kbt=.22;break}}
+ if(P.burnT>0)P.burnT-=dt;else if(P.alive&&!P.riding)for(const q of THERM){if(q.gy&&!(q.er>0))continue;const ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);
+  if(d<(q.gy?1.3:.5*q.sz)+P.r+.1){hurtP(q.gy?10:8,q.gy?'scald':'burn');if(!P.alive)break;P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);
+   burst(P.x,P.y,q.gy?'#e8fbff':'#ff8a2a',8,12,1,1);ftext(P.x,P.y,q.gy?'Scalded!':'Burned!',q.gy?'#ffd8c8':'#ff9a5a');const k=d||1;P.kbx=ax/k*(q.gy?1.6:.9);P.kby=ay/k*.9;P.kbt=.22;break}}
  let ix=0,iy=0;
  if(keys.KeyA||keys.ArrowLeft)ix--;if(keys.KeyD||keys.ArrowRight)ix++;if(keys.KeyW||keys.ArrowUp)iy--;if(keys.KeyS||keys.ArrowDown)iy++;
  if(joy.on){ix=joy.x;iy=joy.y}
@@ -418,20 +434,20 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
- const rooted=P.atk>0||P.grab>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
+ const rooted=P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
  if(P.ex&&P.sta>30)P.ex=false;const running=wantRun&&!P.ex&&P.sta>0;
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,
     and only out where the caustics fade (~1.5 deep) does the player lose their footing and swim (and back at 1.3 to stand again) */
  const wet=!P.riding&&!land(P.x,P.y),dep=wet?Math.max(0,-SDw(P.x,P.y)):0,swim=wet&&dep>(P.swim?1.3:1.5);P.swim=swim;P.dep=dep;
- const wzT=swim?12.5:wet?Math.min(1,dep/1.5)*11:0;P.wz=(P.wz||0)+(wzT-(P.wz||0))*Math.min(1,dt*7);
+ poolPlayer(dt,wet,dep,moving);const wzT=swim?12.5:wet?Math.min(1,dep/1.5)*11:0;P.wz=(P.wz||0)+(wzT-(P.wz||0))*Math.min(1,dt*7);
  if(swim){P.sta=Math.max(0,P.sta-dt*(running?12:moving?6:0));/* treading water still: no drain */if(P.sta<=0){P.ex=true;
    P.drown=(P.drown||0)+dt;hurtP(dt*14,'drown');if(R()<dt*6)burst(P.x,P.y,'#e8fbff',2,6,.4,1)}else P.drown=0}
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
  else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite sprint); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
   if(running){if(!SPRINT_INF){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1))}
- if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
+ if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.
     The raft keeps its own centre (P.rx, P.ry), heading (P.ra) and drift (P.rvx, P.rvy); your P.x/P.y is where you stand */
@@ -439,7 +455,7 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
  const deck=P.riding&&!P.row;if(deck)raftDrift(dt);
  const ox=P.x,oy=P.y;
  if(moving&&!rooted&&!P.climb&&deck){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;deckWalk(wx*1.3*Math.max(.45,mag)*dt,wy*1.3*Math.max(.45,mag)*dt);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
- else if(moving&&!rooted&&!P.climb){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;
+ else if(moving&&!rooted&&!P.climb&&!P.perch){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;
   const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?2.9:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  if(P.riding&&P.row&&dt>0){P.rvx=(P.x-ox)/dt;P.rvy=(P.y-oy)/dt;P.rx=P.x;P.ry=P.y;P.ra=P.ang}
  const mvd=Math.hypot(P.x-ox-(deck?P.dvx||0:0),P.y-oy-(deck?P.dvy||0:0));P.mv=mvd>dt*.25;P.sea=!land(P.x,P.y);
@@ -452,7 +468,7 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
     thing you can jump: trees, walls and fires still stop you. Costs a little stamina; not while swimming, rafting,
     mid-swing or worn out */
  if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
- if(P.fall)dropStep(dt);else if(P.climb){}else if(P.jz>0){P.jv-=JUMP_G*dt;P.jz+=P.jv*dt;if(P.jz<=0||P.swim||!land(P.x,P.y)){P.jz=0;P.jv=0;move(P,0,0);if(land(P.x,P.y)){puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}}
+ if(P.fall)dropStep(dt);else if(P.climb||P.perch){}else if(P.jz>0){P.jv-=JUMP_G*dt;P.jz+=P.jv*dt;if(P.jz<=0||P.swim||!land(P.x,P.y)){P.jz=0;P.jv=0;move(P,0,0);if(land(P.x,P.y)){puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}}
  if(P.climb||P.fall){actQ=useQ=false}/* hands full on a vine, or falling: no actions */
  else if(placing){if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;doPlace()}}else if(useQ&&P.cd<=0){useQ=false;act()}else if((actQ||held)&&P.cd<=0&&!P.holdLock){actQ=false;useBtn()}
 
@@ -476,9 +492,14 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
   {const D=P.did||(P.did={});if(P.chill>0)D.cold=1;if(((WXK[WX.kind]||{}).rain||0)>.2)D.rain=1;if((DISC_T+=dt)>1){DISC_T=0;discover()}}
  const f=nearFire(P.x,P.y,1.8,1);
  /* food doesn't cook by itself at a fire: cooking is a fire recipe in the craft menu */P.cf=null;P.cook=0;
- for(const o of drops)if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)<.65){o.got=1;give(o.k||'raw',1);pickSnd()}
+ /* things left lying (meat off a kill you didn't take, ...) rot away after ten minutes when you're not about, and there are
+    never more than DROP_MAX: they were kept for ever, a list every frame walks, growing the longer you played */
+ for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){o.got=1;give(o.k||'raw',1);pickSnd();continue}
+  o.age=(o.age||0)+dt;if(o.age>600&&q>15)o.got=2}
+ if(drops.length>DROP_MAX){let n=drops.length-DROP_MAX;for(const o of drops){if(n<=0)break;if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)>15){o.got=2;n--}}}
  /* what interact would do here; the on-screen reminder only shows after a short pause */
  P.stillT=P.mv?0:(P.stillT||0)+dt;P.iT=state==='play'&&!P.climb&&!P.fall?iTarget():null;/* no prompts on a vine or in a fall */
+ eatTick(dt);
  if(P.grab>0){const u=1-P.grab/GRAB_T;if(!P.grabDone&&u>=.42){P.grabDone=1;if(P.grabFn)P.grabFn()}P.grab=Math.max(0,P.grab-dt)}
  if(P.shk>0&&P.shkP){const p=P.shkP,dx=p.x-P.x,dy=p.y-P.y,dq=Math.hypot(dx,dy)||1,w=Math.sin((SHK_T-P.shk)*1.75*TAU)*.32*Math.min(1,P.shk*4);p.lp=.12;p.ltx=dx/dq*w;p.lty=dy/dq*w}
  if(P.shk>0){const u=1-P.shk/SHK_T;if(!P.shkDone&&u>=.55){P.shkDone=1;if(P.shkFn)P.shkFn()}P.shk=Math.max(0,P.shk-dt)}

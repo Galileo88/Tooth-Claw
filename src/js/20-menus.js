@@ -12,7 +12,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent=DEATH==='perma'?'Your world is saved when you quit.':"Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -21,8 +21,9 @@ function toTitle(){if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}docu
 /* what happens when you die, chosen for each new world: reload the last save, go back for your things, or permadeath
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
-/* where this world saves itself (the lean-to, waking, quitting a permadeath world): Autosave, or a permadeath world's own slot */
-const svSlot=()=>DEATH==='perma'?'P'+PID:'0';
+/* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
+   one, every save of that world is deleted (see die) */
+const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
 const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};

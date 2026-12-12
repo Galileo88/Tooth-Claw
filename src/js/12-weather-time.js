@@ -22,9 +22,6 @@ function updWeather(dt){
  if(WX.storm>.5&&(WX.nb-=dt)<=0&&P){WX.nb=(5+R()*13)/WX.storm;const a=R()*TAU,r=4+R()*16,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
   WX.fl=1;WX.flS=R()*9;const pts=[];let ox=(R()-.5)*30;for(let k=0;k<=12;k++){const u=k/12;pts.push([ox*(1-u)+(k&&k<12?(R()-.5)*7:0),u])}
   WX.bolt={x,y,t:.32,pts,br:3+(R()*6|0)};thunderS(r)}}
-/* god rays: low sun, from just before it clears the horizon until it's a little way up (and the same going down);
-   strongest through morning fog, gone under cloud */
-function godRay(){const sp=sunPos(time);if(!sp.day)return 0;const e=Math.min(sp.u,1-sp.u),a=Math.max(0,1-e/.14)*Math.min(1,e/.012);return a*a*(3-2*a)*(1-overcast())}
 /* how grey the sky is */
 const overcast=()=>Math.min(1,WX.rain*.85+WX.storm*.15);
 /* ---------- time & world ---------- */
@@ -68,7 +65,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  for(const d of dinos)if(!d.dying&&!d.dead)gs[d.k].add(d.g);
  /* raptors: by day a pack or two hunting the tall grass (when there's tall grass about); at night more of them, anywhere */
  const tallBy=ringTall()>RING_M*.012,wr=night?Math.min(gL(4),1+dayN):tallBy?Math.min(2,gL(1.6)):0;
- if(gs.compy.size<gL(4))spawnGroup('compy',2+(R()<.5));if(gs.spino.size<gL(1)&&gameDays()>=BACK.spino&&spawnGroup('spino',1,18))bossBack('spino');
+ if(gs.compy.size<gL(4))spawnGroup('compy',2+(R()<.5));if(gs.spino.size<gL(1)&&gameDays()>=BACK.spino&&spawnGroup('spino',1,18)){apexMaybe(dinos[dinos.length-1],'spino');bossBack('spino')}
  if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
  if(gs.saber.size<gL(2))spawnGroup('saber',1,16);
  /* a terror bird stalks the plains and badlands */if(gs.terrorbird.size<gL(1))spawnGroup('terrorbird',1,18);
@@ -81,7 +78,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  if(gs.raptor.size<wr){if(night&&!(tallBy&&R()<.4))spawnGroup('raptor',2+(dayN>=4));else spawnInTall('raptor',2+(dayN>=4))}
  if(schools.length<gA(8)&&R()<(schools.length<3?.3:.04))spawnSchool();
  if(flocks.length<gA(5)&&R()<(flocks.length<2?.3:.08))spawnFlock();
- if(gameDays()>=BACK.rex&&!gs.rex.size&&spawnGroup('rex',1,20))bossBack('rex');
+ if(gameDays()>=BACK.rex&&!gs.rex.size&&spawnGroup('rex',1,20)){apexMaybe(dinos[dinos.length-1],'rex');bossBack('rex')}
  /* a rex that somehow ended up in the frozen island's zone (an old save) leaves once you're away from it */
  for(const d of dinos)if(NOCOLD[d.k]&&!d.dying&&!d.dead&&frozenZone(d.x,d.y)&&Math.hypot(d.x-P.x,d.y-P.y)>16){d.dead=true;anyDead=true}
  if(gs.raptor.size>wr)for(const d of dinos)if(d.k==='raptor'&&!d.dying&&d.st!=='chase'&&Math.hypot(d.x-P.x,d.y-P.y)>13){d.dead=true;anyDead=true}}
@@ -109,7 +106,8 @@ function world(dt){
  if(fires.some(f=>f.out))for(const f of fires.filter(f=>f.out))delProp(f);
  if(state==='play'){const pk=Math.floor(P.y)*N+Math.floor(P.x);NAV.t-=dt;if((pk!==NAV.pk&&NAV.t<.45)||NAV.t<=0)navUpdate(pk)}
  AST.n=0;
- for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */updDino(d,dt)}
+ /* every creature's real speed this frame (av), and a flyer's climb or drop (aa): the bow leads a moving target by it */
+ for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;updDino(d,dt);if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
  separate();
  carcTick(dt);arrowTick(dt);nestTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&P.tool==='torch'&&P.inv.torch>0){P.torchT=(P.torchT??TORCH_T)-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
@@ -137,12 +135,12 @@ const TAN_T=60;function rackTick(dt){for(const r of RACKS)if(r.fur>0){r.tt=(r.tt
 const TRAP_MAX=5,trapPlan=()=>Array.from({length:1+Math.floor(R()*5)},()=>Math.round(R()*CYCLE)).sort((a,b)=>a-b);
 function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trapPlan();
  for(;;){while(t.pl.length&&t.pl[0]<=t.tt){t.pl.shift();if((t.fish|0)<TRAP_MAX)t.fish=(t.fish|0)+1}if(t.tt<CYCLE)break;t.tt-=CYCLE;t.pl=trapPlan()}}}
-function update(dt){const pt=time;updWeather(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
+function update(dt){const pt=time;updWeather(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}
 function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(R()-.5)*.6,y:y+(R()-.5)*.6,z:24+R()*16,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:3,g:10,l:1.6+R(),col:R()<.5?'#4f9a44':'#8ccf62',s:1,lf:R()*9,pt:1})}
 /* a thermal's smoke: big soft puffs rising from the crater, swaying, drifting with the wind, spreading and fading */
-function thermSmoke(p,dt){const z=p.sz;if(R()>=dt*5.5*z)return;const wv=(WX.wind||0)*.35,l=3.2+R()*1.2;
+function thermSmoke(p,dt){const z=p.sz;if(p.gy){if(R()<dt*3)steam(p.x+(R()-.5)*.2,p.y+(R()-.5)*.2,11*z,.9);return}if(R()>=dt*5.5*z)return;const wv=(WX.wind||0)*.35,l=3.2+R()*1.2;
  parts.push({x:p.x+(R()-.5)*.14*z,y:p.y+(R()-.5)*.14*z,z:11*z,vx:Math.cos(WX.wd||0)*wv+(R()-.5)*.06,vy:Math.sin(WX.wd||0)*wv+(R()-.5)*.06,vz:7+R()*3,g:1.1,lf:R()*9,l,L:l,pf:'vsmoke',pt:1})}
 function puff(x,y,kind,z=1){parts.push({x:x+(R()-.5)*.15,y:y+(R()-.5)*.15,z,vx:(R()-.5)*.3,vy:(R()-.5)*.3,vz:kind==='smoke'?10:3,g:0,l:kind==='smoke'?1.4:.5,L:kind==='smoke'?1.4:.5,pf:kind,pt:1})}
 /* floating words. A new one starts at the usual height and any others

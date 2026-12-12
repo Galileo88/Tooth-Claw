@@ -280,7 +280,7 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;/* nothing of 
  else if(by)defend(d,by);
  if(byP){d.prov=12;if(d.goal&&d.goal!=='flee')setG(d,null);
   if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn)d.st=d.sp.fly?'climb':'chase'}
- if(d.hp<=0){d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
+ if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
   if(by&&!byP){const c=mkCarc(d,by);
    for(const o of dinos){if(!live(o)||o===d)continue;const q=near2(o,d);
@@ -304,12 +304,12 @@ const ARMK=[1,.75,.5];
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
-function die(cause){if(!P.alive)return;P.climb=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
+function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
  try{best=Math.max(dayN,+localStorage.getItem('dinoIsleBest')||0);localStorage.setItem('dinoIsleBest',best)}catch(e){best=dayN}
- const perma=DEATH==='perma',ag=$('again');if(perma)SAVES.drop(svSlot());
+ const perma=DEATH==='perma',ag=$('again');if(perma)SAVES.dropWorld(PID);
  $('dTitle').textContent=perma?'This world has ended.':`You made it to day ${dayN}.`;$('dCause').textContent=cause;
  ag.textContent=DEATH==='things'?'Go back for your things':SAVES.lastOf(WSEED)!=null?'Load last save':'Try Again';
  ag.style.display=$('dLoad').style.display=perma?'none':'';ag.toggleAttribute('data-def',!perma);ag.classList.toggle('sel',!perma);

@@ -195,7 +195,7 @@ const JOBS=[
    const cc=mkC(16,16),x=cc.getContext('2d');G.forEach((r,y)=>[...r].forEach((c,i)=>{if(C[c]){x.fillStyle=C[c];x.fillRect(i,y,1,1)}}));ICO[k]={u:cc.toDataURL(),w:16,h:16}}
   SPR.flame=[flameFrames(1.15),flameFrames(.85),flameFrames(.55)];SPR.glow=glowSpr(17);SPR.tuft=[0,1,2].map(v=>tuftFrames(v,['#2e5e2e','#4f9a44','#8ccf62']));SPR.jtuft=[0,1].map(v=>tuftFrames(v+5,['#173621','#2c6a34','#4f8a44']));
   SPR.fern=[0,1].map(v=>fernFrames(v));SPR.tall=[0,1,2,3].map(tallFrames);SPR.cattail=[0,1,2,3].map(cattailFrames);SPR.lily=[0,1,2,3,4,5,6,7].map(lilyFrames);SPR.reed=[0,1,2,3].map(reedFrames);SPR.dry=[0,1].map(v=>tuftFrames(v+9,['#6e4e24','#a07a3a','#d0aa62']));SPR.ftuft=[0,1].map(v=>tuftFrames(v+12,['#6a7466','#9aa498','#d6dee0']));
-  SPR.pebble=[0,1,2].map(v=>[pebbleSpr(v,0)]);SPR.pebbleB=[0,1,2].map(v=>[pebbleSpr(v,1)]);SPR.drift=[0,1,2].map(v=>[driftSpr(v)]);SPR.vent=ventFrames();SPR.furI=bake([()=>furM()],[0]);SPR.flower=['#fff6d8','#ffd84a','#ff8fb1','#9ad0ff'].map(flowerSpr);SPR.dust=puffFrames('#e8d8b0');SPR.smoke=puffFrames('#a4a8a6');SPR.vsmoke=smokeLFrames();
+  SPR.pebble=[0,1,2].map(v=>[pebbleSpr(v,0)]);SPR.pebbleB=[0,1,2].map(v=>[pebbleSpr(v,1)]);SPR.drift=[0,1,2].map(v=>[driftSpr(v)]);SPR.vent=ventFrames();SPR.furI=bake([()=>furM()],[0]);SPR.flower=['#fff6d8','#ffd84a','#ff8fb1','#9ad0ff'].map(flowerSpr);SPR.dust=puffFrames('#e8d8b0');SPR.smoke=puffFrames('#a4a8a6');SPR.vsmoke=smokeLFrames();SPR.steam=smokeLFrames(['#c4ced2','#ffffff','#e6eef0']);
   bakeWater();uiArt();
   const cell=(c1,c2)=>px2(33,17,D=>{for(let y=0;y<17;y++)for(let x=0;x<33;x++){const d=Math.abs(x-16)/16.5+Math.abs(y-8)/8.5;if(d>1)continue;if(d>.84)D[y*33+x]=C32(c1,.95);else if(!((x+y)&1))D[y*33+x]=C32(c2,.32)}});
   SPR.cellOk=cell('#d8f8ff','#9ee8ff');SPR.cellBad=cell('#ff7a6a','#ff3a2a')},
@@ -213,6 +213,8 @@ function armBuild(first){const g=gearK();if(!g||typeof PF==='undefined')return;
  const step=()=>{const k=armQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H?)$/.exec(k);logEv('baking '+k);MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]?1:0)))}
   if(armQ.length)setTimeout(step,80);else armOn=0};setTimeout(step,0)}
 const LATE=[
+ /* food held while eating: the inventory models (jerky gets its own, dried fish shares the cooked fish's) */
+ ()=>{MD.food={};for(const k of Object.keys(FOODS).concat(['heal'])){const fn=k==='jerky'?()=>{for(let i=0;i<3;i++)E([-3+i*3,2,(i-1)*.6],[2.2,1,1.5],Rz((i-1)*.3),'jerky',1+i)}:ICONM[k==='dfish'?'cfish':k];if(fn)MD.food[k]=model([d=>fn(d)])}},
  ()=>{MD.farm=model([0,1,2,3,4,5].map(st=>()=>farmM(st)))},
  ()=>{MD.sap=model([0,1,2,3].map(st=>()=>sapM(st)))},
  ()=>{MD.bench=model([()=>benchM(1.1)])},

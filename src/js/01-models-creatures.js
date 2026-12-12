@@ -26,7 +26,7 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
-const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});
+const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8],['eat',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});
 const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
@@ -792,6 +792,11 @@ function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f
  /* skinning: down on one knee over the carcass, the left hand holding the hide back while the right saws with a flint */
 else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p:-.45}];lean=.95+.05*w;bob=-3.1;hp=.4;tw=.1+.07*w;
      aR=-.62+.32*w;bR=.55-.3*w;aL=-.55;bL=.45;abL=.24;abR=.1}
+ /* eating: the right hand brings the food up to the mouth as the head dips to meet it, a bite, then the hand drops to the
+    chest while the jaw works; the other arm just hangs at the side. EATH: where the right hand is in each frame (by look),
+    so the food can be drawn in it */
+ else if(an==='eat'){const L=q<.3?sm(q/.3):q<.5?1:q<.75?1-.6*sm((q-.5)/.25):.4,ch=q>.45?Math.sin(q*TAU*5)*.07:0;
+  feet=[{x:1,y:0,p:0},{x:-.8,y:0,p:-.05}];fz=1.8;bob=-.25;lean=.06+.05*L;aR=.2+1.2*L;bR=.8+1.4*L;abR=.2;aL=.1;bL=.3;abL=.12;/* only the eating hand moves: the other hangs relaxed at the side */hp=.08+.32*L+ch;tw=-.08*L}
  else if(an==='hurt'){const k=f?.5:1;feet=[{x:.6,y:0,p:0},{x:-1.8,y:0,p:-.3}];lean=-.3*k;bob=-.6*k;aL=.95*k+.1;bL=1.3*k+.3;aR=.85*k+.1;bR=1.4*k+.3;abL=abR=.35*k+.08;hp=-.9*k;tw=.18*k}
  else if(an==='row'){const c=Math.sin(q*TAU);feet=[{x:1.3,y:0,p:0},{x:-1.6,y:0,p:-.25}];bob=-1.6;lean=.16+.14*c;aR=.85+.75*c;bR=.75-.3*c;aL=.7+.75*c;bL=.85-.3*c;tw=.18*c;hp=.2*c;thr={row:q}}
  /* swimming (breaststroke), body laid out almost flat with the head held up out of the water: glide with the arms
@@ -889,14 +894,14 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   if(arm){
    seg(add(el,scl(sub(hd,el),.3)),add(el,scl(sub(hd,el),.82)),W8?1.08:1.25,'armL',pid)}
   if(coat)seg(sh,add(sh,scl(sub(el,sh),.85)),W8?1.4:1.6,'furL',pid);
-  if(s>0)tool(wk0,hd,ha,thr)}
+  if(s>0){tool(wk0,hd,ha,thr);if(an==='eat'){const T=EATH[W8?1:0];T[f]=[hd[0],hd[1],hd[2],ha]}}}
  if(rowing)rowArms(SHs[1],SHs[0],thr.row);
  if(an==='row'){for(let i=base;i<PR.length;i++)PR[i].c[2]+=ROWZ;for(const d of dec)d.p[2]+=ROWZ}
  if(fall)xform(base,dec,Rz(fall),1.4,1.4);
  /* keep the body on the ground: nothing sinks below it, and a body lying flat rests on it */
  if(fall||kneel||feet.some(F=>F.kn)){let mn=1e9;for(let i=base;i<PR.length;i++){const p=PR[i],R=p.R,r=p.r;mn=Math.min(mn,p.c[1]-Math.hypot(R[3]*r[0],R[4]*r[1],R[5]*r[2]))}
   const dy=flat?-mn+.3:Math.max(0,-mn);if(dy){for(let i=base;i<PR.length;i++)PR[i].c[1]+=dy;for(const d of dec)d.p[1]+=dy}}}
-const ROWZ=4;
+const ROWZ=4,EATH=[[],[]];
 /* paddling with both hands: the left hand holds the top of the shaft in front of the chest, the shaft runs across the
    body to the blade, which follows a loop just outside the raft's right edge (raft half-width 14.45, the rower sits 4
    up and ROWZ to the right): in the water sweeping back, lifted clear going forward. The right hand holds the shaft

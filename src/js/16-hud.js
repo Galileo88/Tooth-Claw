@@ -43,9 +43,14 @@ function drawVitals(){if(!P)return;vIcons();const low=P.alive&&P.hp<=20,blink=lo
  if(hudC.vs!==ks){hudC.vs=ks;barRow($('cvSta'),P.ex?VI.bx:VI.b[0],P.sta,P.ex?'#7f8a5a':'#b7e35a',0,null,runOn?VI.r:null)/* shown only while sprint is on, always gold */}}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
-function drawBigMap(){const g=bmx,Z=768/N*MZ.z,F=Math.max(1,768/Math.max(1,$('bigmap').clientWidth||768));/* F: keep markers a steady size on screen */mapClamp();
- const ox=384-MZ.cx*Z,oy=384-MZ.cy*Z;g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgb(${FOGC})`;g.fillRect(0,0,768,768);g.imageSmoothingEnabled=false;
- g.setTransform(Z,0,0,Z,ox,oy);g.drawImage(mb,0,0);if(state!=='title')g.drawImage(fogImg(),0,0);g.setTransform(1,0,0,1,0,0);
+/* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of
+   it, and the extra room round it keeps the drawing going right to the screen's edges */
+const BMS=()=>Math.max(1,Math.min(innerWidth,innerHeight)-24),MAPF=.94;/* MAPF: the map a little smaller than the view, so its border shows */
+function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*innerWidth/bs),CH=Math.round(768*innerHeight/bs);if(cv.width!==CW||cv.height!==CH){cv.width=CW;cv.height=CH}
+ const Z=768/N*MZ.z*MAPF,F=Math.max(1,768/bs);/* F: keep markers a steady size on screen */mapClamp();
+ const ox=CW/2-MZ.cx*Z,oy=CH/2-MZ.cy*Z;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.imageSmoothingEnabled=false;
+ /* drawn on the hide behind it: unexplored ground is cut away to bare leather */
+ g.setTransform(Z,0,0,Z,ox,oy);g.drawImage(mapHideImg(),0,0);if(state!=='title'){g.globalCompositeOperation='destination-out';g.drawImage(fogImg(),0,0);g.globalCompositeOperation='source-over'}g.setTransform(1,0,0,1,0,0);if(state!=='title')mapBorder(g,ox,oy,Z,F);
  const at=(x,y)=>[ox+x*Z,oy+y*Z],dot=(x,y,r,col,ol)=>{const[X,Y]=at(x,y);r=Math.round(r*F*.8);if(ol){g.fillStyle=ol;g.fillRect(Math.round(X-r-2),Math.round(Y-r-2),2*r+4,2*r+4)}g.fillStyle=col;g.fillRect(Math.round(X-r),Math.round(Y-r),2*r,2*r)};
  for(const f of fires)dot(f.x,f.y,3,f.fuel>0?'#ffb43a':'#666','#10261c');
  const DC={rex:'#ff3b2f',spino:'#ff3b2f',krono:'#ff3b2f',raptor:'#ff9a3a',saber:'#ff9a3a',terrorbird:'#ff9a3a',imperobator:'#ff9a3a',ptero:'#ff8fc8',trike:'#cfe3da',archelon:'#7a9a8a',santuccimeryx:'#c49a62',pachyrhino:'#a8aaa0',bronto:'#d8c08a',mammoth:'#c08050',aurochs:'#9a5a34',elasmo:'#9ad8ff',compy:'#e9f29a'};
@@ -61,6 +66,7 @@ function drawBigMap(){const g=bmx,Z=768/N*MZ.z,F=Math.max(1,768/Math.max(1,$('bi
   for(const[x,y,w]of St){g.fillStyle='#b9b2a2';g.fillRect(Math.round(X+x*u),Math.round(Y+y*u),w*u,2*u);g.fillStyle='#7d776b';g.fillRect(Math.round(X+x*u),Math.round(Y+y*u)+u,w*u,u)}
   if(p.nm){const fs=Math.round(13*F);g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
    const tx=Math.round(X+5*u),ty=Math.round(Y-2*u);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(p.nm,tx,ty);g.fillStyle='#f3e6c8';g.fillText(p.nm,tx,ty)}}
+ lmMap(g,at,F);
  if(state==='title')return;const[X,Y]=at(P.x,P.y);
 
  /* the player: an arrow pointing the way they face */
@@ -72,8 +78,8 @@ const MZ={z:WSC,cx:N/2,cy:N/2,ptr:new Map(),moved:0,pd:0,mx:0,my:0};
 function mapClamp(){MZ.z=Math.max(1,Math.min(8*WSC,MZ.z));const h=N/2/MZ.z;MZ.cx=Math.max(h,Math.min(N-h,MZ.cx));MZ.cy=Math.max(h,Math.min(N-h,MZ.cy))}
 /* zooming (buttons, keys, pad, wheel, pinch) always centres on you, as far as the map's edges allow; dragging still pans */
 function mapZoom(f){MZ.z*=f;mapClamp();if(P){MZ.cx=P.x;MZ.cy=P.y}mapClamp();drawBigMap()}
-function mapPan(dx,dy){const r=$('bigmap').getBoundingClientRect();MZ.cx-=dx/r.width*N/MZ.z;MZ.cy-=dy/r.height*N/MZ.z;mapClamp();drawBigMap()}
-function openMap(){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');drawBigMap();nSnd('open_close_map',.45)}
+function mapPan(dx,dy){const b=BMS()*MAPF;MZ.cx-=dx/b*N/MZ.z;MZ.cy-=dy/b*N/MZ.z;mapClamp();drawBigMap()}
+function openMap(){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab('map');nSnd('open_close_map',.45)}
 function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.4);$('mapov').classList.remove('on')}
 /* ---------- UI ---------- */
 let tTimer=0;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -273,7 +279,7 @@ function placeOk(s){const wl=WALL[placing.id];
    placing (placing becomes null) part-way through. The new piece is built before the old one is taken down and refunded */
 function doPlace(){if(!placing)return;const id=placing.id,kid='k'+id;if(!(P.inv[kid]>0)){endPlace();return}
  const s=placeSpot();if(!placeOk(s)){toast('Blocked');P.cd=.3;return}
- logEv('placed '+id);P.inv[kid]--;{const D=DID();if(id==='bench')D.bench=1;if(id==='fire')D.fire=1;if(WALL[id]){D.wall=1;if(id==='spike')D.spikes=(D.spikes|0)+1;if(id==='logw')D.logw=1}}nSnd('place_build',.55);P.cd=.35;
+ logEv('placed '+id);P.inv[kid]--;{const D=DID();if(id==='bench')D.bench=1;if(id==='fire')D.fire=1;if(id==='lean'||id==='tent')feat('shelter');if(WALL[id]){featAdd('walls');D.wall=1;if(id==='spike')D.spikes=(D.spikes|0)+1;if(id==='logw')D.logw=1}}nSnd('place_build',.55);P.cd=.35;
  const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,fuel:100,sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fur:0,lth:0,tt:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
  if(s.swap&&hasProp(s.swap)){const sk=s.swap.k;delProp(s.swap);const f=WREF[sk]||['log',2];give(f[0],f[1])}
  burst(p.x,p.y,'#d9b98a',10,6);puff(p.x,p.y,'dust');NAV.t=0;if(id==='basket')basketTip();if(id==='cairn')nameCairn(p,1);
@@ -284,7 +290,7 @@ function drawGhost(){if(!placing||state!=='play'||!P.alive)return;const s=placeS
  else{const cell=ok?SPR.cellOk:SPR.cellBad;px.drawImage(cell,X-16,Y-8)}px.globalAlpha=1;
  px.globalAlpha=Math.sin(now*6)>0?.95:.78;if(WALL[placing.id]){const g=placing.id==='gate';spr(ok?(g?SPR.gateG:SPR.spikeG):(g?SPR.gateR:SPR.spikeR),(s.dir+rot*2)%8,0,X,Y)}else{spr(ok?SPR.fireG:SPR.fireR,0,0,X,Y);spr(ok?SPR.fireFG:SPR.fireFR,0,0,X,Y)}
  px.globalAlpha=1}
-function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','controls','saves','quit'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
+function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','controls','saves','quit','ach'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
  if(id!==SHOWN){if(id!=='bag'&&SHOWN!=='bag'&&id!=='dead')uiClick();SHOWN=id}for(const s of OVS)$(s).classList.toggle('on',s===id);document.body.classList.toggle('title',state==='title');MENU=MENUS.includes(id)?id:null;if(!MENU)MSTACK=[];else{for(const e of $(id).querySelectorAll('.mscroll'))e.scrollTop=0;menuFocus(null);requestAnimationFrame(()=>mFade($(id)))}if(document.body.classList.contains('touch'))requestAnimationFrame(homeStick);
  /* a panel whose cave wall isn't painted yet stays invisible until it is (a frame or two), and the menu it replaces
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
@@ -501,7 +507,7 @@ function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L
  let el=navCur('bag',L,()=>document.querySelector(BOX?'#mBox .hs':'#mBag .hs'));
  if(dx||dy){const b=navMove(L,el,dx,dy,true);if(b){el=b;uiSnd('click')}}
  navPaint(el);return el}
-function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];$('pSave').style.display=DEATH==='perma'?'none':'';
+function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];
  /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
  $('pWhere').textContent=`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
@@ -522,7 +528,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='basket'){if(!BH)BH={p:t.p,t:0,done:0};return}
  /* the rack: take what has cured, or hang all the fur you carry (up to 8 on the rack) */
  if(t.k==='farm'){const f=t.p;faceTo(f);
-  if(f.crop==='wheat'&&f.g>=1){grab(()=>{if(room('grain')<1){packFull();return}give('grain',2+(R()<.5?1:0));give('wseed',1+(R()<.6?1:0));f.crop=null;f.g=0;f.t=0;burst(f.x,f.y,'#e0c050',10,6);gatherSnd({k:'bush'})},f);return}
+  if(f.crop==='wheat'&&f.g>=1){grab(()=>{if(room('grain')<1){packFull();return}give('grain',2+(R()<.5?1:0));give('wseed',1+(R()<.6?1:0));feat('harvest');f.crop=null;f.g=0;f.t=0;burst(f.x,f.y,'#e0c050',10,6);gatherSnd({k:'bush'})},f);return}
   if(t.bm&&f.crop&&!f.bm&&P.inv.bmeal>0){grab(()=>{if(f.bm||!(P.inv.bmeal>0))return;P.inv.bmeal--;f.bm=1;updInv();burst(f.x,f.y,'#f0ece2',10,4);ftext(f.x,f.y,'Growing faster','#e8f0c8',18);gatherSnd({k:'bush'})},f);return}
    if(!f.crop&&t.sd&&P.inv[t.sd]>0){grab(()=>{if(f.crop||!(P.inv[t.sd]>0))return;P.inv[t.sd]--;f.crop=t.sd==='wseed'?'wheat':'berry';DID().plant=1;f.g=0;updInv();burst(f.x,f.y,'#6a4a2a',6,4);gatherSnd({k:'bush'})},f);return}
   P.cd=.3;return}
@@ -530,6 +536,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
  if(t.k==='pet'){nameCompy(t.d);return}
+ if(t.k==='lmegg'){lmUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}
  if(t.k==='grass'){const d=t.d;grab(()=>{if(grassCut(d))return;if(room('fiber')<1){packFull();return}d.cutT=now;give('fiber',1);gatherSnd({k:'bush'});burst(d.x,d.y,'#8a9a3a',5,4)},d);return}

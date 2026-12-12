@@ -1,0 +1,536 @@
+/* ---------- landmarks: a few one-off places in every world: the bones of a giant, a pterosaur rookery on a high cliff (home
+   of an apex quetzalcoatlus), a hot spring and a tar pit (pools in the land itself, carved when the island is made, so
+   they have shores like the lakes), a lookout spire with vines to climb on the highest ground, and a mammoth graveyard
+   (more of them on bigger worlds). Placed from random streams of their own; the props come after everything else the
+   world makes.
+   Coming within sight of one shows its name, marks it on the map and uncovers the map round it.
+   P.lmF: ids found; P.lmR: lookouts climbed; P.apexK: the apex quetzalcoatlus is dead */
+mat('obone',['#7a705a','#968a70','#b2a688','#cbc0a0','#e0d8bc'],'#332d20');
+mat('tar',['#060508','#0d0b10','#16131a','#231f2a','#3a3546'],'#000000');
+mat('guano',['#8e8a7e','#b0ac9e','#ccc8ba','#e4e2d8'],'#45433a');
+
+const LMT={
+ skel:{nm:['The Bone Field','Giants’ Rest','The Old Bones'],what:'The bones of a giant'},
+ rook:{nm:['Screaming Rocks','Wingstone Crag','The Rookery'],what:'A pterosaur rookery'},
+ spring:{nm:['The Warm Pool','Steaming Springs','Ember Pool'],what:'A hot spring'},
+ look:{nm:['The High Stone','Sky Rock','The Far Stone','Wind Rock','The Lone Spire','Cloud Rock','The Watch Stone','Sun Rock','Moss Top','The Tall Stone'],what:'A lookout'},
+ tar:{nm:['The Black Mire','The Sinking Pit','Tar Hollow'],what:'A tar pit'},
+ tusk:{nm:['Tusk Hollow','The Long Sleep','Ivory Field'],what:'A mammoth graveyard'}};
+/* what each world gets, in order of placing: [kind, islands to try (0 main, 1 frozen, 2 fire, 3 green), biomes to try];
+   the first LMN of them. A kind with nowhere suitable is skipped */
+const LMPLAN=[['look',[0],null],['rook',[0,2],[7,8,6,5]],['skel',[0],[2,15,6]],['tar',[0,3],[6,2,15]],['spring',[2,1],[8,7,10,9]],['tusk',[1],[10,9]],
+ ['skel',[3,0],[2,15,3]],['spring',[1,2],[10,9,8]],['look',[2,1,3],null],['tar',[3,0],[2,15,6]]];
+const LMN={small:6,medium:7,large:8,xl:10,s1:6,m1:7,l1:8}[WSIZE]||6,ISLN=['the main island','the frozen isle','the fire isle','the green isle'],
+ ISLS=['Main island','Frozen isle','Fire isle','Green isle'];
+/* found landmarks and climbed lookouts: flat lists of ids (a save keeps only flat lists on the player) */
+const lmGot=id=>!!(P.lmF&&P.lmF.includes(id)),lmLooked=id=>!!(P.lmR&&P.lmR.includes(id));
+/* a model point (x along, z across, in model units) of prop p, in tiles */
+const lmPt=(p,x,z)=>{const c=Math.cos(p.ang||0),s=Math.sin(p.ang||0);return[p.x+(c*x-s*z)/TU,p.y+(s*x+c*z)/TU]};
+const islOf=(x,y)=>{let b=0,bd=1e9;for(let q=0;q<4;q++){const s=ISL[q],d=Math.hypot(x-s.x*N,y-s.y*N)/(s.r*N);if(d<bd){bd=d;b=q}}return b};
+
+/* ---------- models (model units: a tile is TU, about 22.6). Everything is built from many small, irregular pieces:
+   outlines wobble, rocks are clusters of tilted blocks, bones are shaped and weathered ---------- */
+mat('sinter',['#8e8670','#ada48a','#c8bfa2','#ddd6bc','#ece6d2'],'#4a4434');
+mat('gwat',['#7fb8c8','#a6d4de','#c8e8ee','#e4f6f8','#ffffff'],'#4a7a88');
+mat('spring',['#2a737a','#3a9298','#56b2b0','#86d2c8','#c4eee4'],'#10363a');
+mat('ivory',['#86765a','#a49270','#c0ae8a','#d6c6a2','#e8dcbe'],'#3c3222');
+const Rypr=(y,p,r)=>m3(Ry(y),m3(Rz(p),Rx(r)));
+/* build with fn, then turn (M) and move (t) what it made, painted dots too */
+function lmX(M,t,fn,dec){const i0=PR.length,d0=dec?dec.length:0;fn();for(let i=i0;i<PR.length;i++){const p=PR[i];p.c=add(mv(M,p.c),t);p.R=m3(M,p.R||ID)}
+ if(dec)for(let i=d0;i<dec.length;i++)dec[i].p=add(mv(M,dec[i].p),t)}
+/* weathered bone: blotchy, with fine cracks and earth staining low down */
+const bonePat=pc=>{const n=vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3),c=Math.abs(vn3(pc[0]*.13+7,pc[1]*.13,pc[2]*.13)-.5)<.035;
+ return[null,(n-.5)*.4+(c?-.45:0)+(pc[1]<2.5?-.3:0)+(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.1]};
+/* bone stained black where it went into the tar (below y0) */
+const tarBone=y0=>pc=>pc[1]+(vn3(pc[0]*.2,0,pc[2]*.2)-.5)*3<y0?['tar',(vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)-.5)*.5]:bonePat(pc);
+/* rough rock: lumpy shading and the odd darker seam */
+const rockPat=pc=>[null,(vn3(pc[0]*.22,pc[1]*.22,pc[2]*.22)-.5)*.55+(Math.abs(vn3(pc[0]*.1+3,pc[1]*.1,pc[2]*.1)-.5)<.03?-.5:0)+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.14];
+/* rock in layers (the lookout): bands across it, wavering */
+const strataPat=pc=>[null,Math.sin(pc[1]*.62+vn3(pc[0]*.08,pc[1]*.05,pc[2]*.08)*5)*.22+(vn3(pc[0]*.25,pc[1]*.25,pc[2]*.25)-.5)*.35];
+/* rock with droppings streaked down it from the top (the rookery) */
+const guanoPat=pc=>{const s=vn3(pc[0]*.35,pc[1]*.05,pc[2]*.35);return s>.6&&pc[1]>3?['guano',(s-.6)*.8]:rockPat(pc)};
+/* a rock: a few squashed blocks at odd tilts, so it has edges and faces rather than one smooth curve */
+function rock(c,s,m,seed,flat=.62,pat=rockPat){for(let i=0;i<5;i++){const q=k=>hsh3(seed,i,k);
+ E([c[0]+(q(1)-.5)*s*.75,c[1]+(q(2)-.35)*s*.45*flat*1.6,c[2]+(q(3)-.5)*s*.75],[s*(.5+q(4)*.45),s*flat*(.45+q(5)*.45),s*(.42+q(6)*.4)],Rypr(q(7)*TAU,(q(8)-.5)*1.1,(q(9)-.5)*1.1),m,1+i%4,pat)}}
+/* an organic outline: a radius for each direction, wobbling with a few low harmonics (s: which wobble) */
+const blobR=(R,s,e=1)=>a=>R*(1+.17*Math.sin(2*a+s)+.11*Math.sin(3*a+s*1.7)+.06*Math.sin(5*a+s*2.3)+.035*Math.sin(9*a+s*3.1))*(1+(e-1)*Math.abs(Math.cos(a)));
+const lmNd=(rf,pc)=>Math.hypot(pc[0],pc[2])/rf(Math.atan2(pc[2],pc[0]));
+/* a flat sheet filling an outline: two crossed ovals in the middle and lobes round the edge; ring: the edge lobes only
+   (a lip). Its edge scallops where the lobes meet, like a real pool's */
+function sheet(rf,y,th,m,pat,pt,n=16,ring=0){if(!ring){E([0,y,0],[rf(0)*.66,th,rf(PI/2)*.66],ID,m,pt,pat);E([0,y,0],[rf(PI/4)*.66,th,rf(3*PI/4)*.66],Ry(PI/4),m,pt,pat)}
+ for(let i=0;i<n;i++){const a=(i+.5*hsh3(i,n,3))/n*TAU,r=rf(a),c=ring?r*(1+ring):r*.68,rr=ring?r*.16:r*.35;
+  E([Math.cos(a)*c,y+(ring?th*.6:0),Math.sin(a)*c],[rr,th*(ring?1.6:1),TAU*r/n*.62],Ry(a),m,pt,pat)}}
+/* a backbone: a vertebra at c along dir (unit), r its size, sp the height of its spine, lean how far that tips back */
+function vert(c,dir,r,sp,lean=.3,m='obone'){const B=m,pat=bonePat;seg(add(c,scl(dir,-r*.75)),add(c,scl(dir,r*.75)),r,B,1,pat);
+ if(sp>0){const top=[c[0]-dir[0]*sp*lean,c[1]+r+sp,c[2]];const mid=scl(add(add(c,[0,r*.7,0]),top),.5),L=Math.hypot(top[0]-c[0],top[1]-c[1]-r*.7);
+  E(mid,[L/2,r*.55,r*.22],fr3(sub(top,add(c,[0,r*.7,0])),dir),B,2,pat)}
+ for(const s of[-1,1])seg(add(c,[0,r*.35,s*r*.8]),add(c,[-dir[0]*r*.3,r*.6,s*r*2]),r*.26,B,2,pat)}
+/* a rib: a flat blade bending out and down from the backbone, tapering; ys: its ends (from, to) */
+function rib(pts,r0,m='obone',pat=bonePat){for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=sub(b,a),L=len(d)||.01,r=r0*(1-.45*i/pts.length);
+ E(scl(add(a,b),.5),[L/2+r*.3,r,r*.48],fr3(d,[0,1,0]),m,3,pat)}}
+
+/* the sauropod's skull, built facing +x, upright; laid on its side where it's used */
+function sauroSkull(dec,pat=bonePat){const B='obone';
+ E([-6,6.5,0],[5,5.2,4.6],ID,B,5,pat);E([-9,5,0],[2.6,3,3],ID,B,5,pat);/* braincase, and the knob it hinged on */
+ for(const s of[-1,1]){seg([-4,10.6,s*2.4],[2,13.4,s*1.5],1.3,B,5,pat);seg([2,13.4,s*1.5],[7.5,9.4,s*1.9],1.2,B,5,pat)}/* the arch over the nostrils */
+ E([2.2,11,0],[3.2,1.9,1.4],ID,'ash',6);
+ E([8,5.4,0],[6.2,4.4,4.3],ID,B,5,pat);E([13,4.2,0],[3.6,3.6,3.9],ID,B,5,pat);/* the deep, broad snout */
+ for(const s of[-1,1]){seg([-6,3.6,s*4.3],[6,2.6,s*4.5],1,B,5,pat);seg([-2,4,s*4.4],[-3,10,s*3.4],.85,B,5,pat);/* cheek bar, and the bar behind the eye */
+  E([-1.5,7.8,s*4],[2.5,2.8,1.3],ID,'ash',6);const c=[-1.5,7.8,s*4.6];for(let k=0;k<7;k++){const a=k/7*TAU,b=(k+1)/7*TAU;seg([c[0]+Math.cos(a)*2.7,c[1]+Math.sin(a)*3,c[2]],[c[0]+Math.cos(b)*2.7,c[1]+Math.sin(b)*3,c[2]],.5,B,5,pat)}
+  E([3.6,6.4,s*4.4],[1.9,1.3,.8],ID,'ash',6);/* the window in front of the eye */
+  for(let i=0;i<8;i++){const x=4+i*1.35,z=s*(4.1-i*.22);seg([x,1.8,z],[x+.35,-.5,z*1.02],.55,'bone',7);dec.push({p:[x+.2,-.5,z*1.06],c:'#fbf6e6',b:.7})}/* the stout peg teeth */
+  chain([[-7,1.2,s*3.9],[0,-1.6,s*3.8],[8,-2.8,s*3.2],[13.6,-2.2,s*1.5]],[1.4,1.2,1,.9],B,8,pat);/* the lower jaw, dropped open */
+  for(let i=0;i<6;i++){const x=5+i*1.45;seg([x,-2.4,s*(3.3-i*.27)],[x+.2,-.7,s*(3.3-i*.27)],.45,'bone',7)}}
+ seg([13.6,-2.2,1.5],[13.6,-2.2,-1.5],1,B,8,pat)}
+/* the giant: a sauropod lying where it died, long since picked clean and sinking into the earth. Tail to -x, head +x */
+function skelM(dec){const K=[[-132,1.4,22],[-110,3,15],[-88,7,8],[-66,14,3],[-44,24,0],[-22,33,0],[-2,37,0],[20,35,0],[42,31,0],[58,31,-1],[76,36,-4],[94,31,-9],[110,20,-14],[122,10,-17]];
+ const at=t=>{const f=t*(K.length-1),i=Math.min(K.length-2,Math.floor(f)),u=f-i,a=K[i],b=K[i+1];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u]};
+ const n=40;for(let i=0;i<n;i++){const t=i/(n-1),c=at(t),d=nrm(sub(at(Math.min(1,t+.01)),at(Math.max(0,t-.01)))),q=hsh3(i,7,3);
+  if(q<.08&&t<.3)continue;/* a few tail bones lost */
+  const r=t<.25?1.1+t*8.4:t<.6?3.2:3.2-(t-.6)*4.2,sp=t<.2?0:t<.62?(5+11*Math.sin((t-.2)/.42*PI))*(.85+q*.3):t<.78?3:1.2;
+  vert(c,d,r,sp,t>.6?-.2:.35);if(t<.42&&t>.04&&i%2)seg(add(c,[0,-r,0]),add(c,[-r*1.6,-r*2.6,0]),r*.35,'obone',2,bonePat)/* chevrons under the tail */}
+ /* the ribs: flat blades arching out and down into the earth each side; some broken short, a few fallen flat */
+ for(let i=0;i<11;i++){const x=4+i*5.2,c=at((x+132)/254),L=1-Math.abs(i-4.5)*.065;
+  for(const s of[-1,1]){const q=hsh3(i,s+3,17);if(q<.1)continue;const y=c[1]-1.5,o=c[2],P=[[x,y,o+s*2.5],[x+1.5,y+3*L,o+s*12*L],[x+3,y-2*L,o+s*22*L],[x+4,y-12*L,o+s*27*L],[x+5,y-24*L,o+s*27*L],[x+5.5,0,o+s*24*L]];
+   if(q<.22){rib([[x+8,1,o+s*30],[x+16,1.2,o+s*38],[x+26,1,o+s*41]],1.3);continue}/* fallen */
+   rib(P.slice(0,q<.36?3:6),1.5);ball(add(P[0],[0,.6,0]),1.1,'obone',3,bonePat)}}
+ /* hips: the two great blades over the backbone, and the bones below them */
+ for(const s of[-1,1]){E([-20,33,s*6.5],[12,7.5,1.3],Rypr(0,0,s*.5),'obone',4,bonePat);seg([-14,28,s*5],[-6,16,s*7],1.6,'obone',4,bonePat);seg([-26,28,s*5],[-36,17,s*6],1.6,'obone',4,bonePat)}
+ /* shoulder blades, slipped down the sides of the ribcage */
+ for(const s of[-1,1])E([46,24,s*17],[11,3.6,1],Rypr(s*.25,-.7,s*.5),'obone',4,bonePat);
+ /* one hind leg still in place: thigh, shin and the bones of the foot spread on the ground */
+ seg([-16,28,9],[-20,14,15],2.4,'obone',7,bonePat);ball([-16,28,9],3,'obone',7,bonePat);ball([-20,14,15],2.8,'obone',7,bonePat);
+ seg([-20,14,15],[-14,2.6,17],1.8,'obone',7,bonePat);seg([-21,13,16.5],[-16,2.6,19],1,'obone',7,bonePat);
+ for(let i=0;i<4;i++){const a=-.6+i*.4;seg([-14,1.6,17],[-14+Math.cos(a)*7,1,17+Math.sin(a)*7],.7,'obone',7,bonePat)}
+ /* the other limbs fallen about */
+ seg([-34,2,-24],[-8,2.2,-34],2.3,'obone',7,bonePat);ball([-35,2.4,-23],3.2,'obone',7,bonePat);E([-7,2.4,-35],[2.6,2.2,3.4],Ry(.4),'obone',7,bonePat);
+ seg([58,1.8,30],[78,1.8,23],1.9,'obone',7,bonePat);ball([57,2,31],2.4,'obone',7,bonePat);seg([28,1.5,-36],[44,1.5,-42],1.6,'obone',7,bonePat);
+ for(let i=0;i<9;i++){const q=hsh3(i,3,9),a=q*TAU,r=40+q*30;seg([Math.cos(a)*r,1,Math.sin(a)*r*.6],[Math.cos(a)*r+3+q*3,1,Math.sin(a)*r*.6+2],.5+q*.4,'obone',7,bonePat)}
+ /* the skull, on its side at the end of the neck, jaw open */
+ lmX(Rypr(-.35,0,1.4),[132,5.2,-18],()=>sauroSkull(dec),dec)}
+/* a mammoth that lay down and never got up: the high-domed skull and spiralling tusks, the humped backbone, ribs in a
+   heap, half under drifted snow. v: which one (0-2) */
+function mamSkull(dec,v){const B='obone',pat=bonePat;
+ E([0,15,0],[8,10,8.5],Rz(-.25),B,4,pat);E([-3,22,0],[6.5,5,7],Rz(-.45),B,4,pat);E([-7,14,0],[4,6,6.5],ID,B,4,pat);/* the dome, high over the brow */
+ E([6,9,0],[5,8.5,7],Rz(.2),B,4,pat);
+ for(const s of[-1,1]){seg([6,12,s*3.6],[10.5,1.5,s*4.8],3.3,B,4,pat);/* the tusk sockets: great tubes down the face */
+  E([2.6,12,s*7.6],[2.2,2.5,1.2],ID,'ash',5);const c=[2.6,12,s*8.2];for(let k=0;k<6;k++){const a=k/6*TAU,b=(k+1)/6*TAU;seg([c[0]+Math.cos(a)*2.4,c[1]+Math.sin(a)*2.7,c[2]],[c[0]+Math.cos(b)*2.4,c[1]+Math.sin(b)*2.7,c[2]],.55,B,5,pat)}
+  seg([-4,8,s*7.5],[4,7,s*8.2],1.1,B,5,pat)}
+ E([9.6,14,0],[1.6,3.4,3],ID,'ash',5);/* the single nasal opening, high in the middle of the face */
+ /* the lower jaw, fallen forward, with its ridged grinding teeth */
+ for(const s of[-1,1]){chain([[-4,3,s*5.4],[6,1.6,s*5.6],[13,2,s*3]],[1.8,1.6,1.4],B,6,pat);E([4,3.2,s*4.6],[3.4,1.1,1.6],ID,'ivory',6,pc=>[null,Math.sin(pc[0]*2.2)*.35])}
+ /* the tusks: down and out of the sockets, then forward, up and in, ringed with growth lines; one broken in some */
+ for(const s of[-1,1]){const T=[[10.5,1.5,s*4.8],[17,.6,s*7],[26,1.4,s*11],[34,5.6,s*13],[40,12,s*12],[42,18,s*8.5],[41,22,s*4]],
+   cut=v===1&&s>0?4:T.length;chain(T.slice(0,cut),[2.2,2.1,1.9,1.6,1.3,.9,.5],'ivory',6,pc=>[null,Math.sin((pc[0]+pc[1])*1.1)*.12+(vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)-.5)*.3])}}
+function tuskM(dec,v){const k=.95+v*.08,B='obone';
+ lmX([k,0,0,0,k,0,0,0,k],[0,0,0],()=>{
+  const S=[[-30,3,0],[-22,8,0],[-14,13,0],[-4,17,0],[8,18.5,0],[18,17,0],[26,15,0]];
+  for(let i=0;i<S.length;i++){const c=S[i],d=nrm(sub(S[Math.min(S.length-1,i+1)],S[Math.max(0,i-1)]));vert(c,d,2.2,i>=3&&i<=5?7+(i===4?3:0):2.5,.4)}/* the hump over the shoulders */
+  for(let i=0;i<7;i++){const x=-10+i*4.8,y=16-Math.abs(i-3)*.8;for(const s of[-1,1]){const q=hsh3(i,s+v*3,5);if(q<.12)continue;
+   if(q<.35){rib([[x+4,.8,s*13],[x+10,.9,s*18],[x+17,.8,s*19]],1.1);continue}rib([[x,y,s*1.6],[x+1,y+2,s*9],[x+2,y-5,s*13.5],[x+2.5,y-11,s*14],[x+2.6,.6,s*12.5]],1.2)}}
+  for(const s of[-1,1])E([-16,13,s*5],[8,5,1.2],Rypr(0,0,s*.55),B,3,bonePat);/* hips */
+  seg([-6,2,14],[-20,2,22],2,B,7,bonePat);ball([-5.6,2.2,13.6],2.5,B,7,bonePat);seg([10,2,-15],[24,2,-21],1.8,B,7,bonePat);ball([24.6,2,-21.4],2.2,B,7,bonePat);
+  lmX(Ry(v*.3-.15),[28,0,0],()=>mamSkull(dec,v),dec);
+  /* drifted snow over parts of it */
+  for(let i=0;i<4;i++){const q=hsh3(i,v,41);lmX(ID,[(-34+i*20)*1,0,(q-.5)*30],()=>sheet(blobR(7+q*6,q*9),.6,1.3,'snow',null,8,8))}},dec)}
+/* the geyser has no model of its own: its vent is a little pool carved in the crust, and the ground shader paints the
+   bands round it; only its eruption is drawn */
+/* its eruption: a column of white water, wider and broken where it spreads at the top; f: which (they flicker) */
+function gcolM(f){for(let i=0;i<9;i++){const t=i/8,q=hsh3(i,f,7),y=t*150,w=(3.2+t*4.5)*(.85+q*.4);E([(q-.5)*2.4*t,y,(hsh3(i,f,8)-.5)*2.4*t],[w,12,w*.9],ID,'gwat',1,pc=>[null,(vn3(pc[0]*.4,pc[1]*.12+f*3,pc[2]*.4)-.5)*.6])}
+ for(let i=0;i<8;i++){const a=i/8*TAU+f,q=hsh3(i,f,3),r=6+q*6;E([Math.cos(a)*r,130+q*20,Math.sin(a)*r],[5+q*3,6+q*4,5+q*3],ID,'gwat',2)}}
+/* the lookout: a hoodoo, a column of soft layered rock narrowing as it rises under a harder, wider cap, in the stone of
+   the cliffs round it (m). A vine climbs its +x face from the foot to the top, moss in its cracks and on its ledges,
+   and on the cap a flat mossy top to stand on (LOOKT up). Rubble fallen at its foot.
+   st: the country it stands in (lookSt), which dresses it: 0 green (moss, leafy vine), 1 snow (snow on the cap and
+   ledges, icicles, a bare frosted vine), 2 volcanic (ash drifts, a tough grey-green creeper with small leaves), 3 badlands (sand drifts,
+   dry grass, a dry woody creeper), 4 rocky highlands (lichen, a thinner vine) */
+const LOOKH=78,LOOKT=LOOKH+4.4;
+const mossPat=pc=>[vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)>.62?'leaf':null,(vn3(pc[0]*.5,pc[1]*.5,pc[2]*.5)-.5)*.45];
+const driftPat=pc=>[null,(vn3(pc[0]*.35,pc[1]*.35,pc[2]*.35)-.5)*.3];
+const lichPat=pc=>[vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)>.66?'moss':null,(vn3(pc[0]*.6,pc[1]*.6,pc[2]*.6)-.5)*.4];
+/* per country: drift material and pattern, whether ledge drifts lie on top of a ledge (snow, sand, ash) or tuck under
+   it (moss), the vine's stem, what grows along it and how often (lf, lfN), the rubble's other stone, the cap's cover */
+const LOOKD=[
+ {dr:'moss',dp:mossPat,top:0,vine:'vineL',lf:'leaf',lfN:1,rub:'stone',cap:'moss'},
+ {dr:'snow',dp:driftPat,top:1,vine:'vineS',lf:'snow',lfN:2,rub:'stone',cap:'snow'},
+ {dr:'ash',dp:driftPat,top:1,vine:'smoss',lf:'smoss',lfN:2,rub:'bstone',cap:'ash',sm:1},
+ {dr:'sand',dp:driftPat,top:1,vine:'deadw',lf:'fiber',lfN:3,rub:'rstone',cap:'sand'},
+ {dr:'smoss',dp:lichPat,top:0,vine:'vineL',lf:'leaf',lfN:2,rub:'stone',cap:'smoss'}];
+const LOOKRK=['cliffK','cliffB','cliffK','cliffS'];
+/* the outside of a set of ellipsoids (model parts): lookOutX the furthest +x any of them reaches at height y and depth z
+   (-1e9 if none), lookTopY the highest y at x, z (0 if none). Each part's axes are the columns of R, scaled by r */
+function lookOutX(S,y,z){let best=-1e9;for(const p of S){const R=p.R,r=p.r,c=p.c;let A=0,B=0,C=-1;
+  for(let j=0;j<3;j++){const al=R[j]/r[j],be=(R[3+j]*(y-c[1])+R[6+j]*(z-c[2])-R[j]*c[0])/r[j];A+=al*al;B+=2*al*be;C+=be*be}
+  const D=B*B-4*A*C;if(A>1e-12&&D>=0){const x=(-B+Math.sqrt(D))/(2*A);if(x>best)best=x}}return best}
+function lookTopY(S,x,z){let best=0;for(const p of S){const R=p.R,r=p.r,c=p.c;let A=0,B=0,C=-1;
+  for(let j=0;j<3;j++){const al=R[3+j]/r[j],be=(R[j]*(x-c[0])+R[6+j]*(z-c[2])-R[3+j]*c[1])/r[j];A+=al*al;B+=2*al*be;C+=be*be}
+  const D=B*B-4*A*C;if(A>1e-12&&D>=0){const y=(-B+Math.sqrt(D))/(2*A);if(y>best)best=y}}return best}
+function lookM(m,st=0){const H=LOOKH,D=LOOKD[st]||LOOKD[0];
+ for(let i=0;i<13;i++){const t=i/12,y=4+t*(H-10),w=14.5*(1-.42*t)+2.2*Math.sin(t*11+1),q=hsh3(i,1,2);
+  for(let j=0;j<3;j++){const a=j/3*TAU+i*.9+q,o=w*.3;E([Math.cos(a)*o+t*5,y,Math.sin(a)*o],[w*(.6+hsh3(i,j,3)*.25),4.4+q*2,w*(.52+hsh3(i,j,4)*.25)],Rypr(a+q,(hsh3(i,j,5)-.5)*.3,(hsh3(i,j,6)-.5)*.3),m,1+(i+j)%5,strataPat)}
+  /* moss and lichen in the shade of each ledge; snow, sand and ash lying on it */
+  if(i%2&&i<11){const a=PI*.6+hsh3(i,4,4)*PI*.8;
+   if(D.top)E([Math.cos(a)*w*.62+t*5,y+3.2,Math.sin(a)*w*.62],[w*.4,1.5,w*.3],Ry(a),D.dr,6,D.dp);
+   else E([Math.cos(a)*w*.7+t*5,y-1.5,Math.sin(a)*w*.7],[w*.32,1.4,w*.26],Ry(a),D.dr,6,D.dp)}}
+ /* the cap: a wide, flat, overhanging slab with its cover on top */
+ E([5,H,0],[15,3.6,12.5],Ry(.3),m,7,strataPat);E([9,H-2,4],[10,3,8],Ry(1.1),m,7,strataPat);E([1,H-2.5,-5],[9,3,7],Ry(2.2),m,7,strataPat);
+ if(st===4){/* lichen in patches on bare rock */for(let k=0;k<6;k++){const a=k/6*TAU+.7,r=4+hsh3(k,5,5)*6;E([5+Math.cos(a)*r,H+2.2,Math.sin(a)*r*.8],[4.2,1.2,3.4],Ry(a),'smoss',8,lichPat)}}
+ else{E([5,H+2.4,0],[st===1?13.5:12,st===1?2.2:1.6,st===1?11.2:10],Ry(.3),D.cap,8,D.dp);
+  for(let k=0;k<5;k++){const a=k/5*TAU+.4;E([5+Math.cos(a)*(st===1?13:12),H+(st===1?1.4:1),Math.sin(a)*(st===1?10.8:10)],[3.2,st===1?2.6:2.2,2.4],Ry(a),D.cap,8,D.dp)}}
+ /* the solid rock and its cover, as built so far: the vine follows its outside */
+ const SOL=PR.slice();
+ /* the vine's lane: the +x face, within about 26 degrees of it, kept clear of icicles and fallen rock */
+ const lane=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<.46;
+ /* icicles hanging from the cap's overhang */
+ if(st===1)for(let k=0;k<11;k++){const a=k/11*TAU+hsh3(k,3,3)*.4,L=2.5+hsh3(k,2,2)*4.5,c=Math.cos(.3),s=Math.sin(.3),u=Math.cos(a)*14.2,v=Math.sin(a)*11.6,x=5+u*c-v*s,z=u*s+v*c;
+  if(!lane(Math.atan2(z,x-5)))E([x,H-3.2-L*.5,z],[1,L*.5,1],ID,'snow',8)}
+ /* the vine: two stems twisting up the +x face from the ground to the cap, out under the overhang to its lip, over it
+    and onto the top, every point just outside the rock (lookOutX, lookTopY), so no stem runs inside a stone or shows
+    through the cap. In snow it's bare and frosted, on ash a hardy grey-green creeper with small leaves, in the
+    badlands dry and woody with a few dry leaves */
+ const VR=st===3?VINER*1.15:VINER;
+ for(const s of[-1,1]){const zf=y=>s*1.6+Math.sin(y/H*9+s)*2.2,X=[];
+  /* how far out the rock reaches at each height (every half unit), then each point takes the furthest within a unit
+     either side, so the stem between two points stays clear too */
+  for(let y=0;y<=H+6;y+=.5)X.push(lookOutX(SOL,y,zf(y)));
+  const reach=y=>{let r=-1e9;for(let k=Math.max(0,Math.round(y*2)-8);k<=Math.min(X.length-1,Math.round(y*2)+6);k++)r=Math.max(r,X[k]);return r};/* 4 below (stay out over a ledge), 3 above */
+  const pts=[];for(let y=1;y<=H+6;y+=2){const r=reach(y);if(r<-1e8||X[Math.round(y*2)]<-1e8)break;pts.push([r,y,zf(y)])}
+  {const D=vineOut(pts.map(p=>p[0]),VR);pts.forEach((p,k)=>p[0]=D[k])}
+  /* over the lip and onto the top */
+  const lx=pts[pts.length-1][0];for(const d of[2.2,5])pts.push([lx-d,lookTopY(SOL,lx-d,zf(H)+s*.6*d)+VR*.8,zf(H)+s*.6*d]);
+  chain(pts,pts.map(()=>VR),D.vine,9);
+  pts.forEach((p,k)=>{const q=hsh3(k,s+3,5);if(!D.lf||k%D.lfN)return;
+   const top=k>=pts.length-2,lz=p[2]+(q-.5)*(D.sm?4:st===1?2:5),
+    lx2=top?p[0]+(q-.5)*2:Math.max(p[0]+.3,lookOutX(SOL,p[1],lz)+.9),ly=top?p[1]+.4:p[1]+(q-.5)*2;
+   if(st===1)E([lx2,ly+.6,lz],[1.3,.7,1.6],ID,'snow',9);
+   else if(D.sm)E([lx2,ly,lz],[1.2,.75,1.6],Rypr(q*3,q-.5,0),D.lf,9,lichPat);
+   else E([lx2+.1,ly,lz],[1.8,1.1,2.4],Rypr(q*3,q-.5,0),D.lf,9)})}
+ /* rubble fallen at the foot, none on the vine's line */
+ for(let i=0;i<12;i++){let a=hsh3(i,9,3)*TAU;const r=17+hsh3(i,8,2)*18;if(lane(a)&&r<31)a+=a<PI?.9:-.9;rock([Math.cos(a)*r,1.5,Math.sin(a)*r],3+hsh3(i,7,1)*5,i%3?m:D.rub,90+i,.55)}
+ for(let i=0;i<6;i++){const a=hsh3(i,2,9)*TAU,r=14+hsh3(i,3,9)*10;E([Math.cos(a)*r,.8,Math.sin(a)*r],[5,st===1?1.6:1.2,4],Ry(a),D.dr,8,D.dp)}
+ /* dry grass tufts at the foot and on the cap in the badlands */
+ if(st===3)for(let i=0;i<9;i++){const cap=i>5,a=hsh3(i,6,4)*TAU,r=cap?3+hsh3(i,5,4)*7:15+hsh3(i,4,6)*12,x=(cap?5:0)+Math.cos(a)*r,y=cap?H+2.4:.5,z=Math.sin(a)*r;
+  for(let b=0;b<4;b++){const d=b/4*TAU+i;seg([x,y,z],[x+Math.cos(d)*1.6,y+2.6+hsh3(i,b,7),z+Math.sin(d)*1.6],.28,b%2?'thatch':'fiber',10)}}}
+/* the country a lookout stands in, from the ground round it (most of the tiles within about 9): see LOOKD */
+function lookSt(x,y){const c=[0,0,0,0,0];for(let v=-4;v<=4;v++)for(let u=-4;u<=4;u++){const t=tile(Math.floor(x)+u*2,Math.floor(y)+v*2);if(!t)continue;
+  c[t===9||t===10||t===11?1:t===8?2:t===6?3:t===7?4:0]++}
+ let b=0;for(let k=1;k<5;k++)if(c[k]>c[b])b=k;return b}
+/* a lookout's model: the green ones in the cliffs' rock (MD.lmlook, baked at start, also used for the journal and
+   achievement pictures); the others baked once each, on first use, by rock and country */
+const LOOKX={};
+function lookMd(p){const st=p.ls|0,rk=p.rk|0;if(!st)return MD.lmlook?[MD.lmlook,rk]:null;
+ const k=(rk===2?0:rk)*8+st;if(!LOOKX[k]&&MD.lmlook){logEv('baking lookout '+k);LOOKX[k]=model([()=>lookM(LOOKRK[rk],st)])}return LOOKX[k]?[LOOKX[k],0]:null}
+/* what the tar pit has taken, sticking up out of it (drawn at the surface of the pool, which is the carved water):
+   the top of a ribcage, a skull, a leg bone, a branch, all stained black to the waterline; bubbles swelling. f: which */
+function tarM(dec,f){const st=tarBone(2.4);
+ for(let i=0;i<5;i++)for(const s of[-1,1])rib([[-12+i*4.2,0,s*3],[-11+i*4.2,8-i*.7,s*7],[-10+i*4.2,6,s*11],[-9+i*4.2,0,s*12.5]],1,'obone',st);
+ for(let i=0;i<4;i++)vert([-12+i*4.2,1.4,0],[1,0,0],1.3,1.6,.3);
+ lmX(Rypr(.6,.25,1.2),[26,1.2,-20],()=>sauroSkull(dec,st),dec);
+ seg([-34,0,22],[-20,6,30],1.6,'obone',6,st);ball([-20,6,30],2.3,'obone',6,st);
+ seg([34,0,18],[20,12,28],1.4,'deadw',7,pc=>pc[1]<2.4?['tar',0]:[null,(vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)-.5)*.4]);seg([26,7.5,23],[24,14,18],.7,'deadw',7);
+ for(let i=0;i<6;i++){const a=i*1.9+f*.8,r=12+((i*17+f*9)%34),s=1.2+((i+f)%3)*1.1;E([Math.cos(a)*r,.2,Math.sin(a)*r],[s,s*.55,s],ID,'tar',4,pc=>['tar',pc[1]>s*.35?.55:0])}}
+/* the rookery: big untidy nests of sticks lined with dry grass on bare rock whitened by generations of droppings;
+   blocky boulders the pterosaurs perch on, streaked white; fish bones about */
+function rookM(dec){const NP=ROOKN;
+ for(let i=0;i<9;i++){const q=hsh3(i,4,8),a=q*TAU,r=8+hsh3(i,2,6)*40;lmX(ID,[Math.cos(a)*r,0,Math.sin(a)*r],()=>sheet(blobR(6+q*8,q*11),.7,1,'guano',pc=>[null,(vn3(pc[0]*.3,0,pc[2]*.3)-.5)*.4],1,7))}
+ for(const[x,z]of NP){const sd=(x*7+z*3)|0;
+  for(let i=0;i<30;i++){const q=k=>hsh3(i,sd,k),a=q(1)*TAU,r=8+q(2)*6,t=a+PI/2+(q(3)-.5)*1.6,L=6+q(4)*7;
+   const c=[x+Math.cos(a)*r,2+q(5)*2.6,z+Math.sin(a)*r];seg([c[0]-Math.cos(t)*L/2,c[1]-(q(6)-.5)*2,c[2]-Math.sin(t)*L/2],[c[0]+Math.cos(t)*L/2,c[1]+(q(6)-.5)*2,c[2]+Math.sin(t)*L/2],.45+q(7)*.4,q(8)>.5?'woodE':'deadw',2)}
+  for(let k=0;k<3;k++){const q=hsh3(k,sd,9);E([x+(q-.5)*4,3+k*.2,z+(hsh3(k,sd,8)-.5)*4],[8.5-k*1.5,2.2,7.5-k],Ry(q*3),'thatch',3)}
+  for(let k=0;k<7;k++){const a=hsh3(k,sd,5)*TAU,r=3+hsh3(k,sd,6)*5;dec.push({p:[x+Math.cos(a)*r,5,z+Math.sin(a)*r],c:'#ece8dc',b:.9})}}/* down feathers */
+ for(let i=0;i<5;i++){const q=hsh3(i,3,1),a=i/5*TAU+.6,r=40+q*8;rock([Math.cos(a)*r,4,Math.sin(a)*r],8+q*5,'stone',50+i,.7,guanoPat)}
+ /* fish bones: a little backbone and its ribs, and a skull */
+ for(let i=0;i<5;i++){const q=hsh3(i,7,7),a=q*TAU,r=18+q*24,x=Math.cos(a)*r,z=Math.sin(a)*r,d=hsh3(i,6,6)*TAU,c=Math.cos(d),s=Math.sin(d);
+  seg([x,1.2,z],[x+c*8,1.2,z+s*8],.3,'bone',5);for(let k=1;k<5;k++)for(const sg of[-1,1])seg([x+c*k*1.6,1.2,z+s*k*1.6],[x+c*k*1.6-s*sg*2,1.2,z+s*k*1.6+c*sg*2],.15,'bone',5);
+  E([x+c*9,1.4,z+s*9],[1.6,.8,1],Ry(-d),'bone',5)}}
+/* where the rookery's nests sit (model units round its middle) */
+const ROOKN=[[-24,-12],[10,-26],[27,10],[-6,25]];
+LATE.push(()=>{MD.lmskel=model([d=>skelM(d)]);MD.lmtusk=model([0,1,2].map(v=>d=>tuskM(d,v)))},
+ ()=>{MD.gcol=model([0,1,2].map(f=>()=>gcolM(f)))},
+ ()=>{MD.lmlook=model(LOOKRK.map(m=>()=>lookM(m)));for(const p of props)if(p.k==='lmlook')lookMd(p);MD.lmtar=model([0,1,2,3].map(f=>d=>tarM(d,f)));MD.lmrook=model([d=>rookM(d)])});
+
+/* ---------- the pools: carved into the land in genMap (before its shores are worked out), so each is shaped and shored
+   like a lake. LMQ marks every tile of a pool and the ground round it (40 spring, 80 tar), for the ground shader
+   (the colour of the water and of its shore), the map and play ---------- */
+let LMPOOL=[],LMQ=null;const POOLC={spring:40,tar:80},POOLR={spring:2.7,tar:3.4};
+const lmq=(x,y)=>{if(!LMQ)return 0;const i=Math.floor(x),j=Math.floor(y);return i<0||j<0||i>=N||j>=N?0:LMQ[j*N+i]};
+const tarAt=(x,y)=>lmq(x,y)===80&&!land(x,y),springAt=(x,y)=>lmq(x,y)===40&&!land(x,y);
+function lmPools(){LMPOOL=[];LMQ=new Uint8Array(N*N);const PR=mkR((WSEED^0x51ab3)|0),D=Math.min(46,10+20*Math.sqrt(WSC/1.5));
+ LMPLAN.slice(0,LMN).forEach(([t,isl,bio],pi)=>{if(t!=='tar'&&t!=='spring')return;const R0=POOLR[t];let at=null;
+  for(const q of isl){if(at)break;const s=ISL[q],cx=s.x*N,cy=s.y*N,RR=s.r*N*1.2;
+   for(const strict of[true,false]){if(at)break;for(let n=0;n<5000;n++){const a=PR()*TAU,d=Math.sqrt(PR())*RR,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;
+    if(x<12||y<12||x>N-12||y>N-12)continue;const b=T[Math.floor(y)*N+Math.floor(x)];if(!b||b===1||(strict&&!bio.includes(b)))continue;
+    if(islOf(x,y)!==q||Math.hypot(x-START[0],y-START[1])<D||LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<D))continue;
+    /* dry land all round, well clear of the sea, beaches and any lake */
+    let ok=true;const W=Math.ceil(R0+(t==='spring'?9:6));for(let v=-W;v<=W&&ok;v++)for(let u=-W;u<=W;u++){if(u*u+v*v>W*W)continue;const k=(Math.floor(y)+v)*N+Math.floor(x)+u;if(!T[k]||T[k]===1){ok=false;break}}
+    if(ok){at=[x,y];break}}}}
+  /* the marking takes this landmark's own pools (own) and dry ground only: a pond or lake that comes within reach of
+     it stays an ordinary pond (it was drawn, and acted, as tar or hot water up to the edge of the circle) */
+  if(!at)return;const own=new Set(),carve=(x,y,R)=>{const sd=PR()*9,rf=blobR(R,sd,1.15),c=Math.floor(x),r=Math.floor(y),M=Math.ceil(R*1.5);
+   for(let v=-M;v<=M;v++)for(let u=-M;u<=M;u++){if(Math.hypot(u,v)<rf(Math.atan2(v,u))){const k=(r+v)*N+c+u;T[k]=0;own.add(k)}}
+   const W=M+5;for(let v=-W;v<=W;v++)for(let u=-W;u<=W;u++)if(u*u+v*v<=W*W){const k=(r+v)*N+c+u;if(T[k]||own.has(k))LMQ[k]=POOLC[t]}};
+  carve(at[0],at[1],R0);const pool={t,pi,x:at[0],y:at[1],r:R0,sub:[]};
+  /* a hot spring has company: two or three smaller pools beside it, and a geyser on the crust a little way off */
+  if(t==='spring'){const n=2+(PR()<.5?1:0),a0=PR()*TAU;for(let i=0;i<n;i++){const a=a0+i*1.9+PR()*.6,d=R0+2.3+PR()*1.6,R=.9+PR()*.7;
+    const x=at[0]+Math.cos(a)*d,y=at[1]+Math.sin(a)*d;carve(x,y,R);pool.sub.push({x,y,r:R})}
+   /* the geyser: its vent a little pool of its own on the crust, clear of the others */
+   for(let k=0;k<16;k++){const a=a0+n*1.9+.8+k*.4,d=R0+2.8,x=at[0]+Math.cos(a)*d,y=at[1]+Math.sin(a)*d;
+    if(T[Math.floor(y)*N+Math.floor(x)]&&pool.sub.every(s=>Math.hypot(s.x-x,s.y-y)>s.r+2.4)){carve(x,y,1.05);pool.gx=x;pool.gy=y;break}}}
+  LMPOOL.push(pool)})}
+
+/* ---------- placing the rest ---------- */
+/* where each kind's bones are, for walking into them (blockers; model units) */
+const SKELB=[[-70,2],[-50,0],[-32,0],[-16,0],[0,0],[16,0],[32,0],[48,0],[64,-1],[82,-4],[100,-9],[116,-15],[134,-18],
+ [10,-24],[24,-25],[38,-25],[52,-24],[10,24],[24,25],[38,25],[52,24],[10,-12],[24,-13],[38,-13],[52,-12],[10,12],[24,13],[38,13],[52,12],[-20,15]],
+ TUSKB=[[-22,0],[-8,0],[6,0],[20,0],[38,0],[62,11],[62,-11],[78,0]];
+/* open ground for a landmark: an ellipse (rx along ang, ry across, tiles) all dry and flat, off the coast, off ramps and
+   cliff edges, away from vents and pools. Trees, rocks and bushes in the way are cleared (lmClear), so the answer is how
+   many would go (-1: no good) */
+const LMCLR=new Set(['tree','palm','rock','bush','stick','stones','dlog','coco','arrow']);
+function lmFit(x,y,rx,ry,ang){if(!walk(x,y)||lmq(x,y))return -1;const h0=gz(x,y),c=Math.cos(ang),s=Math.sin(ang);
+ for(let a=0;a<16;a++)for(const f of[.5,1]){const u=Math.cos(a*PI/8)*rx*f,v=Math.sin(a*PI/8)*ry*f,px=x+c*u-s*v,py=y+s*u+c*v,k=Math.floor(py)*N+Math.floor(px);
+  if(!walk(px,py)||Math.abs(gz(px,py)-h0)>5||COAST[k]||rampZone(px,py))return -1}
+ for(const v of VSPOT)if(Math.hypot(v.x-x,v.y-y)<Math.max(rx,ry)+1.5)return -1;
+ let n=0;for(const p of lmUnder(x,y,rx,ry,ang)){if(!LMCLR.has(p.k))return -1;n++}return n}
+function lmUnder(x,y,rx,ry,ang){const c=Math.cos(ang),s=Math.sin(ang),R0=Math.max(rx,ry)+1,o=[];
+ for(let j=Math.max(0,Math.floor(y-R0));j<=Math.min(N-1,Math.floor(y+R0));j++)for(let i=Math.max(0,Math.floor(x-R0));i<=Math.min(N-1,Math.floor(x+R0));i++){const L=pg[j*N+i];
+  if(L)for(const p of L){let sr=solidR(p)||(p.k==='bush'?.45:LMCLR.has(p.k)?.3:0);if(!sr)continue;if(p.k==='tree'||p.k==='palm')sr+=.8;
+   const dx=p.x-x,dy=p.y-y,u=(c*dx+s*dy)/(rx+sr+.2),v=(-s*dx+c*dy)/(ry+sr+.2);if(u*u+v*v<1)o.push(p)}}return o}
+/* clearing the ground: what was there stays in the list of things the world made, it just isn't anywhere: no longer on
+   its tile, so it is neither drawn nor in the way. grass: also hide the grass and reeds (bones keep theirs, growing up
+   through them) */
+function lmClear(x,y,rx,ry,ang,grass){for(const p of lmUnder(x,y,rx,ry,ang)){if(!LMCLR.has(p.k))continue;const k=Math.floor(p.y)*N+Math.floor(p.x),L=pg[k];if(L){const i=L.indexOf(p);if(i>=0)L.splice(i,1)}p.lmc=1}
+ if(grass){const c=Math.cos(ang),s=Math.sin(ang),R0=Math.max(rx,ry)+1;for(let j=Math.max(0,Math.floor(y-R0));j<=Math.min(N-1,Math.floor(y+R0));j++)for(let q=dgLo(j*N+Math.max(0,Math.floor(x-R0))),e=dgLo(j*N+Math.min(N-1,Math.floor(x+R0))+1);q<e;q++){const d=DS[q],dx=d.x-x,dy=d.y-y,u=(c*dx+s*dy)/(rx+.3),v=(-s*dx+c*dy)/(ry+.3);if(u*u+v*v<1)d.lmc=1}}
+ NC.dirty=1}
+function lmGround(LR,q,bio,rx,ry,far){const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*1.25;
+ for(const strict of[true,false]){let best=null,bn=1e9,found=0;
+  for(let t=0;t<8000&&found<14;t++){const a=LR()*TAU,d=Math.sqrt(LR())*R0,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5,an=LR()*TAU;
+   if(x<8||y<8||x>N-8||y>N-8)continue;const b=tile(Math.floor(x),Math.floor(y));if(!b||(strict&&bio&&!bio.includes(b)))continue;
+   if(islOf(x,y)!==q||!far(x,y))continue;const n=lmFit(x,y,rx,ry,an);if(n<0)continue;found++;if(n<bn){bn=n;best=[x,y,an]}}
+  if(best)return best}return null}
+function lmHigh(LR,q,far,rook,bio){if(!PHG)return null;const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*1.25,r=rook?1.9:1.5,C=[];let top=-1;
+ const st=Math.max(1,Math.floor(N/450));
+ for(let j=Math.max(6,Math.floor(cy-R0));j<Math.min(N-6,cy+R0);j+=st)for(let i=Math.max(6,Math.floor(cx-R0));i<Math.min(N-6,cx+R0);i+=st){const x=i+.5,y=j+.5;
+  if(!walk(x,y)||islOf(x,y)!==q)continue;const h=gz(x,y);if(h<CTH-6)continue;
+  if(rook){let e=0;for(let a=0;a<12&&!e;a++)for(const f of[2.4,3.2,4])if(gz(x+Math.cos(a*PI/6)*f,y+Math.sin(a*PI/6)*f)<h-20){e=1;break}if(!e)continue}
+  C.push([x,y,h,tile(i,j)]);if(h>top)top=h}
+ for(const pass of[0,1,2]){const L=C.filter(c=>c[2]>=(pass<2?top-4:CTH-6)&&(!bio||pass>0||bio.includes(c[3])));
+  for(let i=L.length-1;i>0;i--){const j=Math.floor(LR()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
+  let best=null,bn=1e9,found=0;for(const c of L.slice(0,600)){const an=LR()*TAU;if(!far(c[0],c[1]))continue;const n=lmFit(c[0],c[1],r,r,an);if(n<0)continue;if(n<bn){bn=n;best=[c[0],c[1],an]}if(++found>=10)break}
+  if(best)return best}
+ return null}
+const LMR={skel:[6.6,2.2],tusk:[4.6,4.6],look:[1.5,1.5],rook:[1.9,1.9]};
+let LMS=[],ROOKS=[],SVINES=[],GEYS=[],LMI=null,LMC=null;const LMP=[];
+function genLandmarks(){LMS=[];ROOKS=[];SVINES=[];GEYS=[];LMI=null;LMC=null;LMP.length=0;
+ const LR=mkR((WSEED^0x4c3a91)|0),D=Math.min(46,10+20*Math.sqrt(WSC/1.5)),used={};
+ const far=(x,y)=>Math.hypot(x-START[0],y-START[1])>D*.9&&LMS.every(L=>Math.hypot(L.x-x,L.y-y)>D)&&LMPOOL.every(p=>Math.hypot(p.x-x,p.y-y)>D*.7);
+ const name=t=>{const L=LMT[t].nm,i=used[t]|0;used[t]=i+1;return L[i%L.length]};
+ LMPLAN.slice(0,LMN).forEach(([t,isl,bio],pi)=>{let at=null;
+  if(t==='tar'||t==='spring'){const pl=LMPOOL.find(p=>p.pi===pi);if(!pl)return;at=[pl.x,pl.y,0];
+   /* nothing grows on the crust or in the mud right round a pool */
+   for(const q of[pl,...pl.sub,...(pl.gx!=null?[{x:pl.gx,y:pl.gy,r:.6}]:[])]){const R=q.r+(t==='spring'?3.6:2.2);lmClear(q.x,q.y,R,R,0,true)}}
+  else{for(const q of isl){if(at)break;at=t==='look'?lmHigh(LR,q,far,0,bio):t==='rook'?lmHigh(LR,q,far,1,bio):lmGround(LR,q,bio,LMR[t][0],LMR[t][1],far)}
+   if(!at&&(t==='look'||t==='rook'))for(const q of isl){if(at)break;at=lmGround(LR,q,[7,8,6],1.8,1.8,far)}
+   if(!at)return;const cw=t==='rook'?1.2:t==='look'?.9:0;lmClear(at[0],at[1],LMR[t][0]+cw,LMR[t][1]+cw,at[2],t==='rook'||t==='look')}
+  const L={id:LMS.length,t,x:at[0],y:at[1],isl:islOf(at[0],at[1]),nm:name(t),ang:at[2]};LMS.push(L);lmBuild(L,LR)});
+ lmMoreLooks(LR,far,name)}
+/* more lookouts, spread out so that between them their views cover most of the land. One at a time, each goes where it
+   would show the most land no lookout shows yet (counted on a coarse grid; where you start counts as seen, a little way
+   round), on the highest open ground in that spot. Stops at the cap for the world's size, or when another would show
+   little new */
+const LXN={small:3,medium:4,large:5,xl:7,s1:1,m1:2,l1:3}[WSIZE]||3;
+function lmMoreLooks(LR,far,name){const R=Math.round(46*Math.pow(WSC,.7)),c=Math.max(4,Math.round(R/6)),G=Math.ceil(N/c),land=new Uint8Array(G*G),seen=new Uint8Array(G*G);
+ for(let j=0;j<G;j++)for(let i=0;i<G;i++){let n=0;for(let v=0;v<3;v++)for(let u=0;u<3;u++){const x=Math.min(N-1,Math.floor((i+(u+.5)/3)*c)),y=Math.min(N-1,Math.floor((j+(v+.5)/3)*c));if(T[y*N+x]&&T[y*N+x]!==1)n++}land[j*G+i]=n>=4?1:0}
+ const cover=(x,y,r)=>{const rc=r/c;for(let j=Math.max(0,Math.floor(y/c-rc));j<=Math.min(G-1,Math.ceil(y/c+rc));j++)for(let i=Math.max(0,Math.floor(x/c-rc));i<=Math.min(G-1,Math.ceil(x/c+rc));i++)if(Math.hypot((i+.5)*c-x,(j+.5)*c-y)<r*.9)seen[j*G+i]=1};
+ const gain=(x,y)=>{const rc=R/c;let n=0;for(let j=Math.max(0,Math.floor(y/c-rc));j<=Math.min(G-1,Math.ceil(y/c+rc));j++)for(let i=Math.max(0,Math.floor(x/c-rc));i<=Math.min(G-1,Math.ceil(x/c+rc));i++){const k=j*G+i;if(land[k]&&!seen[k]&&Math.hypot((i+.5)*c-x,(j+.5)*c-y)<R*.9)n++}return n};
+ cover(START[0],START[1],R*.5);for(const L of LMS)if(L.t==='look')cover(L.x,L.y,R);
+ const disc=Math.PI*Math.pow(R*.9/c,2),bad=new Set();
+ for(let n=0;n<LXN;n++){const C=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)if(land[j*G+i]&&!bad.has(j*G+i))C.push([gain((i+.5)*c,(j+.5)*c),i,j]);
+  C.sort((a,b)=>b[0]-a[0]);let at=null;
+  for(const[g,i,j]of C.slice(0,40)){if(g<disc*.18)break;
+   /* the spot: the highest tiles in this cell that a spire fits on, clear of the other landmarks */
+   const S=[];for(let v=0;v<c;v+=1)for(let u=0;u<c;u+=1){const x=Math.floor(i*c+u)+.5,y=Math.floor(j*c+v)+.5;if(x<8||y<8||x>N-8||y>N-8||!walk(x,y))continue;S.push([x,y,gz(x,y)])}
+   S.sort((a,b)=>b[2]-a[2]);for(const t of S.slice(0,60)){if(!far(t[0],t[1]))continue;const an=LR()*TAU;if(lmFit(t[0],t[1],1.5,1.5,an)>=0){at=[t[0],t[1],an];break}}
+   if(at)break;bad.add(j*G+i)}
+  if(!at)break;lmClear(at[0],at[1],2.4,2.4,at[2],true);cover(at[0],at[1],R);
+  const L={id:LMS.length,t:'look',x:at[0],y:at[1],isl:islOf(at[0],at[1]),nm:name('look'),ang:at[2]};LMS.push(L);lmBuild(L,LR)}}
+function lmBuild(L,LR){const base={lm:L.id,x:L.x,y:L.y,ang:L.ang},blk=(p,pts,r)=>{for(const[x,z]of pts){const w=lmPt(p,x,z);addProp({k:'lmblk',x:w[0],y:w[1],r})}},add=o=>{const p=addProp(Object.assign({},base,o));LMP.push(p);return p};
+ if(L.t==='skel'){const p=add({k:'lmskel',vis:300});blk(p,SKELB,.5)}
+ else if(L.t==='tusk'){const off=[[-2.4,-1.3],[1.9,1.7],[2.2,-2.6]],c=Math.cos(L.ang),s=Math.sin(L.ang);
+  off.forEach(([u,v],i)=>{const p=add({k:'lmtusk',x:L.x+c*u-s*v,y:L.y+s*u+c*v,ang:LR()*TAU,v:i,vis:160});blk(p,TUSKB,.45)})}
+ else if(L.t==='tar'){add({k:'lmtar',ang:LR()*TAU,vis:200})}
+ else if(L.t==='spring'){const pl=LMPOOL.find(p=>p.t==='spring'&&Math.hypot(p.x-L.x,p.y-L.y)<1);
+  if(pl&&pl.gx!=null){
+  /* the geyser: a cone of crust built up round its vent; it steams, and now and then it erupts */
+  const g=addProp({k:'therm',gy:1,x:pl.gx,y:pl.gy,v:0,sz:1.15,ph:LR()*9,ang:LR()*TAU,sh:0,rg:0});GEYS.push(g);pl.g=g}}
+ else if(L.t==='look'){const ls=lookSt(L.x,L.y),p=add({k:'lmlook',rk:PHG?CLROCK(L.x,L.y):[0,2,1,3,2][ls],ls,vis:320});addProp({k:'lmblk',x:p.x,y:p.y,r:.62});lookMd(p);
+  if(ls&&L.nm==='Moss Top')L.nm=['','Frost Top','Ash Top','Dust Top','Lichen Top'][ls];
+  /* its vine: up the +x face from the foot (h0) to the cap (h1); at the top you stand on the cap (tx, ty) */
+  const b=lmPt(p,17,0),t=lmPt(p,5,0),c=Math.cos(L.ang),s=Math.sin(L.ang),g=gz(L.x,L.y);
+  SVINES.push({x:b[0],y:b[1],nx:c,ny:s,h0:gz(b[0],b[1]),h1:g+LOOKT/HU,spire:p,tx:t[0],ty:t[1]})}
+ else if(L.t==='rook'){const p=add({k:'lmrook',eg:ROOKE.slice(),egD:1,vis:180});ROOKS.push(p)}}
+const ROOKE=[2,3,1,2];
+
+/* ---------- drawing (propM) ---------- */
+function lmDraw(p,W){switch(p.k){
+ case'lmskel':if(MD.lmskel)pushM(MD.lmskel,0,-1,0,W,p.ang);break;
+ case'lmtusk':if(MD.lmtusk)pushM(MD.lmtusk,p.v%3,-1,0,W,p.ang);break;
+ case'lmlook':{const q=lookMd(p);if(q){pushM(q[0],q[1],-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),26)}}break;
+ case'lmtar':if(MD.lmtar)pushM(MD.lmtar,Math.floor(now*1.3+p.x)%4,-1,0,W,p.ang);break;
+ case'lmrook':if(MD.lmrook){pushM(MD.lmrook,0,-1,0,W,p.ang);if(MD.egg){const c=Math.cos(p.ang),s=Math.sin(p.ang);
+  ROOKN.forEach(([x,z],i)=>{const n=Math.min(3,p.eg[i]|0);for(let e=0;e<n;e++){const a=e/3*TAU+i,u=x+Math.cos(a)*(n>1?4:0),v=z+Math.sin(a)*(n>1?4:0);
+   SCL=1.3;pushM(MD.egg,0,-1,0,[W[0]+c*u-s*v,W[1]+3.4,W[2]+s*u+c*v],a);SCL=1}})}}break}}
+
+/* ---------- in play ---------- */
+CAUSE.tar='Swallowed by the tar pit.';CAUSE.scald='Scalded in a hot spring.';
+/* the map round x,y uncovered out to R tiles */
+function fogReveal(x,y,R){if(!FOG.seen)FOG.seen=new Uint8Array(N*N);const S=FOG.seen;
+ for(let j=Math.max(0,Math.floor(y-R));j<=Math.min(N-1,Math.ceil(y+R));j++)for(let i=Math.max(0,Math.floor(x-R));i<=Math.min(N-1,Math.ceil(x+R));i++){const d=Math.hypot(i+.5-x,j+.5-y)/R;if(d>=1)continue;
+  const v=Math.min(255,Math.round((1-d)*4*255)),k=j*N+i;if(v>S[k])S[k]=v}FOG.dirty=1}
+let lmT=0,lmCT=0;const ROOKT=new Map(),LURE=new Map();
+/* you in a pool (called from the player's update while in water): in the tar you're held fast, struggling, and it pulls
+   you under bit by bit; in the spring the warm shallows soak the cold out of you, but the deep water over the vent
+   scalds */
+function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.inTar=0;P.soak=0;P.tarT=0;return}
+ if(tarAt(P.x,P.y)){P.tarW=1;P.tarT=(P.tarT||0)+dt;P.sta=Math.max(0,P.sta-dt*(moving?14:5));if(!P.inTar){P.inTar=1;ftext(P.x,P.y-.3,'Stuck in the tar!','#d8c8a8',30)}
+  if(P.tarT>4)hurtP(dt*(P.sta>0?3:9),'tar');if(R()<dt*3)puff(P.x,P.y,'dust');return}
+ P.inTar=0;P.tarT=0;
+ if(springAt(P.x,P.y)){if(dep>1.2){if(!P.scaldW){P.scaldW=1;ftext(P.x,P.y-.3,'Scalding!','#ff9a6a',34)}hurtP(dt*16,'scald');return}
+  P.scaldW=0;if(!P.soak){P.soak=1;ftext(P.x,P.y-.3,'Warm water','#ffc27a',34);DID().soak=1}P.warmT=Math.max(P.warmT||0,90);P.chill=Math.max(0,(P.chill||0)-dt/2);
+  if(!P.ex)P.sta=Math.min(100,P.sta+dt*12);if(P.hp<100)P.hp=Math.min(100,P.hp+dt*.6)}else P.soak=0}
+function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;
+ for(const p of LMPOOL)if(p.t==='spring'&&Math.abs(p.x-P.x)<30&&Math.abs(p.y-P.y)<30){if(R()<dt*6){const a=R()*TAU,r=Math.sqrt(R())*p.r*.9;steam(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,3,.8)}
+  for(const s of p.sub)if(R()<dt*1.5)steam(s.x+(R()-.5)*s.r,s.y+(R()-.5)*s.r,2,.6)}
+ for(const g of GEYS)geyserTick(g,dt);
+ if(lmCT>0&&(lmCT-=dt)<=0)$('lmCard').classList.remove('on');
+ if((lmT-=dt)>0)return;lmT=.5;
+ for(const L of LMS)if(!lmGot(L.id)&&Math.hypot(P.x-L.x,P.y-L.y)<(L.t==='skel'?11:L.t==='look'?7:L.t==='tar'||L.t==='spring'?9:8.5))lmFound(L);
+ /* now and then an animal comes to a pool's edge: the tar takes it; at the spring it slips into the deep water */
+ for(const p of LMPOOL){const d=Math.hypot(P.x-p.x,P.y-p.y);if(d>48)continue;const t=LURE.get(p);if(t==null){LURE.set(p,now+20+R()*20);continue}
+  if(now>t){LURE.set(p,now+(p.t==='tar'?110+R()*140:240+R()*240));poolLure(p)}}
+ for(const p of ROOKS)rookTick(p);
+ /* (an apex that only wandered off and despawned is not dead: apexDied marks a real kill) */}
+function lmFound(L){if(lmGot(L.id))return;(P.lmF||(P.lmF=[])).push(L.id);fogReveal(L.x,L.y,12);logEv('found '+L.nm);
+ const c=$('lmCard');c.querySelector('.k').textContent=LMT[L.t].what+' on '+ISLN[L.isl];c.querySelector('h3').textContent=L.nm;c.classList.add('on');lmCT=4.5;
+ nSnd('open_close_map',.45);if(typeof featCheck==='function')featCheck()}
+
+/* a wisp of steam (the big soft puffs, in white) */
+function steam(x,y,z,s=1){const l=(2.2+R()*1.2)*s;parts.push({x,y,z,vx:Math.cos(WX.wd||0)*(WX.wind||0)*.3+(R()-.5)*.08,vy:Math.sin(WX.wd||0)*(WX.wind||0)*.3+(R()-.5)*.08,vz:8+R()*4,g:1,lf:R()*9,l,L:l,pf:'steam',pt:1})}
+/* the geyser: quiet for a minute or two (steaming), then a few seconds' rumble and boiling at the vent, then it erupts:
+   a column of scalding water and steam four or five tiles high for six seconds, rain falling round it. g.er: erupting
+   (seconds left), g.gt: until the next */
+/* a geyser erupts for GEY_T seconds; its roar (Tavis's recording, sfx/n/geyser.mp4: a 1.5 s rumble, the gush, then a
+   fade) starts 1.5 s ahead so the gush lands as the column goes up */
+const GEY_T=6.2,GEY_V=.9;
+function geyserTick(g,dt){const near=Math.abs(g.x-P.x)<40&&Math.abs(g.y-P.y)<40;if(g.gt==null)g.gt=30+R()*40;
+ if(g.er>0){g.er-=dt;if(near){for(let i=0;i<Math.round(dt*160);i++){const sp=R()<.7?.35:.9;parts.push({x:g.x+(R()-.5)*.25,y:g.y+(R()-.5)*.25,z:14,vx:(R()-.5)*sp,vy:(R()-.5)*sp,vz:130+R()*70*(g.er>1?1:g.er),g:75,l:1.4+R()*.8,col:R()<.6?'#e8fbff':'#bfe6ee',s:R()<.5?3:2,pt:1})}
+   if(R()<dt*18)steam(g.x+(R()-.5)*.8,g.y+(R()-.5)*.8,30+R()*140,1.6);if(R()<dt*4)shake=Math.max(shake,.06)}
+  if(g.er<=0){g.gt=60+R()*70;g.snd=0}}
+ else{g.gt-=dt;if(near&&g.gt<4&&R()<dt*12){burst(g.x,g.y,'#e8fbff',2,10,.3);if(R()<.3)steam(g.x,g.y,10,.8)}if(!g.snd&&g.gt<=1.5){g.snd=1;nSndAt('geyser',g.x,g.y,36,GEY_V)}if(g.gt<=0){g.er=GEY_T;if(near)DID().geyser=1}}}
+
+/* ---------- animals and the pools ---------- */
+/* one comes down to the edge as if to drink: the nearest land animal within 28 tiles walks to the shore on its side */
+function poolLure(p){let b=null,bd=28;for(const d of dinos){if(!live(d)||d.sp.fly||d.sp.aq||d.baby||d.tame||d.apex||d.pool||d.k==='archelon'||d.k==='bronto'||d.st==='chase'||d.st==='flee')continue;
+  const q=Math.hypot(d.x-p.x,d.y-p.y);if(q<bd){bd=q;b=d}}if(!b)return;
+ const a=Math.atan2(b.y-p.y,b.x-p.x);for(let r=p.r*.5;r<p.r+4;r+=.2){const x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;if(land(x,y)&&canStand(x,y,b.r*.7)){b.pool={p,x,y,t:0,go:1};return}}}
+/* an animal on its way to a pool, or caught in it (updDino hands it over while d.pool is set): true while it has it */
+function poolDino(d,dt){const o=d.pool;o.t+=dt;
+ if(o.go){if(d.hurt>0||d.prov>0||d.st==='chase'||d.st==='flee'||o.t>45){d.pool=null;return false}
+  const dx=o.x-d.x,dy=o.y-d.y,q=Math.hypot(dx,dy);
+  if(q<.35){/* in it goes: a step out into the pool, and it's caught */const a=Math.atan2(o.p.y-d.y,o.p.x-d.x);d.x+=Math.cos(a)*(.7+d.r);d.y+=Math.sin(a)*(.7+d.r);d.ang=a;o.go=0;o.t=0;
+   burst(d.x,d.y,o.p.t==='tar'?'#141016':'#c8f0ff',10,8,.5,1);vox(d,'H',40);return true}
+  const sp=(d.sp.wsp||1.2)*.9;move(d,dx/q*sp*dt,dy/q*sp*dt);d.ang=Math.atan2(dy,dx);d.mv=true;return true}
+ /* caught: it thrashes and calls, sinking; the tar takes a long while, the scalding spring a few seconds */
+ const tar=o.p.t==='tar',T=tar?42:4.5;d.mv=false;d.sink=Math.min(tar?40:30,o.t/T*(tar?40:30));
+ if(R()<dt*(tar?.9:3))d.fl={e:0,x:R()-.5,y:R()-.5,k:.9};if(R()<dt*(tar?.25:.8))vox(d,o.t>T*.7?'D':'H',45);if(R()<dt*2)burst(d.x,d.y,tar?'#141016':'#e8fbff',3,5,.4,1);
+ if(o.t>T){d.dead=true;anyDead=true}return true}
+
+/* ---------- the rookery: home of an apex quetzalcoatlus (bigger, far tougher, hunting anyone in its territory) and of a
+   few pterodactyls that go for anything coming near their nests. Eggs come back each couple of days ---------- */
+function rookTick(p){if(dayN>=(p.egD|0)+2){p.egD=dayN;p.eg=p.eg.map((e,i)=>Math.min(ROOKE[i],e+1))}
+ const d=Math.hypot(P.x-p.x,P.y-p.y);if(d>70)return;
+ if(now>(ROOKT.get(p)||0)){ROOKT.set(p,now+60);
+  if(!P.apexK&&!dinos.some(o=>o.apex&&live(o))&&d>14){for(const o of dinos)if(o.k==='quetz'&&!o.apex&&Math.hypot(o.x-P.x,o.y-P.y)>40)o.dead=true;
+   const k0=dinos.length;if(spawnGroup('quetz',1,0,[p.x,p.y])&&dinos.length>k0){const q=dinos[dinos.length-1];q.apex=1;q.bsz=1.3;q.hp=q.sp.hp*2.6;q.hx=p.x;q.hy=p.y;q.cx=p.x;q.cy=p.y;q.hun=.8}}
+  let n=0;for(const o of dinos)if(o.k==='ptero'&&o.hx!=null&&live(o))n++;
+  if(n<3&&d>12){const k0=dinos.length;spawnGroup('ptero',3-n,0,[p.x+(R()-.5)*3,p.y+(R()-.5)*3]);for(let i=k0;i<dinos.length;i++){dinos[i].hx=p.x;dinos[i].hy=p.y}}}
+ for(const o of dinos){if(o.hx==null||!live(o))continue;const h=Math.hypot(o.x-o.hx,o.y-o.hy),pd=Math.hypot(P.x-o.hx,P.y-o.hy);
+  if(o.k==='ptero'){if(pd<14&&P.alive)o.prov=12;if(h>16&&o.st==='soar'){o.cx=o.hx;o.cy=o.hy}}
+  else if(o.apex){if(pd<24&&P.alive&&dark()<.4){o.hun=1;if(o.cd>2)o.cd=2}if(h>30&&o.st==='soar'&&o.fm==='th'){o.fm='gl';o.gx=o.hx;o.gy=o.hy;o.fmT=45}}}}
+/* is x,y at a rookery (pterosaurs choose to land there) */
+const rookAt=(x,y)=>ROOKS.length>0&&ROOKS.some(p=>Math.hypot(p.x-x,p.y-y)<7);
+function rookAngry(p){let n=0;for(const o of dinos)if((o.k==='ptero'||o.apex)&&live(o)&&Math.hypot(o.x-p.x,o.y-p.y)<40){o.prov=12;if(o.apex){o.hun=1;o.cd=0}if(n++<2)vox(o,'R',50)}}
+
+/* ---------- the lookout: climbing its vine (vineCheck, climbStep) brings you up onto its cap, where you stand looking
+   out (P.perch) until you step back to the vine to climb down ---------- */
+function perchOn(v){P.climb=null;P.perch=v;P.x=v.tx;P.y=v.ty;P.jz=v.h1-gz(P.x,P.y);P.jv=0;if(!lmLooked(v.spire.lm))lookOut(v.spire)}
+function perchStep(dt,ix,iy,moving){const v=P.perch;P.x=v.tx;P.y=v.ty;P.jz=v.h1-gz(P.x,P.y);P.jv=0;
+ if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1;wx/=q;wy/=q;turn(P,Math.atan2(wy,wx),dt,10);
+  /* toward the vine's side: over the lip and down */if(wx*v.nx+wy*v.ny>.6){P.perch=null;P.climb={v,h:v.h1-1}}}}
+function lookOut(p){if(!lmLooked(p.lm))(P.lmR||(P.lmR=[])).push(p.lm);fogReveal(p.x,p.y,Math.round(46*Math.pow(WSC,.7)));const L=LMS[p.lm];if(L)lmFound(L);
+ toast('From up here you can see far across '+ISLN[islOf(p.x,p.y)]);nSnd('open_close_map',.5);DID().look=1;if(typeof featCheck==='function')featCheck();
+ if(P.map)setTimeout(()=>{if(state==='play')openMap()},1200)}
+
+/* ---------- the Use button at a landmark (iTarget): only the rookery's eggs ---------- */
+function lmTarget(){for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
+  for(let i=0;i<ROOKN.length;i++){if(!(p.eg[i]>0))continue;const w=lmPt(p,ROOKN[i][0],ROOKN[i][1]);if(Math.hypot(w[0]-P.x,w[1]-P.y)<.95)return{k:'lmegg',p,i,label:'Take pterosaur egg'}}}
+ return null}
+function lmUse(t){const p=t.p;if(t.k==='lmegg'){grab(()=>{if(!(p.eg[t.i]>0))return;if(room('egg')<1){packFull();return}p.eg[t.i]--;give('egg',1);DID().pegg=1;rookAngry(p)},p)}}
+
+/* ---------- on the map ---------- */
+/* each landmark found: a little mark in red ochre, as if painted, with its name */
+function lmGlyph(g,t,u){g.beginPath();
+ if(t==='skel'){g.moveTo(-7,1);g.quadraticCurveTo(0,-5,7,1);for(const x of[-3,0,3]){g.moveTo(x,-2);g.lineTo(x-1,4)}}
+ else if(t==='tusk'){g.moveTo(-5,-4);g.quadraticCurveTo(-6,5,3,4);g.quadraticCurveTo(7,3,6,-2)}
+ else if(t==='spring'){g.moveTo(-6,3);g.quadraticCurveTo(0,7,6,3);for(const x of[-3,0,3]){g.moveTo(x,1);g.quadraticCurveTo(x-2,-2,x,-4);g.quadraticCurveTo(x+2,-6,x,-8)}}
+ else if(t==='look'){g.moveTo(-3,6);g.lineTo(-2,-2);g.lineTo(0,-7);g.lineTo(2,-3);g.lineTo(3,6);g.closePath()}
+ else if(t==='tar'){g.moveTo(-6,3);g.quadraticCurveTo(-6,-2,0,-1);g.quadraticCurveTo(6,-2,6,3);g.closePath();g.moveTo(-2,-4);g.arc(-2,-4,1.2,0,TAU);g.moveTo(3,-6);g.arc(2,-6,1,0,TAU)}
+ else if(t==='rook'){g.moveTo(-8,-1);g.lineTo(-3,-3);g.lineTo(0,1);g.lineTo(3,-3);g.lineTo(8,-1);g.moveTo(0,1);g.lineTo(0,4)}
+ g.lineCap='round';g.lineJoin='round';g.lineWidth=4.2;g.strokeStyle='#24130a';g.stroke();g.lineWidth=2;g.strokeStyle='#d0753c';g.stroke();
+ if(t==='look'||t==='tar'){g.fillStyle='#d0753c';g.fill()}}
+function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
+ for(const L of LMS){if(!lmGot(L.id))continue;const[X,Y]=at(L.x,L.y);g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.3*F,1.3*F);lmGlyph(g,L.t);g.restore();
+  g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='top';g.textAlign='center';g.lineJoin='round';const ty=Math.round(Y+12*F);
+  g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(L.nm,Math.round(X),ty);g.fillStyle='#f3d6b0';g.fillText(L.nm,Math.round(X),ty);g.textAlign='left'}}
+/* how much of each of the four islands you have seen: land you could stand on, islets counting with the big island
+   they lie by */
+function islSeen(){if(!LMI){LMI=new Uint8Array(N*N).fill(255);LMC=[0,0,0,0];for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){const q=islOf(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++}}
+ const s=[0,0,0,0],S=FOG.seen;if(S)for(let k=0;k<N*N;k++){const q=LMI[k];if(q<4&&S[k]>128)s[q]++}return s.map((v,q)=>LMC[q]?v/LMC[q]:0)}
+function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v=>Math.min(100,Math.floor(v*100+.0001)),seen=f.map((v,q)=>[v,q]).filter(([v])=>v>.002),un=4-seen.length;
+ const fd=LMS.filter(L=>lmGot(L.id)).length;
+ el.innerHTML='<p class="lbl">Explored</p>'+seen.map(([v,q])=>`<div class="mi"><span>${ISLS[q]}</span><b>${v>=.97?'Mapped':pc(v)+'%'}</b></div>`).join('')+
+  (un?`<div class="mi dim">${un===1?'One isle':un===2?'Two isles':'Three isles'} not yet found</div>`:'')+
+  `<p class="lbl">Landmarks</p><div class="mi"><span>Found</span><b>${fd} of ${LMS.length}</b></div>`}
+
+/* ---------- apex animals: the great quetzalcoatlus of the Screaming Rocks, and one apex T-rex and one apex
+   spinosaurus per world (from day 5, a T-rex or spinosaurus that turns up may be the apex). Bigger, much tougher, and
+   in their own colours: the object shader swaps each part's colour through a small table (TX.sw, a row per animal),
+   patterns included, so no second model is needed. Once killed (by you or anything else) an apex is gone for good:
+   P.apexK (quetzalcoatlus), P.apexR (T-rex), P.apexS (spinosaurus) ---------- */
+mat('qtzA',['#2a2624','#3c3632','#504842','#665c54','#7c7068'],'#120e0c');
+mat('qtzSA',['#3a0a0a','#5a0e0e','#7c1414','#9e1c18','#c02a22'],'#1a0404');
+mat('qtzBA',['#8a8478','#b4ae9e','#d8d2c2','#efeadc','#fdfbf4'],'#2a2620');
+mat('qtzwA',['#120e0e','#1c1616','#282020','#362c2a','#463936'],'#080606');
+mat('qtzbA',['#8a8478','#b4ae9e','#d8d2c2','#efeadc'],'#2a2620');
+mat('qtzUA',['#2a1e1c','#3a2a26','#4c3732','#5e4640','#70564e'],'#100a08');
+mat('rexA',['#141414','#1e1d1c','#2a2826','#383431','#48423d'],'#080808');
+mat('rexSA',['#2a0806','#3e0c08','#561410','#6e1c14','#86261a'],'#100302');
+mat('rexBA',['#5e5a54','#7e7870','#a09890','#bcb4aa','#d4ccc0'],'#1a1816');
+mat('spinoA',['#101218','#181b24','#232733','#303545','#3e4458'],'#06070a');
+mat('spinoSA',['#08090c','#0e1014','#14171d','#1c2028','#252a34'],'#040506');
+mat('spinoBA',['#6a675e','#8e8a7c','#b0ab9a','#ccc7b4'],'#1a1914');
+/* the apex spinosaurus's sail is turned about: near black, banded and blotched in blood red */
+mat('spsailA',['#0c0a0c','#141014','#1e161c','#2a1e26','#382832'],'#060406');
+mat('spsailDA',['#4a0610','#6e0c1a','#921424','#b41e2e','#d42c3a'],'#140206');
+const APXS={quetz:1,rex:2,spino:3},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
+ {spino:'spinoA',spinoS:'spinoSA',spinoB:'spinoBA',spsail:'spsailA',spsailD:'spsailDA'}];
+const apexF=d=>d.apex&&APXS[d.k]?APXS[d.k]<<12:0;
+function apexTex(){const W=MAT.length,nm=[];for(const k in MI)nm[MI[k]]=k;const D=new Uint8Array(W*3*4);
+ for(let s=0;s<3;s++)for(let m=0;m<W;m++){const t=APXM[s][nm[m]]!=null?MI[APXM[s][nm[m]]]:m,o=(s*W+m)*4;D[o]=t&255;D[o+1]=t>>8;D[o+3]=255}
+ return mkTex(W,3,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,D)}
+function apexBind(){if(!TX.sw){TX.sw=apexTex();gl.useProgram(PG.obj.p);if(PG.obj.u.tSw)gl.uniform1i(PG.obj.u.tSw,12)}gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,TX.sw)}
+/* a T-rex or spinosaurus just spawned: from day 5 it may be this world's apex, if that one still lives */
+function apexMaybe(d,k){if(!d||d.k!==k||dayN<5)return;const dead=k==='rex'?P.apexR:P.apexS;if(dead||dinos.some(o=>o.apex&&o.k===k&&live(o))||R()>.35)return;
+ d.apex=1;d.bsz=k==='rex'?1.22:1.2;d.hp=d.sp.hp*2.2;logEv('apex '+k+' appeared');if(Math.hypot(d.x-P.x,d.y-P.y)<60)toast('A great roar: something huge is hunting')}
+/* an apex killed, by anything: gone for good in this world */
+function apexDied(d){if(!d.apex)return;if(d.k==='quetz')P.apexK=1;else if(d.k==='rex')P.apexR=1;else if(d.k==='spino')P.apexS=1}

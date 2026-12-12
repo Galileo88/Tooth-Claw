@@ -43,12 +43,12 @@ function stonesM(v){const r=mkR(1900+v*17),n=2+(v%2);for(let i=0;i<n;i++){const 
 /* a little pile of boulders (scree at a cliff's foot, or loose rock on its rim) */
 function taluM(v,m){const r=mkR(1700+v*31),pf=w=>stonePat(w);const nb=3+Math.floor(r()*3);
  for(let i=0;i<nb;i++){const a=r()*TAU,d=r()*5,s=1.2+r()*2.4;E([Math.cos(a)*d,s*.55,Math.sin(a)*d],[s*(1+r()*.4),s*(.7+r()*.3),s*(1+r()*.4)],Ry(r()*3),m,1+(i%3),pf(3+i),1)}}
-function thermM(v){const r=mkR(900+v*17),pf=w=>stonePat(w),K=1.25;
+function thermM(v,mg='vgnd',mt='lavaM'){const r=mkR(900+v*17),pf=w=>stonePat(w),K=1.25;
  /* low and wide, sunk into the ground at the edge so it rises out of the field; slopes in the ground's own colours */
- E([0,-1.2*K,0],[15*K,4.6*K,14*K],Ry(r()*3),'vgnd',1,pf(3),0);E([0,3.2*K,0],[8.6*K,5*K,8.2*K],Ry(r()*3),'vgnd',1,pf(5),0);
- for(let i=0;i<5;i++){const a=i/5*TAU+r()*.8,d=(8+r()*3)*K;E([Math.cos(a)*d,.6*K,Math.sin(a)*d],[(3.4+r()*2)*K,(1.8+r()*1.2)*K,(3.2+r()*1.6)*K],Ry(r()*3),'vgnd',1,pf(7),0)}
- for(let i=0;i<8;i++){const a=i/8*TAU+r()*.4;E([Math.cos(a)*4.7*K,7.6*K,Math.sin(a)*4.4*K],[(1.6+r()*.6)*K,(1.1+r()*.5)*K,(1.6+r()*.6)*K],Ry(r()*3),'vgnd',1,pf(9),0)}
- E([0,7.9*K,0],[3.9*K,1.3*K,3.7*K],ID,'lavaM',5,null,0);E([0,8.6*K,0],[2.3*K,.8*K,2.2*K],ID,'lavaM',6,null,0)}
+ E([0,-1.2*K,0],[15*K,4.6*K,14*K],Ry(r()*3),mg,1,pf(3),0);E([0,3.2*K,0],[8.6*K,5*K,8.2*K],Ry(r()*3),mg,1,pf(5),0);
+ for(let i=0;i<5;i++){const a=i/5*TAU+r()*.8,d=(8+r()*3)*K;E([Math.cos(a)*d,.6*K,Math.sin(a)*d],[(3.4+r()*2)*K,(1.8+r()*1.2)*K,(3.2+r()*1.6)*K],Ry(r()*3),mg,1,pf(7),0)}
+ for(let i=0;i<8;i++){const a=i/8*TAU+r()*.4;E([Math.cos(a)*4.7*K,7.6*K,Math.sin(a)*4.4*K],[(1.6+r()*.6)*K,(1.1+r()*.5)*K,(1.6+r()*.6)*K],Ry(r()*3),mg,1,pf(9),0)}
+ E([0,7.9*K,0],[3.9*K,1.3*K,3.7*K],ID,mt,5,null,0);E([0,8.6*K,0],[2.3*K,.8*K,2.2*K],ID,mt,6,null,0)}
 function rockM(v,st,m='stone',sn=0){const r=mkR(500+v*13),pf=w=>m==='stone'?stonePat(w):(pc=>[null,(hsh3(pc[0]*1.4|0,pc[1]*1.4|0,pc[2]*1.4|0)-.5)*.18]),pt=w=>sn?snowPat(pf(w)):pf(w);
  if(st===3){ball([-2,1,1],1.7,m,1,pt(9),1);ball([2,.9,-1],1.4,m,2,pt(9),1);ball([.4,.8,3],1.1,m,3,pt(9),1);return}
  const s=[1,.82,.64][st];E([0,3.8*s,0],[7.2*s,4.8*s,6.2*s],Ry(r()*3),m,1,pt(v),1);

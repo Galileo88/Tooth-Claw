@@ -5,7 +5,9 @@ addEventListener('keydown',e=>{if(state==='name'){if(e.target!==$('nmIn')){if(e.
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
  if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
  else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat&&cSel)craft(cSel)}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
- else if(state==='map'&&/^(Equal|NumpadAdd|Minus|NumpadSubtract|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){const c=e.code;if(c==='Equal'||c==='NumpadAdd')mapZoom(1.6);else if(c==='Minus'||c==='NumpadSubtract')mapZoom(1/1.6);else{const r=$('bigmap').getBoundingClientRect().width*.12;mapPan(/Left|KeyA/.test(c)?r:/Right|KeyD/.test(c)?-r:0,/Up|KeyW/.test(c)?r:/Down|KeyS/.test(c)?-r:0)}e.preventDefault()}
+ else if(state==='map'&&e.code==='Tab'){e.preventDefault();if(!e.repeat)mapTabStep()}
+ else if(state==='map'&&mapTab==='journal'&&/^(KeyQ|KeyE|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){e.preventDefault();const c=e.code;if(c==='KeyQ')jrStepCat(-1);else if(c==='KeyE')jrStepCat(1);else jrMove(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
+ else if(state==='map'&&/^(Equal|NumpadAdd|Minus|NumpadSubtract|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){const c=e.code;if(c==='Equal'||c==='NumpadAdd')mapZoom(1.6);else if(c==='Minus'||c==='NumpadSubtract')mapZoom(1/1.6);else{const r=BMS()*.12;mapPan(/Left|KeyA/.test(c)?r:/Right|KeyD/.test(c)?-r:0,/Up|KeyW/.test(c)?r:/Down|KeyS/.test(c)?-r:0)}e.preventDefault()}
  else if(e.code==='KeyI')state==='bag'?closeBag():openBag();else if(e.code==='KeyM')state==='map'?closeMap():openMap();else if(e.code==='KeyZ'){if(state==='play'&&!e.repeat)zoomStep()}else if(e.code==='KeyF'&&state==='play'){if(!e.repeat)actQ=true}else if(e.code==='KeyR')rotatePlace();else if(e.code==='KeyC')placing?endPlace():state==='craft'?closeCraft():state==='bag'?closeBag():openBag();
  else if(e.code==='Escape'&&placing)endPlace();
  else if(e.code==='KeyP'||e.code==='Escape')state==='map'?closeMap():state==='pause'?resume():state==='craft'?closeCraft():state==='bag'?closeBag():pause();
@@ -14,7 +16,7 @@ addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;actHeld=false;mouseL=false;yawDrag=null;document.body.classList.remove('spin');pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-let whT=0;cv.addEventListener('wheel',e=>{if(state!=='play')return;e.preventDefault();const t=performance.now();if(t-whT<70)return;whT=t;selStep(e.deltaY>0?1:-1)},{passive:false});
+let JRS=0,whT=0;cv.addEventListener('wheel',e=>{if(state!=='play')return;e.preventDefault();const t=performance.now();if(t-whT<70)return;whT=t;selStep(e.deltaY>0?1:-1)},{passive:false});
 $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.target.closest('.hs');if(b){selectIdx(+b.dataset.i);b.blur()}});
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
@@ -56,7 +58,8 @@ $('mzIn').addEventListener('click',e=>{mapZoom(1.6);e.currentTarget.blur()});$('
  const up=e=>{MZ.ptr.delete(e.pointerId);if(MZ.ptr.size<2)MZ.pd=0;if(MZ.ptr.size===1){const[a]=[...MZ.ptr.values()];MZ.mx=a[0];MZ.my=a[1]}};
  bm.addEventListener('pointerup',up);bm.addEventListener('pointercancel',up);
  bm.addEventListener('wheel',e=>{e.preventDefault();mapZoom(Math.exp(-e.deltaY*.0015))},{passive:false});
- bm.addEventListener('dblclick',e=>mapZoom(2))}$('resume').addEventListener('click',resume);
+ bm.addEventListener('dblclick',e=>mapZoom(2))}$('resume').addEventListener('click',resume);for(const b of document.querySelectorAll('#mTabs .tab'))b.addEventListener('click',()=>{if(mapTab!==b.dataset.mt){nSnd('ui_switch_tabs',.4);setMapTab(b.dataset.mt)}});
+$('jrnl').addEventListener('click',e=>{const c=e.target.closest('[data-jc]'),g=e.target.closest('[data-je]');if(c&&c.dataset.jc!==jrCat){jrCat=c.dataset.jc;jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}else if(g){jrPick(g.dataset.je);nSnd('ui_click',.3)}});
 $('nmOk').addEventListener('click',()=>nameDone(1));
 document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||!NM)return;NM.mode=b.dataset.m;uiSnd('click');nmModeUI()});$('nmCancel').addEventListener('click',()=>nameDone(0));
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
@@ -153,7 +156,8 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   /* placing: RB turns the piece; otherwise LB / RB step through the hotbar */
   if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag()}
   GP.turn=0;GP.rx=rx;if(pr(4)&&!placing)selStep(-1);if(pr(5)&&!placing)selStep(1);if(pr(9))pause()}
- else if(state==='map'){if(pr(15)||pr(1)||pr(9))closeMap();else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
+ else if(state==='map'){if(pr(15)||pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
+  const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
   if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else bagTap(el);bagNav(0,0)}}else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */

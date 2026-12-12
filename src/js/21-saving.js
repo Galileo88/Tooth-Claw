@@ -37,7 +37,7 @@ function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new 
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
 function svDinos(){const L=dinos.filter(d=>!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
- const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy)}
+ const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy)}
   if(d.baby){o.b=1;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
   return o});return{out,ix}}
@@ -48,6 +48,7 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(s.fly){Object.assign(e,{st:'soar',cruise:q?110+R()*25:54+R()*20,cx:x,cy:y,wx:x,wy:y,cr:q?9+R()*5:3.5+R()*3,ca:R()*TAU,cw:(R()<.5?-1:1)*(q?.22:.55+R()*.3),cd:q?20+R()*20:25+R()*25});
   if(o.f)for(const k in o.f)if(o.f[k]!=null)e[k]=o.f[k];e.alt=e.alt??e.cruise;e.wx=e.cx;e.wy=e.cy;if(q)e.wt=0;else e.flap=0}
  if(o.b){e.baby=true;e.age=o.age;babySet(e);e.hp=o.hp}
+ if(o.ap){e.apex=1;e.bsz=o.bz||1.2;if(o.k==='quetz'){e.hx=o.hx;e.hy=o.hy}}
  if(o.bu&&o.k==='aurochs'&&!o.b){bullSet(e);e.hp=o.hp}
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
@@ -60,7 +61,7 @@ function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Obje
 /* called by newGame once the island is rebuilt from the save's seed */
 function svApply(sv){DEATH=sv.death||'reload';PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
- for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p)continue;let d=d0;
+ for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
   if(d0['=']){const cur=svPick(p,SV_PT),del=[];d={};for(const k in d0)if(k!=='='&&!svSame(d0[k],cur[k]))d[k]=d0[k];for(const k in cur)if(!(k in d0))del.push(k);if(del.length)d['-']=del}
   const mv='x'in d||'y'in d;if(mv)delProp(p);
@@ -91,36 +92,37 @@ function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioCont
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
 const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  ready:(()=>{try{localStorage.setItem('dinoIsleT','1');localStorage.removeItem('dinoIsleT');return true}catch(e){return false}})(),
- perms(){const o=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('dinoIsleSaveP'))o.push(k.slice(12))}}catch(e){}return o.sort()},
- ids(){return['0','1','2','3',...this.perms()]},
- name(i){i=String(i);return i[0]==='P'?'Permadeath':this.slots[+i]},
+ ids(){return['0','1','2','3']},
+ name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
- info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma'}:null},
+ info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid}:null},
  save(i){if(state!=='play'&&state!=='pause')return false;
   try{localStorage.setItem(SV_KEY(i),JSON.stringify(svMake()))}catch(e){svMsg="Couldn't save: this browser's storage is full or turned off.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;
-  /* leaving a permadeath world for another save keeps it, as quitting would */
-  if(DEATH==='perma'&&P&&P.alive&&state==='pause'&&i!==svSlot())this.save(svSlot());
   if(d.size!==WSIZE||d.look!==LOOK){try{sessionStorage.setItem('tcLoad',i)}catch(e){}reloadWith(d.size,d.look);return}
   svLoadNow(d)},
  latest(){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&d.t>bt){bt=d.t;b=i}}return b},
  /* the newest save of this island (for "reload last save") */
  lastOf(seed){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&!d.perma&&d.seed===seed&&d.t>bt){bt=d.t;b=i}}return b},
- drop(i){try{localStorage.removeItem(SV_KEY(i))}catch(e){}contSync()}};
+ drop(i){try{localStorage.removeItem(SV_KEY(i))}catch(e){}contSync()},
+ /* dying in a permadeath world: every save of it goes, whichever slot it is in */
+ dropWorld(pid){if(!pid)return;for(const i of this.ids()){const d=this.info(i);if(d&&d.perma&&d.pid===pid)this.drop(i)}}};
 let svMode='load';
-/* a permadeath world is marked with a small skull */
+/* a permadeath world's save is marked with a small skull. In the Pause menu the screen saves and loads (svMode 'both'):
+   each slot loads when pressed and has its own Save button (not Autosave) */
 const SKULL='<svg class="skull" viewBox="0 0 5 5" aria-hidden="true" shape-rendering="crispEdges"><path d="M1 0h3v1h1v3h-1v1h-1v-1h-1v1h-1v-1h-1v-3h1zM1 2v1h1v-1zM3 2v1h1v-1z" fill-rule="evenodd" fill="currentColor"/></svg>';
-function renderSaves(){const save=svMode==='save',box=$('svSlots');$('svHead').textContent=save?'Save Game':'Load Game';box.textContent='';
- for(const i of SAVES.ids()){const pm=i[0]==='P';if(save&&(i==='0'||pm))continue;const d=SAVES.info(i);if(pm&&!d)continue;
+function renderSaves(){const save=svMode==='save',both=svMode==='both',box=$('svSlots');$('svHead').textContent=save?'Save Game':both?'Save / Load':'Load Game';box.textContent='';
+ for(const i of SAVES.ids()){if(save&&i==='0')continue;const d=SAVES.info(i),pm=!!(d&&d.perma);
   const b=document.createElement('button'),n=document.createElement('span'),info=document.createElement('small'),act=document.createElement('b');
   b.className='slot';n.textContent=SAVES.name(i);if(pm){n.insertAdjacentHTML('afterbegin',SKULL);b.classList.add('perma')}
   info.textContent=d?`Day ${d.day} · ${d.size} world · ${d.when}`:'Empty';act.textContent=save?(d?'Overwrite':'Save here'):(d?'Load':'');
   b.disabled=!save&&!d||!SAVES.ready;b.dataset.slot=i;b.append(n,info,act);
   /* a filled slot gets a Delete button beside it: the first press asks "Sure?", a second within 3 seconds deletes */
-  if(d&&SAVES.ready){const row=document.createElement('div'),x=document.createElement('button');row.className='srow';x.className='slot sdel';x.dataset.del=i;x.textContent='Delete';x.setAttribute('aria-label','Delete '+SAVES.name(i));row.append(b,x);box.append(row)}else box.append(b)}
- $('svNote').textContent=SAVES.ready?(save?svMsg:''):"Saving isn't available in this browser.";svMsg='';requestAnimationFrame(()=>mFade($('saves')))}
-function contSync(){$('mContinue').disabled=!(SAVES.ready&&SAVES.latest()!=null)}
+  const sv=both&&i!=='0'&&SAVES.ready?document.createElement('button'):null;if(sv){sv.className='slot sdel ssave';sv.dataset.sv=i;sv.textContent=d?'Overwrite':'Save';sv.setAttribute('aria-label',(d?'Overwrite ':'Save to ')+SAVES.name(i))}
+  if(d&&SAVES.ready||sv){const row=document.createElement('div');row.className='srow';row.append(b);if(sv)row.append(sv);if(d&&SAVES.ready){const x=document.createElement('button');x.className='slot sdel';x.dataset.del=i;x.textContent='Delete';x.setAttribute('aria-label','Delete '+SAVES.name(i));row.append(x)}box.append(row)}else box.append(b)}
+ $('svNote').textContent=SAVES.ready?(save||both?svMsg:''):"Saving isn't available in this browser.";svMsg='';requestAnimationFrame(()=>mFade($('saves')))}
+function contSync(){}/* the title's Continue button is gone (Load Game does it) */
 document.addEventListener('click',e=>{const b=e.target.closest('.menu button');if(!b||b.disabled)return;b.blur();
  if(b.dataset.go)menuOpen(b.dataset.go);else if(b.hasAttribute('data-back'))menuBack();
  else if(b.dataset.size||b.dataset.look||b.dataset.death){if(b.dataset.size)NG.size=b.dataset.size;else if(b.dataset.death)NG.death=b.dataset.death;else NG.look=b.dataset.look;ngSync()}
@@ -129,14 +131,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.tab)ctlTab(b.dataset.tab);
  else if(b.dataset.slot){const i=b.dataset.slot;svMode==='save'?SAVES.save(i):SAVES.load(i);renderSaves()}
+ else if(b.dataset.sv){SAVES.save(b.dataset.sv);renderSaves();const f=$('svSlots').querySelector(`[data-sv="${b.dataset.sv}"]`);if(f)menuFocus(f);return}
  else if(b.dataset.del){const i=b.dataset.del;
   if(b.dataset.arm){const nm=SAVES.name(i);SAVES.drop(i);renderSaves();$('svNote').textContent=`Deleted ${nm}.`;const f=$('svSlots').querySelector('button:not(:disabled)');if(f)menuFocus(f);return}
   b.dataset.arm=1;b.textContent='Sure?';b.classList.add('arm');clearTimeout(b._t);b._t=setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete';b.classList.remove('arm')}},3000)}
  if(MENU&&mBtns().includes(b))menuFocus(b)});
 document.addEventListener('mouseover',e=>{if(inMode==='pad')return;const b=e.target.closest('.menu button');if(b&&!b.disabled&&b!==MF&&MENU&&$(MENU).contains(b))menuFocus(b)});
 $('start').addEventListener('click',()=>menuOpen('newgame'));$('ngStart').addEventListener('click',ngGo);$('again').addEventListener('click',deathAct);
-$('dMenu').addEventListener('click',toTitle);$('qQuit').addEventListener('click',()=>{if(DEATH==='perma'&&P&&P.alive)SAVES.save(svSlot());toTitle()});
-/* closing the page counts as quitting a permadeath world */
-addEventListener('pagehide',()=>{if(DEATH!=='perma'||!P||!P.alive||state==='title'||state==='dead')return;const s0=state;state='pause';SAVES.save(svSlot());state=s0});
-$('mContinue').addEventListener('click',()=>{const i=SAVES.latest();if(i!=null)SAVES.load(i)});contSync();
+$('dMenu').addEventListener('click',toTitle);$('qQuit').addEventListener('click',toTitle);
+
 for(const[n,f]of Object.entries({update,world,render3D,manage,navUpdate,near,updFish,carcTick,callsTick,updDino,spawnGroup,spawnSchool,fogTick,late,drawVitals,drawClock,drawCompass,pollPad,gpuEnd}))eval(n+'=timed(n,f)');

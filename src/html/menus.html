@@ -7,9 +7,9 @@
     <p class="tag">Eat or be eaten</p>
     <div class="mmid">
         <nav class="mnav" aria-label="Main menu">
-      <button id="mContinue" class="mb" disabled>Continue</button>
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
+      <button class="mb" data-go="ach">Achievements</button>
       <button class="mb" data-go="options">Options</button>
       <button class="mb" data-go="controls">Controls</button>
     </nav>
@@ -26,6 +26,13 @@
     <div><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
     </div>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
+  </div>
+</section>
+<section id="ach" class="ov menu">
+  <div class="tablet mpanel" id="achPn">
+    <div class="fhd"><h2>Achievements</h2><p id="ftN"></p></div>
+    <div id="ftList" class="mbody mscroll"></div>
+    <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
   </div>
 </section>
 <section id="options" class="ov menu">
@@ -51,7 +58,7 @@
   </div>
 </section>
 <section id="saves" class="ov menu">
-  <div class="tablet mpanel" style="width:600px">
+  <div class="tablet mpanel" style="width:720px">
     <h2 id="svHead">Load Game</h2>
     <div id="svSlots" class="slots mbody mscroll"></div>
     <p id="svNote" class="msub small"></p>
@@ -63,8 +70,8 @@
     <h2>Paused<span id="pWhere" class="pwhere"></span></h2>
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
-    <button id="pSave" class="mb" data-go="save">Save Game</button>
-    <button class="mb" data-go="load">Load Game</button>
+    <button id="pSave" class="mb" data-go="both">Save / Load</button>
+    <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="controls">Controls</button>
     <button class="mb" data-go="quit" style="margin-top:8px">Quit to Main Menu</button>
@@ -92,7 +99,14 @@
   </div>
 </section>
 <section id="mapov" class="ov">
+  <div id="mTabs" class="tabs" role="tablist"><button class="tab on" data-mt="map" role="tab">Map</button><button class="tab" data-mt="journal" role="tab">Journal</button></div>
+  <div id="jrnl" role="tabpanel"><div id="jrWall" class="tablet"></div><div class="jin">
+    <div class="jhd"><h2>Journal</h2><p id="jrN"></p></div>
+    <div id="jrCats"></div>
+    <div class="jbody"><div id="jrGrid" class="mscroll"></div><div id="jrPage" class="mscroll"></div></div>
+  </div></div>
   <canvas id="bigmap" width="768" height="768" aria-label="Island map"></canvas>
+  <div id="mapSt" class="pn"></div>
   <button id="mClose" class="sq" aria-label="Close map">✕</button>
   <div id="mzb"><button id="mzIn" class="sq" aria-label="Zoom in">+</button><button id="mzOut" class="sq" aria-label="Zoom out">−</button></div>
 </section>

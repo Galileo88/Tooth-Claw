@@ -30,3 +30,80 @@ body.title .ui{display:none!important}
  #mapw{flex-direction:row-reverse;align-items:flex-start}#mm{width:104px;height:52px}.sq{min-height:40px;font-size:15px;padding:0 10px}
  #toast{top:calc(max(8px,env(safe-area-inset-top)) + 46px);max-width:min(300px,36vw);font-size:14px;padding:6px 10px}}
 @media(max-width:600px){#toast{top:31%}#mm{width:104px;height:52px}#dayN{font-size:23px}#hud{padding:7px 9px 8px}.bar{margin-top:4px}.bar div{height:10px}.chip{font-size:15px}.ico{width:26px;height:26px}}
+
+/* a landmark found: its name across the top of the screen, as a place-name card (Kindlewild) */
+#lmCard{top:15%;left:50%;transform:translate(-50%,-8px);text-align:center;pointer-events:none;opacity:0;transition:opacity .9s ease,transform .9s ease;width:max-content;max-width:92vw}
+#lmCard.on{opacity:1;transform:translate(-50%,0)}
+#lmCard .k{margin:0;font-family:'Kindlewild',sans-serif;font-size:clamp(15px,2.2vw,21px);color:#d9c49a;text-shadow:0 2px 0 #1b1611,0 0 12px rgba(0,0,0,.7)}
+#lmCard h3{margin:2px 0 0;font-family:'Kindlewild',sans-serif;font-weight:400;font-size:clamp(34px,6.2vw,64px);line-height:1.05;color:#efe6c8;text-shadow:0 3px 0 #1b1611,0 0 22px rgba(0,0,0,.65)}
+#lmCard h3::before,#lmCard h3::after{content:'';display:inline-block;width:clamp(24px,6vw,70px);height:2px;background:#bfa678;vertical-align:middle;margin:0 .45em;box-shadow:0 2px 0 #1b1611}
+/* the map: how much of each island you've seen, and landmarks found */
+#mapSt{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));min-width:170px;max-width:min(260px,40vw);padding:8px 12px 10px;font-size:14px;line-height:1.3;pointer-events:none}
+#mapSt .lbl{margin:4px 0 3px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#bfb08e}
+#mapSt .lbl:first-child{margin-top:0}
+#mapSt .mi{display:flex;justify-content:space-between;gap:12px;color:#efe6c8}
+#mapSt .mi b{font-weight:700;color:#f3d6b0}
+#mapSt .dim{color:#a89c80;font-style:italic}
+@media(max-width:600px),(max-height:500px){#mapSt{font-size:12px;min-width:140px;padding:6px 9px 8px}#mapSt .lbl{font-size:10px}}
+@media(max-height:500px){#lmCard{top:31%}#lmCard .k{font-size:13px}#lmCard h3{font-size:30px}#lmCard h3::before,#lmCard h3::after{width:22px}}
+/* the Achievements screen: a cave-wall menu panel with the paintings on it */
+#achPn{width:min(900px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 40px);display:flex;flex-direction:column}
+#achPn .fhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
+#achPn h2{margin:0}
+#ftN{margin:0;font-size:17px;color:#d9c49a;letter-spacing:.04em}
+#ftList{flex:1 1 auto;min-height:0;padding-bottom:12px}
+#ftList .lbl{margin:12px 0 6px;font-size:14px}#ftList .lbl:first-child{margin-top:2px}
+#ftList .fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 14px}
+#ftList .ft{display:flex;align-items:center;gap:10px;padding:2px 0}
+#ftList .ft img{flex:0 0 auto;width:128px;height:88px;image-rendering:pixelated}
+#ftList .ft b{display:block;font:400 21px/1.05 'Kindlewild',sans-serif;color:#a89c80}
+#ftList .ft span{display:block;font-size:13px;line-height:1.3;color:#9a8e74}
+#ftList .ft.ok b{color:#f3d6b0}#ftList .ft.ok span{color:#e2d6b8}
+#ftList .ft .fp{margin-top:3px;font-weight:700;color:#d9c49a}
+#ftCard{bottom:24%;left:50%;transform:translate(-50%,-10px);display:flex;align-items:center;gap:12px;padding:8px 16px 8px 10px;background:rgba(20,16,12,.82);border:2px solid #5a4a36;border-radius:3px;box-shadow:0 4px 0 rgba(0,0,0,.4);pointer-events:none;opacity:0;transition:opacity .6s ease,transform .6s ease;max-width:92vw}
+#ftCard.on{opacity:1;transform:translate(-50%,0)}
+#ftCard img{width:96px;height:66px;image-rendering:pixelated}
+#ftCard .k{margin:0;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#d9c49a}
+#ftCard h3{margin:1px 0 2px;font:400 26px/1.05 'Kindlewild',sans-serif;color:#f3d6b0}
+#ftCard .d{margin:0;font-size:13px;color:#e2d6b8}
+@media(max-width:600px),(max-height:500px){ #ftList .fg{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}#ftList .ft img{width:96px;height:66px}#ftList .ft b{font-size:17px}#ftList .ft span{font-size:12px}}
+@media(max-height:500px){#ftCard{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 62px);padding:5px 12px 5px 8px}#ftCard img{width:64px;height:44px}#ftCard h3{font-size:20px}#ftCard .d{font-size:12px}}
+/* the map screen's tabs: Map | Journal */
+#mTabs{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(320px,calc(100vw - 140px));z-index:3}
+#mTabs .tab{height:42px;font-size:20px}
+/* the journal: a stretch of cave wall filling the whole screen, the entries painted on it in ochre */
+#jrnl{display:none;position:fixed;inset:0;z-index:2;background:#14100c;color:#e2d6b8}
+#jrWall{position:absolute;inset:0;width:auto;max-width:none;margin:0;padding:0;box-sizing:border-box}
+section#mapov{background-color:#16100b;background-position:center;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated}
+#mapov.jrn #jrnl{display:block}#mapov.jrn #bigmap,#mapov.jrn #mapSt,#mapov.jrn #mzb{display:none}
+#jrnl .jin{position:absolute;left:max(40px,5%);right:max(40px,5%);top:max(66px,9%);bottom:max(30px,5%);display:flex;flex-direction:column;min-height:0}
+#jrnl .jhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#jrnl h2{margin:0;font:400 40px/1 'Kindlewild',sans-serif;color:#efe6c8;text-shadow:0 3px 0 #1b1611}
+#jrN{margin:0;font-size:15px;font-weight:700;color:#d9c49a;letter-spacing:.04em}
+#jrCats{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 10px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239;padding-bottom:4px}
+#jrCats .jc{background:none;border:0;padding:4px 2px;font:400 23px/1 'Kindlewild',sans-serif;color:#a89c80;cursor:pointer;border-bottom:3px solid transparent;text-shadow:0 2px 0 #1b1611}
+#jrCats .jc small{font:700 12px 'Barlow',sans-serif;margin-left:5px;color:#8a7e66}
+#jrCats .jc.on{color:#f3d6b0;border-bottom-color:#b4482a}
+#jrnl .jbody{flex:1 1 auto;min-height:0;display:flex;gap:22px}
+#jrGrid{flex:1 1 60%;min-width:0;display:grid;grid-template-columns:repeat(var(--jc,5),1fr);gap:2px 6px;align-content:start;padding-right:4px;overflow:hidden}
+#jrGrid .jg{background:none;border:2px solid transparent;border-radius:3px;padding:2px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#e2d6b8}
+#jrGrid .jg img{width:var(--jw,144px);height:calc(var(--jw,144px)*52/72);image-rendering:pixelated}
+#jrGrid .jg .jq{display:flex;align-items:center;justify-content:center;width:var(--jw,144px);height:calc(var(--jw,144px)*52/72);font:400 40px/1 'Kindlewild',sans-serif;color:rgba(178,74,42,.35)}
+#jrGrid .jg span{font:600 14px/1.15 'Barlow',sans-serif;text-align:center;min-height:14px}
+#jrGrid .jg.on{border-color:rgba(206,148,76,.7);background:rgba(10,8,6,.22)}
+#jrGrid .jg:hover{background:rgba(10,8,6,.14)}
+#jrPage{flex:1 1 40%;min-width:0;padding:0 4px 8px 20px;border-left:2px solid #1f1a15;box-shadow:inset 2px 0 0 #4a4239}
+#jrPage .jart img{width:100%;max-width:480px;aspect-ratio:160/112;image-rendering:pixelated;display:block;margin:0 auto}
+#jrPage .jart.jq{width:100%;max-width:480px;aspect-ratio:160/112;margin:0 auto;display:flex;align-items:center;justify-content:center;font:400 90px/1 'Kindlewild',sans-serif;color:rgba(178,74,42,.3)}
+#jrPage h3{margin:6px 0 6px;font:400 38px/1.05 'Kindlewild',sans-serif;color:#f3d6b0;text-shadow:0 2px 0 #1b1611}
+#jrPage .apex+h3{color:#e0705a}
+#jrPage .jd{margin:0 0 12px;font-size:17px;line-height:1.35;color:#e2d6b8}
+#jrPage .jr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:7px 0;border-top:2px solid #1f1a15;box-shadow:inset 0 2px 0 #4a4239;font-size:16px;color:#e2d6b8}
+#jrPage .jr b{width:96px;font:400 21px/1 'Kindlewild',sans-serif;color:#d9c49a}
+#jrPage .jr span{flex:1 1 160px}#jrPage .jr .jb+span{flex:0 1 auto}
+#jrPage .jb{flex:0 0 auto;display:inline-flex;gap:3px}
+#jrPage .jb i{width:10px;height:14px;border:2px solid #8a7e66;border-radius:2px;opacity:.5}#jrPage .jb i.on{background:#b4482a;border-color:#6e2414;opacity:1}
+@media(max-width:700px),(max-height:520px){#jrnl .jin{left:22px;right:22px;top:50px;bottom:14px}#jrnl h2{font-size:28px}#jrCats .jc{font-size:17px}#jrCats{gap:2px 12px;margin:3px 0 4px}
+#jrGrid .jg span{font-size:10px}
+ #jrPage h3{font-size:22px}#jrPage .jd{font-size:12px;margin-bottom:4px}#jrPage .jr{font-size:11px;padding:3px 0}#jrPage .jr b{width:62px;font-size:14px}#jrPage .jart img,#jrPage .jart.jq{max-width:220px}#mTabs .tab{height:34px;font-size:16px}}
+#mapov #bigmap{position:fixed;inset:0;width:100vw;height:100vh}@supports(height:100dvh){#mapov #bigmap{height:100dvh}}

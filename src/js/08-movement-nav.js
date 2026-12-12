@@ -7,8 +7,8 @@
 /* vines: walk into one from its foot to climb up it, or off the edge where it hangs to climb down. Pushing toward the
    rock climbs, away from it goes down, no push hangs there (no stamina either way while hanging). Climbing up costs
    stamina (a double face twice as much as a single); run out, or press Jump, and you let go and fall */
-function vineCheck(ix,iy){if(!VINES.length)return false;let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1;wx/=q;wy/=q;const h=cliffH(P.x,P.y);
- for(const v of VINES){const dx=P.x-v.x,dy=P.y-v.y;if(dx*dx+dy*dy>1.6)continue;const sd=dx*v.nx+dy*v.ny,tt=Math.abs(-dx*v.ny+dy*v.nx),al=wx*v.nx+wy*v.ny;if(tt>.45)continue;
+function vineCheck(ix,iy){if(!VINES.length&&!SVINES.length)return false;let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1;wx/=q;wy/=q;const h=cliffH(P.x,P.y);
+ for(const v of SVINES.length?VINES.concat(SVINES):VINES){const dx=P.x-v.x,dy=P.y-v.y;if(dx*dx+dy*dy>1.6)continue;const sd=dx*v.nx+dy*v.ny,tt=Math.abs(-dx*v.ny+dy*v.nx),al=wx*v.nx+wy*v.ny;if(tt>.45)continue;
   if(sd>0&&sd<.9&&al<-.6&&Math.abs(h-v.h0)<6&&P.sta>0&&!P.ex){P.climb={v,h:v.h0+1};return true}
   /* from the top: anywhere you can get to within 1.1 tiles of the lip (the edge stops you short of it in places) */
   if(sd<.02&&sd>-1.1&&al>.6&&Math.abs(h-v.h1)<6){P.climb={v,h:v.h1-1};return true}}return false}
@@ -20,6 +20,7 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  let dir=0;if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1,al=(wx*v.nx+wy*v.ny)/q;dir=al<-.3?1:al>.3?-1:0}
  if(dir){C.h+=dir*(dir>0?30:42)*dt;P.sta-=dt*(dir>0?16:6);P.wp+=dt*2.4;if(P.sta<=0){P.sta=0;P.ex=true;vineLetGo(.3);return}}
  P.x=v.x+v.nx*.3;P.y=v.y+v.ny*.3;P.ang=Math.atan2(-v.ny,-v.nx);
+ if(C.h>=v.h1&&v.spire){perchOn(v);return}
  if(C.h>=v.h1){P.jv=0;/* still out over the foot this frame: keep the height of the top (zeroing it drew you a level down
    for a frame, a flicker, before the walk in began) */P.jz=Math.max(0,v.h1-gz(P.x,P.y));
   /* the strip right at the lip is standing room, but it doesn't always join up with the open ground behind it (a thin seam
@@ -74,7 +75,7 @@ function pStand(x,y,href){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x
  if(P.riding||!CDG||!pOkN(x,y))return false;const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);if(h==null||(href!=null&&Math.abs(h-href)>6))return false;
  return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
 const STEPOVER={rex:1,bronto:1,spino:1,stego:1,mammoth:1};
-function move(e,dx,dy){const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),
+function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),
   /* the rex and raptors never set foot (or fin) in the frozen island's zone; one already there can walk out */
   cs=NOCOLD[e.k]&&!frozenZone(e.x,e.y)?(x,y)=>cs0(x,y)&&!frozenZone(x,y):cs0;
  /* (a wader may also stand right at the water's edge, its body over the water: the strip between dry ground and the shallows) */

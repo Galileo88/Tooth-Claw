@@ -165,6 +165,24 @@ float cov1(vec2 q,ivec2 L,float dy){return shp(max(0.,1.-abs(q.x-float(L.x)-.5))
 bool seaAt(vec2 g){int i=int(floor(g.x)),j=int(floor(g.y));for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++)if(TTf(i+a,j+b).a>128)return true;return false;}
 float surfW(vec2 g){return fract(uNow/3.-vn(g*.06+vec2(7.,3.))*.3);}
 float swashF(float w){if(w<.3)return mix(-.14,.36,smf(w/.3));return mix(.36,-.16,smf((w-.3)/.7));}
+/* the landmark pools (tile code in the tile texture's 4th channel: 40 a hot spring, 80 a tar pit, on the pool and the
+   ground round it): the spring's water deep blue over the vent and turquoise at its edge, with bands of pale crust and
+   yellow and orange mats on the shore round it; the tar glossy black, browner at its edge, in dark mud that has dried
+   and cracked further out */
+vec3 poolCol(int pk,vec2 g,float sd,vec3 col,ivec2 L){float n=vn(g*1.1),n2=vn(g*.4+vec2(7.,2.)),bq=B4[(L.x&3)+4*(L.y&3)];
+ if(pk==40){
+  if(sd<0.){float d=-sd+(n2-.5)*.5+(bq-.5)*.14;vec3 c=d>1.9?vec3(.07,.24,.48):d>1.25?vec3(.1,.36,.6):d>.7?vec3(.2,.56,.68):d>.25?vec3(.45,.78,.76):vec3(.8,.86,.76);
+   c*=1.+(vnr(g*.45+vec2(uNow*.04,uNow*.025))-.5)*.14;
+   float rp=vn(g*3.+vec2(uNow*.3,0.))-vn(g*3.4+vec2(0.,-uNow*.25)+vec2(5.,3.));if(rp>.42)c=mix(c,vec3(.86,.95,.95),.25);return c;}
+  float s=sd+(n-.5)*.45+(n2-.5)*.55+(bq-.5)*.12;
+  vec3 b=s<.3?vec3(.9,.88,.8):s<.75?vec3(.86,.72,.3):s<1.45?vec3(.8,.46,.17):s<2.2?vec3(.58,.33,.19):vec3(.8,.78,.7);
+  if(s>.3&&s<2.2&&abs(vn(g*vec2(2.6,2.6))-.5)<.04)b*=.82;
+  return mix(col,b,clamp((3.2-s)/1.1,0.,1.)*(s<2.2?.93:.6));}
+ if(sd<0.){float gl=vnr(g*.3+vec2(uNow*.008,0.)),hi=vn(g*1.6+vec2(3.,uNow*.015));vec3 c=mix(vec3(.13,.09,.06),vec3(.035,.03,.04),clamp(-sd*1.6,0.,1.));
+  if(gl>.6&&hi>.55)c+=vec3(.16,.16,.19)*min(1.,(gl-.6)*4.);return c;}
+ float s=sd+(n-.5)*.5+(bq-.5)*.12;vec3 m=s<.45?vec3(.11,.08,.06):s<1.2?vec3(.24,.18,.13):vec3(.38,.3,.22);
+ if(s>=.45&&abs(vn(g*2.2)-.5)<.035)m*=.55;
+ return mix(col,m,clamp((2.6-s)/.9,0.,1.));}
 void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g.x+g.y),wetK=1.;
  int i=int(floor(g.x)),j=int(floor(g.y));ivec4 t4=TTf(i,j);float sd=t4.b>0?SDw(g):(t4.r>0?9.:-9.);
  /* fields and their pixel-space rates, taken where every pixel runs them (screen derivatives need that) */
@@ -260,6 +278,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
 
   /* foam along the waterline: solid white on sea beaches, a soft fringe on lakes */
   if(sea){col=mix(col,GPc(14,8),.9*aaE(sd,-.14,fsd));if(sd>-.24&&sd<-.14&&vn(vec2(Xw*.2,Yw*.4))>.5)col=mix(col,GPc(14,9),.8);}}
+ if(t4.a==40||t4.a==80){col=poolCol(t4.a,g,sd,col,L);wetK=1.;}
  if(wetK<1.)col=mix(col*wetK,GPc(13,4)*.7,.12);
  /* higher ground reads lighter: each cliff level lifts the ground's colour a step toward a pale warm haze
     (uLift per level, eased up the ramps with the height itself), so a plateau stands apart from the ground below */
@@ -290,7 +309,7 @@ flat out mat3 vQ;flat out vec3 vC;flat out vec4 vM,vT,vWy;out vec2 vXY;
 void main(){vWy=vec4(iC.y,iA0.y,iA1.y,iA2.y);vec3 c=(uV*vec4(iC,1.)).xyz;mat3 Av=mat3(uV)*mat3(iA0,iA1,iA2);
  float hx=length(vec3(Av[0].x,Av[1].x,Av[2].x)),hy=length(vec3(Av[0].y,Av[1].y,Av[2].y));
  vXY=c.xy+aQ*vec2(hx+1.5,hy+1.5);vQ=inverse(Av);vC=c;vM=iM;vT=iT;gl_Position=uP*vec4(vXY,c.z,1.);}`;
-const FS_OBJ=`${GL_CAM}${GL_LAT}uniform sampler2D tAt;uniform float uSeaY,uFoamM,uBy,uNow,uShd;
+const FS_OBJ=`${GL_CAM}${GL_LAT}uniform sampler2D tAt,tSw;uniform float uSeaY,uFoamM,uBy,uNow,uShd;
 flat in mat3 vQ;flat in vec3 vC;flat in vec4 vM,vT,vWy;in vec2 vXY;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 const float PI=3.14159265,TAU=6.2831853;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
@@ -303,6 +322,8 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
  if(vT.z>0.){float ph=acos(clamp(u.x,-1.,1.)),th=atan(u.z,u.y);if(th<0.)th+=TAU;
   ivec2 tc=ivec2(int(vT.x)+min(int(th/TAU*vT.z),int(vT.z)-1),int(vT.y)+min(int(ph/PI*vT.w),int(vT.w)-1));vec4 a=texelFetch(tAt,tc,0);
   int mo=int(a.r*255.+.5);if(mo>0)mat=float(mo-1);DI=(a.g*255.-128.)/100.;}
+ /* an apex animal: every colour swapped through its row of the table */
+ {int sw=(fl>>12)&3;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
  /* in the sea: foam where the surface cuts the model, its edge lapping with world position and time; parts below the
     surface stay visible as a dim silhouette, drawn just in front of the water (keeping their own order) so a flipper
     dipping under doesn't blink in and out */
@@ -327,7 +348,7 @@ void main(){vec4 v=uV*vec4(aP,1.);v.z+=aC.a;float X=floor(v.x+uSz.x*.5)+.5*aS,Y=
 const FS_DEC=`in vec3 vCol;in float vD;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;void main(){o0=vec4(vCol,vD);o1=vec4(3.,0.,0.,0.);}`;
 /* deferred look: toon ramp + dither, soft normals within a creature, outlines on depth/part breaks */
 const VS_FULL=`in vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}`;
-const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog;uniform ivec2 uSzI;uniform vec3 uSea,uFogC,uRayC;uniform int uLay;uniform float uNow,uFog,uFN,uRay;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
+const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
 /* sun: uLv = direction to the light in this layer's view space; the shadow map is an orthographic view from the sun
    (axes uLr,uLu,uLb, depth offset uLt, origin uLo, uLk world units per texel); uShS = how strong shadows are now */
 uniform vec3 uCl;uniform mat4 uVc;uniform vec3 uLv,uLr,uLu,uLb,uShC;uniform vec2 uLo;uniform float uLt,uLk,uShS,uSlp;uniform int uShN;
@@ -362,24 +383,8 @@ vec3 fogMix(vec3 col,ivec2 p,float dep){if(uFog<=0.)return col;
  float m=texture(tFog,t/uFN).r,n=fn(t*.16+vec2(uNow*.035,uNow*.014))*.62+fn(t*.43+vec2(-uNow*.06,uNow*.03)+vec2(5.,9.))*.38;
  float top=22.+n*22.,h=1.-smoothstep(2.,top,W.y),d=uFog*m*h*mix(.35,1.,smoothstep(.3,.72,n));
  ivec2 L=lat();float a=clamp(floor(min(d,.8)*18.+.5+(D4[(L.x&3)+4*(L.y&3)]-.5)*.5)/18.,0.,.8);return mix(col,uFogC,a);}
-/* god rays: march from the surface back up toward the camera through the air (to about treetop height) and count how
-   much of that air the low sun reaches, using the shadow map; trees and rocks cut dark lanes through it, so the light
-   shows as shafts slanting down between them. Thicker where there's morning fog */
-vec3 rayMix(vec3 col,ivec2 p,float dep){if(uRay<=0.)return col;
- mat3 iv=transpose(mat3(uVc));vec3 v=vec3(vec2(p)+.5-vec2(uSzI)*.5,-dep),W0=iv*(v-uVc[3].xyz),bz=iv*vec3(0.,0.,1.);if(bz.y<=.01)return col;
- float s0=max(0.,(12.-W0.y)/bz.y),smax=max(0.,(44.-W0.y)/bz.y);if(smax-s0<=1.)return col;ivec2 L=lat();float j=D4[(L.x&3)+4*(L.y&3)],lit=0.;
- /* shafts only show against shade: over ground the sun already reaches they'd just be a wash */
- float sunlit=1.;{vec3 W=W0+vec3(0.,1.5,0.);vec2 f=(vec2(dot(uLr,W),dot(uLu,W))-uLo)/uLk;ivec2 q=ivec2(floor(f));if(q.x>=0&&q.y>=0&&q.x<uShN&&q.y<uShN&&-(dot(uLb,W)+uLt)<=texelFetch(tSh,q,0).w+1.5)sunlit=0.;}
- for(int i=0;i<10;i++){vec3 W=W0+bz*(s0+(smax-s0)*(float(i)+j)/10.);vec2 f=(vec2(dot(uLr,W),dot(uLu,W))-uLo)/uLk;ivec2 q=ivec2(floor(f));
-  if(q.x<0||q.y<0||q.x>=uShN||q.y>=uShN){lit+=1.;continue;}float dl=-(dot(uLb,W)+uLt);if(dl<=texelFetch(tSh,q,0).w+1.5)lit+=1.;}
- vec2 t=W0.xz/${(16*Math.SQRT2).toFixed(4)};float fm=uFog>0.?texture(tFog,t/uFN).r*uFog:0.,dens=.62+.45*fm,lf=lit/10.;
- /* only the air from head height up to the treetops counts, so a shaft needs something tall (a tree) to cut it out:
-    where all that air is lit (open sun, or the short shadow of a boulder, a bush, a creature) there's no shaft, just
-    haze, and nothing shows. Kept gentle so the shadows they cross still read dark */
- float part=smoothstep(.05,.45,1.-lf);
- float a=part*(sunlit>.5?.7:.55)*uRay*lf*lf*1.3*dens*(.75+.5*fn(t*.3+vec2(uNow*.02,0.)));a=floor(min(a,.6)*24.+.5)/24.;return col+uRayC*a*.9;}
 vec4 g0(ivec2 p){return texelFetch(tG0,clamp(p,ivec2(0),uSzI-1),0);}vec4 g1(ivec2 p){return texelFetch(tG1,clamp(p,ivec2(0),uSzI-1),0);}
-vec3 tintc(vec3 c,int t){t&=3;return t==1?vec3(1.):t==2?mix(c,vec3(.62,.91,1.),.5):t==3?mix(c,vec3(1.,.23,.16),.5):c;}
+vec3 tintc(vec3 c,int t){t&=3;return t==1?vec3(1.):t==2?mix(c,vec3(.4,1.,.46),.7):t==3?mix(c,vec3(1.,.23,.16),.5):c;}
 const ivec2 NB[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
 bool noOl(int m){vec3 o=texelFetch(tMat,ivec2(7,m),0).rgb;return all(lessThan(abs(o-vec3(1.,2.,3.)/255.),vec3(.0015)));}
 void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
@@ -403,7 +408,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
   else col=mix(col,uSea,.62);
   col=tintc(col,tn);al=FA[tn>>2];}
- if(dd<1e8){col=fogMix(col,p,dd);col=rayMix(col,p,dd);}
+ if(dd<1e8)col=fogMix(col,p,dd);
  oc=vec4(col,al);od=vec4(dd,0.,0.,1.);}`;
 const FS_UP=`uniform sampler2D tC,tF,tP,tCd,tFd,tPd;uniform ivec2 uOff,uOffP,uSzI;uniform int uS,uHs,uHb;uniform vec3 uWin;uniform float uWo;uniform vec4 uWx;layout(location=0) out vec4 oc;
 /* clouds seen from high up: only while you stand on a level-2 cliff top (uCv fades them in and out). They are
@@ -463,7 +468,7 @@ void main(){ivec2 uv=ivec2(floor(vUV));vec4 c=vDd.y>=0.?texelFetch(tA,ivec2(int(
 /* ---------- GL objects ---------- */
 let PG={},TX={},FBO={g:null,c:null},GW3=0,GH3=0,VB={},GRN=null;
 function r3Init(){if(!R3.ok)return;try{
- PG.ground=prog(VS_GROUND,FS_GROUND);PG.cf=prog(VS_CF,FS_CF);PG.disc=prog(VS_DISC,FS_DISC);PG.obj=prog(VS_OBJ,FS_OBJ);PG.bb=prog(VS_BB,FS_BB);PG.dec=prog(VS_DEC,FS_DEC);PG.comp=prog(VS_FULL,FS_COMP);PG.up=prog(VS_FULL,FS_UP);PG.pt=prog(VS_PT,FS_PT)}
+ PG.ground=prog(VS_GROUND,FS_GROUND);PG.cf=prog(VS_CF,FS_CF);PG.disc=prog(VS_DISC,FS_DISC);PG.obj=prog(VS_OBJ,FS_OBJ);try{PG.objc=prog(VS_OBJC,FS_OBJ)}catch(e){PG.objc=null;LOGR.err.push('tree cache shader: '+e.message)}/* trees drawn from the cache (24-tree-cache); without it they're drawn as before */PG.bb=prog(VS_BB,FS_BB);PG.dec=prog(VS_DEC,FS_DEC);PG.comp=prog(VS_FULL,FS_COMP);PG.up=prog(VS_FULL,FS_UP);PG.pt=prog(VS_PT,FS_PT)}
  catch(e){R3.ok=false;console.error(e);return}
  const buf=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b};
  VB.full=buf(new Float32Array([-1,-1,3,-1,-1,3]));VB.q=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1]));VB.q01=buf(new Float32Array([0,0,1,0,0,1,1,1]));
@@ -504,13 +509,13 @@ function r3Resize(){if(!R3.ok)return;glc.width=cv.width;glc.height=cv.height;if(
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 /* the island: tile data, coast distance field, and a height mesh (2 vertices per tile) */
 function fogMap(){const W8=[.55,.5,.7,.9,1,.85,.12,.2,0,.25,.5,.65],F=new Float32Array(N*N);
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;let w;if(T[k])w=W8[T[k]]??.5;else if(SEAO&&SEAO[k]){const d=-SDT[k];w=d<5?.75:Math.max(.2,.75-(d-5)*.06)}else w=1;F[k]=w}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;let w;if(LMQ&&LMQ[k])w=.12;/* no mist lying over the landmark pools and their shores */else if(T[k])w=W8[T[k]]??.5;else if(SEAO&&SEAO[k]){const d=-SDT[k];w=d<5?.75:Math.max(.2,.75-(d-5)*.06)}else w=1;F[k]=w}
  let A=F,B=new Float32Array(N*N);for(let it=0;it<3;it++){for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,n=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;s+=A[y*N+x];n++}B[j*N+i]=s/n}[A,B]=[B,A]}
  const U=new Uint8Array(N*N);for(let k=0;k<N*N;k++)U[k]=Math.round(Math.min(1,A[k])*255);return U}
-function r3World(){if(!R3.ok)return;try{r3Cliffs()}catch(e){console.error(e)}const tt=new Uint8Array(N*N*4);
+function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.error(e)}const tt=new Uint8Array(N*N*4);
  /* which water is open sea (joined to the edge of the map), so surf only rolls in there and lakes stay calm */
  if(!SEAO||SEAO.length!==N*N)seaMask();const OP=SEAO;
- for(let k=0;k<N*N;k++){tt[k*4]=T[k];tt[k*4+1]=MIX[k];tt[k*4+2]=NEAR[k];tt[k*4+3]=OP[k]?255:0}
+ for(let k=0;k<N*N;k++){tt[k*4]=T[k];tt[k*4+1]=MIX[k];tt[k*4+2]=NEAR[k];tt[k*4+3]=OP[k]?255:LMQ?LMQ[k]:0}
  for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.R8,gl.RED,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.R32F,gl.RED,gl.FLOAT,SDT);
  /* the ground mesh, in chunks of GCH x GCH tiles at half-tile steps, each built only when it first comes into view
     (and dropped again when it hasn't been seen for a while), so a big world costs no more than what's on screen;

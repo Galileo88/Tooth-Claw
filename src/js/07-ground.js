@@ -78,13 +78,13 @@ function initGround(){seaMask();GW=N*32;GH=N*16+CLIFF+4;CXN=Math.ceil(GW/CS);CYN
  for(let k=0;k<N*N;k++)SDT[k]=T[k]?DL[k]-.5:-(DW[k]-.5);
  NEAR=new Uint8Array(N*N);for(let k=0;k<N*N;k++)NEAR[k]=Math.abs(SDT[k])<3.6?1:0;
  mb=mkC(N,N);const m=mb.getContext('2d'),mi=m.createImageData(N,N),MC=[[22,104,124],[226,204,140],[96,168,70],[46,106,52],[96,104,60],[34,74,60],[196,112,70],[128,122,110],[56,50,48],[236,242,248],[150,160,140],[170,212,232],0,0,0,[150,164,72]];
- for(let k=0;k<N*N;k++){const c=BLK[k]?(T[k]===8?[90,70,62]:[214,214,220]):MC[T[k]];mi.data.set([c[0],c[1],c[2],255],k*4)}m.putImageData(mi,0,0)}
+ for(let k=0;k<N*N;k++){const c=BLK[k]?(T[k]===8?[90,70,62]:[214,214,220]):!T[k]&&LMQ&&LMQ[k]?(LMQ[k]===80?[26,22,26]:[62,170,190]):MC[T[k]];mi.data.set([c[0],c[1],c[2],255],k*4)}m.putImageData(mi,0,0)}
 function bakeWater(){const r=mkR(77),ds=[];for(let i=0;i<24;i++)ds.push({x:r()*64|0,y:r()*32|0,l:2+(r()*4|0),p:r()*TAU,t:r()<.7});
  WP=[];for(let f=0;f<8;f++){const cc=mkC(64,32),g=cc.getContext('2d');g.fillStyle='#2a84a0';g.fillRect(0,0,64,32);
   for(const d of ds){const a=f/8*TAU+d.p,s=Math.sin(a);if(s<-.3)continue;const x=(d.x+Math.round(Math.cos(a)*2)+64)%64;g.fillStyle=d.t?(s>.7?'#86d4e2':'#56b0c8'):'#20708c';g.fillRect(x,d.y,d.l,1);if(x+d.l>64)g.fillRect(x-64,d.y,d.l,1)}
   if(f%3===0){g.fillStyle='#e6fbff';g.fillRect(r()*64|0,r()*32|0,1,1)}WP.push(px.createPattern(cc,'repeat'))}}
 const RACKS=[],TRAPS=[],DRYS=[],RAINS=[],FARMT=new Set();/* tiles under farmland: no grass grows through them */
-function addProp(p){props.push(p);if(p.k==='therm')THERM.push(p);if(p.k==='nbox')NBOXES.push(p);else if(p.k==='hole')HOLES.push(p);else if(p.k==='lean')LEANS.push(p);const k=Math.floor(p.y)*N+Math.floor(p.x);(pg[k]||(pg[k]=[])).push(p);if(p.k==='fire'||p.k==='torch')fires.push(p);if(WALL[p.k])walls.push(p);if(p.k==='raft'){raftP=p;RAFTS.push(p)}if(p.k==='rack')RACKS.push(p);if(p.k==='farm'){FARMS.push(p);FARMT.add(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')SAPS.push(p);if(p.k==='trap')TRAPS.push(p);if(p.k==='dry')DRYS.push(p);if(p.k==='rain')RAINS.push(p);NC.dirty=1;return p}
+function addProp(p){props.push(p);if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);if(p.k==='therm')THERM.push(p);if(p.k==='nbox')NBOXES.push(p);else if(p.k==='hole')HOLES.push(p);else if(p.k==='lean')LEANS.push(p);const k=Math.floor(p.y)*N+Math.floor(p.x);(pg[k]||(pg[k]=[])).push(p);if(p.k==='fire'||p.k==='torch')fires.push(p);if(WALL[p.k])walls.push(p);if(p.k==='raft'){raftP=p;RAFTS.push(p)}if(p.k==='rack')RACKS.push(p);if(p.k==='farm'){FARMS.push(p);FARMT.add(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')SAPS.push(p);if(p.k==='trap')TRAPS.push(p);if(p.k==='dry')DRYS.push(p);if(p.k==='rain')RAINS.push(p);NC.dirty=1;return p}
 /* removing something already removed must not splice(-1), which would delete the last item of the list instead */
 /* vines were chosen before the trees and rocks were placed: one with something solid right at its top or its foot
    (you'd have to walk round it to reach the vine) gives way to a clear spare spot. Props aren't touched, so saves
@@ -93,13 +93,13 @@ function vineClear(){if(!VINES.length)return;const solidAt=(x,y)=>{for(let j=Mat
  const clear=v=>!solidAt(v.x-v.nx*.35,v.y-v.ny*.35)&&!solidAt(v.x+v.nx*.6,v.y+v.ny*.6);
  const want=VINES.length,keep=VINES.filter(clear);for(const v of VINES)if(!keep.includes(v))v.c.vine=null;
  for(const v of VRES){if(keep.length>=want)break;if(clear(v)){keep.push(v);v.c.vine=v}}VINES=keep;VRES=[]}
-function delProp(p){const rm=(A,x)=>{if(!A)return;const i=A.indexOf(x);if(i>=0)A.splice(i,1)};rm(props,p);if(p.k==='therm')rm(THERM,p);if(p.k==='nbox')rm(NBOXES,p);else if(p.k==='hole')rm(HOLES,p);else if(p.k==='lean')rm(LEANS,p);rm(pg[Math.floor(p.y)*N+Math.floor(p.x)],p);if(WALL[p.k])rm(walls,p);if(p.k==='fire'||p.k==='torch')rm(fires,p);if(p.k==='raft'){rm(RAFTS,p);if(p===raftP)raftP=RAFTS[RAFTS.length-1]||null}if(p.k==='rack')rm(RACKS,p);if(p.k==='farm'){rm(FARMS,p);FARMT.delete(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')rm(SAPS,p);if(p.k==='trap')rm(TRAPS,p);if(p.k==='dry')rm(DRYS,p);if(p.k==='rain')rm(RAINS,p);NC.dirty=1}
+function delProp(p){if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);const rm=(A,x)=>{if(!A)return;const i=A.indexOf(x);if(i>=0)A.splice(i,1)};rm(props,p);if(p.k==='therm')rm(THERM,p);if(p.k==='nbox')rm(NBOXES,p);else if(p.k==='hole')rm(HOLES,p);else if(p.k==='lean')rm(LEANS,p);rm(pg[Math.floor(p.y)*N+Math.floor(p.x)],p);if(WALL[p.k])rm(walls,p);if(p.k==='fire'||p.k==='torch')rm(fires,p);if(p.k==='raft'){rm(RAFTS,p);if(p===raftP)raftP=RAFTS[RAFTS.length-1]||null}if(p.k==='rack')rm(RACKS,p);if(p.k==='farm'){rm(FARMS,p);FARMT.delete(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')rm(SAPS,p);if(p.k==='trap')rm(TRAPS,p);if(p.k==='dry')rm(DRYS,p);if(p.k==='rain')rm(RAINS,p);NC.dirty=1}
 /* what's near a point (the camera, or you): trees, rocks and ground decor within NCR tiles, rebuilt as the view moves, so
    work each frame doesn't grow with the size of the world */
 let walls=[],raftP=null,RAFTS=[];const NC={x:-1e9,y:-1e9,p:[],d:[],dirty:1},NCR=46;
 function near(x,y){if(NC.dirty||Math.abs(x-NC.x)>3||Math.abs(y-NC.y)>3){NC.x=x;NC.y=y;NC.dirty=0;NC.p.length=0;NC.d.length=0;
   const i0=Math.max(0,Math.floor(x-NCR)),i1=Math.min(N-1,Math.floor(x+NCR)),j0=Math.max(0,Math.floor(y-NCR)),j1=Math.min(N-1,Math.floor(y+NCR));
-  for(let j=j0;j<=j1;j++){for(let i=i0;i<=i1;i++){const L=pg[j*N+i];if(L)for(const p of L)NC.p.push(p)}for(let q=dgLo(j*N+i0),e=dgLo(j*N+i1+1);q<e;q++)NC.d.push(DS[q])}}return NC}
+  for(let j=j0;j<=j1;j++){for(let i=i0;i<=i1;i++){const L=pg[j*N+i];if(L)for(const p of L)NC.p.push(p)}for(let q=dgLo(j*N+i0),e=dgLo(j*N+i1+1);q<e;q++)if(!DS[q].lmc)NC.d.push(DS[q])}}return NC}
 /* trees are drawn bigger than their models so they stand right next to the dinosaurs */
 const TSC={tree:1.75,palm:1.6,cyp:1.7,pine:1.7,dead:1.6,spine:1.7};
 const TSET={cyp:1,pine:1,dead:1,spine:1},RSET={rockR:1,rockB:1,rockS:1},FB={spine:'pine',rockS:'rock',rockB:'rock'};
@@ -135,7 +135,7 @@ function genProps(){props=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[]
   if(canStand(x,y,.25)&&canStand(x+Math.cos(a+PI/2)*.6,y+Math.sin(a+PI/2)*.6,.1)){const p=mk('dlog',x,y);p.ang=STARTA+PI/2+(R()-.5)*.5;addProp(p);ok=true}}}
  /* lakes and ponds (fresh water, not the sea): cattails in the shallows and along the banks, lily pads out on the calmer
     water, each in patches. Decoration only, from a random stream of its own so the rest of the world is unchanged */
- {const WR=mkR((WSEED^0x1a4e)|0),lake=k=>!T[k]&&SEAO&&!SEAO[k],o1=(WSEED%997)*.37,o2=(WSEED%577)*.53;
+ {const WR=mkR((WSEED^0x1a4e)|0),lake=k=>!T[k]&&SEAO&&!SEAO[k]&&!(LMQ&&LMQ[k]),o1=(WSEED%997)*.37,o2=(WSEED%577)*.53;
   for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){const k=j*N+i;let wet=lake(k);
    if(!wet){if(!T[k]||BLK[k])continue;let by=false;for(let v=-1;v<=1&&!by;v++)for(let u=-1;u<=1;u++)if(lake(k+v*N+u)){by=true;break}if(!by)continue}
    for(let c=0;c<3;c++){const x=i+WR(),y=j+WR(),dd=-SDw(x,y),pk=WR(),pv=WR(),ph=WR()*9;
@@ -168,7 +168,7 @@ let DS=[],DK=new Int32Array(0);
 function dgLo(k){let a=0,b=DK.length;while(a<b){const m=(a+b)>>1;if(DK[m]<k)a=m+1;else b=m}return a}
 function placeDecor(){const n=decor.length,K=new Int32Array(n),O=new Uint32Array(n);for(let i=0;i<n;i++){const d=decor[i];K[i]=Math.floor(d.y)*N+Math.floor(d.x);O[i]=i}
  O.sort((a,b)=>K[a]-K[b]||a-b);DS=new Array(n);DK=new Int32Array(n);for(let i=0;i<n;i++){DS[i]=decor[O[i]];DK[i]=K[O[i]]}NC.dirty=1}
-const solidR=p=>p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?.36:0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
+const solidR=p=>p.k==='lmblk'?p.r:p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?.36:0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
 const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stonew:200},WREF={spike:['log',2],gate:['log',3],logw:['log',2],stonew:['stone',4]},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
 /* the nearest point of a prop's solid shape: a wall is a line along its edge; a lean-to is the ground under its roof
    (a box from the front posts back to where the roof meets the ground); anything else is its centre */

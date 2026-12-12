@@ -304,9 +304,15 @@ function rimSegs(c){if(c.rimS)return c.rimS;const h1=c.h1o??c.lv*CTH+CTH*(c.tall
  return c.rimS={K,d}}
 const rimDepth=c=>c.rimD!=null?c.rimD:Math.max(...rimSegs(c).d);
 function cfDraw(L,rim){for(const c of L){const g=cfGet(c),v=rim?g.cv:g.v,n=rim?g.cn:g.n;if(n){gl.bindVertexArray(v);gl.drawArrays(gl.TRIANGLES,0,n)}}}
+/* a vine stem's distance out from the rock along its length (raw: how far the rock reaches at each point, vr: the stem's
+   radius, same units): evened out over three points either side so it runs straight past seams and ledges, sinking up to
+   about three quarters of its thickness into a bulge rather than jogging out round it, but never further. Used by the
+   cliff vines (here) and the lookout spires' (23) */
+const VINER=.8;
+function vineOut(raw,vr){const n=raw.length,o=[];for(let k=0;k<n;k++){let s=0,c=0;for(let j=Math.max(0,k-3);j<=Math.min(n-1,k+3);j++){s+=raw[j]+vr*.9;c++}o.push(Math.max(s/c,raw[k]+vr*.25))}return o}
 function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n=2*N+1;let F=PHG;if(PHG.sc){F=new Float32Array(PHG.length);for(let k=0;k<F.length;k++)F[k]=PHG[k]*PHG.sc}TX.ch=mkTex(n,n,gl.R16F,gl.RED,gl.FLOAT,F,1)}
  if(CFM){for(const g of CFM.cache.values())cfFree(g);CFM=null}
- if(!CLS.length||!PG.cf)return;const V=[],C=[];let pid=0;const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+ if(!CLS.length||!PG.cf)return;let V=[],C=[];let pid=0;const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
  const W=(x,y,h)=>[x*TU,h*HU,y*TU];
  const tri=(a,b,c,want,m,pt,ua,ub,uc)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
   if(n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0)n=n.map(x=>-x);for(const[p,uv]of[[a,ua],[b,ub],[c,uc]])V.push(p[0],p[1],p[2],n[0],n[1],n[2],m,pt,uv[0],uv[1])};
@@ -330,7 +336,8 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
     piece comes from its own position, so a bucket rebuilt later is identical (part numbers start from the bucket's own) */
  const CH=[];for(let bi=0;bi<CLB.length;bi++)if(CLB[bi].length)CH.push({x0:(bi%CLW)*8,y0:Math.floor(bi/CLW)*8,bi});
  const build=bi=>{const BL=CLB[bi];V.length=0;C.length=0;pid=(bi*61)%800;
- for(const c of BL){const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1),h0B=c.h0b??h0,h1B=c.h1b??h1,H0=t=>h0+(h0B-h0)*t,H1=t=>h1+(h1B-h1)*t,m=MM[c.m],dx=c.bx-c.ax,dy=c.by-c.ay,L=Math.hypot(dx,dy),tx=dx/L,ty=dy/L,nx=c.nx,ny=c.ny,out=[nx,0,ny];
+ /* one wall piece; solo: its rock only (no vine), built into a scratch list to see how far it reaches (vineRZ) */
+ const piece=(c,solo)=>{const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1),h0B=c.h0b??h0,h1B=c.h1b??h1,H0=t=>h0+(h0B-h0)*t,H1=t=>h1+(h1B-h1)*t,m=MM[c.m],dx=c.bx-c.ax,dy=c.by-c.ay,L=Math.hypot(dx,dy),tx=dx/L,ty=dy/L,nx=c.nx,ny=c.ny,out=[nx,0,ny];
   const qx=Math.round(c.x*37),qy=Math.round(c.y*37),nr=Math.max(c.side?1:2,Math.round(Math.max(h1-h0,h1B-h0B)/(12+hs(qx,qy)*7)));
   /* row cuts: height at t=0 and t=1 (fractions of the face) */
   const cut=[[0,0]];for(let r=1;r<nr;r++){const b=r/nr,j2=.42/nr;cut.push([b+(hs(qx+r*7,qy-r*3)-.5)*j2*2,b+(hs(qx-r*5,qy+r*9)-.5)*j2*2])}cut.push([1,1]);
@@ -352,32 +359,40 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
      quad(T0,T1,B1,B0,[0,1,0],mo?MOSS:m,pt,[0,0],[1,0],[1,1],[0,1])}}}
   /* a plain backing of rock just behind the blocks, so no gap between them ever shows the ground behind the face */
   {const bp=100+(pid++%800),d0=-.02;quad(P(0,d0,H0(0)-2),P(1,d0,H0(1)-2),P(1,d0,H1(1)-1),P(0,d0,H1(0)-1),out,m,bp,[0,0],[1,0],[1,1],[0,1])}
-  /* a vine: two leafy strands up the face from the foot to the rim (a few leaves spill over the top), leaf green on dark
-     stems, standing just proud of the rock; every leaf its own part, so the outlines draw round each */
-  /* how far the rock stands out at (t along the piece, height h): the block there, its depth from foot to top and its
-     bulge (.62 at the corners, .95 at the edge middles, 1.22 in the centre), so the vine can lie right on it */
-  const faceD=(t,h)=>{let r=0;while(r<nr-1&&h>HC(r+1,t))r++;const lo=HC(r,t),hi=r===nr-1?H1(t):HC(r+1,t),v=Math.max(0,Math.min(1,(h-lo)/Math.max(.01,hi-lo))),R=FD[r],S=R.sp;
-   let b=0;while(b<R.bd.length-1&&t>S[b+1][0]+(S[b+1][1]-S[b+1][0])*v)b++;const l=S[b][0]+(S[b][1]-S[b][0])*v,rr=S[b+1][0]+(S[b+1][1]-S[b+1][0])*v,u=Math.max(0,Math.min(1,(t-l)/Math.max(1e-4,rr-l)));
-   const[dB,dT]=R.bd[b],fu=1-Math.abs(u-.5)*2,fv=1-Math.abs(v-.5)*2;return(dB+(dT-dB)*v)*(.62+.33*(fu+fv)-.06*fu*fv)};
-  if(c.vine){const LF=MI.vineL,ST=MI.vineS,vr=mkR((Math.round(c.x*131)*7+Math.round(c.y*71)*13)|0),vp=100+(pid++%800),hb=H0(.5)+.5,ht=H1(.5)+1,
-    /* lying on the rock: the most it stands out anywhere across the leaf's width, plus a hair */
-    FDw=(t,h,w)=>Math.max(faceD(t,h),faceD(Math.max(0,t-w/L),h),faceD(Math.min(1,t+w/L),h))+.02;
-   /* one wiggly stem up the middle, with small ragged leaves clustered tight along both sides (no outlines: flecks of green) */
-   let pv=hb,po=0,ph=0;for(let h=hb+1.6;pv<ht;h+=1.6+vr()*1.4){h=Math.min(h,ht);const o=(vr()-.5)*.09;
-    const da=FDw(.5+po/L,pv,.03),de=FDw(.5+o/L,Math.min(h,H1(.5)-.5),.03);
-    const a=P(.5+(po-.024)/L,da,pv),b=P(.5+(po+.024)/L,da,pv),e=P(.5+(o+.024)/L,de,h),f=P(.5+(o-.024)/L,de,h);quad(a,b,e,f,out,ST,vp,[0,0],[1,0],[1,1],[0,1]);
-    for(let k=0;k<3;k++){if(vr()<.2)continue;const sd=(ph++%2?1:-1),lh=pv+(h-pv)*(.15+k*.33)+(vr()-.5),lo=po+(o-po)*(.15+k*.33)+(k%2?-sd:sd)*(.045+vr()*.07),w=.016+vr()*.022,hh=.45+vr()*.7,d=FDw(.5+lo/L,Math.min(lh,H1(.5)-.5),w+.02)+vr()*.012,tl=(vr()-.5)*.03;
-     quad(P(.5+(lo-w)/L,d,lh-hh),P(.5+(lo+w)/L,d,lh-hh),P(.5+(lo+w+sd*.02)/L,d+tl,lh+hh),P(.5+(lo-w+sd*.02)/L,d+tl,lh+hh),out,LF,vp,[0,0],[1,0],[1,1],[0,1])}
-    pv=h;po=o}
-   /* a clump over the lip: a mat of leaves on the rim, and a curtain of short uneven tendrils hanging down the top of the
-      face (longest near the middle, where the vine carries on down), mostly sunlit green with darker flecks for depth */
-   const TK=MI.vineT,lc=()=>vr()<.3?LF:TK,fl=(t,dd,h,w,hh,m)=>{const d=FDw(t,Math.min(h,H1(t)-.3),w+.02)+dd;quad(P(t-w/L,d,h-hh),P(t+w/L,d,h-hh),P(t+w/L,d+.01,h+hh),P(t-w/L,d+.01,h+hh),out,m,vp,[0,0],[1,0],[1,1],[0,1])};
-   for(let k=0;k<8;k++){const o=(k/7-.5)*.64+(vr()-.5)*.04,tc=.5+o/L,top=H1(tc)+.6,len=2+vr()*(16-Math.abs(o)*26)+(Math.abs(o)<.08?6:0);
-    for(let h=top;h>top-len;h-=.9+vr()*.6){const f=(top-h)/Math.max(1,len),sp=.028*(1-f*.5);fl(.5+(o+(vr()-.5)*2*sp)/L,vr()*.02,h,.014+vr()*.018*(1-f*.5),.4+vr()*.4,lc())}}
-   for(let k=0;k<22;k++){const o=(vr()-.5)*.68,tc=.5+o/L,h=H1(tc)+.4-vr()*vr()*2.6;fl(tc,.01+vr()*.02,h,.022+vr()*.025,.5+vr()*.5,lc())}
-   for(let k=0;k<16;k++){const o=(vr()-.5)*.72,t=.5+o/L,w=.02+vr()*.025,h=H1(t)+.3,dl=FDw(t,h-1.8,w+.02)+.01,dt=FDw(t,H1(t)-.3,w+.02);quad(P(t-w/L,dt,h),P(t+w/L,dt,h),P(t+w/L,dl,h-1.6-vr()),P(t-w/L,dl,h-1.6),out,lc(),vp,[0,0],[1,0],[1,1],[0,1]);quad(P(t-w/L,.12+vr()*.1,h+.5),P(t+w/L,.12,h+.5),P(t+w/L,dt,h),P(t-w/L,dt,h),[0,1,0],lc(),vp,[0,0],[1,0],[1,1],[0,1])}
-   for(let k=0;k<64;k++){const r=Math.sqrt(vr()),a=vr()*Math.PI,o=Math.cos(a)*.42*r,dd=-Math.sin(a)*.42*r+.3*(1-r),t=.5+o/L,w=.026+vr()*.035,h=H1(t)+.4+(1-r)*1.4+vr()*.4;
-    quad(P(t-w/L,dd-.03,h),P(t+w/L,dd-.03,h),P(t+w/L,dd+.03,h+.2),P(t-w/L,dd+.03,h+.2),[0,1,0],lc(),vp,[0,0],[1,0],[1,1],[0,1])}}
+  /* how far out the rock reaches at each spot of the vine, from the real blocks of this piece and of every piece near it
+     (on a double cliff the lower wall stands in front of the tall one behind): the pieces are built into a scratch list
+     and their triangles stamped onto a grid across the vine (o: tiles along the piece from its middle, every .02, and
+     height every .5), keeping the furthest out (tiles out from the face line) */
+  let RZ=null;const LL=L+exA+exB,A0x=c.ax-tx*exA,A0y=c.ay-ty*exA,ZO=.62,ZC=Math.round(ZO*2/.02)+1,zh0=Math.min(h0,h0B)-6,zh1=Math.max(h1,h1B)+8,ZR=Math.ceil((zh1-zh0)/.5)+1;
+  if(c.vine&&!solo&&c.vine.md===undefined){const sV=V,sC=C,sp0=pid;V=[];C=[];for(const q of CLS)if(Math.abs(q.x-c.x)<3.5&&Math.abs(q.y-c.y)<3.5)piece(q,1);const TV=V;V=sV;C=sC;pid=sp0;
+   const Z=new Float32Array(ZC*ZR).fill(-1e9),loc=(k)=>{const x=TV[k]/TU,y=TV[k+2]/TU,h=TV[k+1]/HU,ax2=x-A0x,ay2=y-A0y;return[(ax2*tx+ay2*ty)-LL*.5,ax2*nx+ay2*ny,h]};
+   for(let k=0;k<TV.length;k+=30){const a=loc(k),b=loc(k+10),e=loc(k+20);
+    if(Math.max(a[0],b[0],e[0])<-ZO||Math.min(a[0],b[0],e[0])>ZO||Math.max(a[2],b[2],e[2])<zh0||Math.min(a[2],b[2],e[2])>zh1)continue;
+    const span=Math.max(Math.abs(a[0]-b[0]),Math.abs(a[0]-e[0]),Math.abs(b[0]-e[0]))/.02+Math.max(Math.abs(a[2]-b[2]),Math.abs(a[2]-e[2]),Math.abs(b[2]-e[2]))/.5,ns=Math.min(80,Math.ceil(span)+1);
+    for(let i=0;i<=ns;i++)for(let j=0;j<=ns-i;j++){const u=i/ns,v=j/ns,w=1-u-v,o=a[0]*w+b[0]*u+e[0]*v,d=a[1]*w+b[1]*u+e[1]*v,h=a[2]*w+b[2]*u+e[2]*v,ci=Math.round((o+ZO)/.02),ri=Math.round((h-zh0)/.5);
+     if(ci<0||ci>=ZC||ri<0||ri>=ZR||d<-.6||d>.95)continue;const q=ri*ZC+ci;if(d>Z[q])Z[q]=d}}/* only rock near this face: from just behind it to a lower wall a little in front (not walls across a gully) */
+   /* spread by a cell each way, so nothing between two stamped points is missed */
+   RZ=new Float32Array(ZC*ZR).fill(-1e9);for(let r=0;r<ZR;r++)for(let ci=0;ci<ZC;ci++){let m=-1e9;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=ci+dc;if(rr>=0&&rr<ZR&&cc>=0&&cc<ZC&&Z[rr*ZC+cc]>m)m=Z[rr*ZC+cc]}RZ[r*ZC+ci]=m}}
+  /* the vine: the lookout spire's vine (two round stems twisting up, leaves along them), baked once into a model of its
+     own (v.md, drawn with the talus in 15 at v.W), every point just outside the rock as the reach grid has it, so it
+     never runs inside a block or a lower wall standing in front; over the lip it lies on the top */
+  if(c.vine&&!solo&&c.vine.md===undefined){const v=c.vine,O=wpt(v.x,v.y,h0),VR=VINER,sd=Math.round(c.x*131)*7+Math.round(c.y*71)*13,
+    rzR=(o,h)=>{if(!RZ)return -1e9;const ci=Math.round((o+ZO)/.02),ri=Math.round((h-zh0)/.5);return ci<0||ci>=ZC||ri<0||ri>=ZR?-1e9:RZ[ri*ZC+ci]},
+    reach=(o,h,w,lo=-1.2,hi=1.2)=>{let m=-1e9;for(let dh=lo;dh<=hi+1e-6;dh+=.6)for(const dl of[-1,0,1])m=Math.max(m,rzR(o+dl*w,h+dh/HU));return m},
+    G=(o,d,h)=>{const q=LL*.5+o,w=wpt(A0x+tx*q+nx*d,A0y+ty*q+ny*d,h);return[w[0]-O[0],w[1]-O[1],w[2]-O[2]]};
+   v.W=O;v.md=RZ?model([()=>{for(const s of[-1,1]){const zf=h=>(s*1.6+Math.sin(h*HU*.11+s+sd%7)*2.2)/TU,pts=[],at=[];
+     for(let h=H0(.5)+.2;h<=H1(.5)+.6;h+=2/HU){const o=zf(h),r=reach(o,h,VR/TU,-4.2,3);if(r<-1e8)break;at.push([o,r,h])}
+     if(at.length<2)continue;const RAW=at.map(a=>a[1]);{const D=vineOut(RAW,VR/TU);at.forEach((a,k)=>a[1]=D[k])}
+     /* over the lip and onto the top (never into a wall rising behind it) */
+     const l=at[at.length-1];for(const dd of[2.2,5]){const o=l[0]+s*.6*dd/TU,h=H1(.5)+VR*.8/HU;at.push([o,Math.max(-dd/TU,rzR(o,H1(.5)+2)+VR/TU),h])}
+     for(const a of at)pts.push(G(a[0],a[1],a[2]));chain(pts,pts.map(()=>VR),'vineL',9);
+     at.forEach((a,k)=>{{const q=hsh3(k+sd%97,s+3,5),top=k>=at.length-2,lo=a[0]+(q-.5)*5/TU,
+      lh=top?a[2]+.4/HU:a[2]+(q-.5)*2/HU,ld=top?a[1]:Math.max(a[1]+.2/TU,reach(lo,lh,1.2/TU)+.5/TU);
+      E(G(lo,ld,lh),[1.8,1.1,2.4],Rypr(q*3,q-.5,0),'leaf',9)}
+      /* where the rock steps in or out (a ledge, a seam between rows) a few more leaves, further out, so the vine reads
+         as unbroken where the lip would hide the stem */
+      if(k>0&&k<RAW.length-1&&Math.abs(RAW[k+1]-RAW[k-1])>.6/TU)for(let e=0;e<2;e++){const q=hsh3(k+sd%89,e,11),lo=a[0]+(q-.5)*3/TU,lh=a[2]+(e-.5)*.9/HU;
+       E(G(lo,Math.max(a[1],reach(lo,lh,1.2/TU)+.5/TU)+.7/TU,lh),[2,1.2,2.6],Rypr(q*5,q-.5,0),'leaf',9)}})}}]):null}
   /* the rim strip, at the top height, from just behind the face to .8 tile in */
   const ax=c.ax-tx*(shA?0:.08),ay=c.ay-ty*(shA?0:.08),bx=c.bx+tx*(shB?0:.08),by=c.by+ty*(shB?0:.08),hz=h1*HU,
    rcut=(o,x0,y0,d)=>{if(!o)return d;const s0=(x0-o.ax)*o.nx+(y0-o.ay)*o.ny,s1=(x0-nx*d-o.ax)*o.nx+(y0-ny*d-o.ay)*o.ny;return s1>0&&s0<=0?Math.max(.1,d*s0/(s0-s1)):d},RS=c.rimD!=null?null:rimSegs(c),RD=rimDepth(c),dAt=i=>RS?RS.d[i]:RD,KS=RS?RS.K:1,ra=rcut(shA&&c.na,ax,ay,dAt(0)),rb=rcut(shB&&c.nb,bx,by,dAt(KS-1));
@@ -388,7 +403,8 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
      corner (from the shared point back along both pieces' insides) closes it */
   if(RD>0)for(const[o,px,py,rr]of[[c.na,c.ax,c.ay,ra],[c.nb,c.bx,c.by,rb]]){if(!o||o.back||rimDepth(o)<=0)continue;const oh=o.h1o??o.lv*CTH+CTH*(o.tall||1);if(Math.abs(oh-h1)>1)continue;
    const dn=o.nx*nx+o.ny*ny;if(dn>.995)continue;const r2=Math.min(rr,rimDepth(o)),mx=nx+o.nx,my=ny+o.ny,ml=Math.hypot(mx,my)||1,rm=r2/Math.max(.5,ml/2);
-   C.push(px,py,hz,px-nx*r2,py-ny*r2,hz,px-mx/ml*rm,py-my/ml*rm,hz,px,py,hz,px-mx/ml*rm,py-my/ml*rm,hz,px-o.nx*r2,py-o.ny*r2,hz)}}
+   C.push(px,py,hz,px-nx*r2,py-ny*r2,hz,px-mx/ml*rm,py-my/ml*rm,hz,px,py,hz,px-mx/ml*rm,py-my/ml*rm,hz,px-o.nx*r2,py-o.ny*r2,hz)}};
+ for(const c of BL)piece(c);
  const g={n:V.length/10,cn:C.length/3,v:null,b:null,cv:null,cb:null};
   if(g.n)[g.b,g.v]=mk(V,()=>{att(PG.cf,'aP',3,10,0);att(PG.cf,'aN',3,10,3);att(PG.cf,'aI',4,10,6)});
   if(g.cn)[g.cb,g.cv]=mk(C,()=>{att(PG.ground,'aP',3,3,0)});V.length=0;C.length=0;CFM.tri+=g.n/3;return g};
@@ -442,6 +458,7 @@ function genMap(){NEAR=null;T=new Uint8Array(N*N);BLK=new Uint8Array(N*N);const 
   for(let j=cy-R0;j<=cy+R0;j++)for(let i=cx-R0;i<=cx+R0;i++){const d=Math.hypot(i-cx,j-cy);if(d>R0||i<4||j<4||i>N-5||j>N-5)continue;const t=T[j*N+i];if(!t||t===1)continue;
    const sc=d+(t===2||t===TALL?0:12*WSC);if(sc>=bs)continue;let ok=true;for(let v=-3;v<=3&&ok;v++)for(let u=-3;u<=3;u++){const n=T[(j+v)*N+i+u];if(!n||n===1){ok=false;break}}if(ok){bs=sc;best=[i,j]}}
   if(best)START=[best[0]+.5,best[1]+.5];else{START=[cx+.5,cy+.5];for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++)T[(cy+v)*N+cx+u]=2}}
+ lmPools();
  MIX=new Uint8Array(N*N);COAST=new Uint8Array(N*N);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const t=T[j*N+i];for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const n=tile(i+u,j+v);if(t&&!n)COAST[j*N+i]=1;if(!t&&n)COAST[j*N+i]=2;if(t&&n&&n!==t)MIX[j*N+i]=1}
   if(!MIX[j*N+i]&&t)for(let v=-2;v<=2&&!MIX[j*N+i];v++)for(let u=-2;u<=2;u++){const n=tile(i+u,j+v);if(n&&n!==t){MIX[j*N+i]=1;break}}}}
