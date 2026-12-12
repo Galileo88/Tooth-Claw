@@ -8672,7 +8672,8 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
   'Fill your waterskin at a lake. A drink gives you more energy.',
   'Watch out for raptors hiding in tall grass!',
   'Flying dinosaurs attack in the daytime. Stay near trees or a fire.'];
- const intoGame=AUTOSTART||PENDLOAD!=null;
+ /* (a reload to join a friend's world of another size counts too: no logo, no 'press to start') */
+ const intoGame=AUTOSTART||PENDLOAD!=null||(()=>{try{return sessionStorage.getItem('tcJoin')!=null}catch(e){return false}})();
  let seen=false;try{seen=localStorage.getItem('tcLogoSeen')==='1'}catch(e){}
  const B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null};
  const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
@@ -9984,6 +9985,7 @@ function netHost(){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath 
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){}})}).catch(e=>netStatus(e.message))}
 function netAccept(w){w.seen=performance.now();w.onmsg=m=>netHostMsg(w,m);w.onclose=()=>netDrop(w)}
 function netHostMsg(w,m){w.seen=performance.now();
+ if(m.t==='hello'&&m.sz&&m.sz!==WSIZE){w.send({t:'welcome',size:WSIZE});return}
  if(m.t==='hello'){const old=NET.conns.find(c=>c.pid===m.pid);if(old){NET.conns=NET.conns.filter(c=>c!==old);old.dropped=1;try{old.close()}catch(e){}}
   else if(NET.conns.length>=NMAX-1){w.send({t:'full'});setTimeout(()=>w.close(),300);return}
   if(m.pid===NPID){w.send({t:'full'});setTimeout(()=>w.close(),300);return}/* (the same device twice) */
@@ -9994,7 +9996,7 @@ function netHostMsg(w,m){w.seen=performance.now();
   toast(old?'Your friend is back':'A friend joined your world');coopSync();return}
  if(!w.rp||w.dropped)return;
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
-function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped)return;
+function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast('A friend left your world');coopSync()}
 /* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
    from the host as they move) */
@@ -10012,7 +10014,7 @@ function netStop(){if(NET.role==='host'){for(const w of NET.conns){w.send({t:'by
 function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){netStatus('Type the 4-letter code first.');return}
  if(NET.role)netStop();netStatus('Looking for the game…');
  ntLoad().then(()=>{NET.role='joining';NET.code=code;
-  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK})};
+  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK,sz:WSIZE})};
   if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
   const peer=new Peer();NET.peer=peer;
   peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>go(w);
@@ -10030,6 +10032,8 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='bye')netLost('The host ended the game.')}
 function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
+ BOOT.loadThen(()=>netEnter2(save))}
+function netEnter2(save){
  newGame(save);dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
  fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
  /* building the world took a while: start the silence clock now and tell the host we're in */
@@ -10108,7 +10112,7 @@ function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title
 /* after a reload into the host's world size, join again by itself */
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
 let NJOIN=null;try{NJOIN=sessionStorage.getItem('tcJoin');sessionStorage.removeItem('tcJoin')}catch(e){}
-setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;BOOT.on=false;netJoin(c)},500);
+setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;BOOT.runAfter(()=>netJoin(c))},500);
 addEventListener('pagehide',()=>{if(NET.role)netStop()});
 prfShow();boot();requestAnimationFrame(frame);
 
