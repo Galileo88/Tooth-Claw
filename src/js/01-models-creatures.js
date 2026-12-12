@@ -704,9 +704,10 @@ const ATK={
  bow:{lean:[-.04,-.05,-.06,-.06,-.06,-.02,0,0],cr:[.3,.35,.4,.4,.4,.35,.3,.2],tw:[-.25,-.32,-.38,-.4,-.4,-.2,-.1,-.05],
   aR:[1.3,1.42,1.48,1.5,1.5,1.45,1.2,.8],bR:[.2,.1,.05,.05,.05,.1,.3,.5],aL:[1.1,1.25,1.3,1.32,1.2,.9,.8,.7],bL:[1,1.6,2.1,2.3,1.2,.6,.8,1],
   fx:[1.4,1.4,1.5,1.5,1.5,1.5,1.4,1.3],bx:[-1.6,-1.7,-1.8,-1.8,-1.8,-1.7,-1.5,-1.3],hp:[0,0,0,0,0,0,0,0]},
- /* the stone pick: overhead, straight down into the rock at the feet */
+ /* the stone pick: overhead, straight down into the rock at the feet, one-handed: the free arm stays low and swings
+    back a little as the pick comes down (it used to rise in front of the chest with the pick arm) */
  pick:{lean:[-.14,-.2,.1,.32,.3,.2,.1,.03],cr:[.3,.5,.7,1.5,1.4,1,.55,.2],tw:[-.32,-.4,0,.34,.32,.2,.08,0],
-  aR:[3.25,3.55,2.45,.95,.85,.7,.48,.3],bR:[.45,.6,.15,.05,.08,.2,.32,.35],aL:[.95,1.1,.5,-.3,-.35,-.2,0,.1],bL:[.7,.6,.4,.3,.3,.35,.35,.3],
+  aR:[3.25,3.55,2.45,.95,.85,.7,.48,.3],bR:[.45,.6,.15,.05,.08,.2,.32,.35],aL:[.4,.5,.3,-.2,-.25,-.1,.1,.2],bL:[.75,.8,.65,.5,.5,.6,.7,.75],abL:[.22,.26,.24,.3,.3,.24,.2,.2],
   fx:[1.4,1.3,2.4,3.1,3.1,2.8,2.2,1.6],bx:[-1.5,-1.8,-1.6,-1.9,-1.9,-1.7,-1.4,-1.1],hp:[-.4,-.5,.2,.7,.6,.3,.1,0]},
  /* the axe: a woodcutter's swing into a trunk at chest height. Feet planted wide, twist away and cock the axe back
     over the shoulder, then drive the hips and shoulders round and swing it level into the wood with the arm straight
@@ -736,6 +737,14 @@ const ATK={
 /* the axe and bone axe swing one-handed: the woodcutter's swing
    for the body and the axe arm, with the free arm held off the handle like the club's */
 ATK.axe={...ATK.two,aL:ATK.one.aL,bL:ATK.one.bL,abL:ATK.one.abL};
+/* the knife and bone knife: a quick jab, not a chop. The hand draws back to the hip with the elbow bent (the blade
+   already pointing forward along the forearm), then the arm drives straight out at chest height as the shoulder turns
+   into it and the weight steps forward, and draws back again; the free arm stays low */
+ATK.knife={lean:[-.04,-.08,.08,.2,.18,.1,.04,0],cr:[.4,.5,.7,1.1,1.05,.8,.55,.35],tw:[-.3,-.4,.1,.4,.36,.2,.05,-.05],
+ aR:[-.2,-.4,.7,1.35,1.3,.9,.4,.15],bR:[1.75,1.95,1,.2,.25,.7,1.2,1.25],abR:[.12,.14,.1,.06,.06,.08,.1,.12],
+ aL:[.35,.4,.2,-.1,-.12,0,.15,.25],bL:[.6,.65,.55,.45,.45,.5,.55,.6],abL:[.22,.24,.22,.26,.26,.22,.2,.2],
+ fx:[1.6,1.5,2.4,3.2,3.2,2.8,2.2,1.7],bx:[-1.7,-1.9,-2,-2.3,-2.3,-2.1,-1.9,-1.6],hp:[0,-.1,.1,.3,.25,.15,.05,0]};
+ATK.bknife=ATK.knife;
 
 const DIE=[ /* lean, bob, arms (a,b,abduct), feet back x/y, head pitch, fall */
  {lean:-.32,bob:-.3,aL:.75,bL:.6,aR:.75,bR:.6,ab:.7,f:[[1.2,0],[-1.6,0]],hp:-1,fall:0},
@@ -763,7 +772,7 @@ function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f
   aL=-g.arm*c;aR=g.arm*c;bL=g.elb+g.elbF*Math.max(0,aL)/g.arm;bR=g.elb+g.elbF*Math.max(0,aR)/g.arm;abL=abR=.1}
  else if(an==='idle'){br=Math.sin(q*TAU);const w=Math.sin(q*TAU-1.1);feet=[{x:1.1,y:0,p:0},{x:-.7,y:0,p:-.05}];fz=1.85;
   hz=.55*w;bob=-.25-.12*Math.abs(w);aL=.1+br*.05;aR=.1-br*.03;bL=.3+br*.06;bR=.32;abL=abR=.12+br*.04;hy=.22*Math.sin(q*TAU-2);hp=.12*br;ptw=.06*w;tw=-.04*w}
- else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','mallet','sickle'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
+ else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','mallet','sickle','torch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
   feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=K.abL?v('abL'):.18;abR=K.abR?v('abR'):wk==='pick'?.05:.1;
   if(wk==='spear')thr=1}
  /* pick-up: a hip hinge, not a squat. Step in, bend the front knee a little (back heel lifts), fold forward from the hips,

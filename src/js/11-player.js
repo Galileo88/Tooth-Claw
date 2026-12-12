@@ -227,10 +227,10 @@ const heldTorchNear=(x,y,r)=>P&&P.alive&&P.tool==='torch'&&P.inv.torch>0&&Math.h
    strike part of each swing (overhead chops come down, the club and axe sweep across on the tool arm's side, a punch or
    spear thrust streaks straight out; no trail for the bow) */
 const TLEN={knife:3.5,club:7.5,mallet:6,sickle:3,axe:7.5,pick:7.5,hoe:8.5,shovel:9,spear:10,torch:6};
-const TWIN={one:[.16,.5],two:[.14,.5],axe:[.14,.5],pick:[.1,.42],fist:[.12,.36],spear:[.12,.36]};
+const TWIN={one:[.16,.5],two:[.14,.5],axe:[.14,.5],pick:[.1,.42],fist:[.12,.36],spear:[.12,.36],knife:[.12,.38],bknife:[.12,.38]};
 let TRL=0,TRU=0,TRN=0;
 function slash(){TRL=1;TRU=0}
-function swingK(wk){return ATK[wk]?[ATK[wk],wk]:['club','knife','bclub','bknife','mallet','sickle'].includes(wk)?[ATK.one,'one']:['hoe','shovel'].includes(wk)?[ATK.two,'two']:[ATK.fist,'fist']}
+function swingK(wk){return ATK[wk]?[ATK[wk],wk]:['club','knife','bclub','bknife','mallet','sickle','torch'].includes(wk)?[ATK.one,'one']:['hoe','shovel'].includes(wk)?[ATK.two,'two']:[ATK.fist,'fist']}
 /* the tool head's offset from the player's feet at swing time u (0..1): world dx, dy (tiles) and height (px) */
 function swingTip(u,wk){const[K,kn]=swingK(wk);let i=0;while(i+1<ATT.length&&u>=ATT[i+1])i++;const j=Math.min(7,i+1),t=i<7?Math.max(0,Math.min(1,(u-ATT[i])/(ATT[j]-ATT[i]))):0,
   v=k=>K[k]?K[k][i]+(K[k][j]-K[k][i])*t:0,lean=v('lean'),y0=-v('cr'),tw=v('tw'),a=v('aR'),b=v('bR'),ab=K.abR?v('abR'):wk==='pick'?.05:.1,hip=10.5+y0,
