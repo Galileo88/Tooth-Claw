@@ -95,6 +95,8 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrPage{flex:1 1 40%;min-width:0;padding:0 4px 8px 20px;border-left:2px solid #1f1a15;box-shadow:inset 2px 0 0 #4a4239}
 #jrPage .jart img{width:100%;max-width:480px;aspect-ratio:160/112;image-rendering:pixelated;display:block;margin:0 auto}
 #jrPage .jart.jq{width:100%;max-width:480px;aspect-ratio:160/112;margin:0 auto;display:flex;align-items:center;justify-content:center;font:400 90px/1 'Kindlewild',sans-serif;color:rgba(178,74,42,.3)}
+/* a creature seen but not learned: its painting faint and colourless */
+#jrGrid .jg.jfaint img,#jrPage .jart.jfaint img{opacity:.3;filter:grayscale(.6)}
 #jrPage h3{margin:6px 0 6px;font:400 38px/1.05 'Kindlewild',sans-serif;color:#f3d6b0;text-shadow:0 2px 0 #1b1611}
 #jrPage .apex+h3{color:#e0705a}
 #jrPage .jd{margin:0 0 12px;font-size:17px;line-height:1.35;color:#e2d6b8}

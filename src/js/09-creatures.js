@@ -133,7 +133,7 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
- P={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:3,coco:1,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};P.ang=STARTA;
+ P={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};P.ang=STARTA;
  FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
@@ -258,7 +258,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   if(dist<TERR_C){d.guard=2.4;d.terrCd=9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.35)}
   else{d.st='stand';tg=Math.atan2(dy,dx);if(!(d.warnT>0)){d.warnT=6;d.call=.9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.2)}}}
  else{const ag=s.aggro*(dark()>.5?1.4:1),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
-  hunt=pl&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0)&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
+  hunt=pl&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0&&!lvlGap(d,P))&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
   if(hunt){if(d.st!=='chase'){d.st='chase';for(const o of dinos)if(o.g===d.g&&!o.goal)o.st='chase';
     if(d.k==='rex'&&rexRoar<=0){rexRoar=25;if(vox(d,'R',90,{vol:1.2,max:6})<0)sfx('roar');shake=.8;}}
    /* walled off from you: it picks ONE section, the nearest in the way, and keeps at it until it breaks (or you're
@@ -537,9 +537,9 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  if(k==='bronto'&&!d.baby&&!(d.calm>0)){const near=d.r+2.2;if(pl&&dist<near&&!lvlGap(d,P))d.mad=Math.max(d.mad,1.4);
   else if(G!=='fight')for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(d,o))continue;if(near2(o,d)<near+o.r){setG(d,'fight',o,1.6);break}}}
  if(BABY[k]&&!d.baby&&k!=='aurochs'&&k!=='bronto'){const kid=myKid(d),nst=d.nest&&d.nest.eggs>0?d.nest:null;for(const T of[kid,nst]){if(!T)continue;
-  if(pl&&!(d.calm>0)){const q=Math.hypot(P.x-T.x,P.y-T.y);if(q<(k==='para'?5.5:T===nst?3.8:4.2)){
+  if(pl&&!(d.calm>0)&&!lvlGap(T,P)&&!lvlGap(d,P)){const q=Math.hypot(P.x-T.x,P.y-T.y);if(q<(k==='para'?5.5:T===nst?3.8:4.2)){/* not across a cliff (Tavis: mothers jumped a level to attack) */
    if(k==='para'){if(G!=='flee')paraAlarm(d,null)}else{d.mad=Math.max(d.mad,6);if(k==='stego')d.prov=12;if(!(d.warnT>0)){d.warnT=8;(vox(d,'A',CALL[k][1])<0&&sfxAt(CALL[k][0],d.x,d.y,CALL[k][1]))}}return}}
-  if(k!=='para'&&G!=='fight'){for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq)continue;if(near2(o,T)<6){setG(d,'fight',o,6);return}}}}}
+  if(k!=='para'&&G!=='fight'){for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(o,T))continue;if(near2(o,T)<6){setG(d,'fight',o,6);return}}}}}
  if(k==='pachy'&&!d.ram&&G!=='flee'&&G!=='fight'){
   if(pl&&!(d.tcd>0)&&dist<5.5&&land(P.x,P.y)){d.ram={st:'warn',t:1.1,tg:P};vox(d,'A',22,{max:2.4});return}
   if(!(d.sparCd>0)&&(!pl||dist>10)&&R()<.05){for(const o of dinos)if(o!==d&&o.k==='pachy'&&live(o)&&!o.ram&&!o.goal&&!(o.sparCd>0)){const q=near2(o,d);if(q>2.2&&q<7){d.ram={st:'spar',t:3,tg:o};o.ram={st:'spar',t:3,tg:d};break}}}}
@@ -669,7 +669,7 @@ function bite(d,o){if(!live(o)||lvlGap(d,o))return;let dmg=d.sp.dmg;const riv=RI
  if(riv&&!live(o)){d.rivF=null;d.toDeath=false;d.rivCd=180;setG(d,null);setTimeout(()=>victoryRoar(d),400)}}/* a fight to the death: the winner roars over the body */
 /* the furry ones (mammals) skin for fur, the rest for leather */
 const FURRY={mammoth:1,saber:1,aurochs:1,santuccimeryx:1};
-function mkCarc(d,by){const s=d.sp,c={carc:1,k:d.k,sp:s,mdk:d.mdk,bsz:d.bsz,x:d.x,y:d.y,ang:d.ang,r:s.r,meat:s.meat*2,max:s.meat*2,fur:0,hide:Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone:Math.max(1,Math.min(5,Math.round(s.meat*.4))),t:0,by,aq:!!s.aq,furSkin:!!FURRY[d.k]};carcs.push(c);
+function mkCarc(d,by){const s=d.sp,c={carc:1,k:d.k,sp:s,mdk:d.mdk,bsz:d.bsz,x:d.x,y:d.y,ang:d.ang,r:s.r,apex:d.apex?1:0,meat:s.meat*2,max:s.meat*2,fur:0,hide:Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone:Math.max(1,Math.min(5,Math.round(s.meat*.4))),t:0,by,aq:!!s.aq,furSkin:!!FURRY[d.k]};carcs.push(c);
 return c}
 /* carcasses rot away if nothing finishes them; the last of one blinks out */
 /* a carcass lasts long enough to work: skin it for leather, butcher it for meat, then

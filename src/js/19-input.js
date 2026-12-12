@@ -29,6 +29,10 @@ cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='p
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
 cv.addEventListener('pointermove',e=>{if(!yawDrag||e.pointerId!==yawDrag.id)return;yawT+=(e.clientX-yawDrag.x)*(yawDrag.t?.0082:.0075);yawDrag.x=e.clientX});
 const spinEnd=e=>{if(yawDrag&&e.pointerId===yawDrag.id){yawDrag=null;document.body.classList.remove('spin')}};cv.addEventListener('pointerup',spinEnd);cv.addEventListener('pointercancel',spinEnd);
+/* a drag must always end when its finger (or button) lifts, wherever that happens: lifted over a HUD button or a menu
+   that opened mid-drag, or the canvas losing hold of it (iOS interrupting a touch). Otherwise the stale drag stayed
+   set and every later drag was ignored: the camera could no longer be turned */
+addEventListener('pointerup',spinEnd,true);addEventListener('pointercancel',spinEnd,true);cv.addEventListener('lostpointercapture',spinEnd);
 const pad=$('pad'),base=$('base'),knob=$('knob');let padId=null,bx=0,by=0;
 function homeStick(){const r=pad.getBoundingClientRect(),m=innerHeight<=520?78:100;bx=Math.min(m,r.width/2);by=r.height-m;base.style.left=knob.style.left=bx+'px';base.style.top=knob.style.top=by+'px';base.style.opacity=knob.style.opacity=.55}
 pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(e.pointerId);const r=pad.getBoundingClientRect();bx=e.clientX-r.left;by=e.clientY-r.top;

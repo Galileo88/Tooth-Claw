@@ -186,7 +186,7 @@ const coatDur=()=>Math.ceil(durOf('fcoat'));
 function coatWear(dt){if(!P.coat)return;P.dur=P.dur||{};const b=coatDur();P.dur.fcoat=durOf('fcoat')-dt/6;
  if(b>15&&coatDur()<=15)toast('Your fur coat is wearing thin');
  if(P.dur.fcoat<=0){delete P.dur.fcoat;P.worn.back=null;wornSync();toast('Fur coat fell apart');nSnd('tool_weapon_break',.5);burst(P.x,P.y,'#c8b894',10,6)}}
-function skinDone(c){if(!(c.hide>0))return;const out=c.furSkin?'fur':'leather';if(room(out)<1){packFull();return}c.hide--;c.jolt=.3;give(out,1);knifeWear();pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
+function skinDone(c){if(!(c.hide>0))return;jrHarv(c);const out=c.furSkin?'fur':'leather';if(room(out)<1){packFull();return}c.hide--;c.jolt=.3;give(out,1);knifeWear();pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
  if(!c.hide){c.skinned=1;puff(c.x,c.y,'dust')}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5}
 function shakePalm(p){faceTo(p);P.shk=SHK_T;P.shkDone=0;P.cd=SHK_T;P.shkP=p;nSnd('tree_shake',.55);leaves(p.x,p.y,3);
  P.shkFn=()=>{if(!(p.co>0))return;const c=cocoAt(p,p.co-1);p.co--;p.sh=.2;leaves(p.x,p.y,4);
@@ -277,13 +277,13 @@ let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b'
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
 function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'){pickLoose(p);return}
  {const gk=p.k==='rock'?'stone':p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?'log':p.k==='torch'?'torch':null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
- if(p.k==='tree'){p.hp--;give('log',m);burst(p.x,p.y,'#8a5a2b',6,8);leaves(p.x,p.y,4);if(p.hp<=0){give('wood',2+(R()<.5?1:0));give('tseed',1+(R()<.5?1:0));/* felled trees stay stumps now: replant with tree seeds */p.rg=0;leaves(p.x,p.y,10);puff(p.x,p.y,'dust');fell(p)}}
- else if(p.k==='palm'){if(p.co>0&&!chop){p.co--;give('coco',1)}else{p.hp--;give('log',m);if(p.hp<=0){give('wood',1);p.rg=0;if(p.co>0){give('coco',p.co);p.co=0}fell(p)}}leaves(p.x,p.y,3)}
- else if(p.k==='rock'){const n=Math.min(p.amt,m);p.amt-=n;give('stone',n);burst(p.x,p.y,'#c4c8cc',7,6);if(p.amt<=0){p.rg=150;puff(p.x,p.y,'dust')}}
+ if(p.k==='tree'){p.hp--;give('log',m);burst(p.x,p.y,'#8a5a2b',6,8);leaves(p.x,p.y,4);if(p.hp<=0){jrSee('p:'+(p.ts||'tree'));give('wood',2+(R()<.5?1:0));give('tseed',1+(R()<.5?1:0));/* felled trees stay stumps now: replant with tree seeds */p.rg=0;leaves(p.x,p.y,10);puff(p.x,p.y,'dust');fell(p)}}
+ else if(p.k==='palm'){if(p.co>0&&!chop){p.co--;give('coco',1);jrSee('p:palm')}else{p.hp--;give('log',m);if(p.hp<=0){jrSee('p:palm');give('wood',1);p.rg=0;if(p.co>0){give('coco',p.co);p.co=0}fell(p)}}leaves(p.x,p.y,3)}
+ else if(p.k==='rock'){const n=Math.min(p.amt,m);p.amt-=n;give('stone',n);jrSee('m:rock');burst(p.x,p.y,'#c4c8cc',7,6);if(p.amt<=0){p.rg=150;puff(p.x,p.y,'dust')}}
  else if(p.k==='torch'){if(hasProp(p)){delProp(p);give('torch',1)}}
- else if(p.k==='bush'&&P.tool==='sickle'){const b=p.be|0,f=(p.fib??3)*2;if(b)give('berry',b);if(f)give('fiber',f);give('bseed',1+(R()<.5?1:0));if(R()<.5)give('wood',1);
+ else if(p.k==='bush'&&P.tool==='sickle'){jrSee('p:bush');const b=p.be|0,f=(p.fib??3)*2;if(b)give('berry',b);if(f)give('fiber',f);give('bseed',1+(R()<.5?1:0));if(R()<.5)give('wood',1);
   burst(p.x,p.y,'#8a9a3a',10,8);leaves(p.x,p.y,6);puff(p.x,p.y,'dust');delProp(p);/* cut down: wild bushes don't grow back */}
- else if(p.k==='bush'){if(p.be>0){const n=Math.min(p.be,2);p.be-=n;if(!p.be){const D=P.did||(P.did={});D.berries=(D.berries|0)+1}give('berry',n);if(R()<.3)give('bseed',1);burst(p.x,p.y,'#d8263a',4,6)}else{p.fib=(p.fib??3)-1;give('fiber',1);if(R()<.25&&room('wood')>0)give('wood',1);/* now and then a stick too */burst(p.x,p.y,'#8a9a3a',4,5)}leaves(p.x,p.y,2)}
+ else if(p.k==='bush'){jrSee('p:bush');if(p.be>0){const n=Math.min(p.be,2);p.be-=n;if(!p.be){const D=P.did||(P.did={});D.berries=(D.berries|0)+1}give('berry',n);if(R()<.3)give('bseed',1);burst(p.x,p.y,'#d8263a',4,6)}else{p.fib=(p.fib??3)-1;give('fiber',1);if(R()<.25&&room('wood')>0)give('wood',1);/* now and then a stick too */burst(p.x,p.y,'#8a9a3a',4,5)}leaves(p.x,p.y,2)}
  else if(WALL[p.k]&&P.tool==='mallet'){/* the stone mallet knocks your own walls back into shape */p.hp=Math.min(WHP[p.k],p.hp+20);burst(p.x,p.y,'#c4c8cc',6,6);ftext(p.x,p.y,'Repaired','#9dff8a')}
  else if(WALL[p.k]){const st=p.k==='stonew';p.hp-=st?(fam(P.tool)==='pick'?16:3):fam(P.tool)==='axe'?16:8;burst(p.x,p.y,st?'#a8a8a0':'#a7743f',7,8);if(p.hp<=0&&!p.gone){p.gone=1;p.refund=p.k==='gate'?3:2;NAV.t=0}}
  else if(p.k==='raft'){packRaft()}}
@@ -328,7 +328,7 @@ function plantHole(h){faceTo(h);const seed=h.sand?'coco':'tseed';
 const HOLE_T=CYCLE;function holeTick(dt){for(const p of HOLES.slice())if(p.k==='hole'&&(p.age=(p.age||0)+dt)>HOLE_T&&Math.hypot(p.x-P.x,p.y-P.y)>2)delProp(p)}
 /* the sickle through tall grass: every clump in front is cut; a fiber, and now and then wheat seeds */
 function sickleGrass(){const ax=P.x+Math.cos(P.ang)*.7,ay=P.y+Math.sin(P.ang)*.7,ti=Math.floor(ax),tj=Math.floor(ay);let n=0;
- for(let j=tj-1;j<=tj+1;j++)for(let dq=dgLo(j*N+ti-1),dqe=dgLo(j*N+ti+2);dq<dqe;dq++){const d=DS[dq];if((d.k!=='tall'&&!GRASS[d.k])||grassCut(d))continue;if(Math.hypot(d.x-ax,d.y-ay)<.8){d.cutT=now;d.cutR=d.k==='tall'?2*CYCLE:GRASS_T;n++;if(d.k==='tall')burst(d.x,d.y,'#b8b060',3,4)}}
+ for(let j=tj-1;j<=tj+1;j++)for(let dq=dgLo(j*N+ti-1),dqe=dgLo(j*N+ti+2);dq<dqe;dq++){const d=DS[dq];if((d.k!=='tall'&&!GRASS[d.k])||grassCut(d))continue;if(Math.hypot(d.x-ax,d.y-ay)<.8){d.cutT=now;d.cutR=d.k==='tall'?2*CYCLE:GRASS_T;n++;if(d.k==='tall'){burst(d.x,d.y,'#b8b060',3,4);jrSee('p:tall')}}}
  if(!n)return false;P.cd=TW.sickle[2];P.atk=.3;swingSnd('knife');gatherSnd({k:'bush'});give('fiber',1);if(R()<.35)give('wseed',1);return true}
 /* the kind of tree that grows from a seed: whatever grows wild in that land */
 const TREEB={2:'tree',3:'tree',15:'tree',4:'cyp',5:'pine',7:'pine',6:'dead',8:'dead',9:'spine',10:'spine',11:'spine'};

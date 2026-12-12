@@ -59,8 +59,14 @@ function dropStep(dt){const F=P.fall;F.t+=dt;if(!F.yd&&F.h0-F.h1>=CTH*1.5&&F.t>=
  if(lv>=1){flash=1;shake=Math.max(shake,lv>=2?.7:.45);rumble(lv>=2?1:.7,.5,lv>=2?320:220);pHurtSnd();P.hurt=.3;burst(P.x,P.y,'#e03a3a',lv>=2?12:8,14,1,1);hurtP(lv>=2?50:25,'fall')}}
 /* how far a creature keeps from unwalkable cliff ground: its body radius and a little more, so it neither hangs over
    an edge on top nor pokes into the rock at a foot. One already closer may still move away from the edge */
-function cliffClear(e,x,y){if(!CDG||!e.dino||e.sp.fly)return true;const need=Math.min(1.1,e.r+.12),c=gridAt(CDG,x,y);if(c>=need)return true;
- const c0=gridAt(CDG,e.x,e.y);return c0<need&&c>c0+1e-5}
+function cliffClear(e,x,y){if(!CDG||!e.dino||e.sp.fly)return true;const need=Math.min(1.1,e.r+.12),c=gridAt(CDG,x,y);
+ if(c<need){const c0=gridAt(CDG,e.x,e.y);if(!(c0<need&&c>c0+1e-5))return false}
+ /* and its head, which reaches out in front of the body (Tavis: heads poked into walls): the spot about where the head
+    is must be off the cliff band too, unless this step takes the head further from it */
+ const hr=headR(e);if(hr>0){const ca=Math.cos(e.ang),sa=Math.sin(e.ang),h1=gridAt(CDG,x+ca*hr,y+sa*hr);if(h1<.08){const h0=gridAt(CDG,e.x+ca*hr,e.y+sa*hr);if(!(h1>h0+1e-5))return false}}
+ return true}
+/* how far in front of a creature's middle its head reaches (tiles): from the model's furthest part, cached per kind */
+const HEADR={};function headR(e){const k=e.mdk||e.k;if(HEADR[k]!=null)return HEADR[k];const md=MD[k]||MD[e.k];if(!md||!md.rad)return 0;return HEADR[k]=Math.max(0,Math.min(2.2,md.rad/TU*.8*(e.bsz||1)))}
 function canStand(x,y,r){const m=Math.min(r,.35);return walk(x,y)&&walk(x+m,y)&&walk(x-m,y)&&walk(x,y+m)&&walk(x,y-m)}
 /* with a raft the player can also stand on open water */
 const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
