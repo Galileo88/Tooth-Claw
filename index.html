@@ -8703,7 +8703,9 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
   if(B.phase==='load'&&!B.hold&&allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
  /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
  B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{fn();B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   /* the screen always comes down, even if building throws (the error is still reported) */
+   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
  if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
  return B})();
@@ -10020,26 +10022,31 @@ function netStop(){if(NET.role==='host'){for(const w of NET.conns){w.send({t:'by
 function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){netStatus('Type the 4-letter code first.');return}
  if(NET.role)netStop();netStatus('Looking for the game…');
  ntLoad().then(()=>{NET.role='joining';NET.code=code;
-  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK,sz:WSIZE})};
+  /* never hang: if the join hasn't got into the world in 30 s, say where it stopped */
+  const jt=NET.jt=(NET.jt||0)+1;setTimeout(()=>{if(NET.jt===jt&&NET.role==='joining')netFail(NET.hc&&NET.hc.open?"The host didn't answer. Is their game still open?":"Couldn't reach the host. Check the code and try again.")},30000);
+  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK,sz:WSIZE})};
   if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
   const peer=new Peer();NET.peer=peer;
   peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>go(w);
-   setTimeout(()=>{if(NET.role==='joining'&&!w.open)netStatus('Still trying… check the code, or that the host is in their world.')},12000)});
+   setTimeout(()=>{if(NET.role==='joining'&&!w.open)netStatus('Still trying to reach the host…')},10000)});
+  peer.on('disconnected',()=>{if(NET.role==='joining')netStatus('Lost the co-op service, retrying…');try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>netFail(e.type==='peer-unavailable'?'No game with that code.':'Problem: '+(e.type||e)))}).catch(e=>netFail(e.message))}
 function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
    if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
-   if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;reloadWith(m.size,LOOK);return}
-  netEnter(m.save);return}
+   if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;NET.jt=0;
+   const pr=NET.peer;setTimeout(()=>{try{if(pr)pr.destroy()}catch(e){}reloadWith(m.size,LOOK)},250);return}
+  NET.jt=0;netStatus("Building your friend's island…");netEnter(m.save);return}
  if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m)}
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='bye')netLost('The host ended the game.')}
 function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
  BOOT.hold=false;BOOT.loadThen(()=>netEnter2(save))}
-function netEnter2(save){
+function netEnter2(save){try{netEnter3(save)}catch(e){const m=(e&&e.message)||String(e);setTimeout(()=>{toast("Joining hit a problem: "+m.slice(0,90))},1200);throw e}}
+function netEnter3(save){
  newGame(save);dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
  fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
  /* building the world took a while: start the silence clock now and tell the host we're in */
@@ -10107,7 +10114,9 @@ function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)r
   if(LKQ.length)setTimeout(step,60);else lkOn=0};setTimeout(step,0)}
 
 /* ---------- the Co-op screen ---------- */
-function netStatus(s){NET.status=s||'';const e=$('coSt');if(e)e.textContent=NET.status}
+function netStatus(s){NET.status=s||'';const e=$('coSt');if(e)e.textContent=NET.status;
+ /* joining under the loading screen (after a size reload): show each step there too */
+ if(BOOT.hold&&NET.status)try{$('bootTip').textContent=NET.status}catch(e){}}
 function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title';let h='';
  if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Your room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Co-op on their title screen and type this code. ${n} of ${NMAX} players here.</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Stop sharing</button>`}
  else if(NET.role==='guest')h=`<p class="msub">You're in a friend's world (room ${NET.code}).</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Leave</button>`;
@@ -10118,6 +10127,7 @@ function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost();if(q('coStop'))q('coStop').onclick=()=>{const g=netStop();if(g)toTitle()};
  if(q('coJoin'))q('coJoin').onclick=()=>netJoin(q('coCode').value);if(q('coCode'))q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()}}
 /* after a reload into the host's world size, join again by itself */
+addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
 let NJOIN=null;try{NJOIN=sessionStorage.getItem('tcJoin');sessionStorage.removeItem('tcJoin')}catch(e){}
 if(NJOIN){BOOT.hold=true;try{$('bootTip').textContent="Joining your friend's world…"}catch(e){}}

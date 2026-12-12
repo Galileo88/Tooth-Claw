@@ -49,7 +49,9 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
   if(B.phase==='load'&&!B.hold&&allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
  /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
  B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{fn();B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   /* the screen always comes down, even if building throws (the error is still reported) */
+   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
  if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
  return B})();
