@@ -87,8 +87,11 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
 function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
-   try{sessionStorage.setItem('tcJoin',NET.code)}catch(e){}netStatus('Getting the world ready…');reloadWith(m.size,LOOK);return}
-  netEnter(m.save);return}
+   let tried=null;try{tried=sessionStorage.getItem('tcJoinTry')}catch(e){}
+   if(tried===NET.code+m.size){try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netFail("Couldn't set up that world size on this device.");return}
+   try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
+   if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;reloadWith(m.size,LOOK);return}
+  try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netEnter(m.save);return}
  if(m.t==='snap'&&NET.role==='guest')netSnap(m);
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');

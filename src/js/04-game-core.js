@@ -12,7 +12,7 @@ const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){re
    set) builds that game's size; otherwise the page is the main menu, whose background is always a quick Small world */
 const WSZ={small:384,medium:768,large:1024,xl:2048,s1:192,m1:384,l1:512},
  SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}if(MOBILE&&s==='xl'){s='large';try{localStorage.setItem('dinoIsleSize','large');localStorage.removeItem('dinoIsleXlTry')}catch(e){}}return WSZ[s]?s:'medium'})(),
- WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
+ WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   if(MOBILE&&s==='xl')s='large';return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;

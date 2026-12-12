@@ -2725,7 +2725,7 @@ const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){re
    set) builds that game's size; otherwise the page is the main menu, whose background is always a quick Small world */
 const WSZ={small:384,medium:768,large:1024,xl:2048,s1:192,m1:384,l1:512},
  SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}if(MOBILE&&s==='xl'){s='large';try{localStorage.setItem('dinoIsleSize','large');localStorage.removeItem('dinoIsleXlTry')}catch(e){}}return WSZ[s]?s:'medium'})(),
- WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
+ WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   if(MOBILE&&s==='xl')s='large';return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
@@ -10017,8 +10017,11 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
 function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
-   try{sessionStorage.setItem('tcJoin',NET.code)}catch(e){}netStatus('Getting the world ready…');reloadWith(m.size,LOOK);return}
-  netEnter(m.save);return}
+   let tried=null;try{tried=sessionStorage.getItem('tcJoinTry')}catch(e){}
+   if(tried===NET.code+m.size){try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netFail("Couldn't set up that world size on this device.");return}
+   try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
+   if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;reloadWith(m.size,LOOK);return}
+  try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netEnter(m.save);return}
  if(m.t==='snap'&&NET.role==='guest')netSnap(m);
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
