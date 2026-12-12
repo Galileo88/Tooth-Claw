@@ -9767,6 +9767,8 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 .mopts .lbl{margin:0;text-align:left}
 /* every row's buttons on the same four columns,so a two- or three-button row lines up under the four-button ones */
 .mopts .segs{display:grid;grid-template-columns:repeat(4,1fr)}
+/* phones have no XL world size: New Game's rows are 3 wide there, and the panel narrower to match */
+#newgame:not(:has([data-size="xl"])) .mopts .segs{grid-template-columns:repeat(3,1fr)}#newgame:not(:has([data-size="xl"])) .mpanel{width:680px!important}
 @media(max-height:620px){.mopts{row-gap:9px;column-gap:14px}}
 @media(max-height:460px){.mopts{row-gap:6px;column-gap:12px}}
 @media(max-height:315px){.mopts{row-gap:4px}}
