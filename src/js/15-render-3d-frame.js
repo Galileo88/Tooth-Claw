@@ -156,6 +156,8 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[LOOK==='woman'?1:0],a=T[
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){R3.toP=1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.bknife?'bknife':P.knife?'knife':'fist'):P.grab>0||P.eat>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
+ /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
+ {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
  if(P.riding&&P.alive&&mset('raft')){const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;pushM(mset('raft'),0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
  else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
  if(P.riding&&P.alive){W=[W0[0],W0[1]+4*HU,W0[2]]}
@@ -331,7 +333,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9)}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  R3.tcl=tcFrame(r,u,bx,by);
  COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90))propM(p,PW,pX,pY);

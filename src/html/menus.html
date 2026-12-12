@@ -9,7 +9,7 @@
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="ach">Achievements</button>
+      <button class="mb" data-go="coop">Co-op</button>
       <button class="mb" data-go="options">Options</button>
       <button class="mb" data-go="controls">Controls</button>
     </nav>
@@ -24,8 +24,17 @@
     <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
     <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
     <div><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
+    <p id="ngNote" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
+  </div>
+</section>
+<section id="coop" class="ov menu">
+  <div class="tablet mpanel" style="width:520px">
+    <h2>Co-op</h2>
+    <div id="coBody" class="mbody"></div>
+    <p id="coSt" class="msub"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
   </div>
 </section>
 <section id="ach" class="ov menu">
@@ -71,6 +80,7 @@
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
+    <button class="mb" data-go="coop">Co-op</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="controls">Controls</button>

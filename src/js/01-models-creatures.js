@@ -826,7 +826,7 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   if(arm){seg(add(K,scl(sub(A,K),.22)),add(K,scl(sub(A,K),.78)),1.42,'armL',pid);if(arm>1)ball(add(K,[.75,0,0]),1.25,'bone',pid)}}
  /* an early human: a fur wrap at the hips (a longer hide one for the woman), a hide tunic tied with a cord, a hide bundle
     and a rolled fur on the back, bare arms, shaggy hair: a beard for the man, long hair down the back for the woman */
- const W8=LOOK==='woman';
+ const W8=(HLOOK||LOOK)==='woman';/* HLOOK: a co-op friend's look, while their models are built (27) */
  /* hips: a short fur wrap for the man; for the woman a buckskin dress that flares to the knee */
  if(W8)E([0,9.3+y0,hz],[2.4,4.6,3.0],m3(LR,Ry(-ptw)),'buck',1,pc=>[null,(hsh3(pc[0]*1.6|0,pc[1]*1.6|0,pc[2]*1.6|0)-.5)*.2+(pc[1]<6.2+y0?-.15:0)]);
  else E([0,11.3+y0,hz],[2.5,2.5,3.1],m3(LR,Ry(-ptw)),'fur',1,pc=>[null,(hsh3(pc[0]*1.6|0,pc[1]*1.6|0,pc[2]*1.6|0)-.5)*.25]);

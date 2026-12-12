@@ -96,7 +96,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
  info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid}:null},
- save(i){if(state!=='play'&&state!=='pause')return false;
+ save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
   try{localStorage.setItem(SV_KEY(i),JSON.stringify(svMake()))}catch(e){svMsg="Couldn't save: this browser's storage is full or turned off.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;

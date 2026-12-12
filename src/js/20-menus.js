@@ -1,7 +1,7 @@
 ------ menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
-const MENUS=['title','newgame','options','controls','saves','pause','quit','dead','ach'];let MENU='title',MSTACK=[],MF=null;
+const MENUS=['title','newgame','options','controls','saves','pause','quit','dead','ach','coop'];let MENU='title',MSTACK=[],MF=null;
 const mBtns=()=>MENU?[...$(MENU).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent):[];
 function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;if(!el||!L.includes(el))el=L.find(b=>b.hasAttribute('data-def'))||L[0];MF=el;UNAV.scr=MENU;navSet(el,keep);
  for(const b of $(MENU).querySelectorAll('button')){b.classList.toggle('f',b===el&&b.classList.contains('mb'));b.classList.toggle('kf',b===el&&!b.classList.contains('mb'))}
@@ -12,7 +12,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')coopSync();if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -32,7 +32,8 @@ function ngReset(){NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
-function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
+function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+ const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"Single-player only: X-Large and Permadeath worlds can't be shared in co-op.":x?"Single-player only: X-Large worlds are too big for phones to join in co-op.":d?"Single-player only: Permadeath worlds can't be shared in co-op.":'';n.style.display=x||d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death)}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===SPRINT_INF:+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}

@@ -583,7 +583,7 @@ body:not(.placing) #bCraft{display:none!important}
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="ach">Achievements</button>
+      <button class="mb" data-go="coop">Co-op</button>
       <button class="mb" data-go="options">Options</button>
       <button class="mb" data-go="controls">Controls</button>
     </nav>
@@ -598,8 +598,17 @@ body:not(.placing) #bCraft{display:none!important}
     <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
     <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
     <div><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
+    <p id="ngNote" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
+  </div>
+</section>
+<section id="coop" class="ov menu">
+  <div class="tablet mpanel" style="width:520px">
+    <h2>Co-op</h2>
+    <div id="coBody" class="mbody"></div>
+    <p id="coSt" class="msub"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
   </div>
 </section>
 <section id="ach" class="ov menu">
@@ -645,6 +654,7 @@ body:not(.placing) #bCraft{display:none!important}
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
+    <button class="mb" data-go="coop">Co-op</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="controls">Controls</button>
@@ -1840,7 +1850,7 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   if(arm){seg(add(K,scl(sub(A,K),.22)),add(K,scl(sub(A,K),.78)),1.42,'armL',pid);if(arm>1)ball(add(K,[.75,0,0]),1.25,'bone',pid)}}
  /* an early human: a fur wrap at the hips (a longer hide one for the woman), a hide tunic tied with a cord, a hide bundle
     and a rolled fur on the back, bare arms, shaggy hair: a beard for the man, long hair down the back for the woman */
- const W8=LOOK==='woman';
+ const W8=(HLOOK||LOOK)==='woman';/* HLOOK: a co-op friend's look, while their models are built (27) */
  /* hips: a short fur wrap for the man; for the woman a buckskin dress that flares to the knee */
  if(W8)E([0,9.3+y0,hz],[2.4,4.6,3.0],m3(LR,Ry(-ptw)),'buck',1,pc=>[null,(hsh3(pc[0]*1.6|0,pc[1]*1.6|0,pc[2]*1.6|0)-.5)*.2+(pc[1]<6.2+y0?-.15:0)]);
  else E([0,11.3+y0,hz],[2.5,2.5,3.1],m3(LR,Ry(-ptw)),'fur',1,pc=>[null,(hsh3(pc[0]*1.6|0,pc[1]*1.6|0,pc[2]*1.6|0)-.5)*.25]);
@@ -2718,6 +2728,7 @@ const WSZ={small:384,medium:768,large:1024,xl:2048,s1:192,m1:384,l1:512},
  WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   if(MOBILE&&s==='xl')s='large';return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
+let HLOOK=null;
 const LOOK=(()=>{let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
 /* WSC: how many times wider than the original; BSC: how much bigger each biome region is */
 const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.25,20,66,30,72,96,1.3],
@@ -4150,7 +4161,7 @@ function hatch(n){let m=live(n.mom)?n.mom:null;if(!m)for(const o of dinos)if(o.g
 function nestTick(dt){for(const n of nests){
   if(!live(n.mom)||n.mom.nest!==n){n.mom=null;if(n.eggs>0)for(const o of dinos)if(o.g===n.g&&live(o)&&!o.baby&&!o.nest){n.mom=o;o.nest=n;break}}
   if(n.eggs>0){n.t-=dt;if(n.t<=0)hatch(n)}else{if(n.mom&&n.mom.nest===n)n.mom.nest=null;n.et=(n.et||0)+dt;if(n.et>150)n.fade=(n.fade||0)+dt}
-  if(near2(n,P)>DESP+10||n.fade>1.6){n.gone=1;if(n.mom&&n.mom.nest===n)n.mom.nest=null}}
+  if(nearPD(n.x,n.y)>DESP+10||n.fade>1.6){n.gone=1;if(n.mom&&n.mom.nest===n)n.mom.nest=null}}
  if(nests.some(n=>n.gone))nests=nests.filter(n=>!n.gone)}
 /* a raider at a nest: up to it, then an egg at a time */
 function atNest(d,n,dt){const ax=n.x-d.x,ay=n.y-d.y,q=Math.hypot(ax,ay)||.001,rch=d.r+.45*n.sz;d.st='raid';
@@ -4177,12 +4188,14 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
   return true}return false}
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
+/* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
+function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();reseed(WSEED);
  EDGE_DEEP=false;genMap();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
- P={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};P.ang=STARTA;
+ P=mkP();
  FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
@@ -4192,7 +4205,19 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
  for(let i=0;i<gN(4);i++)spawnFlock(i<2);
  /* each tile's list of things exactly as long as it is (lists grown one push at a time keep room for ~17) */
  pg.forEach((L,k)=>{pg[k]=L.slice()});
- updInv()}
+ PL=[P];updInv()}
+/* ---------- players (co-op, step 2) ----------
+   PL lists every player in the world, this device's first (PL[0]); outside a creature's update P is always PL[0].
+   The host runs every creature: for each one's update P is set to its focus player (focusP: the nearest player still
+   alive, keeping its current one unless another is clearly closer), so all the creature code written for "the player"
+   (hunting, fleeing, mothers, bites, hitPlayer) works on whichever player it is dealing with. With one player PL is
+   [P] and nothing changes. nearPD: distance to the nearest player (what keeps creatures, nests, carcasses, fish and
+   birds in the world). Remote players' own effects (flash, shake, sounds on a hit) are for step 4 */
+let PL=[];
+function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;for(const p of PL){if(!p.alive)continue;const q=Math.hypot(p.x-d.x,p.y-d.y);if(q<bd){bd=q;b=p}}
+ const f=d.fp;if(f&&f.alive&&PL.includes(f)&&Math.hypot(f.x-d.x,f.y-d.y)<bd*1.3+1)return f;return d.fp=b||PL[0]}
+function nearPD(x,y){if(PL.length<2)return Math.hypot(P.x-x,P.y-y);let m=1e9;for(const p of PL){const q=Math.hypot(p.x-x,p.y-y);if(q<m)m=q}return m}
+function withP(p,fn){const s=P;P=p;try{return fn()}finally{P=s}}
 /* bodies never share space: any two creatures closer than their sizes allow (land with land, swimmers with swimmers)
    are eased apart every frame, standing or moving, the smaller one more. Never into water, cliffs or walls; at most a
    quarter tile a frame, so a pile-up spreads out over a few frames instead of jumping */
@@ -4725,11 +4750,11 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if(c.meat<=.05||c.t>CARC_T||near2(c,P)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if(c.meat<=.05||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
-  if((c.bones&&(c.bone<=0||c.bt>BONE_T))||near2(c,P)>DESP*1.6)c.fade=(c.fade||0)+dt}
+  if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
  if(carcs.some(c=>c.fade>1.2))carcs=carcs.filter(c=>!(c.fade>1.2))}
 /* a nest: the ring of earth, the eggs in the hollow, and broken shells (hatched or eaten) */
 const EGGP=[[.3,3],[2.4,3.4],[4.5,3],[1.4,.4],[3.5,1.2],[5.6,3.6]],SHP=[[1,5],[3.1,4.6],[5.2,5.3],[.2,6],[2.2,5.8]];
@@ -4965,7 +4990,7 @@ function updFish(dt){for(const sc of schools){
    const v=Math.hypot(vx,vy),mv=th?3.4:1.8;if(v>mv){vx*=mv/v;vy*=mv/v}f.vx+=(vx-f.vx)*Math.min(1,dt*6);f.vy+=(vy-f.vy)*Math.min(1,dt*6);
    const nx=f.x+f.vx*dt,ny=f.y+f.vy*dt;if(fishGo(f.x,f.y,nx,ny)){f.x=nx;f.y=ny}else{f.vx*=-.5;f.vy*=-.5}
    if(Math.hypot(f.vx,f.vy)>.15)f.a=Math.atan2(f.vy,f.vx)}}
- if(schools.some(sc=>!sc.f.length||Math.hypot(sc.x-P.x,sc.y-P.y)>DESP+2))schools=schools.filter(sc=>sc.f.length&&Math.hypot(sc.x-P.x,sc.y-P.y)<=DESP+2)}
+ if(schools.some(sc=>!sc.f.length||nearPD(sc.x,sc.y)>DESP+2))schools=schools.filter(sc=>sc.f.length&&nearPD(sc.x,sc.y)<=DESP+2)}
 function fishM(f){const w=Math.sin(f/4*TAU)*.6;E([0,0,0],[4.2,1.5,1.15],ID,'fish',1);E([1.2,1,0],[2.3,.5,.35],ID,'fishD',1);
  E([-3.9-1.5*Math.cos(w),0,1.5*Math.sin(w)],[1.8,1.25,.35],Ry(w),'fish',2)}
 /* ---------- birds: small flocks of 2-5 that wheel about over the island, drop down to peck on open ground, and burst up
@@ -5055,7 +5080,7 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    /* flap when climbing, scared or slow; otherwise glide now and then */
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
    b.wp+=dt*(fk.st==='flee'?4.6:3.2)}}
- if(flocks.some(fk=>Math.hypot(fk.x-P.x,fk.y-P.y)>DESP+4))flocks=flocks.filter(fk=>Math.hypot(fk.x-P.x,fk.y-P.y)<=DESP+4)}
+ if(flocks.some(fk=>nearPD(fk.x,fk.y)>DESP+4))flocks=flocks.filter(fk=>nearPD(fk.x,fk.y)<=DESP+4)}
 function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOk(tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
 function wake(d){const a=d.ang+PI+(R()-.5)*1.2,r=d.r*(.9+R()*.8);parts.push({x:d.x+Math.cos(a)*r,y:d.y+Math.sin(a)*r,z:0,vx:0,vy:0,vz:0,g:0,l:.45+R()*.4,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.3?2:1,pt:1})}
 function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d.bored=(d.bored||0)-dt;d.bite=Math.max(0,d.bite-dt);
@@ -5201,9 +5226,9 @@ const ARMK=[1,.75,.5];
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
-function hurtP(a,cause){P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
+function hurtP(a,cause){if(P.remote)return;/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
 function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
  try{best=Math.max(dayN,+localStorage.getItem('dinoIsleBest')||0);localStorage.setItem('dinoIsleBest',best)}catch(e){best=dayN}
  const perma=DEATH==='perma',ag=$('again');if(perma)SAVES.dropWorld(PID);
@@ -5787,7 +5812,7 @@ function spawnHerd(gs){const far=16*SPF/15;
   if(spawnGroup(k,HSIZE[k](),0,[x,y])){gs[k].add(gid);return true}}
  return false}
 function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
- for(const d of dinos)if(!d.dying&&!d.tame&&d.st!=='chase'&&d.st!=='dive'&&Math.hypot(d.x-P.x,d.y-P.y)>DESP){d.dead=true;anyDead=true}
+ for(const d of dinos)if(!d.dying&&!d.tame&&d.st!=='chase'&&d.st!=='dive'&&nearPD(d.x,d.y)>DESP){d.dead=true;anyDead=true}
  for(const d of dinos)if(!d.dying&&!d.dead)gs[d.k].add(d.g);
  /* raptors: by day a pack or two hunting the tall grass (when there's tall grass about); at night more of them, anywhere */
  const tallBy=ringTall()>RING_M*.012,wr=night?Math.min(gL(4),1+dayN):tallBy?Math.min(2,gL(1.6)):0;
@@ -5833,9 +5858,10 @@ function world(dt){
  if(state==='play'){const pk=Math.floor(P.y)*N+Math.floor(P.x);NAV.t-=dt;if((pk!==NAV.pk&&NAV.t<.45)||NAV.t<=0)navUpdate(pk)}
  AST.n=0;
  /* every creature's real speed this frame (av), and a flyer's climb or drop (aa): the bow leads a moving target by it */
- for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;updDino(d,dt);if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
- separate();
- carcTick(dt);arrowTick(dt);nestTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
+if(NET.role==='guest')netMirrorTick(dt);/* a co-op guest shows the host's creatures */
+ else for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
+ if(NET.role!=='guest'){separate();nestTick(dt)}
+ carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&P.tool==='torch'&&P.inv.torch>0){P.torchT=(P.torchT??TORCH_T)-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(P.torchT<=0){P.inv.torch--;P.torchT=TORCH_T;toast(P.inv.torch>0?'Your torch burnt out: lit another':'Your torch burnt out');hudC.hb=null;updInv()}}
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
@@ -5848,7 +5874,7 @@ function world(dt){
   if(p.z<0){p.z=0;p.vz*=-.3;p.vx*=.5;p.vy*=.5}p.l-=dt}
  for(const t of texts){t.z+=16*dt;t.l-=dt}
  parts=parts.filter(p=>p.l>0);texts=texts.filter(t=>t.l>0);
- if(state==='play'&&(spawnT-=dt)<=0){spawnT=2.5;manage()}
+ if(state==='play'&&NET.role!=='guest'&&(spawnT-=dt)<=0){spawnT=2.5;manage()}
  rexRoar-=dt;shake=Math.max(0,shake-dt*1.3);flash=Math.max(0,flash-dt*2)}
 /* tanning racks: fur hung on one cures into leather, one piece per in-game hour (60 s) */
 /* drying rack: each hanging piece dries in DRY_T (2 in-game hours); rain catcher: fills with rain (or snow melt)
@@ -6639,6 +6665,8 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[LOOK==='woman'?1:0],a=T[
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){R3.toP=1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.bknife?'bknife':P.knife?'knife':'fist'):P.grab>0||P.eat>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
+ /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
+ {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
  if(P.riding&&P.alive&&mset('raft')){const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;pushM(mset('raft'),0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
  else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
  if(P.riding&&P.alive){W=[W0[0],W0[1]+4*HU,W0[2]]}
@@ -6814,7 +6842,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9)}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  R3.tcl=tcFrame(r,u,bx,by);
  COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90))propM(p,PW,pX,pY);
@@ -7371,7 +7399,7 @@ function drawGhost(){if(!placing||state!=='play'||!P.alive)return;const s=placeS
  else{const cell=ok?SPR.cellOk:SPR.cellBad;px.drawImage(cell,X-16,Y-8)}px.globalAlpha=1;
  px.globalAlpha=Math.sin(now*6)>0?.95:.78;if(WALL[placing.id]){const g=placing.id==='gate';spr(ok?(g?SPR.gateG:SPR.spikeG):(g?SPR.gateR:SPR.spikeR),(s.dir+rot*2)%8,0,X,Y)}else{spr(ok?SPR.fireG:SPR.fireR,0,0,X,Y);spr(ok?SPR.fireFG:SPR.fireFR,0,0,X,Y)}
  px.globalAlpha=1}
-function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','controls','saves','quit','ach'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
+function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','controls','saves','quit','ach','coop'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
  if(id!==SHOWN){if(id!=='bag'&&SHOWN!=='bag'&&id!=='dead')uiClick();SHOWN=id}for(const s of OVS)$(s).classList.toggle('on',s===id);document.body.classList.toggle('title',state==='title');MENU=MENUS.includes(id)?id:null;if(!MENU)MSTACK=[];else{for(const e of $(id).querySelectorAll('.mscroll'))e.scrollTop=0;menuFocus(null);requestAnimationFrame(()=>mFade($(id)))}if(document.body.classList.contains('touch'))requestAnimationFrame(homeStick);
  /* a panel whose cave wall isn't painted yet stays invisible until it is (a frame or two), and the menu it replaces
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
@@ -8214,8 +8242,9 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  hitchCheck(rawMs,PRF.lastW||0);const fw0=performance.now();
  if(ready)pollPad(dt);
  if(ready)sndTick(dt);
+ if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead')world(gdt);PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&state==='pause'))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
  const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
@@ -8432,11 +8461,11 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* the best day is still recorded (dinoIsleBest) but no longer shown on the main menu */
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */
-function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'');location.reload()}
+function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'');location.reload()}
 /* ---------- menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
-const MENUS=['title','newgame','options','controls','saves','pause','quit','dead','ach'];let MENU='title',MSTACK=[],MF=null;
+const MENUS=['title','newgame','options','controls','saves','pause','quit','dead','ach','coop'];let MENU='title',MSTACK=[],MF=null;
 const mBtns=()=>MENU?[...$(MENU).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent):[];
 function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;if(!el||!L.includes(el))el=L.find(b=>b.hasAttribute('data-def'))||L[0];MF=el;UNAV.scr=MENU;navSet(el,keep);
  for(const b of $(MENU).querySelectorAll('button')){b.classList.toggle('f',b===el&&b.classList.contains('mb'));b.classList.toggle('kf',b===el&&!b.classList.contains('mb'))}
@@ -8447,7 +8476,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')coopSync();if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -8467,7 +8496,8 @@ function ngReset(){NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
-function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
+function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+ const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"Single-player only: X-Large and Permadeath worlds can't be shared in co-op.":x?"Single-player only: X-Large worlds are too big for phones to join in co-op.":d?"Single-player only: Permadeath worlds can't be shared in co-op.":'';n.style.display=x||d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death)}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===SPRINT_INF:+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
@@ -8577,7 +8607,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
  info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid}:null},
- save(i){if(state!=='play'&&state!=='pause')return false;
+ save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
   try{localStorage.setItem(SV_KEY(i),JSON.stringify(svMake()))}catch(e){svMsg="Couldn't save: this browser's storage is full or turned off.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;
@@ -9898,6 +9928,172 @@ function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGr
 function setMapTab(t){mapTab=t;const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
  if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}
+/* ===== Co-op (step 3a): hosting, joining, seeing each other; the host's creatures, time and weather on guests =====
+   One player hosts their world: their game runs it (creatures, spawning, time, weather) and sends each guest what is
+   near them about ten times a second. A guest's own player runs on the guest (moving, climbing, swimming) and sends
+   its state to the host, where it stands in PL as a "remote" player the creatures can hunt (09 focusP). Joining: the
+   guest gives the 4-letter room code; the host answers with its world (a save), the guest builds the same island and
+   appears beside the host. Each device keeps a lasting player id (localStorage tcPid), so a friend who drops and joins
+   again takes back their own player. A link that goes quiet for 6 s is let go.
+   Transport: PeerJS (the free cloud matchmaker, 0.peerjs.com) on real devices; with #mptest in the address, a
+   BroadcastChannel between windows of one browser, for testing without the internet.
+   Still to come (step 3b): chopping, building, fires, drops and carcasses shared; hits on creatures sent to the host;
+   creature damage beyond bites; guests' characters saved in the host's world. */
+const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
+const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
+/* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
+let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
+
+/* ---------- transport ---------- */
+function ntLoad(){if(NT_TEST||window.Peer)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement('script');
+ s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';s.onload=ok;s.onerror=()=>no(new Error("Couldn't reach the co-op service. Are you online?"));document.head.appendChild(s)})}
+/* a link to one other device: send(msg), onmsg, onclose, open */
+function ntWrapPJ(c){const w={open:false,send:m=>{if(w.open)try{c.send(m)}catch(e){}},close:()=>{try{c.close()}catch(e){}},onmsg:null,onclose:null,onopen:null};
+ c.on('open',()=>{w.open=true;if(w.onopen)w.onopen()});c.on('data',d=>{if(w.onmsg)w.onmsg(d)});
+ c.on('close',()=>{if(w.dead)return;w.dead=1;w.open=false;if(w.onclose)w.onclose()});c.on('error',e=>netStatus('Link problem: '+(e.type||e)));return w}
+function ntBCHost(code,onConn){const ch=new BroadcastChannel('tcmp-'+code),cs={};
+ ch.onmessage=e=>{const d=e.data;if(d.to!=='host')return;
+  if(d.ty==='conn'){const w={open:true,send:m=>ch.postMessage({to:d.f,ty:'msg',m}),close:()=>{ch.postMessage({to:d.f,ty:'close'});delete cs[d.f]}};cs[d.f]=w;ch.postMessage({to:d.f,ty:'ok'});onConn(w);return}
+  const w=cs[d.f];if(!w)return;if(d.ty==='close'){delete cs[d.f];w.open=false;if(w.onclose)w.onclose();return}if(w.onmsg)w.onmsg(d.m)};
+ return{close:()=>ch.close()}}
+function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8),ch=new BroadcastChannel('tcmp-'+code);
+ const w={open:false,send:m=>ch.postMessage({f:id,to:'host',ty:'msg',m}),close:()=>{try{ch.postMessage({f:id,to:'host',ty:'close'});ch.close()}catch(e){}}};
+ ch.onmessage=e=>{const d=e.data;if(d.to!==id)return;if(d.ty==='ok'){w.open=true;onOpen(w);return}if(d.ty==='close'){w.open=false;if(w.onclose)w.onclose();return}if(w.onmsg)w.onmsg(d.m)};
+ ch.postMessage({f:id,to:'host',ty:'conn'});return w}
+
+/* ---------- what a player looks like to the others ---------- */
+const NRS=['x','y','ang','atk','bknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
+function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*1000)/1000:v}
+ if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
+function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
+ p.sit=s.sit?{}:null;p.perch=s.perch?{}:null;p.fall=s.fall?{}:null;if(p._x==null){p._x=p.x;p._y=p.y}}
+
+/* ---------- hosting ---------- */
+function netHost(){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
+ if(WSIZE==='xl'){netStatus("Extra large worlds are single-player only.");return}
+ const code=[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
+ ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.look=LOOK;
+  if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();return}
+  const peer=new Peer(NPFX+code);NET.peer=peer;
+  peer.on('open',()=>{netStatus('');coopSync()});peer.on('connection',c=>netAccept(ntWrapPJ(c)));
+  peer.on('error',e=>{if(e.type==='unavailable-id'){try{peer.destroy()}catch(_){}NET.role=null;netHost()}else netStatus('Problem: '+(e.type||e))});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){}})}).catch(e=>netStatus(e.message))}
+function netAccept(w){w.seen=performance.now();w.onmsg=m=>netHostMsg(w,m);w.onclose=()=>netDrop(w)}
+function netHostMsg(w,m){w.seen=performance.now();
+ if(m.t==='hello'){const old=NET.conns.find(c=>c.pid===m.pid);if(old){NET.conns=NET.conns.filter(c=>c!==old);old.dropped=1;try{old.close()}catch(e){}}
+  else if(NET.conns.length>=NMAX-1){w.send({t:'full'});setTimeout(()=>w.close(),300);return}
+  if(m.pid===NPID){w.send({t:'full'});setTimeout(()=>w.close(),300);return}/* (the same device twice) */
+  let rp=PL.find(p=>p!==P&&p.pid===m.pid)||NET.left[m.pid];
+  if(!rp){rp=mkP();rp.wake=0;rp.inv={...rp.inv};const s=netSpot(P.x,P.y);rp.x=s[0];rp.y=s[1]}
+  Object.assign(rp,{pid:m.pid,look:m.look,remote:1,alive:true,dying:0});delete NET.left[m.pid];if(!PL.includes(rp))PL.push(rp);
+  w.pid=m.pid;w.rp=rp;NET.conns.push(w);w.send({t:'welcome',size:WSIZE,save:netGuestSave(rp)});
+  toast(old?'Your friend is back':'A friend joined your world');coopSync();return}
+ if(!w.rp||w.dropped)return;
+ if(m.t==='st')netApplyP(w.rp,m.s);else if(m.t==='bye')netDrop(w)}
+function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped)return;
+ if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast('A friend left your world');coopSync()}
+/* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
+   from the host as they move) */
+function netGuestSave(rp){const s=svMake();s.dinos=[];s.nests=[];s.carcs=[];s.drops=[];s.fog=null;s.death='things';
+ s.P={x:rp.x,y:rp.y,map:1,jrV:2,inv:{}};return s}
+/* a free spot to stand near (x, y) */
+function netSpot(x,y){for(let r=2;r<8;r+=.5)for(let a=0;a<12;a++){const u=x+Math.cos(a/12*TAU+r)*r,v=y+Math.sin(a/12*TAU+r)*r;if(walk(u,v)&&canStand(u,v,.4))return[u,v]}return[x,y]}
+function netStop(){if(NET.role==='host'){for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
+ if(NET.role==='guest'||NET.role==='joining'){if(NET.hc){NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}}
+ try{if(NET.tr)NET.tr.close();if(NET.peer)NET.peer.destroy()}catch(e){}
+ const wasGuest=NET.role==='guest';Object.assign(NET,{role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{}});
+ for(const d of NET.mir.values())d.dead=true;NET.mir.clear();anyDead=true;coopSync();return wasGuest}
+
+/* ---------- joining ---------- */
+function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){netStatus('Type the 4-letter code first.');return}
+ if(NET.role)netStop();netStatus('Looking for the game…');
+ ntLoad().then(()=>{NET.role='joining';NET.code=code;
+  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK})};
+  if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
+  const peer=new Peer();NET.peer=peer;
+  peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>go(w);
+   setTimeout(()=>{if(NET.role==='joining'&&!w.open)netStatus('Still trying… check the code, or that the host is in their world.')},12000)});
+  peer.on('error',e=>netFail(e.type==='peer-unavailable'?'No game with that code.':'Problem: '+(e.type||e)))}).catch(e=>netFail(e.message))}
+function netGuestMsg(m){NET.hseen=performance.now();
+ if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
+  if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
+   try{sessionStorage.setItem('tcJoin',NET.code)}catch(e){}netStatus('Getting the world ready…');reloadWith(m.size,LOOK);return}
+  netEnter(m.save);return}
+ if(m.t==='snap'&&NET.role==='guest')netSnap(m);
+ else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
+ else if(m.t==='full')netFail('That game is full (4 players).');
+ else if(m.t==='bye')netLost('The host ended the game.')}
+function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
+ newGame(save);dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
+ fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world')}
+function netFail(msg){netStop();netStatus(msg);if(state==='title')coopSync()}
+function netLost(msg){if(NET.role==='joining'){netFail(msg);return}const g=netStop();if(g){toTitle();toast(msg)}}
+
+/* ---------- the world, sent and received ---------- */
+/* what a guest needs to draw a creature as the host sees it */
+const NDF=['alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrun','hp','baby','age','apex','tame','nm','g'];
+const NSMOOTH=['wp','it','alt','eatPh'];
+function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*1000)/1000,y:Math.round(d.y*1000)/1000,a:Math.round((d.ang||0)*1000)/1000};
+ for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*1000)/1000:v}
+ if(d.fl)o.fl={e:d.fl.e,k:d.fl.k,x:d.fl.x,y:d.fl.y};if(d.ram)o.ram={st:d.ram.st,t:d.ram.t};return o}
+function netSnap(m){clk=m.clk;time=clkPhase(clk);dayN=m.day;Object.assign(WX,m.wx||{});
+ const seen=new Set();
+ for(const o of m.d){seen.add(o.i);let d=NET.mir.get(o.i);
+  if(!d){d=svDino({k:o.k,x:o.x,y:o.y,a:o.a,hp:o.hp||1,g:o.g||0,hun:0,b:o.baby?1:0,age:o.age||1,ap:o.apex?1:0,bz:o.bsz||1,t:o.tame?1:0,nm:o.nm,md:'stay'});if(!d)continue;
+   d.nid=o.i;d.mir=1;NET.mir.set(o.i,d);dinos.push(d);for(const k of NSMOOTH)if(k in o)d[k]=o[k]}
+  d.tx=o.x;d.ty=o.y;d.ta=o.a;
+  for(const k of NDF){if(NSMOOTH.includes(k)){d['_'+k]=k in o?o[k]:0;continue}if(k in o)d[k]=o[k];else if(typeof d[k]==='number')d[k]=0;else if(typeof d[k]==='boolean')d[k]=false}
+  d.fl=o.fl||null;d.ram=o.ram||null}
+ for(const[i,d]of NET.mir)if(!seen.has(i)){NET.mir.delete(i);d.dead=true;anyDead=true}
+ const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
+ for(const pid in NET.others)if(!ps.has(pid))delete NET.others[pid]}
+/* on a guest, in place of the creatures' own updates: ease each one toward where the host last had it */
+function netMirrorTick(dt){const k=Math.min(1,dt*12);
+ for(const d of NET.mir.values()){if(d.tx==null)continue;d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k;let da=d.ta-d.ang;da=Math.atan2(Math.sin(da),Math.cos(da));d.ang+=da*k;
+  for(const f of NSMOOTH){const t=d['_'+f];if(t!==undefined)d[f]=(d[f]||0)+(t-(d[f]||0))*k}}}
+/* the host, about ten times a second: each guest gets every creature within reach of them and everyone else's player;
+   a guest sends its own player */
+function netTick(dt){const t=performance.now();
+ if(NET.role==='host'){
+  for(const w of NET.conns.slice())if(t-w.seen>6000){netDrop(w);try{w.close()}catch(e){}}
+  if((NET.snapT+=dt)<.1)return;NET.snapT=0;if(!NET.conns.length)return;
+  const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID,look:LOOK})):netPState(p));
+  for(const w of NET.conns){if(!w.rp)continue;const rx=w.rp.x,ry=w.rp.y,d=[];
+   for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<60&&Math.abs(e.y-ry)<60)d.push(netDSnap(e));
+   w.send({t:'snap',clk:Math.round(clk*1000)/1000,day:dayN,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid)})}}
+ else if(NET.role==='guest'){if(t-NET.hseen>6000){netLost('Lost touch with the host.');return}
+  if((NET.stT+=dt)<.1)return;NET.stT=0;NET.hc.send({t:'st',s:netPState(P)})}
+ /* other players drawn where they are, eased between updates */
+ const L=NET.role==='host'?PL.slice(1):Object.values(NET.others),k=Math.min(1,dt*12);
+ for(const p of L){if(p._x==null){p._x=p.x;p._y=p.y}p._x+=(p.x-p._x)*k;p._y+=(p.y-p._y)*k}}
+/* on the host, a creature biting a friend: their own game plays the bite (damage, knockback, sound) on its copy */
+function netHit(p,d){const w=NET.conns.find(c=>c.rp===p);if(w){if(!d.nid)d.nid=++NET.ids;w.send({t:'hit',i:d.nid})}}
+
+/* ---------- drawing the other players ---------- */
+function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host'?PL.slice(1):Object.values(NET.others);
+ for(const p of L){if(p._x==null)continue;const sx=p.x,sy=p.y;p.x=p._x;p.y=p._y;
+  withP(p,()=>{try{playerM()}catch(e){}});shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy}}
+/* a friend of the other look (man or woman): their models are built when first needed, one at a time */
+const LKQ=[];let lkOn=0;
+function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
+ const step=()=>{const k=LKQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H?)~(man|woman)$/.exec(k);
+   if(m){HLOOK=m[5];try{MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]?1:0)))}finally{HLOOK=null}}}
+  if(LKQ.length)setTimeout(step,60);else lkOn=0};setTimeout(step,0)}
+
+/* ---------- the Co-op screen ---------- */
+function netStatus(s){NET.status=s||'';const e=$('coSt');if(e)e.textContent=NET.status}
+function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title';let h='';
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Your room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Co-op on their title screen and type this code. ${n} of ${NMAX} players here.</p><button class="mb" id="coStop">Stop sharing</button>`}
+ else if(NET.role==='guest')h=`<p class="msub">You're in a friend's world (room ${NET.code}).</p><button class="mb" id="coStop">Leave</button>`;
+ else if(inGame&&(WSIZE==='xl'||DEATH==='perma'))h=`<p class="msub">${WSIZE==='xl'?'Extra large worlds are too big for phones, so they are single-player only.':'Permadeath worlds are single-player only.'} Start a Small, Medium or Large world to play with friends.</p><button class="mb" disabled>Share this world</button>`;
+ else if(inGame)h=`<p class="msub">Let up to 3 friends join this world. They play on their own phone or computer.</p><button class="mb sel" id="coHost">Share this world</button>`;
+ else h=`<p class="msub">Join a friend's world: type the room code they see.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
+ b.innerHTML=h;netStatus(NET.status);
+ const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost();if(q('coStop'))q('coStop').onclick=()=>{const g=netStop();if(g)toTitle()};
+ if(q('coJoin'))q('coJoin').onclick=()=>netJoin(q('coCode').value);if(q('coCode'))q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()}}
+/* after a reload into the host's world size, join again by itself */
+setInterval(()=>{if(!ready||lateI<LATE.length)return;let c=null;try{c=sessionStorage.getItem('tcJoin');if(c)sessionStorage.removeItem('tcJoin')}catch(e){}if(c&&!NET.role){BOOT.on=false;netJoin(c)}},500);
+addEventListener('pagehide',()=>{if(NET.role)netStop()});
 prfShow();boot();requestAnimationFrame(frame);
 
 })();
@@ -10081,6 +10277,12 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 /* the pause menu's small world and position note, at the right of its heading */
 #pause h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .pwhere{font:400 13px/1 sans-serif;color:#a89d86;letter-spacing:.3px;white-space:nowrap}
+
+/* co-op screen: the room code, big, and the box to type one */
+#coBody{display:flex;flex-direction:column;gap:10px;align-items:stretch}#coBody .msub,#coSt{margin:0;color:#d9cfb8;font-size:17px}
+.cocode{margin:0;text-align:center;font:400 64px/1 'Tooth and Claw Carved',sans-serif;letter-spacing:.2em;color:#ffd27a;text-shadow:0 3px 0 #1b1611}
+.cocodein{font:400 40px/1 'Tooth and Claw Carved',sans-serif;letter-spacing:.3em;text-align:center;text-transform:uppercase;background:#2a221a;color:#efe6c8;border:3px solid #6b5a44;border-radius:6px;padding:8px}
+@media(max-height:460px){.cocode{font-size:44px}.cocodein{font-size:30px;padding:4px}#coBody .msub,#coSt{font-size:14px}}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and

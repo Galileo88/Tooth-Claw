@@ -37,6 +37,9 @@
 const $=id=>document.getElementById(id),PFX='toothclaw-',MAXP=4,COLS=['#ffd27a','#7ad0ff','#ff8a7a','#9dff8a'];
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ';/* no I or O: easy to read out */
 let peer=null,host=false,me={id:'',x:.5,y:.6,c:0},players={},conns=[],hostConn=null,code='';
+/* each device keeps the same player id for good, so a dropped player who joins again takes back their own place */
+let PID='';try{PID=localStorage.getItem('tcPid')||'';if(!PID){PID='p'+Math.random().toString(36).slice(2,10);localStorage.setItem('tcPid',PID)}}catch(e){PID='p'+Math.random().toString(36).slice(2,10)}
+const seen={};/* host: when each player was last heard from */
 const log=(...a)=>{const t=new Date().toLocaleTimeString();$('log').textContent=`${t}  ${a.join(' ')}\n`+$('log').textContent.slice(0,4000)};
 const cv=$('cv'),g=cv.getContext('2d');
 function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio}addEventListener('resize',size);size();
@@ -52,24 +55,31 @@ const keys={};addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEven
 $('bHost').onclick=()=>{if(peer)return;host=true;code=[...Array(4)].map(()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
  log('Hosting... asking the matchmaker for room',code);peer=new Peer(PFX+code,{debug:1});
  peer.on('open',id=>{me.id=id;me.c=0;players[id]=me;$('code').textContent='Room '+code;log('Room ready. Others join with code',code)});
- peer.on('connection',c=>{if(conns.length>=MAXP-1){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
-  c.on('open',()=>{conns.push(c);const used=new Set(Object.values(players).map(p=>p.c));let col=0;while(used.has(col))col++;
-   players[c.peer]={id:c.peer,x:.5,y:.5,c:col};c.send({t:'hi',c:col,code});log('Player joined:',c.peer.slice(-6),'('+(conns.length+1)+' in the room)');linkInfo(c)});
-  c.on('data',d=>{if(d.t==='pos'&&players[c.peer]){players[c.peer].x=d.x;players[c.peer].y=d.y}else if(d.t==='ping')c.send({t:'pong',s:d.s});else if(d.t==='pong')rtt[c.peer]=Math.round(performance.now()-d.s)});
-  c.on('close',()=>{conns=conns.filter(o=>o!==c);delete players[c.peer];log('Player left:',c.peer.slice(-6))});
+ peer.on('connection',c=>{let pid=null;
+  c.on('data',d=>{if(d.t==='hello'){pid=d.pid;const old=conns.find(o=>o._pid===pid);
+    if(old){conns=conns.filter(o=>o!==old);try{old.close()}catch(e){}log('Player came back:',pid.slice(-4))}
+    else if(conns.length>=MAXP-1){c.send({t:'full'});setTimeout(()=>c.close(),300);return}
+    c._pid=pid;conns.push(c);if(!players[pid]){const used=new Set(Object.values(players).map(p=>p.c));let col=0;while(used.has(col))col++;players[pid]={id:pid,x:.5,y:.5,c:col};
+     log('Player joined:',pid.slice(-4),'('+(conns.length+1)+' in the room)')}
+    seen[pid]=performance.now();c.send({t:'hi',c:players[pid].c,code,id:pid});linkInfo(c);return}
+   if(!pid||c._pid!==pid)return;seen[pid]=performance.now();
+   if(d.t==='pos'&&players[pid]){players[pid].x=d.x;players[pid].y=d.y}else if(d.t==='ping')c.send({t:'pong',s:d.s});else if(d.t==='pong')rtt[pid]=Math.round(performance.now()-d.s)});
+  c.on('close',()=>{if(pid&&c._pid===pid&&conns.includes(c)){conns=conns.filter(o=>o!==c);delete players[pid];log('Player left:',pid.slice(-4))}});
   c.on('error',e=>log('Link error:',e.type||e))});
+ /* a link that went quiet (a phone switching networks often drops without a goodbye): after 5 s the player is let go */
+ setInterval(()=>{const now=performance.now();for(const c of conns.slice())if(now-(seen[c._pid]||now)>5000){conns=conns.filter(o=>o!==c);delete players[c._pid];try{c.close()}catch(e){}log('Lost touch with',c._pid.slice(-4),'(no word for 5 s)')}},1000);
  peer.on('error',e=>{log('Problem:',e.type||e);if(e.type==='unavailable-id'){log('That code is taken, try Host again');peer.destroy();peer=null}});
  peer.on('disconnected',()=>log('Lost the matchmaker (players already joined stay connected)'))};
 
 /* ---- joining ---- */
 $('bJoin').onclick=()=>{if(peer)return;const cd=$('iCode').value.trim().toUpperCase();if(cd.length!==4){log('Type the 4-letter code first');return}
  code=cd;log('Joining room',cd,'...');peer=new Peer({debug:1});
- peer.on('open',id=>{me.id=id;const c=peer.connect(PFX+cd,{reliable:false,serialization:'json'});hostConn=c;
+ peer.on('open',id=>{me.id=PID;const c=peer.connect(PFX+cd,{reliable:false,serialization:'json'});hostConn=c;
   const t0=setTimeout(()=>{if(!c.open)log('Still trying... (no answer after 15 s: wrong code, or the networks can\'t reach each other)')},15000);
-  c.on('open',()=>{clearTimeout(t0);log('Connected to the host!');linkInfo(c)});
-  c.on('data',d=>{if(d.t==='hi'){me.c=d.c;$('code').textContent='Room '+d.code}else if(d.t==='all'){for(const id in players)if(!d.p[id])delete players[id];
+  c.on('open',()=>{clearTimeout(t0);c.send({t:'hello',pid:PID});log('Connected to the host!');linkInfo(c)});
+  c.on('data',d=>{if(d.t==='hi'){me.c=d.c;$('code').textContent='Room '+d.code}else if(d.t==='all'){c._seen&&c._seen();for(const id in players)if(!d.p[id])delete players[id];
     for(const id in d.p){if(id===me.id)continue;players[id]=d.p[id]}}else if(d.t==='pong'){rtt[c.peer]=Math.round(performance.now()-d.s)}else if(d.t==='ping'){c.send({t:'pong',s:d.s})}else if(d.t==='full')log('That room is full (4 players)')});
-  c.on('close',()=>{log('The host left');players={}});c.on('error',e=>log('Link error:',e.type||e))});
+  c.on('close',()=>{log('The host left');players={}});let lastAll=performance.now();const chk=setInterval(()=>{if(c.open&&performance.now()-lastAll>5000){log('Lost touch with the host (no word for 5 s). Tap Join again to rejoin.');clearInterval(chk);try{c.close()}catch(e){}try{peer.destroy()}catch(e){}peer=null;players={}}},1000);c._seen=()=>lastAll=performance.now();c.on('error',e=>log('Link error:',e.type||e))});
  peer.on('error',e=>log('Problem:',e.type==='peer-unavailable'?'no room with that code':e.type||e))};
 
 /* ---- the link: direct or relayed, and its round trip ---- */
@@ -97,7 +107,7 @@ function draw(){const W=cv.width,H=cv.height,s=devicePixelRatio;g.fillStyle='#16
  for(const id in all){const p=all[id];const k=shown[id]||(shown[id]={x:p.x,y:p.y});k.x+=(p.x-k.x)*.35;k.y+=(p.y-k.y)*.35;n++;
   g.fillStyle=COLS[p.c%4];g.beginPath();g.arc(k.x*W,k.y*H,(id===(me.id||'me')?20:16)*s,0,Math.PI*2);g.fill();
   if(id===(me.id||'me')){g.strokeStyle='#fff';g.lineWidth=3*s;g.stroke()}}
- let t=`${n} player${n>1?'s':''}`;if(host)for(const c of conns)t+=`<br>${c.peer.slice(-6)}: ${rtt[c.peer]??'…'} ms, ${via[c.peer]||'…'}`;
+ let t=`${n} player${n>1?'s':''}`;if(host)for(const c of conns)t+=`<br>${(c._pid||c.peer).slice(-4)}: ${rtt[c._pid]??'…'} ms, ${via[c.peer]||'…'}`;
  else if(hostConn)t+=`<br>host: ${rtt[hostConn.peer]??'…'} ms, ${via[hostConn.peer]||'…'}`;$('who').innerHTML=t;
  requestAnimationFrame(draw)}
 draw();

@@ -68,7 +68,7 @@ function updFish(dt){for(const sc of schools){
    const v=Math.hypot(vx,vy),mv=th?3.4:1.8;if(v>mv){vx*=mv/v;vy*=mv/v}f.vx+=(vx-f.vx)*Math.min(1,dt*6);f.vy+=(vy-f.vy)*Math.min(1,dt*6);
    const nx=f.x+f.vx*dt,ny=f.y+f.vy*dt;if(fishGo(f.x,f.y,nx,ny)){f.x=nx;f.y=ny}else{f.vx*=-.5;f.vy*=-.5}
    if(Math.hypot(f.vx,f.vy)>.15)f.a=Math.atan2(f.vy,f.vx)}}
- if(schools.some(sc=>!sc.f.length||Math.hypot(sc.x-P.x,sc.y-P.y)>DESP+2))schools=schools.filter(sc=>sc.f.length&&Math.hypot(sc.x-P.x,sc.y-P.y)<=DESP+2)}
+ if(schools.some(sc=>!sc.f.length||nearPD(sc.x,sc.y)>DESP+2))schools=schools.filter(sc=>sc.f.length&&nearPD(sc.x,sc.y)<=DESP+2)}
 function fishM(f){const w=Math.sin(f/4*TAU)*.6;E([0,0,0],[4.2,1.5,1.15],ID,'fish',1);E([1.2,1,0],[2.3,.5,.35],ID,'fishD',1);
  E([-3.9-1.5*Math.cos(w),0,1.5*Math.sin(w)],[1.8,1.25,.35],Ry(w),'fish',2)}
 /* ---------- birds: small flocks of 2-5 that wheel about over the island, drop down to peck on open ground, and burst up
@@ -158,7 +158,7 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    /* flap when climbing, scared or slow; otherwise glide now and then */
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
    b.wp+=dt*(fk.st==='flee'?4.6:3.2)}}
- if(flocks.some(fk=>Math.hypot(fk.x-P.x,fk.y-P.y)>DESP+4))flocks=flocks.filter(fk=>Math.hypot(fk.x-P.x,fk.y-P.y)<=DESP+4)}
+ if(flocks.some(fk=>nearPD(fk.x,fk.y)>DESP+4))flocks=flocks.filter(fk=>nearPD(fk.x,fk.y)<=DESP+4)}
 function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOk(tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
 function wake(d){const a=d.ang+PI+(R()-.5)*1.2,r=d.r*(.9+R()*.8);parts.push({x:d.x+Math.cos(a)*r,y:d.y+Math.sin(a)*r,z:0,vx:0,vy:0,vz:0,g:0,l:.45+R()*.4,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.3?2:1,pt:1})}
 function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d.bored=(d.bored||0)-dt;d.bite=Math.max(0,d.bite-dt);
@@ -304,9 +304,9 @@ const ARMK=[1,.75,.5];
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
-function hurtP(a,cause){P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
+function hurtP(a,cause){if(P.remote)return;/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
 function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
  try{best=Math.max(dayN,+localStorage.getItem('dinoIsleBest')||0);localStorage.setItem('dinoIsleBest',best)}catch(e){best=dayN}
  const perma=DEATH==='perma',ag=$('again');if(perma)SAVES.dropWorld(PID);

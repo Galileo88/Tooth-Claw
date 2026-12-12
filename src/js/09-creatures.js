@@ -101,7 +101,7 @@ function hatch(n){let m=live(n.mom)?n.mom:null;if(!m)for(const o of dinos)if(o.g
 function nestTick(dt){for(const n of nests){
   if(!live(n.mom)||n.mom.nest!==n){n.mom=null;if(n.eggs>0)for(const o of dinos)if(o.g===n.g&&live(o)&&!o.baby&&!o.nest){n.mom=o;o.nest=n;break}}
   if(n.eggs>0){n.t-=dt;if(n.t<=0)hatch(n)}else{if(n.mom&&n.mom.nest===n)n.mom.nest=null;n.et=(n.et||0)+dt;if(n.et>150)n.fade=(n.fade||0)+dt}
-  if(near2(n,P)>DESP+10||n.fade>1.6){n.gone=1;if(n.mom&&n.mom.nest===n)n.mom.nest=null}}
+  if(nearPD(n.x,n.y)>DESP+10||n.fade>1.6){n.gone=1;if(n.mom&&n.mom.nest===n)n.mom.nest=null}}
  if(nests.some(n=>n.gone))nests=nests.filter(n=>!n.gone)}
 /* a raider at a nest: up to it, then an egg at a time */
 function atNest(d,n,dt){const ax=n.x-d.x,ay=n.y-d.y,q=Math.hypot(ax,ay)||.001,rch=d.r+.45*n.sz;d.st='raid';
@@ -128,12 +128,14 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
   return true}return false}
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
+/* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
+function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();reseed(WSEED);
  EDGE_DEEP=false;genMap();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
- P={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};P.ang=STARTA;
+ P=mkP();
  FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
@@ -143,7 +145,19 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
  for(let i=0;i<gN(4);i++)spawnFlock(i<2);
  /* each tile's list of things exactly as long as it is (lists grown one push at a time keep room for ~17) */
  pg.forEach((L,k)=>{pg[k]=L.slice()});
- updInv()}
+ PL=[P];updInv()}
+/* ---------- players (co-op, step 2) ----------
+   PL lists every player in the world, this device's first (PL[0]); outside a creature's update P is always PL[0].
+   The host runs every creature: for each one's update P is set to its focus player (focusP: the nearest player still
+   alive, keeping its current one unless another is clearly closer), so all the creature code written for "the player"
+   (hunting, fleeing, mothers, bites, hitPlayer) works on whichever player it is dealing with. With one player PL is
+   [P] and nothing changes. nearPD: distance to the nearest player (what keeps creatures, nests, carcasses, fish and
+   birds in the world). Remote players' own effects (flash, shake, sounds on a hit) are for step 4 */
+let PL=[];
+function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;for(const p of PL){if(!p.alive)continue;const q=Math.hypot(p.x-d.x,p.y-d.y);if(q<bd){bd=q;b=p}}
+ const f=d.fp;if(f&&f.alive&&PL.includes(f)&&Math.hypot(f.x-d.x,f.y-d.y)<bd*1.3+1)return f;return d.fp=b||PL[0]}
+function nearPD(x,y){if(PL.length<2)return Math.hypot(P.x-x,P.y-y);let m=1e9;for(const p of PL){const q=Math.hypot(p.x-x,p.y-y);if(q<m)m=q}return m}
+function withP(p,fn){const s=P;P=p;try{return fn()}finally{P=s}}
 /* bodies never share space: any two creatures closer than their sizes allow (land with land, swimmers with swimmers)
    are eased apart every frame, standing or moving, the smaller one more. Never into water, cliffs or walls; at most a
    quarter tile a frame, so a pile-up spreads out over a few frames instead of jumping */
@@ -676,11 +690,11 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if(c.meat<=.05||c.t>CARC_T||near2(c,P)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if(c.meat<=.05||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
-  if((c.bones&&(c.bone<=0||c.bt>BONE_T))||near2(c,P)>DESP*1.6)c.fade=(c.fade||0)+dt}
+  if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
  if(carcs.some(c=>c.fade>1.2))carcs=carcs.filter(c=>!(c.fade>1.2))}
 /* a nest: the ring of earth, the eggs in the hollow, and broken shells (hatched or eaten) */
 const EGGP=[[.3,3],[2.4,3.4],[4.5,3],[1.4,.4],[3.5,1.2],[5.6,3.6]],SHP=[[1,5],[3.1,4.6],[5.2,5.3],[.2,6],[2.2,5.8]];

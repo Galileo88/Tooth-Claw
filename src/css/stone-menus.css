@@ -117,3 +117,9 @@
 /* the pause menu's small world and position note, at the right of its heading */
 #pause h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .pwhere{font:400 13px/1 sans-serif;color:#a89d86;letter-spacing:.3px;white-space:nowrap}
+
+/* co-op screen: the room code, big, and the box to type one */
+#coBody{display:flex;flex-direction:column;gap:10px;align-items:stretch}#coBody .msub,#coSt{margin:0;color:#d9cfb8;font-size:17px}
+.cocode{margin:0;text-align:center;font:400 64px/1 'Tooth and Claw Carved',sans-serif;letter-spacing:.2em;color:#ffd27a;text-shadow:0 3px 0 #1b1611}
+.cocodein{font:400 40px/1 'Tooth and Claw Carved',sans-serif;letter-spacing:.3em;text-align:center;text-transform:uppercase;background:#2a221a;color:#efe6c8;border:3px solid #6b5a44;border-radius:6px;padding:8px}
+@media(max-height:460px){.cocode{font-size:44px}.cocodein{font-size:30px;padding:4px}#coBody .msub,#coSt{font-size:14px}}

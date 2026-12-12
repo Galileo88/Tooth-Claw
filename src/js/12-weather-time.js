@@ -61,7 +61,7 @@ function spawnHerd(gs){const far=16*SPF/15;
   if(spawnGroup(k,HSIZE[k](),0,[x,y])){gs[k].add(gid);return true}}
  return false}
 function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
- for(const d of dinos)if(!d.dying&&!d.tame&&d.st!=='chase'&&d.st!=='dive'&&Math.hypot(d.x-P.x,d.y-P.y)>DESP){d.dead=true;anyDead=true}
+ for(const d of dinos)if(!d.dying&&!d.tame&&d.st!=='chase'&&d.st!=='dive'&&nearPD(d.x,d.y)>DESP){d.dead=true;anyDead=true}
  for(const d of dinos)if(!d.dying&&!d.dead)gs[d.k].add(d.g);
  /* raptors: by day a pack or two hunting the tall grass (when there's tall grass about); at night more of them, anywhere */
  const tallBy=ringTall()>RING_M*.012,wr=night?Math.min(gL(4),1+dayN):tallBy?Math.min(2,gL(1.6)):0;
@@ -107,9 +107,10 @@ function world(dt){
  if(state==='play'){const pk=Math.floor(P.y)*N+Math.floor(P.x);NAV.t-=dt;if((pk!==NAV.pk&&NAV.t<.45)||NAV.t<=0)navUpdate(pk)}
  AST.n=0;
  /* every creature's real speed this frame (av), and a flyer's climb or drop (aa): the bow leads a moving target by it */
- for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;updDino(d,dt);if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
- separate();
- carcTick(dt);arrowTick(dt);nestTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
+if(NET.role==='guest')netMirrorTick(dt);/* a co-op guest shows the host's creatures */
+ else for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
+ if(NET.role!=='guest'){separate();nestTick(dt)}
+ carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&P.tool==='torch'&&P.inv.torch>0){P.torchT=(P.torchT??TORCH_T)-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(P.torchT<=0){P.inv.torch--;P.torchT=TORCH_T;toast(P.inv.torch>0?'Your torch burnt out: lit another':'Your torch burnt out');hudC.hb=null;updInv()}}
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
@@ -122,7 +123,7 @@ function world(dt){
   if(p.z<0){p.z=0;p.vz*=-.3;p.vx*=.5;p.vy*=.5}p.l-=dt}
  for(const t of texts){t.z+=16*dt;t.l-=dt}
  parts=parts.filter(p=>p.l>0);texts=texts.filter(t=>t.l>0);
- if(state==='play'&&(spawnT-=dt)<=0){spawnT=2.5;manage()}
+ if(state==='play'&&NET.role!=='guest'&&(spawnT-=dt)<=0){spawnT=2.5;manage()}
  rexRoar-=dt;shake=Math.max(0,shake-dt*1.3);flash=Math.max(0,flash-dt*2)}
 /* tanning racks: fur hung on one cures into leather, one piece per in-game hour (60 s) */
 /* drying rack: each hanging piece dries in DRY_T (2 in-game hours); rain catcher: fills with rain (or snow melt)
