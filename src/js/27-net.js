@@ -9,6 +9,8 @@
    BroadcastChannel between windows of one browser, for testing without the internet.
    Still to come (step 3b): chopping, building, fires, drops and carcasses shared; hits on creatures sent to the host;
    creature damage beyond bites; guests' characters saved in the host's world. */
+/* set only on the page load that a join's size reload made: a second mismatch then is a real failure, not a loop (an old note from a join that dropped must not block the next one) */
+const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionStorage.removeItem('tcJoinTry')}catch(e){}return v})();
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
@@ -61,7 +63,7 @@ function netHostMsg(w,m){w.seen=performance.now();
   w.pid=m.pid;w.rp=rp;NET.conns.push(w);w.send({t:'welcome',size:WSIZE,save:netGuestSave(rp)});
   toast(old?'Your friend is back':'A friend joined your world');coopSync();return}
  if(!w.rp||w.dropped)return;
- if(m.t==='st'){netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
+ if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped)return;
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast('A friend left your world');coopSync()}
 /* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
@@ -89,18 +91,19 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
 function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
-   let tried=null;try{tried=sessionStorage.getItem('tcJoinTry')}catch(e){}
-   if(tried===NET.code+m.size){try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netFail("Couldn't set up that world size on this device.");return}
+   if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device.");return}
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
    if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;reloadWith(m.size,LOOK);return}
-  try{sessionStorage.removeItem('tcJoinTry')}catch(e){}netEnter(m.save);return}
+  netEnter(m.save);return}
  if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m)}
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='bye')netLost('The host ended the game.')}
 function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
  newGame(save);dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
- fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world')}
+ fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
+ /* building the world took a while: start the silence clock now and tell the host we're in */
+ NET.hseen=performance.now();NET.stT=0;if(NET.hc)NET.hc.send({t:'st',s:netPState(P)})}
 function netFail(msg){netStop();netStatus(msg);if(state==='title')coopSync()}
 function netLost(msg){if(NET.role==='joining'){netFail(msg);return}const g=netStop();if(g){toTitle();toast(msg)}}
 
@@ -130,13 +133,14 @@ function netMirrorTick(dt){const k=Math.min(1,dt*12);
    a guest sends its own player */
 function netTick(dt){const t=performance.now();
  if(NET.role==='host'){
-  for(const w of NET.conns.slice())if(t-w.seen>6000){netDrop(w);try{w.close()}catch(e){}}
+  /* a friend still building the world (slow on a phone) gets two minutes; after that, 10 s of silence drops them */
+  for(const w of NET.conns.slice())if(t-w.seen>(w.live?10000:120000)){netDrop(w);try{w.close()}catch(e){}}
   if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;
   const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID,look:LOOK})):netPState(p));
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
    for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
    w.send({t:'snap',ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid)})}}}
- else if(NET.role==='guest'){if(t-NET.hseen>6000){netLost('Lost touch with the host.');return}
+ else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
   NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null})}}
  netPing()
