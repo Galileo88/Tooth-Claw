@@ -136,6 +136,10 @@ const TAN_T=60;function rackTick(dt){for(const r of RACKS)if(r.fur>0){r.tt=(r.tt
 const TRAP_MAX=5,trapPlan=()=>Array.from({length:1+Math.floor(R()*5)},()=>Math.round(R()*CYCLE)).sort((a,b)=>a-b);
 function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trapPlan();
  for(;;){while(t.pl.length&&t.pl[0]<=t.tt){t.pl.shift();if((t.fish|0)<TRAP_MAX)t.fish=(t.fish|0)+1}if(t.tt<CYCLE)break;t.tt-=CYCLE;t.pl=trapPlan()}}}
+/* a shared world doesn't stop for its host: paused or on the death screen, its time, weather and the island's own
+   timers (racks, traps, crops, drying, catches, nest boxes, holes) go on (only sleeping skips ahead; with everyone gone it
+   stops, saved as it was) */
+function worldTime(dt){updWeather(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
 function update(dt){const pt=time;updWeather(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}

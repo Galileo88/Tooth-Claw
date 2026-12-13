@@ -104,7 +104,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&state==='pause'))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&state==='pause'))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
  const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;

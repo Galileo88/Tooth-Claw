@@ -18,7 +18,7 @@ const clEnc=o=>{const f={};for(const k in o){const v=o[k];f[k]=typeof v==='numbe
 const clDec=f=>{const o={};for(const k in f||{}){const v=f[k];o[k]=v.integerValue!=null?+v.integerValue:v.stringValue!=null?v.stringValue:null}return o};
 async function clGet(id){const r=await fetch(FS_URL+id+'?key='+FS_KEY);if(r.status===404)return null;if(!r.ok){const e=new Error('cloud '+r.status);e.status=r.status;throw e}
  const j=await r.json(),o=clDec(j.fields);o._ut=j.updateTime;return o}
-async function clPatch(id,o,opt={}){let q='?key='+FS_KEY;for(const k of opt.mask||[])q+='&updateMask.fieldPaths='+k;if(opt.ut)q+='&currentDocument.updateTime='+encodeURIComponent(opt.ut);
+async function clPatch(id,o,opt={}){let q='?key='+FS_KEY;for(const k of opt.mask||[])q+='&updateMask.fieldPaths='+k;if(opt.ut)q+='&currentDocument.updateTime='+encodeURIComponent(opt.ut);if(opt.create)q+='&currentDocument.exists=false';
  const r=await fetch(FS_URL+id+q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:clEnc(o)}),keepalive:!!opt.keep});
  if(!r.ok){const e=new Error('cloud '+r.status);e.status=r.status;throw e}return(await r.json()).updateTime}
 /* the worlds you've played, on this device */
@@ -109,3 +109,96 @@ function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(
  const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
  try{localStorage.setItem(SV_KEY(slot),JSON.stringify(sv))}catch(e){netStatus("Couldn't save it on this device.");return}
  netStatus(`Saved a single-player copy in ${SAVES.name(slot)}.`);contSync()}
+/* ---------- you: a public id, and a secret player code ----------
+   NPID is your public id: worlds keep your character under it, friends find you by it, other players see it. Your
+   player code is a separate secret (NSEC, 10 characters): it keys your private record online (worlds/priv-<secret>-
+   toothclaw: your id, name, tag number, Shared worlds list and friends), so typing it on another device makes that device
+   you. Last change wins. (No accounts: this keeps honest friends honest, not a determined cheat) */
+let NSEC=(()=>{try{let s=localStorage.getItem('tcSec');if(!s){s=clRand(10);localStorage.setItem('tcSec',s)}return s}catch(e){return clRand(10)}})();
+const netPCode=()=>NSEC.toUpperCase().replace(/^(.{4})(.{4})(.+)$/,'$1-$2-$3');
+const CL_PRIV=()=>'priv-'+NSEC+'-toothclaw';
+function clSyncUp(){clearTimeout(CL.su);CL.su=setTimeout(()=>{const at=Date.now();try{localStorage.setItem('tcWorldsAt',at)}catch(e){}
+ clPatch(CL_PRIV(),{d:JSON.stringify({pid:NPID,w:clList(),nm:NNAME,tn:NTAGN,f:FRIENDS}),at}).catch(()=>{})},2500)}
+async function clSyncDown(){try{const d=await clGet(CL_PRIV());if(!d||!d.d)return;const mine=+(localStorage.getItem('tcWorldsAt')||0);if((d.at||0)<=mine)return;
+ const o=JSON.parse(d.d);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
+ if(o.f){FRIENDS=o.f;localStorage.setItem('tcFriends',JSON.stringify(FRIENDS))}
+ if(o.nm&&o.tn){NNAME=o.nm;NTAGN=o.tn;CL.tagOk=o.nm+'_'+o.tn;try{localStorage.setItem('tcName',o.nm);localStorage.setItem('tcTagN',o.tn)}catch(e){}if(P)P.pnm=o.nm}
+ if(MENU==='coop')coopSync()}catch(e){}}
+{const r0=clRemember;clRemember=function(o){r0(o);clSyncUp()}}
+{const f0=clForget;clForget=function(id){f0(id);clSyncUp()}}
+/* the old record was kept under the public id (so anyone who knew it could read it): cleared once */
+setTimeout(()=>{try{if(localStorage.getItem('tcPlGone'))return;localStorage.setItem('tcPlGone','1')}catch(e){return}
+ const id='plist-'+NPID+'-toothclaw';clGet(id).then(d=>{if(d&&d.d)return clPatch(id,{d:'',at:0},{ut:d._ut})}).catch(()=>{});clSyncUp()},4000);
+async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(c.length!==10){netStatus('A player code has 10 letters and numbers, like ABCD-EFGH-JK.');return}
+ if(c===NSEC){netStatus("That's already your code.");return}netStatus('Looking for that player…');let d;
+ try{d=await clGet('priv-'+c+'-toothclaw')}catch(e){netStatus("Couldn't reach the players list. Check your connection.");return}
+ let o=null;try{o=d&&d.d?JSON.parse(d.d):null}catch(e){}if(!o||!o.pid){netStatus('No player has that code.');return}
+ try{(NT_TEST?sessionStorage:localStorage).setItem('tcPid',o.pid);localStorage.setItem('tcSec',c);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
+  localStorage.setItem('tcFriends',JSON.stringify(o.f||[]));if(o.nm)localStorage.setItem('tcName',o.nm);if(o.tn)localStorage.setItem('tcTagN',o.tn)}catch(e){netStatus("Couldn't save it on this device.");return}
+ netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
+function netCodeHTML(){return`<p class="lbl">Your player code</p><p class="msub">Keep it private: typing it on another device makes you the same player there, with your characters, worlds and friends.</p>`+
+ `<button class="mb" id="coPCshow">Show my code</button>`+
+ `<div class="mrow"><input id="coPC" class="cocodein" style="font-size:20px;letter-spacing:2px;flex:1" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="CODE FROM ANOTHER DEVICE"><button class="mb" id="coPCgo">Use</button></div>`}
+function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
+/* ---------- your tag: Name_1234 ----------
+   Friends know you by a tag that nobody else has: your name and 4 digits (the game only ever shows the name). It's held
+   online (worlds/tag-<name>_<n>-toothclaw: d your player id; a released one has d ''), claimed create-only or over a
+   released one; taken -> another number. Renaming keeps your number if that's free, and releases the old tag. Not a
+   key: your player code is (so a known tag can't be used to be you) */
+let NTAGN=(()=>{try{return localStorage.getItem('tcTagN')||''}catch(e){return''}})();
+const netTagKey=nm=>(String(nm).toLowerCase().replace(/[^a-z0-9]/g,'')||'player');
+const clTagId=(nm,n)=>'tag-'+netTagKey(nm)+'_'+n+'-toothclaw';
+const netTag=()=>NNAME+'_'+(NTAGN||'····');
+async function clClaimTag(){if(CL.tagBusy){CL.tagAgain=1;return}/* (a rename mid-check runs straight after) */CL.tagBusy=1;const nm=NNAME,old=CL.tagOk;let n=NTAGN||String(1000+Math.floor(Math.random()*9000));
+ try{for(let t=0;t<12;t++){const id=clTagId(nm,n);let d;try{d=await clGet(id)}catch(e){return}
+   if(!d||!d.d||d.d===NPID){try{await clPatch(id,{d:NPID,at:Date.now()},d?{ut:d._ut}:{create:1})}catch(e){if(!e.status||e.status>=500)return;n=String(1000+Math.floor(Math.random()*9000));continue}
+    NTAGN=n;CL.tagOk=nm+'_'+n;try{localStorage.setItem('tcTagN',n)}catch(e){}
+    if(old&&old!==CL.tagOk){const[on,onum]=[old.slice(0,old.lastIndexOf('_')),old.slice(old.lastIndexOf('_')+1)];const oid=clTagId(on,onum);
+     if(oid!==id)clGet(oid).then(o=>{if(o&&o.d===NPID)return clPatch(oid,{d:'',at:Date.now()},{ut:o._ut})}).catch(()=>{})}
+    clSyncUp();if(MENU==='coop')coopSync();return}
+   n=String(1000+Math.floor(Math.random()*9000))}}finally{CL.tagBusy=0;if(CL.tagAgain){CL.tagAgain=0;setTimeout(clClaimTag,0)}}}
+/* ---------- friends ----------
+   Add a friend by their tag (Name_1234): your list is private (in your record) and one-way, like following. Each player
+   online keeps a profile (worlds/prof-<id>-toothclaw: d {nm, tag, st}, code: the room they're hosting, until: online
+   until, at: last seen, size) up to date every minute. Your friends' profiles are read while Join Game or Multiplayer is
+   open: hosting (Join), online, or last seen. Hosting, you can invite a friend: it goes in their inbox
+   (worlds/inbox-<id>-toothclaw: the last 5 invites, 10 minutes each), which every game checks every 30 s */
+let FRIENDS=(()=>{try{return JSON.parse(localStorage.getItem('tcFriends')||'[]')}catch(e){return[]}})();const FRST={};
+const CL_PROF=pid=>'prof-'+pid+'-toothclaw',CL_INBOX=pid=>'inbox-'+pid+'-toothclaw';
+function frSave(){try{localStorage.setItem('tcFriends',JSON.stringify(FRIENDS))}catch(e){}clSyncUp()}
+function clPresence(off){const st=state==='play'||state==='pause'||state==='dead'?'play':'menu';
+ return clPatch(CL_PROF(NPID),{d:JSON.stringify({nm:NNAME,tag:NTAGN?netTag():'',st}),code:!off&&NET.role==='host'?NET.code:'',until:off?0:Date.now()+150000,at:Date.now(),size:WSIZE},{keep:!!off}).catch(()=>{})}
+async function frAdd(v){const m=/^(.+?)[_#\s]?(\d{4})$/.exec(String(v||'').trim());if(!m){netStatus('Type their tag, like Rex_2559.');return}
+ let d;try{d=await clGet(clTagId(m[1],m[2]))}catch(e){netStatus("Couldn't reach the friends list.");return}
+ if(!d||!d.d){netStatus('No player has that tag.');return}if(d.d===NPID){netStatus("That's you.");return}if(FRIENDS.some(f=>f.pid===d.d)){netStatus('Already in your friends.');return}
+ FRIENDS.push({pid:d.d,tag:m[1]+'_'+m[2]});frSave();netStatus(`Added ${m[1]}.`);frRefresh()}
+async function frRefresh(){CL.frT=Date.now();await Promise.all(FRIENDS.map(f=>clGet(CL_PROF(f.pid)).then(d=>{if(d){let o={};try{o=JSON.parse(d.d||'{}')}catch(e){}FRST[f.pid]=Object.assign(o,{code:d.code,until:d.until,at:d.at,size:d.size})}}).catch(()=>{})));frRender()}
+async function frInvite(pid){if(NET.role!=='host')return false;const inv={from:NPID,nm:NNAME,tag:netTag(),code:NET.code,at:Date.now()};
+ for(let t=0;t<2;t++){try{const d=await clGet(CL_INBOX(pid));let L=[];try{L=d&&d.d?JSON.parse(d.d):[]}catch(e){}
+  L=L.filter(i=>Date.now()-i.at<600000&&i.from!==NPID);L.push(inv);
+  await clPatch(CL_INBOX(pid),{d:JSON.stringify(L.slice(-5)),at:Date.now()},d?{ut:d._ut}:{create:1});return true}catch(e){}}return false}
+async function frInbox(){try{const d=await clGet(CL_INBOX(NPID));if(!d||!d.d)return;const L=JSON.parse(d.d).filter(i=>Date.now()-i.at<600000&&!(NET.role&&i.code===NET.code));
+ const seen=+(localStorage.getItem('tcInvSeen')||0);NET.invites=L;
+ for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: ${state==='title'?'Join Game':'Pause, Multiplayer'} to join`);
+ if(L.length)localStorage.setItem('tcInvSeen',Math.max(seen,...L.map(i=>i.at)));frRender()}catch(e){}}
+/* joining a friend: from a world of your own, you leave it first */
+function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('coop');netJoin(code)},400)}else netJoin(code)}
+const frAgo=t=>{const s=(Date.now()-t)/1000;return!t?'not seen yet':s<120?'just now':s<7200?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'};
+function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=>now-i.at<600000);
+ if(inv.length){h+='<p class="lbl">Invites</p>';for(const i of inv)h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(i.nm)} invites you to their world</p><button class="mb sel" data-frj="${esc(i.code)}">Join</button></div>`}
+ h+='<p class="lbl">Friends</p>';if(!FRIENDS.length)h+='<p class="msub">Add a friend by their tag to see when they play.</p>';
+ for(const f of FRIENDS){const s=FRST[f.pid]||{},on=s.until>now,nm=s.nm||f.tag.replace(/_\d{4}$/,''),host=on&&s.code,inMine=NET.role==='host'&&PL.some(p=>p.pid===f.pid);
+  const st=inMine?'in your world':host&&NET.code===s.code?'in this world':host?'hosting a world':on?(s.st==='play'?'playing':'online'):'last seen '+frAgo(s.at);
+  let b='';if(host&&NET.code!==s.code)b=`<button class="mb" data-frj="${esc(s.code)}">Join</button>`;else if(NET.role==='host'&&on&&!inMine)b=`<button class="mb" data-fri="${esc(f.pid)}">Invite</button>`;
+  h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(nm)} · ${st}</p>${b}<button class="mb" data-frx="${esc(f.pid)}">✕</button></div>`}
+ h+=`<div class="mrow"><input id="coFrAdd" class="cocodein" style="font-size:18px;letter-spacing:1px;flex:1" maxlength="20" autocomplete="off" placeholder="Add a friend: Name_1234"><button class="mb" id="coFrGo">Add</button></div>`;return h}
+const frHTML=()=>`<div id="coFrW">${frInner()}</div>`;
+function frRender(){const w=$('coFrW');if(!w||MENU!=='coop')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
+function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.key==='Enter')frAdd(a.value);e.stopPropagation()}}if(g)g.onclick=()=>frAdd(a.value);
+ for(const b of document.querySelectorAll('[data-frj]'))b.onclick=()=>{if(state!=='title'&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Leave this world?';return}frJoin(b.dataset.frj)};
+ for(const b of document.querySelectorAll('[data-fri]'))b.onclick=()=>{b.textContent='Inviting…';b.disabled=true;frInvite(b.dataset.fri).then(ok=>{b.textContent=ok?'Invited':'Try again';b.disabled=!!ok})};
+ for(const b of document.querySelectorAll('[data-frx]'))b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Remove?';return}FRIENDS=FRIENDS.filter(f=>f.pid!==b.dataset.frx);frSave();frRender()}}
+/* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
+setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
+ if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='coop'&&t-(CL.frT||0)>30000)frRefresh()},5000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clPresence(true);else CL.prT=0});

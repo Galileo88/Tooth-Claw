@@ -341,7 +341,7 @@ const netMe=()=>{const s=svPick(P,SV_PP);s.inv=Object.assign({},P.inv);return s}
    shows each other on the map, and can't hurt each other. Anyone not in your band your blows and arrows hit. Leaving a
    band is instant and announced. The host keeps the band table (NET.bd: pid -> band) and passes offers and blows on */
 let NNAME=(()=>{let s='';try{s=localStorage.getItem('tcName')||''}catch(e){}return s.trim().slice(0,14)||('Player '+NPID.slice(-3).toUpperCase())})();
-function netSetName(v){v=String(v||'').trim().slice(0,14);if(!v)return;NNAME=v;try{localStorage.setItem('tcName',v)}catch(e){}if(P)P.pnm=v}
+function netSetName(v){v=String(v||'').trim().slice(0,14);if(!v||v===NNAME)return;NNAME=v;try{localStorage.setItem('tcName',v)}catch(e){}if(P)P.pnm=v;if(typeof clClaimTag==='function')clClaimTag()}
 const netOthers=()=>NET.role==='host'?PL.slice(1):Object.values(NET.others);
 const netPById=pid=>pid===NPID?P:netOthers().find(p=>p.pid===pid);
 const netName=pid=>pid===NPID?NNAME:((netPById(pid)||{}).pnm||'A player');
@@ -404,7 +404,7 @@ function netBandHTML(){if(NET.role!=='host'&&NET.role!=='guest')return'';const m
  const o=NET.myOff;if(o&&performance.now()-o.t<90000&&!sameBand(NPID,o.from))h+=`<button class="mb sel" id="coAcc">Join ${esc(o.nm)}'s tribe</button>`;
  for(const p of netOthers())if(p.alive&&p.pid&&!sameBand(NPID,p.pid)&&!(o&&o.from===p.pid&&performance.now()-o.t<90000)&&Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)<8)h+=`<button class="mb" data-boff="${esc(p.pid)}">Invite ${esc(p.pnm||'them')} to your tribe</button>`;
  if(me)h+=`<button class="mb" id="coLeave">Leave your tribe</button>`;return h}
-const netNameHTML=()=>`<p class="lbl">Your name</p><input id="coName" class="cocodein" style="font-size:20px;letter-spacing:1px" maxlength="14" autocomplete="off" value="${esc(NNAME)}">`;
+const netNameHTML=()=>`<p class="lbl">Your name</p><input id="coName" class="cocodein" style="font-size:20px;letter-spacing:1px" maxlength="14" autocomplete="off" value="${esc(NNAME)}"><p class="msub" id="coTag">${CL.tagOk===NNAME+'_'+NTAGN?'Friends know you as '+esc(netTag()):'Checking your tag…'}</p>`;
 function netBandBind(){const q=id=>$(id);if(q('coName')){q('coName').onchange=e=>netSetName(e.target.value);q('coName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();e.stopPropagation()}}
  if(q('coAcc'))q('coAcc').onclick=()=>{const o=NET.myOff;NET.myOff=null;if(o)netBandAct('bacc',{from:o.from});coopSync()};
  if(q('coLeave'))q('coLeave').onclick=()=>{netBandAct('bleave');};
@@ -520,7 +520,10 @@ function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title
  else if(inGame&&!WMP)h=`<p class="msub">Put this world online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
  else if(inGame)h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
  else h=`<input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
- h=netNameHTML()+h+netBandHTML()+(!NET.role&&!inGame?clHTML():'');b.innerHTML=h;netStatus(NET.status);netBandBind();clBind();
+ const title=!NET.role&&!inGame;h=netNameHTML()+h+netBandHTML()+frHTML()+(title?clHTML()+netCodeHTML():'');b.innerHTML=h;netStatus(NET.status);netBandBind();clBind();netCodeBind();frBind();
+ if(Date.now()-(CL.frT||0)>8000)frRefresh();
+ if(title&&!coopSync.sy){coopSync.sy=1;clSyncDown().finally(()=>{setTimeout(()=>coopSync.sy=0,5000);if(CL.tagOk!==NNAME+'_'+NTAGN)clClaimTag()})}
+ else if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag();
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
  if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();coopSync()};
  if(q('coCopy'))q('coCopy').onclick=()=>netSpCopy();
