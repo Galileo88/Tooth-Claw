@@ -31,7 +31,7 @@ function clForget(id){try{localStorage.setItem('tcWorlds',JSON.stringify(clList(
 {const a0=svApply;svApply=function(sv){WCID=sv&&sv.wcid||null;CL.v=sv&&sv.cv||0;return a0(sv)}}
 {const g0=newGame;newGame=function(sv){CL.off=0;if(!sv){WCID=null;CL.v=0}return g0.apply(this,arguments)}}
 /* hosting: hold the world and keep the cloud copy fresh. force: taking over a session (no check against older copies) */
-async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;if(MENU==='coop')coopSync();
+async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;coopSync();
  if(force){try{const d=await clGet(WCID);if(d)CL.v=Math.max(CL.v,d.v||0)}catch(e){}}
  if(!force){try{const d=await clGet(WCID);if(d&&!d.d){WCID=clRand(24);CL.v=0}/* deleted for everyone: a fresh online copy */
   /* outdated only if someone else uploaded since this device last did (your own later upload isn't a reason) */
@@ -53,7 +53,7 @@ if(NCLOUD){BOOT.hold=true;try{$('bootTip').textContent='Opening the shared world
 setInterval(()=>{if(!ready||lateI<LATE.length||!NCLOUD||NET.role)return;const id=NCLOUD;NCLOUD=null;clOpen(id)},500);
 async function clOpen(id){netStatus('Checking the world…');let doc;
  try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
- if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();if(MENU==='coop')coopSync();return}
+ if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();coopSync();return}
  if(doc.size==='xl'&&MOBILE){netStatus('That world is too big for this device.');netUnhold();return}
  if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
  if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
@@ -70,7 +70,7 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}
 /* the Co-op screen (title): your shared worlds */
 const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
-function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Shared worlds</p>`;
+function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Worlds you've played</p>`;
  for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')}${mine?' (yours)':''} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
   `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Delete':'Remove'}</button></div>`}return h}
 function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)};
@@ -103,7 +103,7 @@ const CL_MAX=5;let WOWN=null;
 {const g0=newGame;newGame=function(sv){if(!sv)WOWN=null;return g0.apply(this,arguments)}}
 const clOwned=()=>clList().filter(w=>w.own===NPID).length;
 const clFull=()=>!WOWN&&clOwned()>=CL_MAX;/* (a world you already own is fine) */
-const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Join Game, Shared worlds.`;
+const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Multiplayer, Join Game.`;
 /* a single-player copy of the world as it is now, in a free save slot: a separate world (the online one carries on) */
 function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
  const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
@@ -123,7 +123,7 @@ async function clSyncDown(){try{const d=await clGet(CL_PRIV());if(!d||!d.d)retur
  const o=JSON.parse(d.d);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
  if(o.f){FRIENDS=o.f;localStorage.setItem('tcFriends',JSON.stringify(FRIENDS))}
  if(o.nm&&o.tn){NNAME=o.nm;NTAGN=o.tn;CL.tagOk=o.nm+'_'+o.tn;try{localStorage.setItem('tcName',o.nm);localStorage.setItem('tcTagN',o.tn)}catch(e){}if(P)P.pnm=o.nm}
- if(MENU==='coop')coopSync()}catch(e){}}
+ coopSync()}catch(e){}}
 {const r0=clRemember;clRemember=function(o){r0(o);clSyncUp()}}
 {const f0=clForget;clForget=function(id){f0(id);clSyncUp()}}
 /* the old record was kept under the public id (so anyone who knew it could read it): cleared once */
@@ -155,7 +155,7 @@ async function clClaimTag(){if(CL.tagBusy){CL.tagAgain=1;return}/* (a rename mid
     NTAGN=n;CL.tagOk=nm+'_'+n;try{localStorage.setItem('tcTagN',n)}catch(e){}
     if(old&&old!==CL.tagOk){const[on,onum]=[old.slice(0,old.lastIndexOf('_')),old.slice(old.lastIndexOf('_')+1)];const oid=clTagId(on,onum);
      if(oid!==id)clGet(oid).then(o=>{if(o&&o.d===NPID)return clPatch(oid,{d:'',at:Date.now()},{ut:o._ut})}).catch(()=>{})}
-    clSyncUp();if(MENU==='coop')coopSync();return}
+    clSyncUp();coopSync();return}
    n=String(1000+Math.floor(Math.random()*9000))}}finally{CL.tagBusy=0;if(CL.tagAgain){CL.tagAgain=0;setTimeout(clClaimTag,0)}}}
 /* ---------- friends ----------
    Add a friend by their tag (Name_1234): your list is private (in your record) and one-way, like following. Each player
@@ -179,10 +179,10 @@ async function frInvite(pid){if(NET.role!=='host')return false;const inv={from:N
   await clPatch(CL_INBOX(pid),{d:JSON.stringify(L.slice(-5)),at:Date.now()},d?{ut:d._ut}:{create:1});return true}catch(e){}}return false}
 async function frInbox(){try{const d=await clGet(CL_INBOX(NPID));if(!d||!d.d)return;const L=JSON.parse(d.d).filter(i=>Date.now()-i.at<600000&&!(NET.role&&i.code===NET.code));
  const seen=+(localStorage.getItem('tcInvSeen')||0);NET.invites=L;
- for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: ${state==='title'?'Join Game':'Pause, Multiplayer'} to join`);
+ for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: Multiplayer, Friends to join`);
  if(L.length)localStorage.setItem('tcInvSeen',Math.max(seen,...L.map(i=>i.at)));frRender()}catch(e){}}
 /* joining a friend: from a world of your own, you leave it first */
-function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('coop');netJoin(code)},400)}else netJoin(code)}
+function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('join');netJoin(code)},400)}else netJoin(code)}
 const frAgo=t=>{const s=(Date.now()-t)/1000;return!t?'not seen yet':s<120?'just now':s<7200?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'};
 function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=>now-i.at<600000);
  if(inv.length){h+='<p class="lbl">Invites</p>';for(const i of inv)h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(i.nm)} invites you to their world</p><button class="mb sel" data-frj="${esc(i.code)}">Join</button></div>`}
@@ -193,12 +193,16 @@ function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=
   h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(nm)} · ${st}</p>${b}<button class="mb" data-frx="${esc(f.pid)}">✕</button></div>`}
  h+=`<div class="mrow"><input id="coFrAdd" class="cocodein" style="font-size:18px;letter-spacing:1px;flex:1" maxlength="20" autocomplete="off" placeholder="Add a friend: Name_1234"><button class="mb" id="coFrGo">Add</button></div>`;return h}
 const frHTML=()=>`<div id="coFrW">${frInner()}</div>`;
-function frRender(){const w=$('coFrW');if(!w||MENU!=='coop')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
+function frRender(){const w=$('coFrW');if(!w||MENU!=='friends')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
 function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.key==='Enter')frAdd(a.value);e.stopPropagation()}}if(g)g.onclick=()=>frAdd(a.value);
  for(const b of document.querySelectorAll('[data-frj]'))b.onclick=()=>{if(state!=='title'&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Leave this world?';return}frJoin(b.dataset.frj)};
  for(const b of document.querySelectorAll('[data-fri]'))b.onclick=()=>{b.textContent='Inviting…';b.disabled=true;frInvite(b.dataset.fri).then(ok=>{b.textContent=ok?'Invited':'Try again';b.disabled=!!ok})};
  for(const b of document.querySelectorAll('[data-frx]'))b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Remove?';return}FRIENDS=FRIENDS.filter(f=>f.pid!==b.dataset.frx);frSave();frRender()}}
 /* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
 setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
- if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='coop'&&t-(CL.frT||0)>30000)frRefresh()},5000);
+ if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='friends'&&t-(CL.frT||0)>30000)frRefresh()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clPresence(true);else CL.prT=0});
+/* the Friends screen: you, your invites, your friends, add one */
+function friendsSync(){const b=$('frBody');if(!b)return;
+ b.innerHTML=`<p class="msub">You: ${esc(CL.tagOk===NNAME+'_'+NTAGN?netTag():NNAME)}. Friends add you with this tag.</p>`+frHTML();frBind();netStatus(NET.status);
+ if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}

@@ -9,9 +9,8 @@
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="coop" id="tJoin">Join Game</button>
+      <button class="mb" data-go="mpm" id="tJoin">Multiplayer</button>
       <button class="mb" data-go="options">Options</button>
-      <button class="mb" data-go="controls">Controls</button>
     </nav>
     </div>
     <p id="best" class="msub small"></p>
@@ -31,9 +30,32 @@
 </section>
 <section id="coop" class="ov menu">
   <div class="tablet mpanel" style="width:520px">
-    <h2 id="coH">Multiplayer</h2>
+    <h2>This world</h2>
     <div id="coBody" class="mbody mscroll"></div>
-    <p id="coSt" class="msub"></p>
+    <p id="coSt" class="msub cost"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="mpm" class="ov menu">
+  <div class="tablet mpanel" style="width:440px">
+    <h2>Multiplayer</h2>
+    <nav class="mnav" id="mpmNav"></nav>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="join" class="ov menu">
+  <div class="tablet mpanel" style="width:560px">
+    <h2>Join Game</h2>
+    <div id="joinBody" class="mbody mscroll"></div>
+    <p class="msub cost"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="friends" class="ov menu">
+  <div class="tablet mpanel" style="width:560px">
+    <h2>Friends</h2>
+    <div id="frBody" class="mbody mscroll"></div>
+    <p class="msub cost"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
   </div>
 </section>
@@ -45,24 +67,22 @@
   </div>
 </section>
 <section id="options" class="ov menu">
-  <div class="tablet mpanel" style="width:560px">
+  <div class="tablet mpanel" style="width:860px">
     <h2>Options</h2>
-    <div class="mbody mscroll mopts">
+    <div class="tabs" role="tablist" id="optTabs"><button class="tab on" data-otab="snd" role="tab">Sound</button><button class="tab" data-otab="game" role="tab">Game</button><button class="tab" data-otab="ctl" role="tab">Controls</button><button class="tab" data-otab="pl" role="tab">Player</button></div>
+    <div class="mbody mscroll mopts" data-op="snd">
     <div><p class="lbl">Master</p><div class="segs" role="radiogroup" aria-label="Master volume"><button class="seg" data-vol="m:0" role="radio">Off</button><button class="seg" data-vol="m:1" role="radio">Low</button><button class="seg" data-vol="m:2" role="radio">Med</button><button class="seg" data-vol="m:3" role="radio">High</button></div></div>
     <div><p class="lbl">Music</p><div class="segs" role="radiogroup" aria-label="Music volume"><button class="seg" data-vol="mu:0" role="radio">Off</button><button class="seg" data-vol="mu:1" role="radio">Low</button><button class="seg" data-vol="mu:2" role="radio">Med</button><button class="seg" data-vol="mu:3" role="radio">High</button></div></div>
     <div><p class="lbl">Effects</p><div class="segs" role="radiogroup" aria-label="Effects volume"><button class="seg" data-vol="fx:0" role="radio">Off</button><button class="seg" data-vol="fx:1" role="radio">Low</button><button class="seg" data-vol="fx:2" role="radio">Med</button><button class="seg" data-vol="fx:3" role="radio">High</button></div></div>
     <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
+    </div>
+    <div class="mbody mscroll mopts" data-op="game" hidden>
     <div class="tonly"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
     <div><p class="lbl">Infinite sprint</p><div class="segs" role="radiogroup" aria-label="Infinite sprint"><button class="seg" data-sprint="0" role="radio">Off</button><button class="seg" data-sprint="1" role="radio">On</button></div></div>
     </div>
-    <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
-  </div>
-</section>
-<section id="controls" class="ov menu">
-  <div class="tablet mpanel" style="width:860px">
-    <h2>Controls</h2>
-    <div class="tabs" role="tablist"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
-    <div id="ctlRows" class="recess mscroll" role="tabpanel"></div>
+    <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
+    <div id="ctlRows" class="recess mscroll" role="tabpanel"></div></div>
+    <div class="mbody mscroll" data-op="pl" hidden><div id="optPl"></div><p class="msub cost"></p></div>
     <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
   </div>
 </section>
@@ -80,10 +100,9 @@
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
-    <button class="mb" data-go="coop">Multiplayer</button>
+    <button class="mb" data-go="mpm">Multiplayer</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
-    <button class="mb" data-go="controls">Controls</button>
     <button class="mb" data-go="quit" style="margin-top:8px">Quit to Main Menu</button>
     </div>
   </div>

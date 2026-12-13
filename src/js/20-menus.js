@@ -1,7 +1,7 @@
 ------ menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
-const MENUS=['title','newgame','options','controls','saves','pause','quit','dead','ach','coop'];let MENU='title',MSTACK=[],MF=null;
+const MENUS=['title','newgame','options','saves','pause','quit','dead','ach','coop','mpm','join','friends'];let MENU='title',MSTACK=[],MF=null;
 const mBtns=()=>MENU?[...$(MENU).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent):[];
 function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;if(!el||!L.includes(el))el=L.find(b=>b.hasAttribute('data-def'))||L[0];MF=el;UNAV.scr=MENU;navSet(el,keep);
  for(const b of $(MENU).querySelectorAll('button')){b.classList.toggle('f',b===el&&b.classList.contains('mb'));b.classList.toggle('kf',b===el&&!b.classList.contains('mb'))}
@@ -12,7 +12,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')coopSync();if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){optSync();optTab(OPT_TAB)}if(id==='mpm')mpmSync();if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){/* leaving the world stops sharing it (a host with friends still in hands it over) */if(NET.role){if(NET.role==='host')netHandOver();else netStop()}if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -42,8 +42,12 @@ function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
  tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Bag','Inventory and crafting'],['Map in hotbar','Open the map'],['Drag the island','Turn the view'],['Pause button','Pause']]};
-function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_switch_tabs',.4);const cur=$('controls').querySelector('.tab.on');k=keys[(keys.indexOf(cur?cur.dataset.tab:'kb')+k+keys.length)%keys.length]}
- for(const t of $('controls').querySelectorAll('.tab')){const on=t.dataset.tab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
+/* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
+let OPT_TAB='snd';
+function optTab(k){OPT_TAB=k;for(const t of $('optTabs').querySelectorAll('.tab')){const on=t.dataset.otab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
+ for(const d of $('options').querySelectorAll('[data-op]'))d.hidden=d.dataset.op!==k;if(k==='ctl')ctlTab('kb');if(k==='pl')optPlSync();requestAnimationFrame(()=>mFade($('options')))}
+function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_switch_tabs',.4);const cur=$('ctlTabs').querySelector('.tab.on');k=keys[(keys.indexOf(cur?cur.dataset.tab:'kb')+k+keys.length)%keys.length]}
+ for(const t of $('ctlTabs').querySelectorAll('.tab')){const on=t.dataset.tab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
  const R=$('ctlRows');R.textContent='';for(const[a,b]of CTL[k]){const row=document.createElement('div'),ky=document.createElement('span'),ac=document.createElement('span');row.className='row';ky.className='key';ky.textContent=a;ac.textContent=b;row.append(ky,ac);R.append(row)}
- requestAnimationFrame(()=>{$('ctlRows').scrollTop=0;mFade($('controls'))})}
+ requestAnimationFrame(()=>{$('ctlRows').scrollTop=0;mFade($('options'))})}
 /* ----

@@ -129,6 +129,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.otab)optTab(b.dataset.otab);
  else if(b.dataset.tab)ctlTab(b.dataset.tab);
  else if(b.dataset.slot){const i=b.dataset.slot;svMode==='save'?SAVES.save(i):SAVES.load(i);renderSaves()}
  else if(b.dataset.sv){SAVES.save(b.dataset.sv);renderSaves();const f=$('svSlots').querySelector(`[data-sv="${b.dataset.sv}"]`);if(f)menuFocus(f);return}

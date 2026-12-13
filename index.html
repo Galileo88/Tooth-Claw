@@ -583,9 +583,8 @@ body:not(.placing) #bCraft{display:none!important}
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="coop" id="tJoin">Join Game</button>
+      <button class="mb" data-go="mpm" id="tJoin">Multiplayer</button>
       <button class="mb" data-go="options">Options</button>
-      <button class="mb" data-go="controls">Controls</button>
     </nav>
     </div>
     <p id="best" class="msub small"></p>
@@ -605,9 +604,32 @@ body:not(.placing) #bCraft{display:none!important}
 </section>
 <section id="coop" class="ov menu">
   <div class="tablet mpanel" style="width:520px">
-    <h2 id="coH">Multiplayer</h2>
+    <h2>This world</h2>
     <div id="coBody" class="mbody mscroll"></div>
-    <p id="coSt" class="msub"></p>
+    <p id="coSt" class="msub cost"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="mpm" class="ov menu">
+  <div class="tablet mpanel" style="width:440px">
+    <h2>Multiplayer</h2>
+    <nav class="mnav" id="mpmNav"></nav>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="join" class="ov menu">
+  <div class="tablet mpanel" style="width:560px">
+    <h2>Join Game</h2>
+    <div id="joinBody" class="mbody mscroll"></div>
+    <p class="msub cost"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="friends" class="ov menu">
+  <div class="tablet mpanel" style="width:560px">
+    <h2>Friends</h2>
+    <div id="frBody" class="mbody mscroll"></div>
+    <p class="msub cost"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
   </div>
 </section>
@@ -619,24 +641,22 @@ body:not(.placing) #bCraft{display:none!important}
   </div>
 </section>
 <section id="options" class="ov menu">
-  <div class="tablet mpanel" style="width:560px">
+  <div class="tablet mpanel" style="width:860px">
     <h2>Options</h2>
-    <div class="mbody mscroll mopts">
+    <div class="tabs" role="tablist" id="optTabs"><button class="tab on" data-otab="snd" role="tab">Sound</button><button class="tab" data-otab="game" role="tab">Game</button><button class="tab" data-otab="ctl" role="tab">Controls</button><button class="tab" data-otab="pl" role="tab">Player</button></div>
+    <div class="mbody mscroll mopts" data-op="snd">
     <div><p class="lbl">Master</p><div class="segs" role="radiogroup" aria-label="Master volume"><button class="seg" data-vol="m:0" role="radio">Off</button><button class="seg" data-vol="m:1" role="radio">Low</button><button class="seg" data-vol="m:2" role="radio">Med</button><button class="seg" data-vol="m:3" role="radio">High</button></div></div>
     <div><p class="lbl">Music</p><div class="segs" role="radiogroup" aria-label="Music volume"><button class="seg" data-vol="mu:0" role="radio">Off</button><button class="seg" data-vol="mu:1" role="radio">Low</button><button class="seg" data-vol="mu:2" role="radio">Med</button><button class="seg" data-vol="mu:3" role="radio">High</button></div></div>
     <div><p class="lbl">Effects</p><div class="segs" role="radiogroup" aria-label="Effects volume"><button class="seg" data-vol="fx:0" role="radio">Off</button><button class="seg" data-vol="fx:1" role="radio">Low</button><button class="seg" data-vol="fx:2" role="radio">Med</button><button class="seg" data-vol="fx:3" role="radio">High</button></div></div>
     <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
+    </div>
+    <div class="mbody mscroll mopts" data-op="game" hidden>
     <div class="tonly"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
     <div><p class="lbl">Infinite sprint</p><div class="segs" role="radiogroup" aria-label="Infinite sprint"><button class="seg" data-sprint="0" role="radio">Off</button><button class="seg" data-sprint="1" role="radio">On</button></div></div>
     </div>
-    <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
-  </div>
-</section>
-<section id="controls" class="ov menu">
-  <div class="tablet mpanel" style="width:860px">
-    <h2>Controls</h2>
-    <div class="tabs" role="tablist"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
-    <div id="ctlRows" class="recess mscroll" role="tabpanel"></div>
+    <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
+    <div id="ctlRows" class="recess mscroll" role="tabpanel"></div></div>
+    <div class="mbody mscroll" data-op="pl" hidden><div id="optPl"></div><p class="msub cost"></p></div>
     <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
   </div>
 </section>
@@ -654,10 +674,9 @@ body:not(.placing) #bCraft{display:none!important}
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
-    <button class="mb" data-go="coop">Multiplayer</button>
+    <button class="mb" data-go="mpm">Multiplayer</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
-    <button class="mb" data-go="controls">Controls</button>
     <button class="mb" data-go="quit" style="margin-top:8px">Quit to Main Menu</button>
     </div>
   </div>
@@ -7407,7 +7426,7 @@ function drawGhost(){if(!placing||state!=='play'||!P.alive)return;const s=placeS
  else{const cell=ok?SPR.cellOk:SPR.cellBad;px.drawImage(cell,X-16,Y-8)}px.globalAlpha=1;
  px.globalAlpha=Math.sin(now*6)>0?.95:.78;if(WALL[placing.id]){const g=placing.id==='gate';spr(ok?(g?SPR.gateG:SPR.spikeG):(g?SPR.gateR:SPR.spikeR),(s.dir+rot*2)%8,0,X,Y)}else{spr(ok?SPR.fireG:SPR.fireR,0,0,X,Y);spr(ok?SPR.fireFG:SPR.fireFR,0,0,X,Y)}
  px.globalAlpha=1}
-function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','controls','saves','quit','ach','coop'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
+function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','saves','quit','ach','coop','mpm','join','friends'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
  if(id!==SHOWN){if(id!=='bag'&&SHOWN!=='bag'&&id!=='dead')uiClick();SHOWN=id}for(const s of OVS)$(s).classList.toggle('on',s===id);document.body.classList.toggle('title',state==='title');MENU=MENUS.includes(id)?id:null;if(!MENU)MSTACK=[];else{for(const e of $(id).querySelectorAll('.mscroll'))e.scrollTop=0;menuFocus(null);requestAnimationFrame(()=>mFade($(id)))}if(document.body.classList.contains('touch'))requestAnimationFrame(homeStick);
  /* a panel whose cave wall isn't painted yet stays invisible until it is (a frame or two), and the menu it replaces
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
@@ -8267,7 +8286,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
 /* ---------- input ---------- */
 addEventListener('keydown',e=>{if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
-  if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='controls'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
+  if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
  if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
  else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat&&cSel)craft(cSel)}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
@@ -8433,7 +8452,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
  else if(MENU&&$(MENU).classList.contains('on')){if(nav){const[a,c]=nav.split(',').map(Number);menuNav(a,c)}
-  if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='controls'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
+  if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='options'&&OPT_TAB==='ctl'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
  else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
@@ -8473,7 +8492,7 @@ function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage
 /* ---------- menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
-const MENUS=['title','newgame','options','controls','saves','pause','quit','dead','ach','coop'];let MENU='title',MSTACK=[],MF=null;
+const MENUS=['title','newgame','options','saves','pause','quit','dead','ach','coop','mpm','join','friends'];let MENU='title',MSTACK=[],MF=null;
 const mBtns=()=>MENU?[...$(MENU).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent):[];
 function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;if(!el||!L.includes(el))el=L.find(b=>b.hasAttribute('data-def'))||L[0];MF=el;UNAV.scr=MENU;navSet(el,keep);
  for(const b of $(MENU).querySelectorAll('button')){b.classList.toggle('f',b===el&&b.classList.contains('mb'));b.classList.toggle('kf',b===el&&!b.classList.contains('mb'))}
@@ -8484,7 +8503,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')coopSync();if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){optSync();optTab(OPT_TAB)}if(id==='mpm')mpmSync();if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){/* leaving the world stops sharing it (a host with friends still in hands it over) */if(NET.role){if(NET.role==='host')netHandOver();else netStop()}if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -8514,10 +8533,14 @@ function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
  tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Bag','Inventory and crafting'],['Map in hotbar','Open the map'],['Drag the island','Turn the view'],['Pause button','Pause']]};
-function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_switch_tabs',.4);const cur=$('controls').querySelector('.tab.on');k=keys[(keys.indexOf(cur?cur.dataset.tab:'kb')+k+keys.length)%keys.length]}
- for(const t of $('controls').querySelectorAll('.tab')){const on=t.dataset.tab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
+/* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
+let OPT_TAB='snd';
+function optTab(k){OPT_TAB=k;for(const t of $('optTabs').querySelectorAll('.tab')){const on=t.dataset.otab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
+ for(const d of $('options').querySelectorAll('[data-op]'))d.hidden=d.dataset.op!==k;if(k==='ctl')ctlTab('kb');if(k==='pl')optPlSync();requestAnimationFrame(()=>mFade($('options')))}
+function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_switch_tabs',.4);const cur=$('ctlTabs').querySelector('.tab.on');k=keys[(keys.indexOf(cur?cur.dataset.tab:'kb')+k+keys.length)%keys.length]}
+ for(const t of $('ctlTabs').querySelectorAll('.tab')){const on=t.dataset.tab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
  const R=$('ctlRows');R.textContent='';for(const[a,b]of CTL[k]){const row=document.createElement('div'),ky=document.createElement('span'),ac=document.createElement('span');row.className='row';ky.className='key';ky.textContent=a;ac.textContent=b;row.append(ky,ac);R.append(row)}
- requestAnimationFrame(()=>{$('ctlRows').scrollTop=0;mFade($('controls'))})}
+ requestAnimationFrame(()=>{$('ctlRows').scrollTop=0;mFade($('options'))})}
 /* ---------- saving ----------
    A save keeps the world seed (the island is rebuilt from it) and only what has changed since: what was gathered,
    chopped, taken or built, the player and everything they carry, the creatures, nests, carcasses and dropped things
@@ -8649,6 +8672,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.otab)optTab(b.dataset.otab);
  else if(b.dataset.tab)ctlTab(b.dataset.tab);
  else if(b.dataset.slot){const i=b.dataset.slot;svMode==='save'?SAVES.save(i):SAVES.load(i);renderSaves()}
  else if(b.dataset.sv){SAVES.save(b.dataset.sv);renderSaves();const f=$('svSlots').querySelector(`[data-sv="${b.dataset.sv}"]`);if(f)menuFocus(f);return}
@@ -10118,7 +10142,7 @@ function netEnter3(save){
  NET.hseen=performance.now();NET.stT=0;if(NET.hc)NET.hc.send({t:'st',s:netPState(P)})}
 function netFail(msg){if(NET.cloudTry){const id=NET.cloudTry;NET.cloudTry=null;netStop();clTake(id);return}netStop();netStatus(msg);netUnhold();if(state==='title')coopSync()}
 /* a join after a size reload that didn't work out: take the loading screen down and show why on the Co-op screen */
-function netUnhold(){if(!BOOT.hold)return;BOOT.hold=false;if(state==='title')BOOT.runAfter(()=>{try{menuOpen('coop')}catch(e){}})}
+function netUnhold(){if(!BOOT.hold)return;BOOT.hold=false;if(state==='title')BOOT.runAfter(()=>{try{menuOpen('join')}catch(e){}})}
 function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==='guest'){netMigrate(null);return}const g=netStop();if(g){toTitle();toast(msg)}}
 
 /* ---------- the world, sent and received ---------- */
@@ -10319,7 +10343,7 @@ function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{}
   else{toast(`${netName(ev.a)} joined your tribe`);netSendFog(ev.a)}}
  if(ev&&ev.k==='leave'){if(ev.who===NPID)toast('You have gone your own way');else if(old[NPID]&&old[NPID]===ev.band)toast(`${netName(ev.who)} has gone their own way`)}
  if(MENU==='coop')coopSync()}
-function netOffered(from,nm){NET.myOff={from,nm,t:performance.now()};toast(`${nm} invites you to their tribe: Pause, Multiplayer to accept`);if(MENU==='coop')coopSync()}
+function netOffered(from,nm){NET.myOff={from,nm,t:performance.now()};toast(`${nm} invites you to their tribe: Pause, Multiplayer, This world to accept`);if(MENU==='coop')coopSync()}
 /* maps: sent whole once on banding, merged (each place the better seen of the two); then each device sees round its bandmates */
 function netSendFog(to){const f=svFog();if(!f)return;if(NET.role==='host'){const w=NET.conns.find(c=>c.pid===to);if(w)w.send({t:'fog',f})}else if(NET.hc)NET.hc.send({t:'fog',to,f})}
 function netFogMerge(str){if(!str)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99}const S=FOG.seen,a=str.split(',').map(Number);let k=0;
@@ -10456,26 +10480,34 @@ function netOpenRoom(code,tries){if(NET.role!=='host')return;if(NT_TEST){NET.tr=
  peer.on('error',e=>{if(e.type==='unavailable-id'&&tries<30){try{peer.destroy()}catch(_){}setTimeout(()=>netOpenRoom(code,tries+1),3000)}else netStatus('Problem: '+(e.type||e))})}
 
 /* ---------- the Co-op screen ---------- */
-function netStatus(s){NET.status=s||'';const e=$('coSt');if(e)e.textContent=NET.status;
+function netStatus(s){NET.status=s||'';for(const e of document.querySelectorAll('.cost'))e.textContent=NET.status;
  /* joining under the loading screen (after a size reload): show each step there too */
  if(BOOT.hold&&NET.status)try{$('bootTip').textContent=NET.status}catch(e){}}
-function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title',own=WOWN&&WOWN===NPID;let h='';const H=$('coH');if(H)H.textContent=inGame?'Multiplayer':'Join Game';
+/* the multiplayer screens, one job each: the Multiplayer submenu (title: Join Game, Friends; in a world: This world,
+   Friends), Join Game (a room code, the worlds you've played), Friends (28), This world (make it multiplayer; its room
+   code, who's here and your tribe once it's online). Your name and player code are in Options, Player */
+function coopSync(){if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='mpm')mpmSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
+function mpmSync(){const n=$('mpmNav');if(!n)return;n.innerHTML=state==='title'?'<button class="mb sel" data-go="join">Join Game</button><button class="mb" data-go="friends">Friends</button>':'<button class="mb sel" data-go="coop">This world</button><button class="mb" data-go="friends">Friends</button>'}
+function joinSync(){const b=$('joinBody');if(!b)return;
+ b.innerHTML=`<p class="msub">Type the room code your friend sees.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`+clHTML();
+ netStatus(NET.status);clBind();const q=id=>$(id);
+ q('coJoin').onclick=()=>netJoin(q('coCode').value);q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()};
+ if(!joinSync.sy){joinSync.sy=1;clSyncDown().finally(()=>setTimeout(()=>joinSync.sy=0,5000))}}
+const netWho=()=>{const L=NET.role==='host'?[NNAME,...PL.slice(1).map(p=>p.pnm||'a friend')]:[NET.hostName||'the host',...Object.values(NET.others).filter(p=>p.pid!==NET.hostPid).map(p=>p.pnm||'a friend'),NNAME];return[...new Set(L)].map(esc).join(', ')};
+function worldSync(){const b=$('coBody');if(!b)return;let h='';
  const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
- if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join Game and type this code. ${n} of ${NMAX} players here.</p><p id="coPing" class="msub"></p>${cp}`}
- else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||"a friend")}'s world (room ${NET.code}).</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Leave</button>`;
- else if(inGame&&(WSIZE==='xl'||DEATH==='perma'))h=`<p class="msub">${WSIZE==='xl'?"X-Large worlds can't be made multiplayer (too big for phones).":"Permadeath worlds can't be made multiplayer."}</p>`;
- else if(inGame&&!WMP)h=`<p class="msub">Put this world online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
- else if(inGame)h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
- else h=`<input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
- const title=!NET.role&&!inGame;h=netNameHTML()+h+netBandHTML()+frHTML()+(title?clHTML()+netCodeHTML():'');b.innerHTML=h;netStatus(NET.status);netBandBind();clBind();netCodeBind();frBind();
- if(Date.now()-(CL.frT||0)>8000)frRefresh();
- if(title&&!coopSync.sy){coopSync.sy=1;clSyncDown().finally(()=>{setTimeout(()=>coopSync.sy=0,5000);if(CL.tagOk!==NNAME+'_'+NTAGN)clClaimTag()})}
- else if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag();
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Multiplayer, Join Game and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
+ else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
+ else if(WSIZE==='xl'||DEATH==='perma')h=`<p class="msub">${WSIZE==='xl'?"X-Large worlds can't be made multiplayer (too big for phones).":"Permadeath worlds can't be made multiplayer."}</p>`;
+ else if(!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
+ else h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
+ b.innerHTML=h;netStatus(NET.status);netBandBind();
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
- if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();coopSync()};
+ if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();worldSync()};
  if(q('coCopy'))q('coCopy').onclick=()=>netSpCopy();
- if(q('coStop'))q('coStop').onclick=()=>{if(NET.role==='host'){netHandOver();return}const g=netStop();if(g)toTitle()};
- if(q('coJoin'))q('coJoin').onclick=()=>netJoin(q('coCode').value);if(q('coCode'))q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()}}
+ if(q('coStop'))q('coStop').onclick=()=>{const g=netStop();if(g)toTitle()}}
+/* Options, Player: your name (and the tag friends know you by) and your player code */
+function optPlSync(){const b=$('optPl');if(!b)return;b.innerHTML=netNameHTML()+netCodeHTML();netBandBind();netCodeBind();netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
 /* after a reload into the host's world size, join again by itself */
 addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
@@ -10516,7 +10548,7 @@ function clForget(id){try{localStorage.setItem('tcWorlds',JSON.stringify(clList(
 {const a0=svApply;svApply=function(sv){WCID=sv&&sv.wcid||null;CL.v=sv&&sv.cv||0;return a0(sv)}}
 {const g0=newGame;newGame=function(sv){CL.off=0;if(!sv){WCID=null;CL.v=0}return g0.apply(this,arguments)}}
 /* hosting: hold the world and keep the cloud copy fresh. force: taking over a session (no check against older copies) */
-async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;if(MENU==='coop')coopSync();
+async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;coopSync();
  if(force){try{const d=await clGet(WCID);if(d)CL.v=Math.max(CL.v,d.v||0)}catch(e){}}
  if(!force){try{const d=await clGet(WCID);if(d&&!d.d){WCID=clRand(24);CL.v=0}/* deleted for everyone: a fresh online copy */
   /* outdated only if someone else uploaded since this device last did (your own later upload isn't a reason) */
@@ -10538,7 +10570,7 @@ if(NCLOUD){BOOT.hold=true;try{$('bootTip').textContent='Opening the shared world
 setInterval(()=>{if(!ready||lateI<LATE.length||!NCLOUD||NET.role)return;const id=NCLOUD;NCLOUD=null;clOpen(id)},500);
 async function clOpen(id){netStatus('Checking the world…');let doc;
  try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
- if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();if(MENU==='coop')coopSync();return}
+ if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();coopSync();return}
  if(doc.size==='xl'&&MOBILE){netStatus('That world is too big for this device.');netUnhold();return}
  if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
  if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
@@ -10555,7 +10587,7 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}
 /* the Co-op screen (title): your shared worlds */
 const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
-function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Shared worlds</p>`;
+function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Worlds you've played</p>`;
  for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')}${mine?' (yours)':''} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
   `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Delete':'Remove'}</button></div>`}return h}
 function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)};
@@ -10588,7 +10620,7 @@ const CL_MAX=5;let WOWN=null;
 {const g0=newGame;newGame=function(sv){if(!sv)WOWN=null;return g0.apply(this,arguments)}}
 const clOwned=()=>clList().filter(w=>w.own===NPID).length;
 const clFull=()=>!WOWN&&clOwned()>=CL_MAX;/* (a world you already own is fine) */
-const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Join Game, Shared worlds.`;
+const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Multiplayer, Join Game.`;
 /* a single-player copy of the world as it is now, in a free save slot: a separate world (the online one carries on) */
 function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
  const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
@@ -10608,7 +10640,7 @@ async function clSyncDown(){try{const d=await clGet(CL_PRIV());if(!d||!d.d)retur
  const o=JSON.parse(d.d);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
  if(o.f){FRIENDS=o.f;localStorage.setItem('tcFriends',JSON.stringify(FRIENDS))}
  if(o.nm&&o.tn){NNAME=o.nm;NTAGN=o.tn;CL.tagOk=o.nm+'_'+o.tn;try{localStorage.setItem('tcName',o.nm);localStorage.setItem('tcTagN',o.tn)}catch(e){}if(P)P.pnm=o.nm}
- if(MENU==='coop')coopSync()}catch(e){}}
+ coopSync()}catch(e){}}
 {const r0=clRemember;clRemember=function(o){r0(o);clSyncUp()}}
 {const f0=clForget;clForget=function(id){f0(id);clSyncUp()}}
 /* the old record was kept under the public id (so anyone who knew it could read it): cleared once */
@@ -10640,7 +10672,7 @@ async function clClaimTag(){if(CL.tagBusy){CL.tagAgain=1;return}/* (a rename mid
     NTAGN=n;CL.tagOk=nm+'_'+n;try{localStorage.setItem('tcTagN',n)}catch(e){}
     if(old&&old!==CL.tagOk){const[on,onum]=[old.slice(0,old.lastIndexOf('_')),old.slice(old.lastIndexOf('_')+1)];const oid=clTagId(on,onum);
      if(oid!==id)clGet(oid).then(o=>{if(o&&o.d===NPID)return clPatch(oid,{d:'',at:Date.now()},{ut:o._ut})}).catch(()=>{})}
-    clSyncUp();if(MENU==='coop')coopSync();return}
+    clSyncUp();coopSync();return}
    n=String(1000+Math.floor(Math.random()*9000))}}finally{CL.tagBusy=0;if(CL.tagAgain){CL.tagAgain=0;setTimeout(clClaimTag,0)}}}
 /* ---------- friends ----------
    Add a friend by their tag (Name_1234): your list is private (in your record) and one-way, like following. Each player
@@ -10664,10 +10696,10 @@ async function frInvite(pid){if(NET.role!=='host')return false;const inv={from:N
   await clPatch(CL_INBOX(pid),{d:JSON.stringify(L.slice(-5)),at:Date.now()},d?{ut:d._ut}:{create:1});return true}catch(e){}}return false}
 async function frInbox(){try{const d=await clGet(CL_INBOX(NPID));if(!d||!d.d)return;const L=JSON.parse(d.d).filter(i=>Date.now()-i.at<600000&&!(NET.role&&i.code===NET.code));
  const seen=+(localStorage.getItem('tcInvSeen')||0);NET.invites=L;
- for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: ${state==='title'?'Join Game':'Pause, Multiplayer'} to join`);
+ for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: Multiplayer, Friends to join`);
  if(L.length)localStorage.setItem('tcInvSeen',Math.max(seen,...L.map(i=>i.at)));frRender()}catch(e){}}
 /* joining a friend: from a world of your own, you leave it first */
-function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('coop');netJoin(code)},400)}else netJoin(code)}
+function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('join');netJoin(code)},400)}else netJoin(code)}
 const frAgo=t=>{const s=(Date.now()-t)/1000;return!t?'not seen yet':s<120?'just now':s<7200?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'};
 function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=>now-i.at<600000);
  if(inv.length){h+='<p class="lbl">Invites</p>';for(const i of inv)h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(i.nm)} invites you to their world</p><button class="mb sel" data-frj="${esc(i.code)}">Join</button></div>`}
@@ -10678,15 +10710,19 @@ function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=
   h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(nm)} · ${st}</p>${b}<button class="mb" data-frx="${esc(f.pid)}">✕</button></div>`}
  h+=`<div class="mrow"><input id="coFrAdd" class="cocodein" style="font-size:18px;letter-spacing:1px;flex:1" maxlength="20" autocomplete="off" placeholder="Add a friend: Name_1234"><button class="mb" id="coFrGo">Add</button></div>`;return h}
 const frHTML=()=>`<div id="coFrW">${frInner()}</div>`;
-function frRender(){const w=$('coFrW');if(!w||MENU!=='coop')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
+function frRender(){const w=$('coFrW');if(!w||MENU!=='friends')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
 function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.key==='Enter')frAdd(a.value);e.stopPropagation()}}if(g)g.onclick=()=>frAdd(a.value);
  for(const b of document.querySelectorAll('[data-frj]'))b.onclick=()=>{if(state!=='title'&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Leave this world?';return}frJoin(b.dataset.frj)};
  for(const b of document.querySelectorAll('[data-fri]'))b.onclick=()=>{b.textContent='Inviting…';b.disabled=true;frInvite(b.dataset.fri).then(ok=>{b.textContent=ok?'Invited':'Try again';b.disabled=!!ok})};
  for(const b of document.querySelectorAll('[data-frx]'))b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Remove?';return}FRIENDS=FRIENDS.filter(f=>f.pid!==b.dataset.frx);frSave();frRender()}}
 /* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
 setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
- if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='coop'&&t-(CL.frT||0)>30000)frRefresh()},5000);
+ if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='friends'&&t-(CL.frT||0)>30000)frRefresh()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clPresence(true);else CL.prT=0});
+/* the Friends screen: you, your invites, your friends, add one */
+function friendsSync(){const b=$('frBody');if(!b)return;
+ b.innerHTML=`<p class="msub">You: ${esc(CL.tagOk===NNAME+'_'+NTAGN?netTag():NNAME)}. Friends add you with this tag.</p>`+frHTML();frBind();netStatus(NET.status);
+ if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();
@@ -10755,7 +10791,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 /* ===== Menus: one tablet per screen,stone slab buttons,the flint arrowhead marks the chosen button ===== */
 :root{--m-slab:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYAAAACQCAYAAAABZryQAAAEkklEQVR42u3dP24USRwF4DcrIlhAXoFt7AAJERHshiR7Ei5AyFkIuQBncEREACEERAiJwPbYWGux/EmHC0xblFQ9PdX1feFYDJ7qGj/VzNOvFyl0uLuzCmzI8fnlosbz2LeMsd+2bV+V/v5/uOQAfRIAAAIAAAEAgAAAYJ6upfDb7WdPn1g1Nub5i5dVWhb2LWPst7H31dGrN2sf///bj6F/sippBzkBAMRHQAAIAAAEAAACAID5WJS2fU6WF1aNjTnYv1PleexbxthvU+2r9x8+pqQddLo8cwIAQAAACABLACAAABAAAKTXWUClLv77ajU7NNQ6uHXzRhO/v31Lz/vHCQAgPgICQAAAIAAAEAAARAtoLCfLL5nnjJG7Xa3P9x8/J3m9tdY5jbenSp//zl+3M2bLpZW22NitnrHX2QkAAAEAgAAAQAAAIAAAogWUsdoapa2MVlocabxNRLayJVWrPTVkqHUz1EKp1VppZTZUOpsd5AQAEB8BASAAABAAAAgAAKIFlN+c9aG1whgzYVq/E1kr74v3Hz42sW6lbaW5zhxzAgBAAAAgAAAQAAAIAICOLYZ+cLi7s1r3+LOnT7L+W/WLtNAi+PPGdVcd0uYMn6H219AMpaH3e+uziYZaTEPrc7o8cwIAQAAACABLACAAABAAAMQsoMxq5snQt+TZsjtDpfGWVK07xPW2btv2eltZ59L1L20TzbWd6AQAEB8BASAAABAAAAgAAOZjUWvmz6fPJ1Yz8521UurB/YNR98lc162V12udp51xVDrz5/j8cuEEAIAAABAAAAgAAAQAADELiLTbaii9U1IqtSbGboVt20yn3mZYtaJ0/9da57Hfd04AAAgAAAQAAAIAAAEAQLSAJjL2HbIy0Z2GtFPSVMulN1OtQ63/t/x59oZ+sHICAEAAAAgAAAQAAAIAgGgBZZN33plrq+Tfx//EndTITFouxCwgAOIjIAAEAAACAAABAEC0gCY0Vfvo9dt3mWIWEFpqRDvLCQAAAQCAAAAQAAAIAACiBZRG7yS1bS0Os4Daou2DEwAAAgAAAQCAAABAAAAQLaBocWRmbZ9W7nAUM4Vi9hFOAAAIAAAEAAACAEAAABAtIKIdEW2f9DZTaOj31P662snyS2rc6W+qvzNOAADxERAAAgAAAQCAAAAgWkDppC1gFgo9KH3/agel6p3+SltYTgAACAAABAAAAgAAAQBARmsBmQ0C6WbWk/d7NnKnv9IWlhMAAAIAAAEAgAAAQAAARAsIINs+gyju3OcEAIAAAEAAACAAABAAAKSsBXT06s3ax/9+9DAttAIy03ZEKt3R7GD/rutl/2TqmT+1nn/b2j6l6z/V+8UJACA+AgJAAAAgAAAQAADMx+Jwd2e17gf39vdSMnODumq1Glwv+8f+6ef6ni7P1j5+fH65cAIAQAAACAAABAAAAgCAmbs29O1wktX6h/es2gYMfZtfzvWyf+yfXq7vFX/PnQAAEAAAAsASAAgAAAQAAOn1jmDl7SBqKv02/wqul/1j/7i+TgAACAAAAWAJAAQAAAIAgLn7BcJNlo8MQeZhAAAAAElFTkSuQmCC);--m-sel:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYAAAACQCAYAAAABZryQAAAFG0lEQVR42u3dsWocRxwH4P+FQBwwkgzhMMiIIEKKS+rUCVaVvIQeRQ/gx8gr2F3AtSCddRhXQlhwLAJHQqC4utRJdognmtXuzH5fuZJOe3Mj/ZjdH7OLyLS/fLINKOyy+7Ao8Trmp3nS0jwp9X5TPjOlAOZJAAAIAAAEAAACAIA2fR6Zd8lfnjw3ahT3y8lvRVoZ5qd5MuV58uLX33uPdzcfUz+yHbIdZAUAEC4BASAAABAAAAgAANqxyG37rN9tjBrFrb59WuR1zE/zpMZ58ur0MnLaQWfdXZRoB1kBAIRLQAAIAAAEAAACAIBofy+gXOeb26oH4uunj5t8X7m6P/7sPb7cezTwb96Yhw0o9XeUmoet/r9aHez2f+HiOvelsvYOsgIACJeAABAAAAgAAAQAAKEFFI21EWppj7x+0/Ue//H7ZZHXT7V9hm5JlWqJDN9WikZbWBFTatek3u/cWl5Dt4OsAADCJSAABAAAAgAAAQBAaAGFPXxGcXx0mPV+S7VKpjaetbRicltbpd6Xva2MmxUAAAIAAAEAgAAAEAAAhBZQVWq5O1+qXZD7/alWSat76UTlra1STt9eTerzrWW+Te3/yTqx509387H3+Fl3F54IBkC4BASAAABAAAAIAEMAEFpAMcBdftoYn7HO/yrRdvhq54tZjVupNtfU5qF5ZQUAgAAAQAAAIAAAEAAAxMRaQKm76ilj3W3PPc+xjDU+qVbGWONWSytj6PHJff3aP6+xzr/U780dhwdoJW2tAAAQAAACAAABAIAAACC0gD7J6mA3htwDpNTeJrnnGfYOGnXcUuOwfn/Tf57PdmY1Pq3O29rHM3ccxmq7WQEAhEtAAAgAAAQAAAIAgNACinvuIZN717tUu6DU68ztiUJTayUdHx32Hj99e2V8KlLLk8usAAAQAAAIAAAEAAACAICYTQsoKnmiU6n2Tqttn1oM3fYp1U7RcolZtqemtleVFQAAAgAAAQAgAAAQAACEFlBztHfa1ureU9S1N1dqr6rzzW3v8fXF9SjnbwUAEC4BASAAABAAAAgAAEILKDxpiJjfHk2p81wd7Jpvod0X/3OvqrHO3woAIFwCAkAAACAAABAAAIQWUDT2pKGp7SUSWhxFP5ehW0a1tH3Mc+NpBQCAAAAQAAAIAAAEAAChBRT2EokHu/uvrVH2/Y61R9DUPi/j4AmDVgAACAAAAQCAAABAAADQqEXqC/vLJ9u+4y9Pnvd+//rdJko8GSfsGQLmZyHr9ze9x1fPdpr8vLrE8bPuzgoAAAEAIAAMAYAAAEAAABD2AiImtGfIcu9R5DyRaujvJ6pq6cytjXZ8dBg1txNTn5cVAAACAAABAIAAAEAAAPAvi7H2/LE3TmjdhD1whpoPqfe1OtitYr5N7XMZ63xyW0D2AgIgXAICQAAAIAAAEAAAoQX0Tz99s9f7Az//sB+e/AVxrydSLStpu43Vckn93qH3xqmdFhAA4RIQAAIAAAEAgAAACE8Ei0+8m/zq9DK0CMZ7v1N7olBU3loZei+m1BOpzje3vcdfv+kGbQ3VshdQ7vnPzfri2goAAAEAgAAAQAAAIAAA+LtF6gupPYK+W34ZNe9tQjzI3iO5zB/jjL2AAAiXgAAQAAAIAAAEAABRfi+gy+5DqiG0NWzEf7QLMM5MZ56k/p9bAQCES0AACAAABAAAAgCAaL8FFNpB3G8+5DJ/jDMPPE+sAADCJSAABAAAAgAAAQBAO/4C5j4WNp5+XisAAAAASUVORK5CYII=);--m-dark:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYAAAACQCAYAAAABZryQAAAE4UlEQVR42u3dS2sbVxgG4G9KqJXWFykuIkYYvCn0R2QVyK8udNVlF1mVQjeGYBJEjOS73I36B2YKk87xzDnneZbjS6Sj47wc6eWbJhJbLRf7IBtX603jdaeU/Wkf/ve6fWdpAOokAAAEAAACAAABAECZXkXits+H9++sckZ+/e33QVoTXnemsD9z34d/fPyz9fpu99x6/enxwQkAAAEAgAAAQAAAIAAAatWkbvt8vd5Y5Yz8dLoY5Pd43ZnC/ix1H15++hxDtIOcAADCW0AACAAABAAAAgCAKH8W0FBtn+3NnVWuUOrX/cv6uvX62+Wpxf+W1+v2Pmpqy/Q1Pz50AgBAAAAgAAAQAAAIAACmrUk920cLqGy7539ar88Ovk/6785PjpLut1xaMaW2U/i2/WkWEADhLSAABAAAAgAAAQAQZgHFRGZuRGVtitxnsHS1Dmazg6SvS+p2We7tmrHaWZ6XEwAAAgAAAQCAAABAAAAQmbeAzCSpc93m52dhBtT0lNqK6Xpe2kFOAAAIAAAEAAACAAABABBaQJF2Rgdl+7K+tggxXGslzOR5kcdp1pATAEB4CwgAAQCAAABAAAAQWkCRdRthqE/5a2sLmLWiHVfzrCEnAAAEAAACAAABAIAAACC0gGJan9oP9Sl/bW2BsZ5vqbN0QtsKJwAABAAAAgAAAQCAAABgSE3XF1bLxb7t+of371q//+v1JtwxCuJ/tZhSt4Byb1Xl8vhTP87O/bN7br3+9PjgBACAAAAQAJYAQAAAIAAACLOAyMH25q71+vzkKMzAyeeOYKmf71B30HOHtTIepxMAQHgLCAABAIAAAEAAAFCOxsyfKGI2yNvlaVWvy1itFXfsIibcMjILCIDwFhAAAgAAAQCAAAAIs4DCTJgsZoN0/Z7aWlhjzVrpuw9z389jPf7a2lZ993Pfts/VetM4AQAgAAAEAAACAAABAEBoAcWUWxZR6Kf/XevQd31yudNTVDYDKpf2y/z4cJT903f/576fx3peTgAA4S0gAAQAAAIAAAEAQGgBxUQ+9d7e3PX6/vnJUdTUetL2GVfX/uzah1NrwU1t/2xv73vNxhnq732sdtZQv3+1jL0TAAACAEAAACAAABAAAIQWUEy5XfDLzxe9vr+2O2cxrq792dUO6vq7qO0OWdGzFXNxfpb0732sdU49I8gJACC8BQSAAABAAAAgAAAILaCYyEyVcGcxJiyX1lnud9q6/PS5yP8H3BEMAAEAgAAAQAAAIAAAiBdvAaX+tLprpspff1+2Xp/NDnr9/vnx4aRaELXdyUtrq+w7x6WeZWT/OAEAIAAAEAAACAAABABAaAENpKtFE4lnAfW941Jk0rpJvZ5R2SyUUltVY7VfUr8uuT8vJwAABAAAAgAAAQCAAADgxTWr5WLf9oXFmzetP3BxfhY53/mIGLQFkcsMllJnxYzVWhlrPbe390kffy77pGsddrvn1utPjw9OAAAIAAABYAkABAAAAgCAqLUF9PqHH2OIO22Rl64WQRf7gSnvz1L3bd+2jxMAAAIAAAEAIAAAEAAAVODV1XrTtH1htYy95alP3xYB2J/TWYeu/8+dAAAQAAAIAAABAIAAAKACTd8f6JodRBn6tgjsB6a8P0vdt0OtgxMAQHgLCAABAIAAAEAAAFCOfwFgZcpgntIMnwAAAABJRU5ErkJggg==);--m-red:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYAAAACQCAYAAAABZryQAAAE6UlEQVR42u3dP2scRxwG4N85IsRChWTCFZZJERIQ7l0EUqX0B3Cfr5XG3yKlcZEuXUghkHFh0BWHkK4QQhgkpQ7sBE88650/z1Oez9Lt7qxeZu9lZhWFHK+PHgIKO99erYxD1911n+e8PXLKAMYkAAAEAAACAAABAECfVlGo7fP65Qtnk+J+/f3PrPcbh657T357+/fk6xe3HydfP7u/i5x2kBkAQHgEBIAAAEAAACAAAIj+W0C5bZ93H7bOJsX98N066/3Goes+gjfvt0XaQWYAAOEREAACAAABAIAAAKAfe3O3fTa7G2e5Qhc3022Bb/e/ruyTGm9jquu6Pz3c73K8mQEAhEdAAAgAAAQAAAIAgH7slfpB2hdtKdX2SbUj/trsivxe42pMtV333M/zx+Zy8vWTw4Oq2ndmAADhERAAAgAAAQCAAAAgtIA+V+pb8p+fPnFVKpS8XhFVtRraWeOInr16/ixaaDeZAQCER0AACAAABAAAAgCA0AKKQb4l57+vV1S2lsvcbZ9ed4aKTtt9S7XCWhkPZgAA4REQAAIAAAEAgAAAILSA4hO/bS/1/tZd3CbaCN+0sUbNaNfLeYiibbHUDnFRqOXl748ZAAACAAABAIAAAEAAAIQWEF9EqbZPqRZEM+dtsOONxlttpdo+ue2d09315Osnhwd9jv/bj2YAAAgAAAQAAAIAAAEAQMy0FlDja92EtWjiS+zAlfr8pVoNS43P0cZ/bcc19xpES7XU5r7fzQAAwiMgAAQAAAIAAAEAQD9WqX84Xh89TL3++uWLyfe/+7CNFnYCCq0nXEc6Hbep18/u78wAABAAAALAKQAQAAAIAADCWkBRxRoa1a2BoyUS1rQJLabQwjIDAEAAACAAABAAAAgAAKqwt9SaP6eX16GVEdoRxMgtJuPZDAAAAQCAAABAAAAgAACI1tcC6vTb/9RxpdY+IoZsQ9W2w93pbrqVd3J4YLz9j/s69zqmfm/u+1M7f51vr1ZmAAAIAAABAIAAAEAAABBaQER/O5pZK2ZZtY2HV8+fRc4aX6XaWXO3oXLbTdlrdhVq+6R+b247yAwAAAEAgAAAQAAAIAAAQgsoRm/pROMtDvic+yJ3R79S7ay576NUu2mzu1nk8+S2fbLPc6o1lNj50QwAIDwCAkAAACAAABAAAIQWUFhrJeyU1O9aPb1er9HktptisDWvzAAAwiMgAAQAAAIAAAEAQGgBEUO1cbR9wk5qFY/nUjttjTbOzQAAwiMgAAQAAAIAAAEAQGgBRWdrj7Ty7X9tn1ObouzOdL2ez7mPK/fn5LaDzAAAEAAACAAABAAAAgCAGH4toJMnB2EHsfraBXO3L5Y63trWSsodV623U1pvMbXy9+r08toMAAABAIAAAEAAACAAAPi31fH66GHqH37afzz5H375fj35+mZ3E0u0a6LTlk5uG6FUK6B1qfH55v121tZHK+d/7nGVe/7DWmFF//6kfs7Z/Z0ZAAACAEAAOAUAAgAAAQBAjNoC+vHRV2Gnp2h+x6VofAc0qKFd08r9ogUEQHgEBIAAAEAAACAAAMKOYPGJ3xpHIzsTjSZ5vVJcR9wX3d0vqeM9316tzAAAEAAAAgAAAQCAAACgc3upb4eTEmsHsSzXEQrcF43fL7nHawYAEB4BASAAABAAAAgAAPrxDzqo22SFCWXbAAAAAElFTkSuQmCC)}
 .menu{align-items:center;justify-content:center}
-#newgame,#options,#controls,#saves{background:rgba(14,11,8,.45)}
+#newgame,#options,#saves,#mpm,#join,#friends,#coop{background:rgba(14,11,8,.45)}
 #pause,#quit{background:rgba(14,11,8,.58)}
 #dead{background:linear-gradient(rgba(40,8,4,.45),rgba(14,11,8,.7))}
 #title{background:none}
@@ -10861,7 +10897,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
  #best{display:none}
  .seg,.tab{height:32px;font-size:16px;border-width:5px;border-image-width:5px}.lbl{font-size:12px;margin:0 0 3px}
  #ctlRows{height:150px;padding:4px 16px;column-gap:24px}#ctlRows .row{height:28px;gap:12px}#ctlRows .key{height:22px;min-width:124px;padding:0 8px;font-size:13px;border-width:5px;border-image-width:5px}#ctlRows .row span:last-child{font-size:14px}
- #controls .tabs{margin-bottom:2px}
+ #options .tabs{margin-bottom:2px}
  .slots{gap:5px}.slot{min-height:30px;font-size:16px;border-width:5px;border-image-width:5px}.slot small{font-size:13px}.slot b{font-size:14px}#svNote{font-size:13px}
  .msub{font-size:16px}#dead #dTitle{font-size:15px;margin:0}
  #pause .mb[data-go=quit]{margin-top:4px!important}
@@ -10876,6 +10912,10 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 .cocode{margin:0;text-align:center;font:400 64px/1 'Tooth and Claw Carved',sans-serif;letter-spacing:.2em;color:#ffd27a;text-shadow:0 3px 0 #1b1611}
 .cocodein{font:400 40px/1 'Tooth and Claw Carved',sans-serif;letter-spacing:.3em;text-align:center;text-transform:uppercase;background:#2a221a;color:#efe6c8;border:3px solid #6b5a44;border-radius:6px;padding:8px}
 @media(max-height:460px){.cocode{font-size:44px}.cocodein{font-size:30px;padding:4px}#coBody .msub,#coSt{font-size:14px}}
+
+/* the Multiplayer submenu */
+#mpm .mnav{display:flex;flex-direction:column;gap:8px;margin:6px 0 10px}
+#options [data-op][hidden]{display:none!important}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and
