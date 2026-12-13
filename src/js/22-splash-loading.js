@@ -19,7 +19,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
   'Watch out for raptors hiding in tall grass!',
   'Flying dinosaurs attack in the daytime. Stay near trees or a fire.'];
  /* (a reload to join a friend's world of another size counts too: no logo, no 'press to start') */
- const intoGame=AUTOSTART||PENDLOAD!=null||(()=>{try{return sessionStorage.getItem('tcJoin')!=null}catch(e){return false}})();
+ const intoGame=AUTOSTART||PENDLOAD!=null||(()=>{try{return sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null}catch(e){return false}})();
  let seen=false;try{seen=localStorage.getItem('tcLogoSeen')==='1'}catch(e){}
  const B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null};
  const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};

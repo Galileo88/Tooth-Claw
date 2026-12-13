@@ -1,0 +1,70 @@
+/* ================= shared worlds in the cloud (Firestore, project tooth-claw) =================
+   A shared world lives online under a long secret id (WCID, kept in its saves), so anyone who has played it can open it
+   again later, host or not. The cloud copy is one document (worlds/<id>): the world save, gzipped (v version, d data,
+   host + until: who's hosting it and until when, code: its room code, seed/size/day/at for the list). The host holds it
+   (renewed every 30 s, lapses 90 s after it stops) and uploads it every 2 minutes and when it stops sharing.
+   Opening a world from the list: if it names a host, join them live; if nobody answers, take the hold, download it and
+   host it on the same room code. You play as the character the world kept for you (mp, by player id); the last host's
+   joins the kept ones. A local save older than the cloud copy won't overwrite it. No cloud: sharing works as before.
+   Nobody can list the worlds (rules): only those who have the id can open one */
+const FS_KEY='AIzaSyAnax_yExXUwKdORaswN9R8Pt_-VlhMYb0',FS_URL='https://firestore.googleapis.com/v1/projects/tooth-claw/databases/(default)/documents/worlds/';
+let WCID=null;const CL={v:0,hb:null,up:null,off:0};
+const clRand=n=>{const a='abcdefghijkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(n));let s='';for(const v of r)s+=a[v%a.length];return s};
+async function clPack(o){const j=JSON.stringify(o);if(typeof CompressionStream!=='function')return'j:'+j;
+ const b=new Uint8Array(await new Response(new Blob([j]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=0x8000)t+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return'g:'+btoa(t)}
+async function clUnpack(s){if(s.startsWith('j:'))return JSON.parse(s.slice(2));const b=Uint8Array.from(atob(s.slice(2)),c=>c.charCodeAt(0));
+ return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+const clEnc=o=>{const f={};for(const k in o){const v=o[k];f[k]=typeof v==='number'?{integerValue:String(Math.round(v))}:{stringValue:String(v??'')}}return f};
+const clDec=f=>{const o={};for(const k in f||{}){const v=f[k];o[k]=v.integerValue!=null?+v.integerValue:v.stringValue!=null?v.stringValue:null}return o};
+async function clGet(id){const r=await fetch(FS_URL+id+'?key='+FS_KEY);if(r.status===404)return null;if(!r.ok){const e=new Error('cloud '+r.status);e.status=r.status;throw e}
+ const j=await r.json(),o=clDec(j.fields);o._ut=j.updateTime;return o}
+async function clPatch(id,o,opt={}){let q='?key='+FS_KEY;for(const k of opt.mask||[])q+='&updateMask.fieldPaths='+k;if(opt.ut)q+='&currentDocument.updateTime='+encodeURIComponent(opt.ut);
+ const r=await fetch(FS_URL+id+q,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:clEnc(o)}),keepalive:!!opt.keep});
+ if(!r.ok){const e=new Error('cloud '+r.status);e.status=r.status;throw e}return(await r.json()).updateTime}
+/* the worlds you've played, on this device */
+function clList(){try{return JSON.parse(localStorage.getItem('tcWorlds')||'[]')}catch(e){return[]}}
+function clRemember(o){const L=clList().filter(w=>w.id!==o.id),old=clList().find(w=>w.id===o.id)||{};L.unshift(Object.assign(old,o,{t:Date.now()}));try{localStorage.setItem('tcWorlds',JSON.stringify(L.slice(0,12)))}catch(e){}}
+function clForget(id){try{localStorage.setItem('tcWorlds',JSON.stringify(clList().filter(w=>w.id!==id)))}catch(e){}}
+/* saves carry the world's id and the cloud version they came from; a new world has neither */
+{const m0=svMake;svMake=function(){const s=m0();if(WCID){s.wcid=WCID;s.cv=CL.v}return s}}
+{const a0=svApply;svApply=function(sv){WCID=sv&&sv.wcid||null;CL.v=sv&&sv.cv||0;return a0(sv)}}
+{const g0=newGame;newGame=function(sv){if(!sv){WCID=null;CL.v=0}return g0.apply(this,arguments)}}
+/* hosting: hold the world and keep the cloud copy fresh. force: taking over a session (no check against older copies) */
+async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);if(!WCID)WCID=clRand(24);
+ if(force){try{const d=await clGet(WCID);if(d)CL.v=Math.max(CL.v,d.v||0)}catch(e){}}
+ if(!force){try{const d=await clGet(WCID);if(d&&(d.v||0)>CL.v){CL.off=1;toast('A newer version of this world is online: open it from Co-op, Shared worlds. This copy stays off the cloud');return}}catch(e){CL.off=1;return}}
+ clRemember({id:WCID,nm:clName(),size:WSIZE,day:dayN});await clUpload(false).catch(()=>{});
+ CL.hb=setInterval(()=>{if(NET.role==='host'&&WCID)clPatch(WCID,{host:NPID,until:Date.now()+90000},{mask:['host','until']}).catch(()=>{})},30000);
+ CL.up=setInterval(()=>{clUpload(false).catch(()=>{})},120000)}
+const clName=()=>{const L=clList().find(w=>w.id===WCID);return L&&L.nm||NNAME+"'s world"};
+async function clUpload(release){if(!WCID||CL.off||(NET.role!=='host'&&!release))return;const id=WCID,code=NET.code||'',v=++CL.v,s=svMake();s.hpid=NPID;s.hnm=clName();s.cv=v;
+ /* (everything read before the first wait: stopping clears the room straight after) */
+ const d=await clPack(s);await clPatch(id,{v,d,host:release?'':NPID,until:release?0:Date.now()+90000,code,seed:WSEED,size:WSIZE,day:dayN,at:Date.now()});
+ clRemember({id:WCID,nm:clName(),size:WSIZE,day:dayN})}
+function clStop(quiet){clearInterval(CL.hb);clearInterval(CL.up);CL.hb=CL.up=null;if(!quiet&&WCID&&!CL.off&&!NET.handed)clUpload(true).catch(()=>{})}
+/* opening a world from the list */
+let NCLOUD=null;try{NCLOUD=sessionStorage.getItem('tcCloud');sessionStorage.removeItem('tcCloud')}catch(e){}
+if(NCLOUD){BOOT.hold=true;try{$('bootTip').textContent='Opening the shared world…'}catch(e){}}
+setInterval(()=>{if(!ready||lateI<LATE.length||!NCLOUD||NET.role)return;const id=NCLOUD;NCLOUD=null;clOpen(id)},500);
+async function clOpen(id){netStatus('Checking the world…');let doc;
+ try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
+ if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();if(MENU==='coop')coopSync();return}
+ if(doc.size==='xl'&&MOBILE){netStatus('That world is too big for this device.');netUnhold();return}
+ if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
+ if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
+ clTake(id,doc)}
+async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
+ try{doc=doc||await clGet(id);await clPatch(id,{host:NPID,until:Date.now()+90000},{mask:['host','until'],ut:doc._ut})}
+ catch(e){/* someone took it a moment ago: join them */try{const d2=await clGet(id);if(d2&&d2.code&&d2.host&&d2.host!==NPID){netJoin(d2.code);return}}catch(_){}netStatus("Couldn't open the world. Try again.");netUnhold();return}
+ let sv;try{sv=await clUnpack(doc.d)}catch(e){netStatus("The world couldn't be read.");netUnhold();return}
+ /* you, as the world kept you; the last host goes in with the kept characters */
+ sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({},sv.P);const mine=sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
+ sv.P=mine||{map:1,jrV:2,inv:{},hp:100};sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
+ clRemember({id,nm:sv.hnm||clName(),size:doc.size,day:doc.day});
+ BOOT.hold=false;BOOT.loadThen(()=>{svLoadNow(sv);if(!mine&&at){const s=netSpot(at[0],at[1]);P.x=s[0];P.y=s[1];[cam.x,cam.y]=scrF(P)}
+  netStatus('');toast('You opened the shared world');netHost(doc.code)})}
+/* the Co-op screen (title): your shared worlds */
+const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
+function clHTML(){const L=clList();if(!L.length)return'';let h='<p class="lbl">Shared worlds</p>';
+ for(const w of L)h+=`<button class="mb" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`;return h}
+function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)}}
