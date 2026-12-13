@@ -26,15 +26,20 @@ let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('t
 const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
-const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
-function ngReset(){NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
+const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH,mode:'sp'};
+function ngReset(){NG.mode='sp';NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
-function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
- const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"Single-player only: X-Large and Permadeath worlds can't be shared in co-op.":x?"Single-player only: X-Large worlds are too big for phones to join in co-op.":d?"Single-player only: Permadeath worlds can't be shared in co-op.":'';n.style.display=x||d?'':'none'}}
-function ngGo(){NEWDEATH=NG.death;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death)}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+function ngSync(){const mp=NG.mode==='mp';if(mp&&NG.size==='xl')NG.size='large';
+ for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.mode?b.dataset.mode===NG.mode:b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);
+  /* multiplayer: no X-Large (too big for phones), and dying always drops your bag (friends can get you up first) */if(b.dataset.size==='xl')b.style.display=mp?'none':''}
+ const dr=$('ngDeath');if(dr)dr.style.display=mp?'none':'';
+ const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=mp?'Multiplayer: the world is kept online so friends can join, now or later. Dying drops your bag, and friends can get you back up first.':x&&d?"Single player only: X-Large and Permadeath worlds can't be made multiplayer.":x?"Single player only: X-Large worlds are too big for phones to join.":d?"Single player only: Permadeath worlds can't be made multiplayer.":'';n.style.display=mp||x||d?'':'none'}}
+function ngGo(){const mp=NG.mode==='mp';if(mp&&clOwned()>=CL_MAX){const n=$('ngNote');n.textContent=CL_FULLMSG;n.style.display='';return}NEWDEATH=mp?'things':NG.death;NGMP=mp;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NEWDEATH);if(mp)sessionStorage.setItem('tcMP','1')}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+/* a new multiplayer world goes online once it has started (28) */
+let NGMP=false;try{NGMP=sessionStorage.getItem('tcMP')==='1';sessionStorage.removeItem('tcMP')}catch(e){}
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===SPRINT_INF:+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
 /* Controls: one list per way of playing */

@@ -516,10 +516,12 @@ function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title
  if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Your room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Co-op on their title screen and type this code. ${n} of ${NMAX} players here.</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Stop sharing</button>`}
  else if(NET.role==='guest')h=`<p class="msub">You're in a friend's world (room ${NET.code}).</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Leave</button>`;
  else if(inGame&&(WSIZE==='xl'||DEATH==='perma'))h=`<p class="msub">${WSIZE==='xl'?'Extra large worlds are too big for phones, so they are single-player only.':'Permadeath worlds are single-player only.'} Start a Small, Medium or Large world to play with friends.</p><button class="mb" disabled>Share this world</button>`;
+ else if(inGame&&!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays multiplayer.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
  else if(inGame)h=`<p class="msub">Let up to 3 friends join this world. They play on their own phone or computer.</p><button class="mb sel" id="coHost">Share this world</button>`;
  else h=`<p class="msub">Join a friend's world: type the room code they see.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
  h=netNameHTML()+h+netBandHTML()+(!NET.role&&state==='title'?clHTML():'');b.innerHTML=h;netStatus(NET.status);netBandBind();clBind();
- const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost();if(q('coStop'))q('coStop').onclick=()=>{if(NET.role==='host'){netHandOver();return}const g=netStop();if(g)toTitle()};
+ const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
+ if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again: it goes online and stays multiplayer';return}if(clFull()){netStatus(CL_FULLMSG);return}WMP=true;DEATH='things';netHost();coopSync()};if(q('coStop'))q('coStop').onclick=()=>{if(NET.role==='host'){netHandOver();return}const g=netStop();if(g)toTitle()};
  if(q('coJoin'))q('coJoin').onclick=()=>netJoin(q('coCode').value);if(q('coCode'))q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()}}
 /* after a reload into the host's world size, join again by itself */
 addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});

@@ -95,7 +95,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  ids(){return['0','1','2','3']},
  name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
- info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid}:null},
+ info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
  save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
   try{localStorage.setItem(SV_KEY(i),JSON.stringify(svMake()))}catch(e){svMsg="Couldn't save: this browser's storage is full or turned off.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
@@ -116,7 +116,7 @@ function renderSaves(){const save=svMode==='save',both=svMode==='both',box=$('sv
  for(const i of SAVES.ids()){if(save&&i==='0')continue;const d=SAVES.info(i),pm=!!(d&&d.perma);
   const b=document.createElement('button'),n=document.createElement('span'),info=document.createElement('small'),act=document.createElement('b');
   b.className='slot';n.textContent=SAVES.name(i);if(pm){n.insertAdjacentHTML('afterbegin',SKULL);b.classList.add('perma')}
-  info.textContent=d?`Day ${d.day} · ${d.size} world · ${d.when}`:'Empty';act.textContent=save?(d?'Overwrite':'Save here'):(d?'Load':'');
+  info.textContent=d?`${d.mp?'Multiplayer · ':''}Day ${d.day} · ${d.size} world · ${d.when}`:'Empty';act.textContent=save?(d?'Overwrite':'Save here'):(d?'Load':'');
   b.disabled=!save&&!d||!SAVES.ready;b.dataset.slot=i;b.append(n,info,act);
   /* a filled slot gets a Delete button beside it: the first press asks "Sure?", a second within 3 seconds deletes */
   const sv=both&&i!=='0'&&SAVES.ready?document.createElement('button'):null;if(sv){sv.className='slot sdel ssave';sv.dataset.sv=i;sv.textContent=d?'Overwrite':'Save';sv.setAttribute('aria-label',(d?'Overwrite ':'Save to ')+SAVES.name(i))}
@@ -125,14 +125,19 @@ function renderSaves(){const save=svMode==='save',both=svMode==='both',box=$('sv
 function contSync(){}/* the title's Continue button is gone (Load Game does it) */
 document.addEventListener('click',e=>{const b=e.target.closest('.menu button');if(!b||b.disabled)return;b.blur();
  if(b.dataset.go)menuOpen(b.dataset.go);else if(b.hasAttribute('data-back'))menuBack();
- else if(b.dataset.size||b.dataset.look||b.dataset.death){if(b.dataset.size)NG.size=b.dataset.size;else if(b.dataset.death)NG.death=b.dataset.death;else NG.look=b.dataset.look;ngSync()}
+ else if(b.dataset.size||b.dataset.look||b.dataset.death||b.dataset.mode){if(b.dataset.mode)NG.mode=b.dataset.mode;else if(b.dataset.size)NG.size=b.dataset.size;else if(b.dataset.death)NG.death=b.dataset.death;else NG.look=b.dataset.look;ngSync()}
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.tab)ctlTab(b.dataset.tab);
  else if(b.dataset.slot){const i=b.dataset.slot;svMode==='save'?SAVES.save(i):SAVES.load(i);renderSaves()}
  else if(b.dataset.sv){SAVES.save(b.dataset.sv);renderSaves();const f=$('svSlots').querySelector(`[data-sv="${b.dataset.sv}"]`);if(f)menuFocus(f);return}
+ else if(b.dataset.delall){const i=b.dataset.delall,d=SAVES.read(i),nm=SAVES.name(i);if(d&&d.wcid)clWipe(d.wcid);SAVES.drop(i);renderSaves();$('svNote').textContent=`Deleted ${nm} everywhere.`;return}
  else if(b.dataset.del){const i=b.dataset.del;
+  /* a multiplayer world: the second press asks whether it goes from this device only (it stays online for friends) or for everyone */
+  if(b.dataset.arm&&!b.dataset.mpq){const d=SAVES.read(i);if(d&&d.wcid&&d.wown===NPID){b.dataset.mpq=1;clearTimeout(b._t);b.textContent='This device';b.classList.remove('arm');
+   const e=document.createElement('button');e.className='slot sdel arm';e.textContent='Everywhere';e.dataset.delall=i;b.parentNode.append(e);
+   $('svNote').textContent='Your multiplayer world: delete it from this device only (it stays online for your friends), or everywhere?';return}}
   if(b.dataset.arm){const nm=SAVES.name(i);SAVES.drop(i);renderSaves();$('svNote').textContent=`Deleted ${nm}.`;const f=$('svSlots').querySelector('button:not(:disabled)');if(f)menuFocus(f);return}
   b.dataset.arm=1;b.textContent='Sure?';b.classList.add('arm');clearTimeout(b._t);b._t=setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete';b.classList.remove('arm')}},3000)}
  if(MENU&&mBtns().includes(b))menuFocus(b)});
