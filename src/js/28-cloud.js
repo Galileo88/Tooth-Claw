@@ -103,7 +103,7 @@ const CL_MAX=5;let WOWN=null;
 {const g0=newGame;newGame=function(sv){if(!sv)WOWN=null;return g0.apply(this,arguments)}}
 const clOwned=()=>clList().filter(w=>w.own===NPID).length;
 const clFull=()=>!WOWN&&clOwned()>=CL_MAX;/* (a world you already own is fine) */
-const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Multiplayer, Join Game.`;
+const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Join World, Worlds you've played.`;
 /* a single-player copy of the world as it is now, in a free save slot: a separate world (the online one carries on) */
 function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
  const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
@@ -136,9 +136,8 @@ async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0
  try{(NT_TEST?sessionStorage:localStorage).setItem('tcPid',o.pid);localStorage.setItem('tcSec',c);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
   localStorage.setItem('tcFriends',JSON.stringify(o.f||[]));if(o.nm)localStorage.setItem('tcName',o.nm);if(o.tn)localStorage.setItem('tcTagN',o.tn)}catch(e){netStatus("Couldn't save it on this device.");return}
  netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
-function netCodeHTML(){return`<p class="lbl">Your player code</p><p class="msub">Keep it private: typing it on another device makes you the same player there, with your characters, worlds and friends.</p>`+
- `<button class="mb" id="coPCshow">Show my code</button>`+
- `<div class="mrow"><input id="coPC" class="cocodein" style="font-size:20px;letter-spacing:2px;flex:1" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="CODE FROM ANOTHER DEVICE"><button class="mb" id="coPCgo">Use</button></div>`}
+function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Private. Type it on another device to play as you there.</p>`+
+ `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
 function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
 /* ---------- your tag: Name_1234 ----------
    Friends know you by a tag that nobody else has: your name and 4 digits (the game only ever shows the name). It's held
@@ -179,30 +178,29 @@ async function frInvite(pid){if(NET.role!=='host')return false;const inv={from:N
   await clPatch(CL_INBOX(pid),{d:JSON.stringify(L.slice(-5)),at:Date.now()},d?{ut:d._ut}:{create:1});return true}catch(e){}}return false}
 async function frInbox(){try{const d=await clGet(CL_INBOX(NPID));if(!d||!d.d)return;const L=JSON.parse(d.d).filter(i=>Date.now()-i.at<600000&&!(NET.role&&i.code===NET.code));
  const seen=+(localStorage.getItem('tcInvSeen')||0);NET.invites=L;
- for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: Multiplayer, Friends to join`);
+ for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: ${state==='title'?'Friends':'Pause, Multiplayer'} to join`);
  if(L.length)localStorage.setItem('tcInvSeen',Math.max(seen,...L.map(i=>i.at)));frRender()}catch(e){}}
 /* joining a friend: from a world of your own, you leave it first */
 function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('join');netJoin(code)},400)}else netJoin(code)}
 const frAgo=t=>{const s=(Date.now()-t)/1000;return!t?'not seen yet':s<120?'just now':s<7200?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'};
 function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=>now-i.at<600000);
  if(inv.length){h+='<p class="lbl">Invites</p>';for(const i of inv)h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(i.nm)} invites you to their world</p><button class="mb sel" data-frj="${esc(i.code)}">Join</button></div>`}
- h+='<p class="lbl">Friends</p>';if(!FRIENDS.length)h+='<p class="msub">Add a friend by their tag to see when they play.</p>';
+ h+=`<p class="lbl">Friends</p><p class="msub">You: ${esc(CL.tagOk===NNAME+'_'+NTAGN?netTag():NNAME)} (friends add you with this)</p>`;if(!FRIENDS.length)h+='<p class="msub">Add a friend by their tag to see when they play.</p>';
  for(const f of FRIENDS){const s=FRST[f.pid]||{},on=s.until>now,nm=s.nm||f.tag.replace(/_\d{4}$/,''),host=on&&s.code,inMine=NET.role==='host'&&PL.some(p=>p.pid===f.pid);
   const st=inMine?'in your world':host&&NET.code===s.code?'in this world':host?'hosting a world':on?(s.st==='play'?'playing':'online'):'last seen '+frAgo(s.at);
   let b='';if(host&&NET.code!==s.code)b=`<button class="mb" data-frj="${esc(s.code)}">Join</button>`;else if(NET.role==='host'&&on&&!inMine)b=`<button class="mb" data-fri="${esc(f.pid)}">Invite</button>`;
   h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(nm)} · ${st}</p>${b}<button class="mb" data-frx="${esc(f.pid)}">✕</button></div>`}
  h+=`<div class="mrow"><input id="coFrAdd" class="cocodein" style="font-size:18px;letter-spacing:1px;flex:1" maxlength="20" autocomplete="off" placeholder="Add a friend: Name_1234"><button class="mb" id="coFrGo">Add</button></div>`;return h}
 const frHTML=()=>`<div id="coFrW">${frInner()}</div>`;
-function frRender(){const w=$('coFrW');if(!w||MENU!=='friends')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
+function frRender(){const w=$('coFrW');if(!w||(MENU!=='friends'&&MENU!=='coop'))return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
 function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.key==='Enter')frAdd(a.value);e.stopPropagation()}}if(g)g.onclick=()=>frAdd(a.value);
  for(const b of document.querySelectorAll('[data-frj]'))b.onclick=()=>{if(state!=='title'&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Leave this world?';return}frJoin(b.dataset.frj)};
  for(const b of document.querySelectorAll('[data-fri]'))b.onclick=()=>{b.textContent='Inviting…';b.disabled=true;frInvite(b.dataset.fri).then(ok=>{b.textContent=ok?'Invited':'Try again';b.disabled=!!ok})};
  for(const b of document.querySelectorAll('[data-frx]'))b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Remove?';return}FRIENDS=FRIENDS.filter(f=>f.pid!==b.dataset.frx);frSave();frRender()}}
 /* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
 setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
- if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='friends'&&t-(CL.frT||0)>30000)frRefresh()},5000);
+ if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if((MENU==='friends'||MENU==='coop')&&t-(CL.frT||0)>30000)frRefresh()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clPresence(true);else CL.prT=0});
-/* the Friends screen: you, your invites, your friends, add one */
-function friendsSync(){const b=$('frBody');if(!b)return;
- b.innerHTML=`<p class="msub">You: ${esc(CL.tagOk===NNAME+'_'+NTAGN?netTag():NNAME)}. Friends add you with this tag.</p>`+frHTML();frBind();netStatus(NET.status);
+/* the Friends screen (main menu): you, your invites, your friends, add one */
+function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}

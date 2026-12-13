@@ -9,7 +9,8 @@
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="mpm" id="tJoin">Multiplayer</button>
+      <button class="mb" data-go="join" id="tJoin">Join World</button>
+      <button class="mb" data-go="friends">Friends</button>
       <button class="mb" data-go="options">Options</button>
     </nav>
     </div>
@@ -30,24 +31,9 @@
 </section>
 <section id="coop" class="ov menu">
   <div class="tablet mpanel" style="width:520px">
-    <h2>This world</h2>
+    <h2>Multiplayer</h2>
     <div id="coBody" class="mbody mscroll"></div>
     <p id="coSt" class="msub cost"></p>
-    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
-  </div>
-</section>
-<section id="mpm" class="ov menu">
-  <div class="tablet mpanel" style="width:440px">
-    <h2>Multiplayer</h2>
-    <nav class="mnav" id="mpmNav"></nav>
-    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
-  </div>
-</section>
-<section id="join" class="ov menu">
-  <div class="tablet mpanel" style="width:560px">
-    <h2>Join Game</h2>
-    <div id="joinBody" class="mbody mscroll"></div>
-    <p class="msub cost"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
   </div>
 </section>
@@ -55,6 +41,14 @@
   <div class="tablet mpanel" style="width:560px">
     <h2>Friends</h2>
     <div id="frBody" class="mbody mscroll"></div>
+    <p class="msub cost"></p>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+  </div>
+</section>
+<section id="join" class="ov menu">
+  <div class="tablet mpanel" style="width:560px">
+    <h2>Join World</h2>
+    <div id="joinBody" class="mbody mscroll"></div>
     <p class="msub cost"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
   </div>
@@ -100,7 +94,7 @@
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
-    <button class="mb" data-go="mpm">Multiplayer</button>
+    <button class="mb" data-go="coop">Multiplayer</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="quit" style="margin-top:8px">Quit to Main Menu</button>

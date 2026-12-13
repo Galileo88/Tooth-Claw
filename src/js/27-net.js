@@ -512,11 +512,10 @@ function netOpenRoom(code,tries){if(NET.role!=='host')return;if(NT_TEST){NET.tr=
 function netStatus(s){NET.status=s||'';for(const e of document.querySelectorAll('.cost'))e.textContent=NET.status;
  /* joining under the loading screen (after a size reload): show each step there too */
  if(BOOT.hold&&NET.status)try{$('bootTip').textContent=NET.status}catch(e){}}
-/* the multiplayer screens, one job each: the Multiplayer submenu (title: Join Game, Friends; in a world: This world,
-   Friends), Join Game (a room code, the worlds you've played), Friends (28), This world (make it multiplayer; its room
-   code, who's here and your tribe once it's online). Your name and player code are in Options, Player */
-function coopSync(){if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='mpm')mpmSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
-function mpmSync(){const n=$('mpmNav');if(!n)return;n.innerHTML=state==='title'?'<button class="mb sel" data-go="join">Join Game</button><button class="mb" data-go="friends">Friends</button>':'<button class="mb sel" data-go="coop">This world</button><button class="mb" data-go="friends">Friends</button>'}
+/* the multiplayer screens: Join World (title: a room code, your friends, the worlds you've played) and Multiplayer
+   (pause: make this world multiplayer / its room code, who's here, your tribe; your friends, to invite). Your name and
+   player code are in Options, Player */
+function coopSync(){if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
 function joinSync(){const b=$('joinBody');if(!b)return;
  b.innerHTML=`<p class="msub">Type the room code your friend sees.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`+clHTML();
  netStatus(NET.status);clBind();const q=id=>$(id);
@@ -525,12 +524,12 @@ function joinSync(){const b=$('joinBody');if(!b)return;
 const netWho=()=>{const L=NET.role==='host'?[NNAME,...PL.slice(1).map(p=>p.pnm||'a friend')]:[NET.hostName||'the host',...Object.values(NET.others).filter(p=>p.pid!==NET.hostPid).map(p=>p.pnm||'a friend'),NNAME];return[...new Set(L)].map(esc).join(', ')};
 function worldSync(){const b=$('coBody');if(!b)return;let h='';
  const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
- if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Multiplayer, Join Game and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
  else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
  else if(WSIZE==='xl'||DEATH==='perma')h=`<p class="msub">${WSIZE==='xl'?"X-Large worlds can't be made multiplayer (too big for phones).":"Permadeath worlds can't be made multiplayer."}</p>`;
  else if(!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
  else h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
- b.innerHTML=h;netStatus(NET.status);netBandBind();
+ b.innerHTML=h+frHTML();netStatus(NET.status);netBandBind();frBind();if(Date.now()-(CL.frT||0)>8000)frRefresh();
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
  if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();worldSync()};
  if(q('coCopy'))q('coCopy').onclick=()=>netSpCopy();
