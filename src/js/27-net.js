@@ -181,7 +181,7 @@ const NSMOOTH=['wp','it','alt','eatPh'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(d.fl)o.fl={e:d.fl.e,k:d.fl.k,x:d.fl.x,y:d.fl.y};if(d.ram)o.ram={st:d.ram.st,t:d.ram.t};return o}
-function netSnap(m){clk=m.clk;time=clkPhase(clk);dayN=m.day;Object.assign(WX,m.wx||{});
+function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day;Object.assign(WX,m.wx||{});
  const seen=new Set();
  for(const o of m.d){seen.add(o.i);let d=NET.mir.get(o.i);
   if(!d){d=svDino({k:o.k,x:o.x,y:o.y,a:o.a,hp:o.hp||1,g:o.g||0,hun:0,b:o.baby?1:0,age:o.age||1,ap:o.apex?1:0,bz:o.bsz||1,t:o.tame?1:0,nm:o.nm,md:'stay'});if(!d)continue;
@@ -214,7 +214,7 @@ function netTick(dt){const t=performance.now();
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
    for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
-   w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
+   w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
@@ -385,13 +385,13 @@ function netMapMarks(g,at,F){if(!NET.role)return;netSpotMarks(g,at,F);for(const 
  g.beginPath();g.arc(Math.round(X),Math.round(Y),r,0,TAU);g.lineWidth=3;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#7fd0ff';g.fill();
  const nm=p.pnm||'';if(nm){const tx=Math.round(X+r+3),ty=Math.round(Y+4);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(nm,tx,ty);g.fillStyle='#cfeeff';g.fillText(nm,tx,ty)}}}
 /* rivals: anyone alive, on your level, not in your band */
-function netRival(reach,maxd){if(!NET.role||NET.role==='joining')return null;let b=null,bd=maxd;
+function netRival(reach,maxd){if(!NET.role||NET.role==='joining'||!WSET.pvp)return null;let b=null,bd=maxd;
  for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;
   if(lvlGap(P,{x,y,jz:p.jz||0}))continue;const dd=Math.hypot(x-P.x,y-P.y)-P.r-(p.r||.3)-.2;/* a little generous: they're a moment behind */if(dd<reach&&dd<bd){bd=dd;b=p}}
  return b}
-function netArrowRival(a){if(!NET.role)return null;for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;if(Math.hypot(x-a.x,y-a.y)<(p.r||.3)+.3)return p}return null}
+function netArrowRival(a){if(!NET.role||!WSET.pvp)return null;for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;if(Math.hypot(x-a.x,y-a.y)<(p.r||.3)+.3)return p}return null}
 function netPvp(p,dmg){const m={t:'pvp',to:p.pid,dmg:Math.round(dmg*10)/10,fx:nr2(P.x),fy:nr2(P.y)};if(NET.role==='host')netPvpRoute(NPID,m);else if(NET.hc)NET.hc.send(m)}
-function netPvpRoute(from,m){if(sameBand(from,m.to))return;if(m.to===NPID){netTakeHit(m.dmg,m.fx,m.fy,from);return}
+function netPvpRoute(from,m){if(sameBand(from,m.to)||!WSET.pvp)return;if(m.to===NPID){netTakeHit(m.dmg,m.fx,m.fy,from);return}
  const w=NET.conns.find(c=>c.pid===m.to);if(w)w.send({t:'pvph',dmg:m.dmg,fx:m.fx,fy:m.fy,from})}
 /* struck by another player: as a creature's blow (armour counts), pushed away from them */
 function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return}if(P.iv>0||!P.alive)return;P.hp-=dmg*ARMK[P.armor|0]*(P.helm?.85:1);try{armWear()}catch(e){}

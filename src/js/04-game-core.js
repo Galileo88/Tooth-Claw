@@ -22,11 +22,21 @@ const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.
  small:[1.5,1,18,60,26,64,88,1.25],medium:[2.2,1.5,22,70,30,72,96,1.35],large:[2.5,1.7,24,74,32,76,100,1.4],xl:[3.3,2.4,28,80,34,80,104,1.5]}[WSIZE];
 /* the sizes on the New Game screen (the old ones only come back through a save made before the sizes doubled) */
 const WSIZES=MOBILE?['small','medium','large']:['small','medium','large','xl'];
-const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,CYCLE=1440,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
+const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 /* view zoom: 1x, 1.2x or 1.4x, stepped with Z or the d-pad's up (zoomStep), on touch screens set in
    Options, kept between visits (an old 1.5x or 2x becomes 1.4x); the pixel scale stays a whole number so the art stays
    crisp, and each step is at least one more (see resize) */ const ZOOMS=[1,1.2,1.4];let ZOOM=(()=>{try{const z=+localStorage.getItem('dinoIsleZoom');return ZOOMS.includes(z)?z:z>1?1.4:1}catch(e){return 1}})();
-/* Options: infinite sprint (running never tires you; swimming and jumps still cost stamina), kept between visits */
+/* the old device setting (infinite sprint/stamina): now a world setting; this is only the default for New Game and old saves */
+let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
+/* World settings: picked on New Game, saved with the world, changed later from Options, Game (in co-op by the host only;
+   the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
+   you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
+   compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
+const WDEF=()=>({dif:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0}),WSET=WDEF();
+const DIFK={peace:0,easy:.6,normal:1,hard:1.4},AWK={peace:1,easy:.75,normal:1,hard:1.3},DAYLEN={short:720,normal:1440,long:2880};
+const WPEACE=()=>WSET.dif==='peace',WAW=()=>AWK[WSET.dif]||1,staInf=()=>!!WSET.inf;
+/* difficulty presets the map and compass (each can still be changed on its own) */
+const WPRE={peace:{map:'rev',comp:1},easy:{map:'rev',comp:1},normal:{map:'exp',comp:1},hard:{map:'exp',comp:0}};
 let SPRINT_INF=(()=>{try{return localStorage.getItem('dinoIsleSprint')==='1'}catch(e){return false}})();
 let W=1,H=1,DPR=1,S=3,pbW=8,pbH=8,now=0,state='title',ready=false,ovI=null,ov32=null,LVb=null,WMb=null,frameNo=0;
 let T,MIX,COAST,BLK,OCN,ISL,START=[N/2,N/2],props,pg,fires,dinos,drops,parts,texts,decor,NEAR,SDT,P,time,dayN,gid,shake=0,flash=0,spawnT=0,rexRoar=0,HITSTOP=0,BACK={rex:0,spino:0},anyDead=false,mb,WP=[],kronoSeen=0,fresh=false;

@@ -21,23 +21,32 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
 /* what happens when you die, chosen for each new world: reload the last save, go back for your things, or permadeath
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
+/* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
+let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{Object.assign(o,JSON.parse(localStorage.getItem('tcNG')||'{}'));const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
+const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
+ ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']]],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
+function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
+/* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
+function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif')Object.assign(T,WPRE[v]);if(ng){ngSync();return}wsApply(true);optSync()}
+function wsSegs(root,T,lock){for(const b of root.querySelectorAll('[data-ws]')){const[k,v]=b.dataset.ws.split(':'),on=String(T[k])===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}}
+for(const id of ['ngWS','optWS']){const e=$(id);if(e)e.innerHTML=wsHTML()}
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
    one, every save of that world is deleted (see die) */
 const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
 const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
-function ngReset(){NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
+function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
-function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
  const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"X-Large and Permadeath worlds can't be made multiplayer.":x?"X-Large worlds can't be made multiplayer (too big for phones).":d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=x||d?'':'none'}}
-function ngGo(){NEWDEATH=NG.death;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death)}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
-function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===SPRINT_INF:+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
+function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'World settings are picked on New Game, and can be changed here while you play.':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],

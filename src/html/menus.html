@@ -24,6 +24,7 @@
     <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
     <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
     <div id="ngDeath"><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
+    <div id="ngWS" class="wsw"></div>
     <p id="ngNote" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
@@ -71,8 +72,8 @@
     <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
     </div>
     <div class="mbody mscroll mopts" data-op="game" hidden>
-    <div class="tonly"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
-    <div><p class="lbl">Infinite sprint</p><div class="segs" role="radiogroup" aria-label="Infinite sprint"><button class="seg" data-sprint="0" role="radio">Off</button><button class="seg" data-sprint="1" role="radio">On</button></div></div>
+    <div class="tonly wsr full"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
+    <div id="optWS" class="wsw"></div><p id="optWSn" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
     <div id="ctlRows" class="recess mscroll" role="tabpanel"></div></div>

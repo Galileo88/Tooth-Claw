@@ -137,3 +137,15 @@
 @media(max-height:460px){#joinBody .msub,#join .cost{font-size:14px}}
 #frBody{display:flex;flex-direction:column;gap:10px;align-items:stretch}#frBody .msub,#friends .cost{margin:0;color:#d9cfb8;font-size:17px}
 @media(max-height:460px){#frBody .msub,#friends .cost{font-size:14px}}
+/* Options, Controls: the rows share the panel's height (no scrolling) and a long line wraps to two */
+#options [data-op=ctl] #ctlRows{height:auto;overflow:hidden;grid-auto-rows:minmax(0,1fr);align-content:stretch}
+#options #ctlRows .row{height:auto;min-height:0}
+#options #ctlRows .row span:last-child{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.seg:disabled{opacity:.55;cursor:default}
+/* World settings (New Game and Options, Game): small choices two a row, wide ones (size, difficulty...) a whole row */
+#newgame .mopts{grid-template-columns:max-content 1fr max-content 1fr}
+#newgame .mopts>div:not(.wsw):not(.wsr) .segs,.mopts .wsr.full .segs{grid-column:2/-1}
+.mopts .wsw,.mopts .wsr{display:contents}
+#newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* Options, Game: one setting a row (it scrolls on a small screen) */
+#options [data-op=game]{align-content:start}

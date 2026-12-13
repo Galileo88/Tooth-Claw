@@ -137,8 +137,8 @@ async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0
   localStorage.setItem('tcFriends',JSON.stringify(o.f||[]));if(o.nm)localStorage.setItem('tcName',o.nm);if(o.tn)localStorage.setItem('tcTagN',o.tn)}catch(e){netStatus("Couldn't save it on this device.");return}
  netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
 function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Private. Type it on another device to play as you there.</p>`+
- `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
-function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
+ `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><button class="mb" id="coPCcopy">Copy</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
+function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const cp=$('coPCcopy');if(cp)cp.onclick=()=>clCopy(netPCode(),'Player code copied');const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
 /* ---------- your tag: Name_1234 ----------
    Friends know you by a tag that nobody else has: your name and 4 digits (the game only ever shows the name). It's held
    online (worlds/tag-<name>_<n>-toothclaw: d your player id; a released one has d ''), claimed create-only or over a
@@ -204,3 +204,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* the Friends screen (main menu): you, your invites, your friends, add one */
 function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
+/* copy text to the clipboard (the async API where it's allowed, the old textarea way where it isn't) */
+function clCopy(t,msg){const ok=()=>toast(msg||'Copied'),old=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();r?ok():toast("Couldn't copy: "+t)}catch(e){toast("Couldn't copy: "+t)}};
+ try{navigator.clipboard.writeText(t).then(ok,old)}catch(e){old()}}

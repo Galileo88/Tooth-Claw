@@ -279,7 +279,7 @@ body.touch #hud{right:calc(max(10px,env(safe-area-inset-right)) + 54px)}
 #compass{position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:4px 8px 5px;pointer-events:none}
 #cmp{display:block;width:192px;height:33px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45))}
 body:not(.touch) #cmp{width:256px;height:44px}
-body.title #compass{display:none}
+body.title #compass,body.nocomp #compass{display:none}
 #compass{pointer-events:auto}
 #bPause{width:46px;min-width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center}
 .pzi{display:block;width:16px;height:20px;border-left:6px solid currentColor;border-right:6px solid currentColor;box-sizing:border-box;filter:drop-shadow(2px 2px 0 var(--edge))}
@@ -598,6 +598,7 @@ body:not(.placing) #bCraft{display:none!important}
     <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
     <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
     <div id="ngDeath"><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
+    <div id="ngWS" class="wsw"></div>
     <p id="ngNote" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
@@ -645,8 +646,8 @@ body:not(.placing) #bCraft{display:none!important}
     <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
     </div>
     <div class="mbody mscroll mopts" data-op="game" hidden>
-    <div class="tonly"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
-    <div><p class="lbl">Infinite sprint</p><div class="segs" role="radiogroup" aria-label="Infinite sprint"><button class="seg" data-sprint="0" role="radio">Off</button><button class="seg" data-sprint="1" role="radio">On</button></div></div>
+    <div class="tonly wsr full"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
+    <div id="optWS" class="wsw"></div><p id="optWSn" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
     <div id="ctlRows" class="recess mscroll" role="tabpanel"></div></div>
@@ -2748,11 +2749,21 @@ const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.
  small:[1.5,1,18,60,26,64,88,1.25],medium:[2.2,1.5,22,70,30,72,96,1.35],large:[2.5,1.7,24,74,32,76,100,1.4],xl:[3.3,2.4,28,80,34,80,104,1.5]}[WSIZE];
 /* the sizes on the New Game screen (the old ones only come back through a save made before the sizes doubled) */
 const WSIZES=MOBILE?['small','medium','large']:['small','medium','large','xl'];
-const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,CYCLE=1440,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
+const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 /* view zoom: 1x, 1.2x or 1.4x, stepped with Z or the d-pad's up (zoomStep), on touch screens set in
    Options, kept between visits (an old 1.5x or 2x becomes 1.4x); the pixel scale stays a whole number so the art stays
    crisp, and each step is at least one more (see resize) */ const ZOOMS=[1,1.2,1.4];let ZOOM=(()=>{try{const z=+localStorage.getItem('dinoIsleZoom');return ZOOMS.includes(z)?z:z>1?1.4:1}catch(e){return 1}})();
-/* Options: infinite sprint (running never tires you; swimming and jumps still cost stamina), kept between visits */
+/* the old device setting (infinite sprint/stamina): now a world setting; this is only the default for New Game and old saves */
+let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
+/* World settings: picked on New Game, saved with the world, changed later from Options, Game (in co-op by the host only;
+   the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
+   you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
+   compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
+const WDEF=()=>({dif:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0}),WSET=WDEF();
+const DIFK={peace:0,easy:.6,normal:1,hard:1.4},AWK={peace:1,easy:.75,normal:1,hard:1.3},DAYLEN={short:720,normal:1440,long:2880};
+const WPEACE=()=>WSET.dif==='peace',WAW=()=>AWK[WSET.dif]||1,staInf=()=>!!WSET.inf;
+/* difficulty presets the map and compass (each can still be changed on its own) */
+const WPRE={peace:{map:'rev',comp:1},easy:{map:'rev',comp:1},normal:{map:'exp',comp:1},hard:{map:'exp',comp:0}};
 let SPRINT_INF=(()=>{try{return localStorage.getItem('dinoIsleSprint')==='1'}catch(e){return false}})();
 let W=1,H=1,DPR=1,S=3,pbW=8,pbH=8,now=0,state='title',ready=false,ovI=null,ov32=null,LVb=null,WMb=null,frameNo=0;
 let T,MIX,COAST,BLK,OCN,ISL,START=[N/2,N/2],props,pg,fires,dinos,drops,parts,texts,decor,NEAR,SDT,P,time,dayN,gid,shake=0,flash=0,spawnT=0,rexRoar=0,HITSTOP=0,BACK={rex:0,spino:0},anyDead=false,mb,WP=[],kronoSeen=0,fresh=false;
@@ -4341,11 +4352,11 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   if(!sp&&live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  /* a fed T-rex holds its ground: inside TERR_W it turns to face you and roars; inside TERR_C it charges to drive you off
     (a short rush, then it lets you go for a while) */
- else if(d.k==='rex'&&pl&&d.hun<HUNGRY&&!(d.guard>0)&&!(d.prov>0)&&!(d.terrCd>0)&&d.st!=='chase'&&dist<TERR_W&&land(P.x,P.y)){
+ else if(d.k==='rex'&&pl&&!WPEACE()&&d.hun<HUNGRY&&!(d.guard>0)&&!(d.prov>0)&&!(d.terrCd>0)&&d.st!=='chase'&&dist<TERR_W&&land(P.x,P.y)){
   if(dist<TERR_C){d.guard=2.4;d.terrCd=9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.35)}
   else{d.st='stand';tg=Math.atan2(dy,dx);if(!(d.warnT>0)){d.warnT=6;d.call=.9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.2)}}}
- else{const ag=s.aggro*(dark()>.5?1.4:1),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
-  hunt=pl&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0&&!lvlGap(d,P))&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
+ else{const ag=s.aggro*(dark()>.5?1.4:1)*WAW(),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
+  hunt=pl&&!WPEACE()&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0&&!lvlGap(d,P))&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
   if(hunt){if(d.st!=='chase'){d.st='chase';for(const o of dinos)if(o.g===d.g&&!o.goal)o.st='chase';
     if(d.k==='rex'&&rexRoar<=0){rexRoar=25;if(vox(d,'R',90,{vol:1.2,max:6})<0)sfx('roar');shake=.8;}}
    /* walled off from you: it picks ONE section, the nearest in the way, and keeps at it until it breaks (or you're
@@ -4366,7 +4377,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
     if(d.los&&dist>2.2&&d.k!=='trike'){mx+=-dy/dist*.4*d.side;my+=dx/dist*.4*d.side}sp=d.k==='raptor'?stalkSp(d,dist):s.spd;
     const wa=wallAhead(d,mx,my);if(wa){sp=0;if(d.cd<=0){d.wind=s.wind;d.wt2=wa}if(wbNow)d.siege=wa;tg=Math.atan2(my,mx);d.wl=1}}
    if((d.pt2=(d.pt2||0)-dt)<=0){d.pt2=2;if(d.ld!==undefined&&dist>d.ld-.4&&dist>s.reach+d.r+1.2&&!d.wl)d.np=(d.np||0)+2;else d.np=0;d.ld=dist;d.wl=0;
-    if(d.np>=6){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
+    if(d.np>=6*WAW()){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
   /* nothing to do: rest, graze and travel (see wander) */
   else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
  const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;{const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}const av=avoid(d),ka=Math.min(1,dt*5);d.ax=(d.ax||0)+(av[0]-(d.ax||0))*ka;d.ay=(d.ay||0)+(av[1]-(d.ay||0))*ka;mx+=d.ax;my+=d.ay;q=Math.hypot(mx,my)||1;mx/=q;my/=q;move(d,mx*sp*dt,my*sp*dt);tg=Math.atan2(my,mx)}
@@ -4618,7 +4629,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  /* a mother with her baby: come too close to it and she charges you (a parasaurolophus sounds the alarm and the
     herd hurries off); a hunter near it and a triceratops or stegosaurus mother goes for the hunter */
  /* aurochs: the bull deals with you; the cows just move off if you come close or run at them */
- if(k==='aurochs'){if(d.bull)bullThink(d,pl,dist);else if(pl&&G!=='flee'&&(dist<3.6||(P.run&&P.mv&&dist<6))){setG(d,'flee',null,2+R()*1.5);return}}
+ if(k==='aurochs'){if(d.bull)bullThink(d,pl&&!WPEACE(),dist);else if(pl&&G!=='flee'&&(dist<3.6||(P.run&&P.mv&&dist<6))){setG(d,'flee',null,2+R()*1.5);return}}
  /* a brachiosaurus doesn't guard its young the way other herds do: it just stomps whatever comes too close to it, you
     or a hunter, and doesn't go after anything */
  if(k==='bronto'&&!d.baby&&!(d.calm>0)){const near=d.r+2.2;if(pl&&dist<near&&!lvlGap(d,P))d.mad=Math.max(d.mad,1.4);
@@ -4628,7 +4639,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
    if(k==='para'){if(G!=='flee')paraAlarm(d,null)}else{d.mad=Math.max(d.mad,6);if(k==='stego')d.prov=12;if(!(d.warnT>0)){d.warnT=8;(vox(d,'A',CALL[k][1])<0&&sfxAt(CALL[k][0],d.x,d.y,CALL[k][1]))}}return}}
   if(k!=='para'&&G!=='fight'){for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(o,T))continue;if(near2(o,T)<6){setG(d,'fight',o,6);return}}}}}
  if(k==='pachy'&&!d.ram&&G!=='flee'&&G!=='fight'){
-  if(pl&&!(d.tcd>0)&&dist<5.5&&land(P.x,P.y)){d.ram={st:'warn',t:1.1,tg:P};vox(d,'A',22,{max:2.4});return}
+  if(pl&&!WPEACE()&&!(d.tcd>0)&&dist<5.5&&land(P.x,P.y)){d.ram={st:'warn',t:1.1,tg:P};vox(d,'A',22,{max:2.4});return}
   if(!(d.sparCd>0)&&(!pl||dist>10)&&R()<.05){for(const o of dinos)if(o!==d&&o.k==='pachy'&&live(o)&&!o.ram&&!o.goal&&!(o.sparCd>0)){const q=near2(o,d);if(q>2.2&&q<7){d.ram={st:'spar',t:3,tg:o};o.ram={st:'spar',t:3,tg:d};break}}}}
  if(k==='para'&&pl&&G!=='flee'&&(dist<3.2||(P.run&&dist<5.5))){for(const o of dinos)if(o.k==='para'&&live(o)&&near2(o,d)<9&&o.goal!=='flee')setG(o,'flee',null,2.5+R()*1.5);return}
  if(HERB[k]&&!G&&!d.baby)for(const o of dinos)if(o.goal==='shadow'&&live(o)&&o.tgt&&o.tgt.g===d.g&&near2(o,d)<15){
@@ -4642,7 +4653,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  if(G==='raid'){const n=d.tgt;if(n&&n.eggs>0&&!n.gone&&!(live(n.mom)&&n.mom.nest===n&&near2(n.mom,n)<3.2)&&d.hun>.05)return;setG(d,null);d.gu=4}
  /* a follower: you, close by, when it's hungry or riled, still come first (the chase code below handles you) */
  const fol=FOLLOW[k]?followPick(d):null;
- if(fol&&PCHASE[k]&&pl&&dist<s.aggro&&(d.hun>=HUNGRY||d.prov>0||dist<CLOSE+d.r+.5||(k==='rex'&&dist<TERR_W))){if(G)setG(d,null);return}
+ if(fol&&PCHASE[k]&&pl&&!WPEACE()&&dist<s.aggro*WAW()&&(d.hun>=HUNGRY||d.prov>0||dist<CLOSE+d.r+.5||(k==='rex'&&dist<TERR_W))){if(G)setG(d,null);return}
  if(d.hun<HUNGRY){if(G==='scav')setG(d,null);if(fol){if(G!=='shadow'||d.tgt!==fol)setG(d,'shadow',fol,30)}else if(G==='shadow')setG(d,null);return}
  if((k==='compy'||k==='raptor')&&d.gu<=0&&!(PCHASE[k]&&pl&&dist<s.aggro))for(const n of nests){if(n.eggs<=0||n.gone||near2(n,d)>16||(k==='compy'&&n.k==='compy'))continue;if(live(n.mom)&&n.mom.nest===n&&near2(n.mom,n)<4.5)continue;
   setG(d,'raid',n,18);for(const o of dinos)if(o!==d&&o.k===k&&o.g===d.g&&live(o)&&!o.goal)setG(o,'raid',n,18);return}
@@ -4854,7 +4865,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
     d.cx=d.x-Math.sin(d.ang)*d.cr*sd;d.cy=d.y+Math.cos(d.ang)*d.cr*sd;d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}}
   if(day&&d.cd<=0&&d.hun>.45&&R()<dt*.12){let best=null,bd=28;
    for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
-   if(pl&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28&&(!best||R()<.35||d.apex)){best=P;bd=q}}
+   if(pl&&!WPEACE()&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28*WAW()&&(!best||R()<.35||d.apex)){best=P;bd=q}}
    if(best){for(let t=0;t<10;t++){const a=Math.atan2(d.y-best.y,d.x-best.x)+(R()-.5)*1.2,r=4.5+R()*1.5,lx=best.x+Math.cos(a)*r,ly=best.y+Math.sin(a)*r;if(qOpen(lx,ly)){d.tgt=best;d.lx=lx;d.ly=ly;d.st='descend';break}}}
    if(d.st!=='descend')d.cd=8}
   /* at dusk it heads down to roost for the night; by day now and then it stops a while on a high cliff top */
@@ -5118,9 +5129,9 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  /* a fish trap: swim in close (as close as the water lets it) and snap it up, catch and all */
  else if(G==='trap'&&o&&TRAPS.includes(o)){const q=Math.hypot(o.x-d.x,o.y-d.y);d.st='hunt';tg=Math.atan2(o.y-d.y,o.x-d.x);
   if(q<s.reach+d.r+1.3){if(d.cd<=0){d.bite=.35;d.cd=s.cool;wreckTrap(d,o);setG(d,null);d.gu=10}}else{gx=o.x;gy=o.y;sp=s.spd*.7}}
- else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&d.bored<=0&&(s.carn?want&&dist<s.aggro*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
+ else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
   if(hunt){if(d.st!=='chase'){d.st='chase';d.chT=0;if(d.k==='krono'&&!kronoSeen){kronoSeen=1;nSndAt('ocean_dino_bite',d.x,d.y,24,.6)}}
-   if(dist<rch){d.chT=0;if(d.cd<=0)d.wind=s.wind;tg=Math.atan2(dy,dx)}else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
+   if(dist<rch){d.chT=0;if(d.cd<=0)d.wind=s.wind;tg=Math.atan2(dy,dx)}else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
   else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
  if(sp){const want=Math.atan2(gy-d.y,gx-d.x);let ok=false;
@@ -5189,7 +5200,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
   if(!over)d.away=0;
   d.cx+=(d.wx-d.cx)*Math.min(1,dt*.12);d.cy+=(d.wy-d.cy)*Math.min(1,dt*.12);tx=d.cx+Math.cos(d.ca)*d.cr;ty=d.cy+Math.sin(d.ca)*d.cr;
   if(d.flap<=0&&R()<dt*.25)d.flap=1+R();
-  if(pl&&d.cd<=0&&pd<11&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
+  if(pl&&!WPEACE()&&d.cd<=0&&pd<11*WAW()&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
  /* keep over the treetops: look along the heading and clear the tallest crown ahead (climbing harder when far below it) */
  {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
  turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
@@ -5239,7 +5250,7 @@ const ARMK=[1,.75,.5];
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dif]*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){if(P.remote){if(NET.role==='host')netHurt(P,a,cause);return}/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
 function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
@@ -5673,7 +5684,7 @@ function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
  P.row=1;P.x=P.rx;P.y=P.ry;let a=P.ra;if(Math.abs(angD(P.ang,a))>PI/2)a+=PI;P.ra=P.ang=a;uiSnd('click')}
-function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
+function updPlayer(dt){if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
@@ -5700,9 +5711,9 @@ function updPlayer(dt){if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wak
  if(swim){P.sta=Math.max(0,P.sta-dt*(running?12:moving?6:0));/* treading water still: no drain */if(P.sta<=0){P.ex=true;
    P.drown=(P.drown||0)+dt;hurtP(dt*14,'drown');if(R()<dt*6)burst(P.x,P.y,'#e8fbff',2,6,.4,1)}else P.drown=0}
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
- else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite sprint); an empty one refills in 10 s standing
+ else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite stamina); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
-  if(running){if(!SPRINT_INF){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1))}
+  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1))}
  if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.
@@ -5796,6 +5807,11 @@ const overcast=()=>Math.min(1,WX.rain*.85+WX.storm*.15);
    is mapped onto the 0..1 phase everything else reads: day .0-.6, dusk .6-.72, night .72-.94, dawn .94-1 */
 const DSEG=[[0,.6,600],[.6,.72,120],[.72,.94,600],[.94,1,120]];let clk=0;
 function clkPhase(c){for(const[a,b,d]of DSEG){if(c<d)return a+(b-a)*c/d;c-=d}return 0}
+/* World settings, Day length: the day's four parts all stretch together (rescale keeps the time of day when it changes
+   in a running world) */
+function wsDay(rescale){const L=DAYLEN[WSET.day]||1440;if(L!==CYCLE){if(rescale)clk=clk*L/CYCLE;CYCLE=L}const q=L/1440;DSEG[0][2]=DSEG[2][2]=600*q;DSEG[1][2]=DSEG[3][2]=120*q}
+function wsApply(rescale){wsDay(rescale);document.body.classList.toggle('nocomp',!WSET.comp);try{FOG.dirty=1}catch(e){}}
+function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o||{});if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
 function phaseClk(t){let c=0;for(const[a,b,d]of DSEG){if(t<b)return c+(t-a)/(b-a)*d;c+=d}return 0}
 /* morning fog: it gathers in the last few minutes of the night, is thickest through sunrise and burns off over the
    first few minutes of the day. Some mornings are clear, the rest vary in how thick it gets */
@@ -7134,9 +7150,9 @@ function fogTick(){if(!P)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x
  if(Math.hypot(P.x-FOG.x,P.y-FOG.y)<.6)return;FOG.x=P.x;FOG.y=P.y;const R=P.riding?16:13,S=FOG.seen;
  for(let j=Math.max(0,Math.floor(P.y-R));j<=Math.min(N-1,Math.ceil(P.y+R));j++)for(let i=Math.max(0,Math.floor(P.x-R));i<=Math.min(N-1,Math.ceil(P.x+R));i++){
   const d=Math.hypot(i+.5-P.x,j+.5-P.y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;if(v>S[k]){S[k]=v;FOG.dirty=1}}}
-const seenAt=(x,y)=>!FOG.seen||FOG.seen[Math.floor(y)*N+Math.floor(x)]>128;
+const seenAt=(x,y)=>WSET.map==='rev'||!FOG.seen||FOG.seen[Math.floor(y)*N+Math.floor(x)]>128;
 function fogImg(){if(!FOG.cv){FOG.cv=mkC(N,N);FOG.im=FOG.cv.getContext('2d').createImageData(N,N)}
- if(FOG.dirty){const D=FOG.im.data,S=FOG.seen;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,a=S?S[k]/255:1;
+ if(FOG.dirty){const D=FOG.im.data,S=WSET.map==='rev'?null:FOG.seen;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,a=S?S[k]/255:1;
    D[k*4]=FOGC[0];D[k*4+1]=FOGC[1];D[k*4+2]=FOGC[2];D[k*4+3]=a>B4[(i&3)+((j&3)<<2)]*.96+.02?0:255}
   FOG.cv.getContext('2d').putImageData(FOG.im,0,0);FOG.dirty=0}return FOG.cv}
 const FROST={n:null,lv:-1};
@@ -7693,7 +7709,7 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
 function packRaft(){const rp=raftProp();if(!rp)return;delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
 function start(){if(!ready)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
- const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;SAVES.save(svSlot());svMsg='';
+ const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;SAVES.save(svSlot());svMsg='';
   if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
 /* the fallback for a creature sound with no recording: silent (every sound is a recording) */
@@ -8506,23 +8522,32 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
 /* what happens when you die, chosen for each new world: reload the last save, go back for your things, or permadeath
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
+/* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
+let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{Object.assign(o,JSON.parse(localStorage.getItem('tcNG')||'{}'));const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
+const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
+ ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']]],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
+function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
+/* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
+function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif')Object.assign(T,WPRE[v]);if(ng){ngSync();return}wsApply(true);optSync()}
+function wsSegs(root,T,lock){for(const b of root.querySelectorAll('[data-ws]')){const[k,v]=b.dataset.ws.split(':'),on=String(T[k])===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}}
+for(const id of ['ngWS','optWS']){const e=$(id);if(e)e.innerHTML=wsHTML()}
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
    one, every save of that world is deleted (see die) */
 const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
 const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
-function ngReset(){NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
+function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
-function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
  const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"X-Large and Permadeath worlds can't be made multiplayer.":x?"X-Large worlds can't be made multiplayer (too big for phones).":d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=x||d?'':'none'}}
-function ngGo(){NEWDEATH=NG.death;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death)}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
-function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===SPRINT_INF:+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
+function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'World settings are picked on New Game, and can be changed here while you play.':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
@@ -8535,7 +8560,8 @@ function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_
  for(const t of $('ctlTabs').querySelectorAll('.tab')){const on=t.dataset.tab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
  const R=$('ctlRows');R.textContent='';for(const[a,b]of CTL[k]){const row=document.createElement('div'),ky=document.createElement('span'),ac=document.createElement('span');row.className='row';ky.className='key';ky.textContent=a;ac.textContent=b;row.append(ky,ac);R.append(row)}
  requestAnimationFrame(()=>{$('ctlRows').scrollTop=0;mFade($('options'))})}
-/* ---------- saving ----------
+/* ----
+------ saving ----------
    A save keeps the world seed (the island is rebuilt from it) and only what has changed since: what was gathered,
    chopped, taken or built, the player and everything they carry, the creatures, nests, carcasses and dropped things
    round them, the time, the weather and the explored map. Four slots in this browser's storage: Autosave (written by
@@ -8590,13 +8616,13 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Object.assign({},P.inv);
- return{v:SV_V,seed:WSEED,size:WSIZE,look:LOOK,death:DEATH,pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
+ return{v:SV_V,seed:WSEED,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
   drops:drops.filter(o=>!o.got).map(o=>svPick(o)),carcs:carcs.filter(c=>!c.gone).map(c=>svPick(c,new Set(['by']))),fog:svFog()}}
 /* called by newGame once the island is rebuilt from the save's seed */
-function svApply(sv){DEATH=sv.death||'reload';PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
+function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
  for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
@@ -8666,6 +8692,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.ws){const[k,v]=b.dataset.ws.split(':');wsPick(k,/^\d$/.test(v)?+v:v,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.otab)optTab(b.dataset.otab);
  else if(b.dataset.tab)ctlTab(b.dataset.tab);
  else if(b.dataset.slot){const i=b.dataset.slot;svMode==='save'?SAVES.save(i):SAVES.load(i);renderSaves()}
@@ -10146,7 +10173,7 @@ const NSMOOTH=['wp','it','alt','eatPh'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(d.fl)o.fl={e:d.fl.e,k:d.fl.k,x:d.fl.x,y:d.fl.y};if(d.ram)o.ram={st:d.ram.st,t:d.ram.t};return o}
-function netSnap(m){clk=m.clk;time=clkPhase(clk);dayN=m.day;Object.assign(WX,m.wx||{});
+function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day;Object.assign(WX,m.wx||{});
  const seen=new Set();
  for(const o of m.d){seen.add(o.i);let d=NET.mir.get(o.i);
   if(!d){d=svDino({k:o.k,x:o.x,y:o.y,a:o.a,hp:o.hp||1,g:o.g||0,hun:0,b:o.baby?1:0,age:o.age||1,ap:o.apex?1:0,bz:o.bsz||1,t:o.tame?1:0,nm:o.nm,md:'stay'});if(!d)continue;
@@ -10179,7 +10206,7 @@ function netTick(dt){const t=performance.now();
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
    for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
-   w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
+   w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
@@ -10350,13 +10377,13 @@ function netMapMarks(g,at,F){if(!NET.role)return;netSpotMarks(g,at,F);for(const 
  g.beginPath();g.arc(Math.round(X),Math.round(Y),r,0,TAU);g.lineWidth=3;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#7fd0ff';g.fill();
  const nm=p.pnm||'';if(nm){const tx=Math.round(X+r+3),ty=Math.round(Y+4);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(nm,tx,ty);g.fillStyle='#cfeeff';g.fillText(nm,tx,ty)}}}
 /* rivals: anyone alive, on your level, not in your band */
-function netRival(reach,maxd){if(!NET.role||NET.role==='joining')return null;let b=null,bd=maxd;
+function netRival(reach,maxd){if(!NET.role||NET.role==='joining'||!WSET.pvp)return null;let b=null,bd=maxd;
  for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;
   if(lvlGap(P,{x,y,jz:p.jz||0}))continue;const dd=Math.hypot(x-P.x,y-P.y)-P.r-(p.r||.3)-.2;/* a little generous: they're a moment behind */if(dd<reach&&dd<bd){bd=dd;b=p}}
  return b}
-function netArrowRival(a){if(!NET.role)return null;for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;if(Math.hypot(x-a.x,y-a.y)<(p.r||.3)+.3)return p}return null}
+function netArrowRival(a){if(!NET.role||!WSET.pvp)return null;for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;if(Math.hypot(x-a.x,y-a.y)<(p.r||.3)+.3)return p}return null}
 function netPvp(p,dmg){const m={t:'pvp',to:p.pid,dmg:Math.round(dmg*10)/10,fx:nr2(P.x),fy:nr2(P.y)};if(NET.role==='host')netPvpRoute(NPID,m);else if(NET.hc)NET.hc.send(m)}
-function netPvpRoute(from,m){if(sameBand(from,m.to))return;if(m.to===NPID){netTakeHit(m.dmg,m.fx,m.fy,from);return}
+function netPvpRoute(from,m){if(sameBand(from,m.to)||!WSET.pvp)return;if(m.to===NPID){netTakeHit(m.dmg,m.fx,m.fy,from);return}
  const w=NET.conns.find(c=>c.pid===m.to);if(w)w.send({t:'pvph',dmg:m.dmg,fx:m.fx,fy:m.fy,from})}
 /* struck by another player: as a creature's blow (armour counts), pushed away from them */
 function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return}if(P.iv>0||!P.alive)return;P.hp-=dmg*ARMK[P.armor|0]*(P.helm?.85:1);try{armWear()}catch(e){}
@@ -10659,8 +10686,8 @@ async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0
   localStorage.setItem('tcFriends',JSON.stringify(o.f||[]));if(o.nm)localStorage.setItem('tcName',o.nm);if(o.tn)localStorage.setItem('tcTagN',o.tn)}catch(e){netStatus("Couldn't save it on this device.");return}
  netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
 function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Private. Type it on another device to play as you there.</p>`+
- `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
-function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
+ `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><button class="mb" id="coPCcopy">Copy</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
+function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const cp=$('coPCcopy');if(cp)cp.onclick=()=>clCopy(netPCode(),'Player code copied');const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
 /* ---------- your tag: Name_1234 ----------
    Friends know you by a tag that nobody else has: your name and 4 digits (the game only ever shows the name). It's held
    online (worlds/tag-<name>_<n>-toothclaw: d your player id; a released one has d ''), claimed create-only or over a
@@ -10726,6 +10753,9 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* the Friends screen (main menu): you, your invites, your friends, add one */
 function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
+/* copy text to the clipboard (the async API where it's allowed, the old textarea way where it isn't) */
+function clCopy(t,msg){const ok=()=>toast(msg||'Copied'),old=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();r?ok():toast("Couldn't copy: "+t)}catch(e){toast("Couldn't copy: "+t)}};
+ try{navigator.clipboard.writeText(t).then(ok,old)}catch(e){old()}}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();
@@ -10929,6 +10959,18 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 @media(max-height:460px){#joinBody .msub,#join .cost{font-size:14px}}
 #frBody{display:flex;flex-direction:column;gap:10px;align-items:stretch}#frBody .msub,#friends .cost{margin:0;color:#d9cfb8;font-size:17px}
 @media(max-height:460px){#frBody .msub,#friends .cost{font-size:14px}}
+/* Options, Controls: the rows share the panel's height (no scrolling) and a long line wraps to two */
+#options [data-op=ctl] #ctlRows{height:auto;overflow:hidden;grid-auto-rows:minmax(0,1fr);align-content:stretch}
+#options #ctlRows .row{height:auto;min-height:0}
+#options #ctlRows .row span:last-child{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.seg:disabled{opacity:.55;cursor:default}
+/* World settings (New Game and Options, Game): small choices two a row, wide ones (size, difficulty...) a whole row */
+#newgame .mopts{grid-template-columns:max-content 1fr max-content 1fr}
+#newgame .mopts>div:not(.wsw):not(.wsr) .segs,.mopts .wsr.full .segs{grid-column:2/-1}
+.mopts .wsw,.mopts .wsr{display:contents}
+#newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+/* Options, Game: one setting a row (it scrolls on a small screen) */
+#options [data-op=game]{align-content:start}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and
