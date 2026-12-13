@@ -69,6 +69,7 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
  lmMap(g,at,F);
  if(state==='title')return;const[X,Y]=at(P.x,P.y);
 
+ netMapMarks(g,at,F);
  /* the player: an arrow pointing the way they face */
  g.save();g.translate(Math.round(X),Math.round(Y));g.rotate(P.ang);g.scale(F*.85,F*.85);g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-4,0);g.lineTo(-8,8);g.closePath();
  g.lineJoin='miter';g.lineWidth=4;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#ffffff';g.fill();g.restore()}
