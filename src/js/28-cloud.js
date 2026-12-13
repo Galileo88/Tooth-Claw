@@ -31,11 +31,12 @@ function clForget(id){try{localStorage.setItem('tcWorlds',JSON.stringify(clList(
 {const a0=svApply;svApply=function(sv){WCID=sv&&sv.wcid||null;CL.v=sv&&sv.cv||0;return a0(sv)}}
 {const g0=newGame;newGame=function(sv){CL.off=0;if(!sv){WCID=null;CL.v=0}return g0.apply(this,arguments)}}
 /* hosting: hold the world and keep the cloud copy fresh. force: taking over a session (no check against older copies) */
-async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;
+async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;if(MENU==='coop')coopSync();
  if(force){try{const d=await clGet(WCID);if(d)CL.v=Math.max(CL.v,d.v||0)}catch(e){}}
  if(!force){try{const d=await clGet(WCID);if(d&&!d.d){WCID=clRand(24);CL.v=0}/* deleted for everyone: a fresh online copy */
   /* outdated only if someone else uploaded since this device last did (your own later upload isn't a reason) */
-  else if(d&&(d.v||0)>Math.max(CL.v,clMine(WCID))){CL.off=1;toast('A newer version of this world is online: open it from Co-op, Shared worlds. This copy stays off the cloud');return}}catch(e){CL.off=1;return}}
+  else if(d&&(d.v||0)>Math.max(CL.v,clMine(WCID))){/* friends played on while you were away: carry on from theirs */
+   toast('Friends played on while you were away: loading the newer version');const id=WCID;NET.handed=1;netStop();clTake(id,d);return}}catch(e){CL.off=1;return}}
  clRemember({id:WCID,nm:clName(),size:WSIZE,day:dayN,own:WOWN});await clUpload(false).catch(()=>{});
  CL.hb=setInterval(()=>{if(NET.role==='host'&&WCID)clPatch(WCID,{host:NPID,until:Date.now()+90000},{mask:['host','until']}).catch(()=>{})},30000);
  CL.up=setInterval(()=>{clUpload(false).catch(()=>{})},120000)}
@@ -69,12 +70,15 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}
 /* the Co-op screen (title): your shared worlds */
 const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
-function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Shared worlds</p><p class="msub">Yours online: ${clOwned()} of ${CL_MAX}</p>`;
- for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
-  `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Take offline':'Remove'}</button></div>`}return h}
+function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Shared worlds</p>`;
+ for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')}${mine?' (yours)':''} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
+  `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Delete':'Remove'}</button></div>`}return h}
 function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)};
  for(const b of document.querySelectorAll('[data-cwx]'))b.onclick=()=>{const id=b.dataset.cwx,own=!!b.dataset.own;
-  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clTakeOffline(id);else{clForget(id);coopSync()}}}
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
+/* the owner deletes a world for everyone (not while someone is playing it) */
+async function clDeleteOnline(id){try{const d=await clGet(id);if(d&&d.host&&d.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}}catch(e){netStatus("Couldn't reach the shared worlds.");return}
+ clWipe(id);netStatus('Deleted it for everyone.');coopSync()}
 /* ---------- single player and multiplayer worlds ----------
    WMP: this world is multiplayer (chosen at New Game, or switched on once from the Co-op screen: it can't go back).
    WCODE: its lasting room code. Both are kept in its saves (wmp, wcode); a friend's copy of the world has neither.
@@ -86,7 +90,6 @@ let WMP=false,WCODE=null;
 {const n0=netGuestSave;netGuestSave=function(rp){const s=n0(rp);delete s.wmp;delete s.wcode;return s}}
 /* open the room of a multiplayer world once it's being played: a new one, or a loaded save */
 setInterval(()=>{if(state!=='play'||NET.role||!ready)return;
- if(NGMP){NGMP=false;WMP=true;NET.autoHost=null;netHost();return}
  if(NET.autoHost){const c=NET.autoHost;NET.autoHost=null;netHost(c==='new'?undefined:c)}},500);
 function clWipe(id){clPatch(id,{v:999999,d:'',host:'',until:0,code:'',seed:0,size:'',day:0,at:Date.now()}).catch(()=>{});clForget(id)}
 /* ---------- who owns a world ----------
@@ -100,15 +103,9 @@ const CL_MAX=5;let WOWN=null;
 {const g0=newGame;newGame=function(sv){if(!sv)WOWN=null;return g0.apply(this,arguments)}}
 const clOwned=()=>clList().filter(w=>w.own===NPID).length;
 const clFull=()=>!WOWN&&clOwned()>=CL_MAX;/* (a world you already own is fine) */
-const CL_FULLMSG=`You have ${CL_MAX} worlds online. Take one offline first: Co-op on the title screen, Shared worlds.`;
-/* taking your world offline: the latest online copy becomes a single-player save in a free slot, and leaves the cloud */
-async function clTakeOffline(id){netStatus('Taking the world offline…');let doc;try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds.");return}
- if(doc&&doc.d){if(doc.host&&doc.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}
-  let sv;try{sv=await clUnpack(doc.d)}catch(e){netStatus("The world couldn't be read.");return}
-  const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
-  sv.mp=sv.mp||{};const mine=sv.mp[NPID];if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=sv.P;if(mine)sv.P=mine;
-  /* everyone's camps are part of the world and stay; friends' characters stay too (mp), for if it ever goes online again */
-  for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm'])delete sv[k];sv.look=sv.look||LOOK;sv.when=Date.now();
-  try{localStorage.setItem(SV_KEY(slot),JSON.stringify(sv))}catch(e){netStatus("Couldn't save it on this device.");return}
-  netStatus(`Saved as a single-player world in ${SAVES.name(slot)}.`)}else netStatus('It was already offline.');
- clWipe(id);coopSync()}
+const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Join Game, Shared worlds.`;
+/* a single-player copy of the world as it is now, in a free save slot: a separate world (the online one carries on) */
+function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
+ const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
+ try{localStorage.setItem(SV_KEY(slot),JSON.stringify(sv))}catch(e){netStatus("Couldn't save it on this device.");return}
+ netStatus(`Saved a single-player copy in ${SAVES.name(slot)}.`);contSync()}

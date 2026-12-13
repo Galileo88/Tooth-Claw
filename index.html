@@ -583,7 +583,7 @@ body:not(.placing) #bCraft{display:none!important}
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="coop">Co-op</button>
+      <button class="mb" data-go="coop" id="tJoin">Join Game</button>
       <button class="mb" data-go="options">Options</button>
       <button class="mb" data-go="controls">Controls</button>
     </nav>
@@ -595,7 +595,6 @@ body:not(.placing) #bCraft{display:none!important}
   <div class="tablet mpanel" style="width:840px">
     <h2>New Game</h2>
     <div class="mbody mscroll mopts">
-    <div><p class="lbl">Play</p><div class="segs" role="radiogroup" aria-label="Play"><button class="seg" data-mode="sp" role="radio">Single player</button><button class="seg" data-mode="mp" role="radio">Multiplayer</button></div></div>
     <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
     <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
     <div id="ngDeath"><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
@@ -606,7 +605,7 @@ body:not(.placing) #bCraft{display:none!important}
 </section>
 <section id="coop" class="ov menu">
   <div class="tablet mpanel" style="width:520px">
-    <h2>Co-op</h2>
+    <h2 id="coH">Multiplayer</h2>
     <div id="coBody" class="mbody mscroll"></div>
     <p id="coSt" class="msub"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
@@ -655,7 +654,7 @@ body:not(.placing) #bCraft{display:none!important}
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
-    <button class="mb" data-go="coop">Co-op</button>
+    <button class="mb" data-go="coop">Multiplayer</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="controls">Controls</button>
@@ -8484,7 +8483,7 @@ function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
 function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options')optSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')coopSync();if(id==='controls')ctlTab('kb');if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
-function toTitle(){if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
+function toTitle(){/* leaving the world stops sharing it (a host with friends still in hands it over) */if(NET.role){if(NET.role==='host')netHandOver();else netStop()}if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
 /* New Game: the choices wait until Start. A different world size or player rebuilds the page (the island is built on
    load), then starts straight away */
 /* what happens when you die, chosen for each new world: reload the last save, go back for your things, or permadeath
@@ -8495,20 +8494,16 @@ let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('t
 const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
-const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH,mode:'sp'};
-function ngReset(){NG.mode='sp';NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
+const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
+function ngReset(){NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
-function ngSync(){const mp=NG.mode==='mp';if(mp&&NG.size==='xl')NG.size='large';
- for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.mode?b.dataset.mode===NG.mode:b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);
-  /* multiplayer: no X-Large (too big for phones), and dying always drops your bag (friends can get you up first) */if(b.dataset.size==='xl')b.style.display=mp?'none':''}
- const dr=$('ngDeath');if(dr)dr.style.display=mp?'none':'';
- const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=mp?'':x&&d?"Single player only: X-Large and Permadeath worlds can't be made multiplayer.":x?"Single player only: X-Large worlds are too big for phones to join.":d?"Single player only: Permadeath worlds can't be made multiplayer.":'';n.style.display=!mp&&(x||d)?'':'none'}}
-function ngGo(){const mp=NG.mode==='mp';if(mp&&clOwned()>=CL_MAX){const n=$('ngNote');n.textContent=CL_FULLMSG;n.style.display='';return}NEWDEATH=mp?'things':NG.death;NGMP=mp;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NEWDEATH);if(mp)sessionStorage.setItem('tcMP','1')}catch(e){}reloadWith(NG.size,NG.look)}else start()}
-/* a new multiplayer world goes online once it has started (28) */
-let NGMP=false;try{NGMP=sessionStorage.getItem('tcMP')==='1';sessionStorage.removeItem('tcMP')}catch(e){}
+function ngSync(){for(const b of $('newgame').querySelectorAll('.seg')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+ const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"X-Large and Permadeath worlds can't be made multiplayer.":x?"X-Large worlds can't be made multiplayer (too big for phones).":d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=x||d?'':'none'}}
+function ngGo(){NEWDEATH=NG.death;if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death)}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===SPRINT_INF:+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}}
 /* Controls: one list per way of playing */
@@ -8646,7 +8641,7 @@ function renderSaves(){const save=svMode==='save',both=svMode==='both',box=$('sv
 function contSync(){}/* the title's Continue button is gone (Load Game does it) */
 document.addEventListener('click',e=>{const b=e.target.closest('.menu button');if(!b||b.disabled)return;b.blur();
  if(b.dataset.go)menuOpen(b.dataset.go);else if(b.hasAttribute('data-back'))menuBack();
- else if(b.dataset.size||b.dataset.look||b.dataset.death||b.dataset.mode){if(b.dataset.mode)NG.mode=b.dataset.mode;else if(b.dataset.size)NG.size=b.dataset.size;else if(b.dataset.death)NG.death=b.dataset.death;else NG.look=b.dataset.look;ngSync()}
+ else if(b.dataset.size||b.dataset.look||b.dataset.death){if(b.dataset.size)NG.size=b.dataset.size;else if(b.dataset.death)NG.death=b.dataset.death;else NG.look=b.dataset.look;ngSync()}
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
@@ -10091,7 +10086,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='wpart'&&NET.role==='joining'&&NET.wparts){if(NET.wparts[m.i]==null){NET.wparts[m.i]=m.d;NET.wgot++}
   const n=NET.wparts.length;netStatus('Getting the world… '+Math.floor(NET.wgot/n*100)+'%');
   if(NET.wgot<n)return;let save=null;try{save=JSON.parse(NET.wparts.join(''))}catch(e){netFail("The world didn't arrive whole. Try joining again.");return}
-  NET.wparts=null;NET.jt=0;netStatus("Building your friend's island…");netEnter(save);return}
+  NET.wparts=null;NET.jt=0;NET.hostName=(save.hnm||'').replace(/'s world$/,'');netStatus("Building your friend's island…");netEnter(save);return}
  if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;if(m.sc)NET.succ=m.sc;if(m.hp)NET.hostPid=m.hp;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m);netGObjs(m);if(m.ev)for(const e of m.ev)netSndPlay(e)}
  else if(m.t==='w'&&NET.role==='guest')netWApply(m);
  else if(m.t==='band')netBandSet(m);
@@ -10108,7 +10103,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='hop'&&NET.hoParts){if(NET.hoParts[m.i]==null){NET.hoParts[m.i]=m.d;NET.hoGot++}if(NET.hoGot===NET.hoParts.length){try{NET.hoState=JSON.parse(NET.hoParts.join(''))}catch(e){NET.hoState=null}NET.hoParts=null}}
  else if(m.t==='rewelcome'&&NET.role==='rejoining'){for(const d of dinos)d.dead=true;dinos.length=0;nests.length=0;NET.mir.clear();NET.others={};NET.mig=null;NET.role='guest';NET.hostPid=m.hp;
   NET.hseen=performance.now();netStatus('');toast(`${m.hn||'Your friend'} is hosting now`);coopSync()}
- else if(m.t==='bye'){if(NET.role==='guest')netMigrate(m.nh);else netLost('The host ended the game.')}}
+ else if(m.t==='bye'){if(m.off&&NET.role==='guest'){netStop();toTitle();toast('The host took the world offline');return}if(NET.role==='guest')netMigrate(m.nh);else netLost('The host ended the game.')}}
 function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
  BOOT.hold=false;BOOT.loadThen(()=>netEnter2(save))}
 function netEnter2(save){try{netEnter3(save)}catch(e){const m=(e&&e.message)||String(e);setTimeout(()=>{toast("Joining hit a problem: "+m.slice(0,90))},1200);throw e}}
@@ -10320,7 +10315,7 @@ function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{}
   else{toast(`${netName(ev.a)} joined your tribe`);netSendFog(ev.a)}}
  if(ev&&ev.k==='leave'){if(ev.who===NPID)toast('You have gone your own way');else if(old[NPID]&&old[NPID]===ev.band)toast(`${netName(ev.who)} has gone their own way`)}
  if(MENU==='coop')coopSync()}
-function netOffered(from,nm){NET.myOff={from,nm,t:performance.now()};toast(`${nm} invites you to their tribe: open Co-op to accept`);if(MENU==='coop')coopSync()}
+function netOffered(from,nm){NET.myOff={from,nm,t:performance.now()};toast(`${nm} invites you to their tribe: Pause, Multiplayer to accept`);if(MENU==='coop')coopSync()}
 /* maps: sent whole once on banding, merged (each place the better seen of the two); then each device sees round its bandmates */
 function netSendFog(to){const f=svFog();if(!f)return;if(NET.role==='host'){const w=NET.conns.find(c=>c.pid===to);if(w)w.send({t:'fog',f})}else if(NET.hc)NET.hc.send({t:'fog',to,f})}
 function netFogMerge(str){if(!str)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99}const S=FOG.seen,a=str.split(',').map(Number);let k=0;
@@ -10460,16 +10455,19 @@ function netOpenRoom(code,tries){if(NET.role!=='host')return;if(NT_TEST){NET.tr=
 function netStatus(s){NET.status=s||'';const e=$('coSt');if(e)e.textContent=NET.status;
  /* joining under the loading screen (after a size reload): show each step there too */
  if(BOOT.hold&&NET.status)try{$('bootTip').textContent=NET.status}catch(e){}}
-function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title';let h='';
- if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Your room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Co-op on their title screen and type this code. ${n} of ${NMAX} players here.</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Stop sharing</button>`}
- else if(NET.role==='guest')h=`<p class="msub">You're in a friend's world (room ${NET.code}).</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Leave</button>`;
- else if(inGame&&(WSIZE==='xl'||DEATH==='perma'))h=`<p class="msub">${WSIZE==='xl'?'Extra large worlds are too big for phones, so they are single-player only.':'Permadeath worlds are single-player only.'} Start a Small, Medium or Large world to play with friends.</p><button class="mb" disabled>Share this world</button>`;
- else if(inGame&&!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays multiplayer.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
- else if(inGame)h=`<p class="msub">Let up to 3 friends join this world. They play on their own phone or computer.</p><button class="mb sel" id="coHost">Share this world</button>`;
- else h=`<p class="msub">Join a friend's world: type the room code they see.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
- h=netNameHTML()+h+netBandHTML()+(!NET.role&&state==='title'?clHTML():'');b.innerHTML=h;netStatus(NET.status);netBandBind();clBind();
+function coopSync(){const b=$('coBody');if(!b)return;const inGame=state!=='title',own=WOWN&&WOWN===NPID;let h='';const H=$('coH');if(H)H.textContent=inGame?'Multiplayer':'Join Game';
+ const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join Game and type this code. ${n} of ${NMAX} players here.</p><p id="coPing" class="msub"></p>${cp}`}
+ else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||"a friend")}'s world (room ${NET.code}).</p><p id="coPing" class="msub"></p><button class="mb" id="coStop">Leave</button>`;
+ else if(inGame&&(WSIZE==='xl'||DEATH==='perma'))h=`<p class="msub">${WSIZE==='xl'?"X-Large worlds can't be made multiplayer (too big for phones).":"Permadeath worlds can't be made multiplayer."}</p>`;
+ else if(inGame&&!WMP)h=`<p class="msub">Put this world online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
+ else if(inGame)h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
+ else h=`<input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`;
+ h=netNameHTML()+h+netBandHTML()+(!NET.role&&!inGame?clHTML():'');b.innerHTML=h;netStatus(NET.status);netBandBind();clBind();
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
- if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again: it goes online and stays multiplayer';return}if(clFull()){netStatus(CL_FULLMSG);return}WMP=true;DEATH='things';netHost();coopSync()};if(q('coStop'))q('coStop').onclick=()=>{if(NET.role==='host'){netHandOver();return}const g=netStop();if(g)toTitle()};
+ if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();coopSync()};
+ if(q('coCopy'))q('coCopy').onclick=()=>netSpCopy();
+ if(q('coStop'))q('coStop').onclick=()=>{if(NET.role==='host'){netHandOver();return}const g=netStop();if(g)toTitle()};
  if(q('coJoin'))q('coJoin').onclick=()=>netJoin(q('coCode').value);if(q('coCode'))q('coCode').onkeydown=e=>{if(e.key==='Enter')netJoin(q('coCode').value);e.stopPropagation()}}
 /* after a reload into the host's world size, join again by itself */
 addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});
@@ -10511,11 +10509,12 @@ function clForget(id){try{localStorage.setItem('tcWorlds',JSON.stringify(clList(
 {const a0=svApply;svApply=function(sv){WCID=sv&&sv.wcid||null;CL.v=sv&&sv.cv||0;return a0(sv)}}
 {const g0=newGame;newGame=function(sv){CL.off=0;if(!sv){WCID=null;CL.v=0}return g0.apply(this,arguments)}}
 /* hosting: hold the world and keep the cloud copy fresh. force: taking over a session (no check against older copies) */
-async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;
+async function clStart(force){if(NET.role!=='host'||CL.off)return;clStop(1);WMP=true;WCODE=NET.code;if(!WCID)WCID=clRand(24);if(!WOWN)WOWN=NPID;if(MENU==='coop')coopSync();
  if(force){try{const d=await clGet(WCID);if(d)CL.v=Math.max(CL.v,d.v||0)}catch(e){}}
  if(!force){try{const d=await clGet(WCID);if(d&&!d.d){WCID=clRand(24);CL.v=0}/* deleted for everyone: a fresh online copy */
   /* outdated only if someone else uploaded since this device last did (your own later upload isn't a reason) */
-  else if(d&&(d.v||0)>Math.max(CL.v,clMine(WCID))){CL.off=1;toast('A newer version of this world is online: open it from Co-op, Shared worlds. This copy stays off the cloud');return}}catch(e){CL.off=1;return}}
+  else if(d&&(d.v||0)>Math.max(CL.v,clMine(WCID))){/* friends played on while you were away: carry on from theirs */
+   toast('Friends played on while you were away: loading the newer version');const id=WCID;NET.handed=1;netStop();clTake(id,d);return}}catch(e){CL.off=1;return}}
  clRemember({id:WCID,nm:clName(),size:WSIZE,day:dayN,own:WOWN});await clUpload(false).catch(()=>{});
  CL.hb=setInterval(()=>{if(NET.role==='host'&&WCID)clPatch(WCID,{host:NPID,until:Date.now()+90000},{mask:['host','until']}).catch(()=>{})},30000);
  CL.up=setInterval(()=>{clUpload(false).catch(()=>{})},120000)}
@@ -10549,12 +10548,15 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}
 /* the Co-op screen (title): your shared worlds */
 const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
-function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Shared worlds</p><p class="msub">Yours online: ${clOwned()} of ${CL_MAX}</p>`;
- for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
-  `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Take offline':'Remove'}</button></div>`}return h}
+function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Shared worlds</p>`;
+ for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')}${mine?' (yours)':''} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
+  `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Delete':'Remove'}</button></div>`}return h}
 function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)};
  for(const b of document.querySelectorAll('[data-cwx]'))b.onclick=()=>{const id=b.dataset.cwx,own=!!b.dataset.own;
-  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clTakeOffline(id);else{clForget(id);coopSync()}}}
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
+/* the owner deletes a world for everyone (not while someone is playing it) */
+async function clDeleteOnline(id){try{const d=await clGet(id);if(d&&d.host&&d.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}}catch(e){netStatus("Couldn't reach the shared worlds.");return}
+ clWipe(id);netStatus('Deleted it for everyone.');coopSync()}
 /* ---------- single player and multiplayer worlds ----------
    WMP: this world is multiplayer (chosen at New Game, or switched on once from the Co-op screen: it can't go back).
    WCODE: its lasting room code. Both are kept in its saves (wmp, wcode); a friend's copy of the world has neither.
@@ -10566,7 +10568,6 @@ let WMP=false,WCODE=null;
 {const n0=netGuestSave;netGuestSave=function(rp){const s=n0(rp);delete s.wmp;delete s.wcode;return s}}
 /* open the room of a multiplayer world once it's being played: a new one, or a loaded save */
 setInterval(()=>{if(state!=='play'||NET.role||!ready)return;
- if(NGMP){NGMP=false;WMP=true;NET.autoHost=null;netHost();return}
  if(NET.autoHost){const c=NET.autoHost;NET.autoHost=null;netHost(c==='new'?undefined:c)}},500);
 function clWipe(id){clPatch(id,{v:999999,d:'',host:'',until:0,code:'',seed:0,size:'',day:0,at:Date.now()}).catch(()=>{});clForget(id)}
 /* ---------- who owns a world ----------
@@ -10580,18 +10581,12 @@ const CL_MAX=5;let WOWN=null;
 {const g0=newGame;newGame=function(sv){if(!sv)WOWN=null;return g0.apply(this,arguments)}}
 const clOwned=()=>clList().filter(w=>w.own===NPID).length;
 const clFull=()=>!WOWN&&clOwned()>=CL_MAX;/* (a world you already own is fine) */
-const CL_FULLMSG=`You have ${CL_MAX} worlds online. Take one offline first: Co-op on the title screen, Shared worlds.`;
-/* taking your world offline: the latest online copy becomes a single-player save in a free slot, and leaves the cloud */
-async function clTakeOffline(id){netStatus('Taking the world offline…');let doc;try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds.");return}
- if(doc&&doc.d){if(doc.host&&doc.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}
-  let sv;try{sv=await clUnpack(doc.d)}catch(e){netStatus("The world couldn't be read.");return}
-  const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
-  sv.mp=sv.mp||{};const mine=sv.mp[NPID];if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=sv.P;if(mine)sv.P=mine;
-  /* everyone's camps are part of the world and stay; friends' characters stay too (mp), for if it ever goes online again */
-  for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm'])delete sv[k];sv.look=sv.look||LOOK;sv.when=Date.now();
-  try{localStorage.setItem(SV_KEY(slot),JSON.stringify(sv))}catch(e){netStatus("Couldn't save it on this device.");return}
-  netStatus(`Saved as a single-player world in ${SAVES.name(slot)}.`)}else netStatus('It was already offline.');
- clWipe(id);coopSync()}
+const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Join Game, Shared worlds.`;
+/* a single-player copy of the world as it is now, in a free save slot: a separate world (the online one carries on) */
+function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
+ const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
+ try{localStorage.setItem(SV_KEY(slot),JSON.stringify(sv))}catch(e){netStatus("Couldn't save it on this device.");return}
+ netStatus(`Saved a single-player copy in ${SAVES.name(slot)}.`);contSync()}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();

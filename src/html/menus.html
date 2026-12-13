@@ -9,7 +9,7 @@
         <nav class="mnav" aria-label="Main menu">
       <button id="start" class="mb sel" data-def disabled>Loading…</button>
       <button class="mb" data-go="load">Load Game</button>
-      <button class="mb" data-go="coop">Co-op</button>
+      <button class="mb" data-go="coop" id="tJoin">Join Game</button>
       <button class="mb" data-go="options">Options</button>
       <button class="mb" data-go="controls">Controls</button>
     </nav>
@@ -21,7 +21,6 @@
   <div class="tablet mpanel" style="width:840px">
     <h2>New Game</h2>
     <div class="mbody mscroll mopts">
-    <div><p class="lbl">Play</p><div class="segs" role="radiogroup" aria-label="Play"><button class="seg" data-mode="sp" role="radio">Single player</button><button class="seg" data-mode="mp" role="radio">Multiplayer</button></div></div>
     <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
     <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
     <div id="ngDeath"><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
@@ -32,7 +31,7 @@
 </section>
 <section id="coop" class="ov menu">
   <div class="tablet mpanel" style="width:520px">
-    <h2>Co-op</h2>
+    <h2 id="coH">Multiplayer</h2>
     <div id="coBody" class="mbody mscroll"></div>
     <p id="coSt" class="msub"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
@@ -81,7 +80,7 @@
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
-    <button class="mb" data-go="coop">Co-op</button>
+    <button class="mb" data-go="coop">Multiplayer</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="controls">Controls</button>
