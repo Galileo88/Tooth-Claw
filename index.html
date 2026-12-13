@@ -646,7 +646,6 @@ body:not(.placing) #bCraft{display:none!important}
     <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
     </div>
     <div class="mbody mscroll mopts" data-op="game" hidden>
-    <div class="tonly wsr full"><p class="lbl">Zoom</p><div class="segs" role="radiogroup" aria-label="Zoom"><button class="seg" data-zoom="1" role="radio">1x</button><button class="seg" data-zoom="1.2" role="radio">1.2x</button><button class="seg" data-zoom="1.4" role="radio">1.4x</button></div></div>
     <div id="optWS" class="wsw"></div><p id="optWSn" class="msub" style="grid-column:1/-1;margin:0"></p>
     </div>
     <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
@@ -8513,7 +8512,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){optSync();optTab(OPT_TAB)}if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){const gt=$('optTabs').querySelector('[data-otab=game]'),tl=state==='title';gt.hidden=tl;if(tl&&OPT_TAB==='game')OPT_TAB='snd';optSync();optTab(OPT_TAB)}if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){/* leaving the world stops sharing it (a host with friends still in hands it over) */if(NET.role){if(NET.role==='host')netHandOver();else netStop()}if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -8547,7 +8546,7 @@ function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
-function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'World settings are picked on New Game, and can be changed here while you play.':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
+function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
@@ -10971,6 +10970,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 #newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 /* Options, Game: one setting a row (it scrolls on a small screen) */
 #options [data-op=game]{align-content:start}
+#optTabs .tab[hidden]{display:none!important}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and

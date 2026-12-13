@@ -149,3 +149,4 @@
 #newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 /* Options, Game: one setting a row (it scrolls on a small screen) */
 #options [data-op=game]{align-content:start}
+#optTabs .tab[hidden]{display:none!important}
