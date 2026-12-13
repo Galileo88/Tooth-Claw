@@ -200,7 +200,7 @@ function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.
 /* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
 setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
  if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if((MENU==='friends'||MENU==='coop')&&t-(CL.frT||0)>30000)frRefresh()},5000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clPresence(true);else CL.prT=0});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(NET.role!=='host')clPresence(true)}else CL.prT=0});
 /* the Friends screen (main menu): you, your invites, your friends, add one */
 function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}

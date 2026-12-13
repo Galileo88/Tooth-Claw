@@ -543,3 +543,15 @@ let NJOIN=null;try{NJOIN=sessionStorage.getItem('tcJoin');sessionStorage.removeI
 if(NJOIN){BOOT.hold=true;try{$('bootTip').textContent="Joining your friend's world…"}catch(e){}}
 setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;netJoin(c)},500);
 addEventListener('pagehide',()=>{if(NET.role)netStop()});
+/* the host's window in the background (another tab, minimised, behind another window): the browser stops drawing it, and
+   with that the whole game stopped, so the guests' creatures froze where they were (flyers hanging in the air over their
+   nests). A worker's timer isn't held back like the page's own, so while it's hidden it steps the world, the clock and
+   what the guests are sent, 20 times a second, until it's in front again */
+const NBG={w:null,last:0};
+function netBgStep(){if(!document.hidden||NET.role!=='host'||!ready){NBG.last=0;return}
+ const t=performance.now();let dt=NBG.last?Math.min(.5,(t-NBG.last)/1000):.05;NBG.last=t;now=t/1000;
+ while(dt>1e-4){const s=Math.min(.05,dt);dt-=s;netTick(s);worldTime(s);world(s)}}
+function netBgOn(){if(NBG.w||NET.role!=='host'||!document.hidden)return;NBG.last=0;
+ try{NBG.w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));NBG.w.onmessage=netBgStep}
+ catch(e){NBG.w={terminate(){clearInterval(this.i)},i:setInterval(netBgStep,50)}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)netBgOn();else if(NBG.w){NBG.w.terminate();NBG.w=null}});

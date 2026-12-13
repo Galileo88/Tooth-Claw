@@ -10508,6 +10508,18 @@ let NJOIN=null;try{NJOIN=sessionStorage.getItem('tcJoin');sessionStorage.removeI
 if(NJOIN){BOOT.hold=true;try{$('bootTip').textContent="Joining your friend's world…"}catch(e){}}
 setInterval(()=>{if(!ready||lateI<LATE.length||!NJOIN||NET.role)return;const c=NJOIN;NJOIN=null;netJoin(c)},500);
 addEventListener('pagehide',()=>{if(NET.role)netStop()});
+/* the host's window in the background (another tab, minimised, behind another window): the browser stops drawing it, and
+   with that the whole game stopped, so the guests' creatures froze where they were (flyers hanging in the air over their
+   nests). A worker's timer isn't held back like the page's own, so while it's hidden it steps the world, the clock and
+   what the guests are sent, 20 times a second, until it's in front again */
+const NBG={w:null,last:0};
+function netBgStep(){if(!document.hidden||NET.role!=='host'||!ready){NBG.last=0;return}
+ const t=performance.now();let dt=NBG.last?Math.min(.5,(t-NBG.last)/1000):.05;NBG.last=t;now=t/1000;
+ while(dt>1e-4){const s=Math.min(.05,dt);dt-=s;netTick(s);worldTime(s);world(s)}}
+function netBgOn(){if(NBG.w||NET.role!=='host'||!document.hidden)return;NBG.last=0;
+ try{NBG.w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));NBG.w.onmessage=netBgStep}
+ catch(e){NBG.w={terminate(){clearInterval(this.i)},i:setInterval(netBgStep,50)}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)netBgOn();else if(NBG.w){NBG.w.terminate();NBG.w=null}});
 /* ================= shared worlds in the cloud (Firestore, project tooth-claw) =================
    A shared world lives online under a long secret id (WCID, kept in its saves), so anyone who has played it can open it
    again later, host or not. The cloud copy is one document (worlds/<id>): the world save, gzipped (v version, d data,
@@ -10710,7 +10722,7 @@ function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.
 /* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
 setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
  if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if((MENU==='friends'||MENU==='coop')&&t-(CL.frT||0)>30000)frRefresh()},5000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')clPresence(true);else CL.prT=0});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(NET.role!=='host')clPresence(true)}else CL.prT=0});
 /* the Friends screen (main menu): you, your invites, your friends, add one */
 function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
