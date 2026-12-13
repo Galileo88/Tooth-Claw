@@ -10686,7 +10686,7 @@ async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0
  netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
 function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Private. Type it on another device to play as you there.</p>`+
  `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><button class="mb" id="coPCcopy">Copy</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
-function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const cp=$('coPCcopy');if(cp)cp.onclick=()=>clCopy(netPCode(),'Player code copied');const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
+function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const cp=$('coPCcopy');if(cp)cp.onclick=e=>{btnPress(cp,e.detail>0);clCopy(netPCode(),null,cp)};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
 /* ---------- your tag: Name_1234 ----------
    Friends know you by a tag that nobody else has: your name and 4 digits (the game only ever shows the name). It's held
    online (worlds/tag-<name>_<n>-toothclaw: d your player id; a released one has d ''), claimed create-only or over a
@@ -10753,8 +10753,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
 /* copy text to the clipboard (the async API where it's allowed, the old textarea way where it isn't) */
-function clCopy(t,msg){const ok=()=>toast(msg||'Copied'),old=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();r?ok():toast("Couldn't copy: "+t)}catch(e){toast("Couldn't copy: "+t)}};
+function clCopy(t,msg,btn){const ok=()=>btn?tipAt(btn,'Copied'):toast(msg||'Copied'),old=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();r?ok():toast("Couldn't copy: "+t)}catch(e){toast("Couldn't copy: "+t)}};
  try{navigator.clipboard.writeText(t).then(ok,old)}catch(e){old()}}
+/* a quick press on a button that does something on the spot (Copy): tapped or clicked, it doesn't stay picked afterwards
+   (with a keyboard or gamepad it keeps the focus, so you can carry on from it) */
+function btnPress(b,ptr){b.classList.add('prs');setTimeout(()=>{b.classList.remove('prs');if(ptr)b.classList.remove('f')},160)}
+/* a small word ("Copied") that rises from a button and fades */
+function tipAt(b,txt){const r=b.getBoundingClientRect(),t=document.createElement('span');t.className='ctip';t.textContent=txt;
+ t.style.left=(r.left+r.width/2)+'px';t.style.top=r.top+'px';document.body.appendChild(t);setTimeout(()=>t.remove(),1300)}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();
@@ -10971,6 +10977,10 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 /* Options, Game: one setting a row (it scrolls on a small screen) */
 #options [data-op=game]{align-content:start}
 #optTabs .tab[hidden]{display:none!important}
+.mb.prs{border-image-source:var(--m-sel);color:#fff4dc;transform:translateY(2px)}
+.ctip{position:fixed;z-index:99;transform:translate(-50%,-100%);pointer-events:none;padding:4px 10px;background:#2a231c;border:2px solid #6b5a44;color:#fff4dc;font-size:16px;white-space:nowrap;animation:ctip 1.3s ease-out forwards}
+@keyframes ctip{0%{opacity:0;margin-top:0}12%{opacity:1;margin-top:-8px}70%{opacity:1;margin-top:-12px}100%{opacity:0;margin-top:-18px}}
+body.pad #coPCcopy{display:none}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and
