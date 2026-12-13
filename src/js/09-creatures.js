@@ -268,11 +268,11 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   if(!sp&&live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  /* a fed T-rex holds its ground: inside TERR_W it turns to face you and roars; inside TERR_C it charges to drive you off
     (a short rush, then it lets you go for a while) */
- else if(d.k==='rex'&&pl&&d.hun<HUNGRY&&!(d.guard>0)&&!(d.prov>0)&&!(d.terrCd>0)&&d.st!=='chase'&&dist<TERR_W&&land(P.x,P.y)){
+ else if(d.k==='rex'&&pl&&!WPEACE()&&d.hun<HUNGRY&&!(d.guard>0)&&!(d.prov>0)&&!(d.terrCd>0)&&d.st!=='chase'&&dist<TERR_W&&land(P.x,P.y)){
   if(dist<TERR_C){d.guard=2.4;d.terrCd=9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.35)}
   else{d.st='stand';tg=Math.atan2(dy,dx);if(!(d.warnT>0)){d.warnT=6;d.call=.9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.2)}}}
- else{const ag=s.aggro*(dark()>.5?1.4:1),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
-  hunt=pl&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0&&!lvlGap(d,P))&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
+ else{const ag=s.aggro*(dark()>.5?1.4:1)*WAW(),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
+  hunt=pl&&!WPEACE()&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0&&!lvlGap(d,P))&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
   if(hunt){if(d.st!=='chase'){d.st='chase';for(const o of dinos)if(o.g===d.g&&!o.goal)o.st='chase';
     if(d.k==='rex'&&rexRoar<=0){rexRoar=25;if(vox(d,'R',90,{vol:1.2,max:6})<0)sfx('roar');shake=.8;}}
    /* walled off from you: it picks ONE section, the nearest in the way, and keeps at it until it breaks (or you're
@@ -293,7 +293,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
     if(d.los&&dist>2.2&&d.k!=='trike'){mx+=-dy/dist*.4*d.side;my+=dx/dist*.4*d.side}sp=d.k==='raptor'?stalkSp(d,dist):s.spd;
     const wa=wallAhead(d,mx,my);if(wa){sp=0;if(d.cd<=0){d.wind=s.wind;d.wt2=wa}if(wbNow)d.siege=wa;tg=Math.atan2(my,mx);d.wl=1}}
    if((d.pt2=(d.pt2||0)-dt)<=0){d.pt2=2;if(d.ld!==undefined&&dist>d.ld-.4&&dist>s.reach+d.r+1.2&&!d.wl)d.np=(d.np||0)+2;else d.np=0;d.ld=dist;d.wl=0;
-    if(d.np>=6){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
+    if(d.np>=6*WAW()){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
   /* nothing to do: rest, graze and travel (see wander) */
   else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
  const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;{const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}const av=avoid(d),ka=Math.min(1,dt*5);d.ax=(d.ax||0)+(av[0]-(d.ax||0))*ka;d.ay=(d.ay||0)+(av[1]-(d.ay||0))*ka;mx+=d.ax;my+=d.ay;q=Math.hypot(mx,my)||1;mx/=q;my/=q;move(d,mx*sp*dt,my*sp*dt);tg=Math.atan2(my,mx)}
@@ -545,7 +545,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  /* a mother with her baby: come too close to it and she charges you (a parasaurolophus sounds the alarm and the
     herd hurries off); a hunter near it and a triceratops or stegosaurus mother goes for the hunter */
  /* aurochs: the bull deals with you; the cows just move off if you come close or run at them */
- if(k==='aurochs'){if(d.bull)bullThink(d,pl,dist);else if(pl&&G!=='flee'&&(dist<3.6||(P.run&&P.mv&&dist<6))){setG(d,'flee',null,2+R()*1.5);return}}
+ if(k==='aurochs'){if(d.bull)bullThink(d,pl&&!WPEACE(),dist);else if(pl&&G!=='flee'&&(dist<3.6||(P.run&&P.mv&&dist<6))){setG(d,'flee',null,2+R()*1.5);return}}
  /* a brachiosaurus doesn't guard its young the way other herds do: it just stomps whatever comes too close to it, you
     or a hunter, and doesn't go after anything */
  if(k==='bronto'&&!d.baby&&!(d.calm>0)){const near=d.r+2.2;if(pl&&dist<near&&!lvlGap(d,P))d.mad=Math.max(d.mad,1.4);
@@ -555,7 +555,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
    if(k==='para'){if(G!=='flee')paraAlarm(d,null)}else{d.mad=Math.max(d.mad,6);if(k==='stego')d.prov=12;if(!(d.warnT>0)){d.warnT=8;(vox(d,'A',CALL[k][1])<0&&sfxAt(CALL[k][0],d.x,d.y,CALL[k][1]))}}return}}
   if(k!=='para'&&G!=='fight'){for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(o,T))continue;if(near2(o,T)<6){setG(d,'fight',o,6);return}}}}}
  if(k==='pachy'&&!d.ram&&G!=='flee'&&G!=='fight'){
-  if(pl&&!(d.tcd>0)&&dist<5.5&&land(P.x,P.y)){d.ram={st:'warn',t:1.1,tg:P};vox(d,'A',22,{max:2.4});return}
+  if(pl&&!WPEACE()&&!(d.tcd>0)&&dist<5.5&&land(P.x,P.y)){d.ram={st:'warn',t:1.1,tg:P};vox(d,'A',22,{max:2.4});return}
   if(!(d.sparCd>0)&&(!pl||dist>10)&&R()<.05){for(const o of dinos)if(o!==d&&o.k==='pachy'&&live(o)&&!o.ram&&!o.goal&&!(o.sparCd>0)){const q=near2(o,d);if(q>2.2&&q<7){d.ram={st:'spar',t:3,tg:o};o.ram={st:'spar',t:3,tg:d};break}}}}
  if(k==='para'&&pl&&G!=='flee'&&(dist<3.2||(P.run&&dist<5.5))){for(const o of dinos)if(o.k==='para'&&live(o)&&near2(o,d)<9&&o.goal!=='flee')setG(o,'flee',null,2.5+R()*1.5);return}
  if(HERB[k]&&!G&&!d.baby)for(const o of dinos)if(o.goal==='shadow'&&live(o)&&o.tgt&&o.tgt.g===d.g&&near2(o,d)<15){
@@ -569,7 +569,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  if(G==='raid'){const n=d.tgt;if(n&&n.eggs>0&&!n.gone&&!(live(n.mom)&&n.mom.nest===n&&near2(n.mom,n)<3.2)&&d.hun>.05)return;setG(d,null);d.gu=4}
  /* a follower: you, close by, when it's hungry or riled, still come first (the chase code below handles you) */
  const fol=FOLLOW[k]?followPick(d):null;
- if(fol&&PCHASE[k]&&pl&&dist<s.aggro&&(d.hun>=HUNGRY||d.prov>0||dist<CLOSE+d.r+.5||(k==='rex'&&dist<TERR_W))){if(G)setG(d,null);return}
+ if(fol&&PCHASE[k]&&pl&&!WPEACE()&&dist<s.aggro*WAW()&&(d.hun>=HUNGRY||d.prov>0||dist<CLOSE+d.r+.5||(k==='rex'&&dist<TERR_W))){if(G)setG(d,null);return}
  if(d.hun<HUNGRY){if(G==='scav')setG(d,null);if(fol){if(G!=='shadow'||d.tgt!==fol)setG(d,'shadow',fol,30)}else if(G==='shadow')setG(d,null);return}
  if((k==='compy'||k==='raptor')&&d.gu<=0&&!(PCHASE[k]&&pl&&dist<s.aggro))for(const n of nests){if(n.eggs<=0||n.gone||near2(n,d)>16||(k==='compy'&&n.k==='compy'))continue;if(live(n.mom)&&n.mom.nest===n&&near2(n.mom,n)<4.5)continue;
   setG(d,'raid',n,18);for(const o of dinos)if(o!==d&&o.k===k&&o.g===d.g&&live(o)&&!o.goal)setG(o,'raid',n,18);return}
@@ -781,7 +781,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
     d.cx=d.x-Math.sin(d.ang)*d.cr*sd;d.cy=d.y+Math.cos(d.ang)*d.cr*sd;d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}}
   if(day&&d.cd<=0&&d.hun>.45&&R()<dt*.12){let best=null,bd=28;
    for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
-   if(pl&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28&&(!best||R()<.35||d.apex)){best=P;bd=q}}
+   if(pl&&!WPEACE()&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28*WAW()&&(!best||R()<.35||d.apex)){best=P;bd=q}}
    if(best){for(let t=0;t<10;t++){const a=Math.atan2(d.y-best.y,d.x-best.x)+(R()-.5)*1.2,r=4.5+R()*1.5,lx=best.x+Math.cos(a)*r,ly=best.y+Math.sin(a)*r;if(qOpen(lx,ly)){d.tgt=best;d.lx=lx;d.ly=ly;d.st='descend';break}}}
    if(d.st!=='descend')d.cd=8}
   /* at dusk it heads down to roost for the night; by day now and then it stops a while on a high cliff top */
