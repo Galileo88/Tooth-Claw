@@ -2148,7 +2148,7 @@ function aurochsM(an,f,nf,dec,bull,J=0){const k=bull?1.08:.95,q=f/nf,st=4.6*k,lf
  coat=bull?'aurB':J>.7?'aurY':'aurC',dark=bull?'aurB':'aurCd',bp=aurPat(bull?'aurS':null,null),lp=aurPat(null,null);
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1*k,0],[-.5*k,0],[.5*k,0],[-1*k,0]],bob=0,hx=0,hy=0,hd=0,br=1,roll=0,tsw=0,pitch=0;
- if(an==='walk'){const fF=hoofF(st,lf),fH=hoofH(st,lf);F=[fF(q+.75),fF(q+.25),fH(q),fH(q+.5)];bob=.3*k*Math.cos(q*4*PI);hy=-.25*k*Math.cos(q*4*PI);hd=.04*Math.sin(q*TAU*2);tsw=.6*k*Math.sin(q*TAU)}
+ if(an==='walk'){const fF=hoofF(st,lf*.68),fH=hoofH(st,lf);/* cattle lift the front feet less than a deer */F=[fF(q+.75),fF(q+.25),fH(q),fH(q+.5)];bob=.3*k*Math.cos(q*4*PI);hy=-.25*k*Math.cos(q*4*PI);hd=.04*Math.sin(q*TAU*2);tsw=.6*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.8,lf*1.6,.42);F=[g(q),g(q+.12),g(q+.5),g(q+.62)];pitch=.08*Math.sin(q*TAU);bob=-.4*k+.9*k*Math.max(0,Math.sin(q*TAU+1));hx=.5*k;hy=-1.3*k;hd=-.3;tsw=1.2*k}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);tsw=1.4*k*Math.sin(q*TAU);hd=.05*Math.sin(q*TAU);hy=-.15*k*Math.sin(q*TAU)}
  else if(an==='atk'){hd=[-.65,.5,.3,0][f];hx=[-.6,1.4,1,.2][f]*k;hy=[-2.4,1.6,.8,0][f]*k;bob=[-.6,.3,.1,0][f]*k;pitch=[-.04,.1,.04,0][f];
