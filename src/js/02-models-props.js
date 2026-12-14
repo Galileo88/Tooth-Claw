@@ -288,9 +288,9 @@ function archM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,fa=0,ra=0,hx=0,hy=0,roll=
 /* saber-tooth cat */
 const catPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1;if(nc[1]<-.35)return['catB',sp];if(nc[1]>.15&&vn3(pc[0]*.55,pc[1]*.55,pc[2]*.55)>.64)return['catS',sp];return[null,sp]};
 function catM(an,f,nf,dec){const k=1.05,q=f/nf,st=4.4*k,lf=2.2*k;
- const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
+ const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.65)return[st*(.5-ph/.65),0];const s=(ph-.65)/.35;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1*k,0],[-.6*k,0],[.6*k,0],[-1*k,0]],bob=0,hx=0,hy=0,jaw=.05,br=1,roll=0,pitch=0,tl=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.35*k*Math.cos(q*4*PI);hy=-.3*k*Math.cos(q*4*PI);tl=.5*k*Math.sin(q*TAU)}
+ if(an==='walk'){/* a cat walks one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.35*k*Math.cos(q*4*PI);hy=-.3*k*Math.cos(q*4*PI);tl=.5*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*2,lf*1.8,.4);F=[g(q),g(q+.1),g(q+.5),g(q+.6)];pitch=.12*Math.sin(q*TAU);bob=-.6*k+1.2*k*Math.max(0,Math.sin(q*TAU+1));hx=1*k;hy=-1*k;tl=k}
  else if(an==='idle'){br=1+.04*Math.sin(q*TAU);tl=1.2*k*Math.sin(q*TAU*2);hx=.3*k*Math.sin(q*TAU)}
  else if(an==='eat'){bob=[-2,-2.1,-1.8,-1.6][f]*k;F=[[1.6*k,0],[1.2*k,0],[.4*k,0],[-.6*k,0]];hx=[1.6,1.8,.6,.6][f]*k;jaw=[.7,.1,.15,.45][f];

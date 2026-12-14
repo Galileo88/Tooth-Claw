@@ -1188,9 +1188,9 @@ function limb2(H,A,l1,l2,pole){const v=sub(A,H),D=Math.min(len(v),l1+l2-.05),u=n
    flat, rough boss across the top of the snout and smaller ones over the eyes; a shorter frill with a knobbly rim,
    small spikes round its edge and two pairs of curved spikes on top pointing up and forward; grey and green-grey */
 function trikeM(an,f,nf,dec,J=0,V=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP0=V?prhPat:triPat,TP=J?babyPat(TP0):TP0,q=f/nf,st=6.6*k,lf=2.4*k;
- const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.62)return[st*(.5-ph/.62),0];const s=(ph-.62)/.38;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
+ const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.5*k,0],[-.5*k,0],[.5*k,0],[-1.5*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0;
- if(an==='walk'){F=[ft(q+.25),ft(q+.75),ft(q),ft(q+.5)];bob=.5*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.04*Math.sin(q*TAU*2)}
+ if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.5*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.04*Math.sin(q*TAU*2)}
  else if(an==='run'){const g=gait(st*1.7,lf*1.8,.45);F=[g(q+.5),g(q),g(q),g(q+.5)];bob=-.6*k+1*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.1*k;hd=.22;hy=-1.2*k;hx=1*k}
  else if(an==='idle'){br=1+.035*Math.sin(q*TAU);hd=.06*Math.sin(q*TAU);hy=.3*k*Math.sin(q*TAU);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-1.5,3.4,3,1][f]*k;hy=[1,-2.6,-2.2,0][f]*k;hd=[-.2,.45,.4,.1][f];bob=[.3,-.6,-.5,0][f]*k}
@@ -1276,7 +1276,7 @@ function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.
   post=()=>{if(roll)xform(base,dec,Rx(roll),0,0);if(LB>=0)xform(base,dec,Rz([1.05,.68,.36,.15,0][LB]),0,0)}}
  else{const st=5*k,lf=2.2*k,ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
   let F=[[.8*k,0],[-.4*k,0],[.4*k,0],[-.8*k,0]],bob=0,hx=0,hy=0,hd=0;
-  if(an==='walk'){F=[ft(q+.25),ft(q+.75),ft(q),ft(q+.5)];bob=.5*k*Math.cos(q*4*PI);hy=.6*k*Math.sin(q*TAU*2);hx=.5*k*Math.sin(q*TAU*2)}
+  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.5*k*Math.cos(q*4*PI);hy=.6*k*Math.sin(q*TAU*2);hx=.5*k*Math.sin(q*TAU*2)}
   else if(an==='idle'){hy=.6*k*Math.sin(q*TAU);hd=.1*Math.sin(q*TAU+1);hx=.4*k*Math.sin(q*TAU)}
   else if(an==='atk'){hx=[-2,7,6,1][f]*k;hy=[1.5,-8,-7,-1][f]*k;hd=[-.2,.75,.7,.2][f]}
   /* the launch: crouch low on all fours, push off with the hind legs, then vault up off the folded wings.
@@ -1395,9 +1395,9 @@ function spinoM(an,f,nf,dec){const k=2.1,q=f/nf,hipH=12.4*k,st=5*k,lift=2.8*k,ba
 const stegoPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]),Math.floor(pc[1]),Math.floor(pc[2]))-.5)*.12;
  if(nc[1]<-.35)return['stegoB',sp];if(nc[1]>.2&&vn3(pc[0]*.25,pc[1]*.25,pc[2]*.25)>.6)return[null,sp-.18];return[null,sp]};
 function stegoM(an,f,nf,dec,J=0){const k=1.25,kh=k*(1+.65*J),hn=1-.6*J,SPT=J?babyPat(stegoPat):stegoPat,q=f/nf,st=5.5*k,lf=2*k;
- const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.62)return[st*(.5-ph/.62),0];const s=(ph-.62)/.38;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
+ const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.2*k,0],[-.4*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,sw=0,tl=0;
- if(an==='walk'){F=[ft(q+.25),ft(q+.75),ft(q),ft(q+.5)];bob=.45*k*Math.cos(q*4*PI);ts=q*TAU;tA=2*k;hy=.3*k*Math.sin(q*TAU*2)}
+ if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.45*k*Math.cos(q*4*PI);ts=q*TAU;tA=2*k;hy=.3*k*Math.sin(q*TAU*2)}
  else if(an==='run'){const g=gait(st*1.7,lf*1.7,.45);F=[g(q+.5),g(q),g(q),g(q+.5)];bob=-.5*k+.9*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.4*k;hy=-.6*k}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);hy=-1.2*k+.5*k*Math.sin(q*TAU);ts=q*TAU;tA=1*k}
  else if(an==='atk'){sw=[-.8,.6,1,.35][f];tl=[2,1.2,1.6,.5][f]*k;bob=[.2,-.4,-.3,0][f]*k}
@@ -1435,7 +1435,7 @@ const paraPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]),Math.floor(pc[1]),Math.
 function paraM(an,f,nf,dec,J=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyPat(paraPat):paraPat,q=f/nf,st=4.4*k,lf=1.9*k;
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.2*k,0],[-.3*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0,pitch=0,tuck=0,jaw=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.45*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.05*Math.sin(q*TAU*2)}
+ if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.45*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.05*Math.sin(q*TAU*2)}
  else if(an==='run'){const g=gait(st*1.7,lf*2.2,.42);F=[[0,0],[0,0],g(q),g(q+.5)];tuck=1;pitch=.2;bob=.9*k*Math.cos(q*4*PI)-.4*k;ts=q*TAU;tA=1.2*k;hx=1.2*k;hy=-1*k;hd=.12}
  else if(an==='idle'){/* grazing */br=1+.03*Math.sin(q*TAU);hx=-1.5*k;hy=-17.5*k*(1-.3*J)+.5*k*Math.sin(q*TAU*2);hd=.75+.06*Math.sin(q*TAU*2);ts=q*TAU;tA=.7*k}
  else if(an==='atk'){/* the call */hx=[-1.5,-3,-3,-1][f]*k;hy=[2,4.5,4.8,1.5][f]*k;hd=[-.25,-.62,-.66,-.2][f];jaw=[0,1,1,.2][f];bob=[0,.4,.4,0][f]*k}
@@ -1523,9 +1523,9 @@ const braTail=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08;if(nc[1]
  if(nc[1]>-.15&&Math.sin(pc[0]*.55+vn3(pc[0]*.2,pc[1]*.2,pc[2]*.2)*2.5)>.35)return['braS',sp];return[null,sp]};
 /* J: a young one (1 newborn, .5 youngster): a bigger head, a shorter neck and tail, shorter legs */
 function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',pat=braPat;
- const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
+ const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.2*k,0],[-.6*k,0],[.6*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,pitch=0,nz=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.35*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.6*k;hx=.5*k*Math.sin(q*TAU);hy=.4*k*Math.cos(q*4*PI);nz=.6*k*Math.sin(q*TAU)}
+ if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.35*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.6*k;hx=.5*k*Math.sin(q*TAU);hy=.4*k*Math.cos(q*4*PI);nz=.6*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.4,lf*1.5,.5);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.6*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.2*k;hx=2*k;hy=-1.5*k;nz=.4*k*Math.sin(q*TAU)}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);ts=q*TAU;tA=1*k;hx=1*k*Math.sin(q*TAU);hy=.8*k+1*k*Math.sin(q*TAU*2);nz=1.5*k*Math.sin(q*TAU)}
  /* the stomp (it doesn't bite): rears up on the hind legs with the front feet high and the head thrown up and back,
@@ -2288,9 +2288,9 @@ function archM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,fa=0,ra=0,hx=0,hy=0,roll=
 /* saber-tooth cat */
 const catPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1;if(nc[1]<-.35)return['catB',sp];if(nc[1]>.15&&vn3(pc[0]*.55,pc[1]*.55,pc[2]*.55)>.64)return['catS',sp];return[null,sp]};
 function catM(an,f,nf,dec){const k=1.05,q=f/nf,st=4.4*k,lf=2.2*k;
- const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
+ const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.65)return[st*(.5-ph/.65),0];const s=(ph-.65)/.35;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1*k,0],[-.6*k,0],[.6*k,0],[-1*k,0]],bob=0,hx=0,hy=0,jaw=.05,br=1,roll=0,pitch=0,tl=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.35*k*Math.cos(q*4*PI);hy=-.3*k*Math.cos(q*4*PI);tl=.5*k*Math.sin(q*TAU)}
+ if(an==='walk'){/* a cat walks one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.35*k*Math.cos(q*4*PI);hy=-.3*k*Math.cos(q*4*PI);tl=.5*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*2,lf*1.8,.4);F=[g(q),g(q+.1),g(q+.5),g(q+.6)];pitch=.12*Math.sin(q*TAU);bob=-.6*k+1.2*k*Math.max(0,Math.sin(q*TAU+1));hx=1*k;hy=-1*k;tl=k}
  else if(an==='idle'){br=1+.04*Math.sin(q*TAU);tl=1.2*k*Math.sin(q*TAU*2);hx=.3*k*Math.sin(q*TAU)}
  else if(an==='eat'){bob=[-2,-2.1,-1.8,-1.6][f]*k;F=[[1.6*k,0],[1.2*k,0],[.4*k,0],[-.6*k,0]];hx=[1.6,1.8,.6,.6][f]*k;jaw=[.7,.1,.15,.45][f];
