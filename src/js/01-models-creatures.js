@@ -490,7 +490,7 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
     then brings the front feet slamming down. Reared, the front legs stay nearly straight, reaching forward and down
     from the shoulders (feet well forward and only a little raised in the body's own frame, which then tips back): with
     the feet drawn up close under the chest the legs folded away and only a stub of forearm poked out of it */
- else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[3,6.5],[8,6],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[2.4,5.5],[7.4,5.4],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
+ else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[2.2,4.4],[3.6,5.6],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[1.6,3.8],[3,5],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
  else{roll=[.3,.8,1.25,1.5][f];tA=.5*k;ts=f}
  /* proportions from the reference: shoulders about as high as the body is long, hips lower, a deep rounded belly
     hanging a bit below halfway down the legs; the neck about as long again as the shoulders are high */

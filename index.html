@@ -1527,7 +1527,7 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
     then brings the front feet slamming down. Reared, the front legs stay nearly straight, reaching forward and down
     from the shoulders (feet well forward and only a little raised in the body's own frame, which then tips back): with
     the feet drawn up close under the chest the legs folded away and only a stub of forearm poked out of it */
- else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[3,6.5],[8,6],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[2.4,5.5],[7.4,5.4],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
+ else if(an==='atk'){pitch=[.16,.42,-.06,.01][f];F[0]=[[2.2,4.4],[3.6,5.6],[3.4,0],[2,0]][f].map(v=>v*k);F[1]=[[1.6,3.8],[3,5],[3.2,0],[1.6,0]][f].map(v=>v*k);hx=[-2,-5,2,.5][f]*k;hy=[3,7,-2,0][f]*k;ts=f*1.2;tA=1.6*k}
  else{roll=[.3,.8,1.25,1.5][f];tA=.5*k;ts=f}
  /* proportions from the reference: shoulders about as high as the body is long, hips lower, a deep rounded belly
     hanging a bit below halfway down the legs; the neck about as long again as the shoulders are high */
@@ -2110,24 +2110,36 @@ const furPat=(pc,nc)=>{const sp=(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.
 function mammothM(an,f,nf,dec){const k=1.25,q=f/nf,st=4.8*k,lf=2*k;
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.2*k,0],[-.4*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0,tr=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.4*k*Math.cos(q*4*PI);ts=q*TAU;tA=.8*k;hy=.3*k*Math.sin(q*TAU*2);tr=.2*Math.sin(q*TAU)}
+ /* the walk, after an elephant's: one foot at a time, hind then the front on the same side (left hind, left front,
+    right hind, right front); each foot is down for 70% of the stride; the hind feet barely leave the ground and
+    swing through low, the front feet lift higher with the wrist folding them back a little */
+ if(an==='walk'){const eF=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s)-st*.16*Math.sin(PI*s)*(1-s),lf*1.15*Math.sin(PI*Math.pow(s,.8))]},
+   eH=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*.5*Math.sin(PI*s)]};
+  F=[eF(q+.75),eF(q+.25),eH(q),eH(q+.5)];bob=.3*k*Math.cos(q*4*PI);ts=q*TAU;tA=.8*k;hy=.3*k*Math.sin(q*TAU*2);tr=.2*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.5,lf*1.6,.45);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.8*k*Math.cos(q*4*PI);ts=q*TAU;tA=.6*k;hd=.15;tr=.45;hx=.8*k}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);tr=.3*Math.sin(q*TAU);hd=.06*Math.sin(q*TAU);ts=q*TAU;tA=.5*k}
  else if(an==='atk'){hx=[-1.5,3,2.5,1][f]*k;hy=[1.5,-1.5,-1,0][f]*k;hd=[-.3,.45,.35,.1][f];tr=[.9,-.2,0,.3][f];bob=[.3,-.4,-.3,0][f]*k}
  else roll=[.35,.85,1.3,1.5][f];
- const y0=15*k+bob,sk='fur',base=PR.length,LG=[[6.5,-4],[6.5,4],[-6.5,-4],[-6.5,4]];
- for(let i=0;i<4;i++){const x=LG[i][0]*k,z=LG[i][1]*k,ff=F[i],top=[x,y0-3*k,z],fp=[x+ff[0],ff[1],z],kn=[x+ff[0]*.45+.3*k,7*k+ff[1]*.6,z];
-  smooth([top,kn,add(fp,[0,1.5*k,0])],[3.3*k,3*k,2.8*k],8,sk,5+i,furPat);E(add(fp,[.3*k,1*k,0]),[2.9*k,1.2*k,2.7*k],ID,'furD',5+i)}
+ const y0=15*k+bob,sk='fur',base=PR.length,LG=[[5.4,-2.9],[5.4,2.9],[-6.3,-2.9],[-6.3,2.9]];
+ for(let i=0;i<4;i++){const x=LG[i][0]*k,z=LG[i][1]*k,ff=F[i],top=[x,y0+.5*k,z],fp=[x+ff[0],ff[1],z],kn=[x+ff[0]*.45+.25*k,7*k+ff[1]*.6,z];
+  smooth([top,kn,add(fp,[0,1.5*k,0])],[2.7*k,2.75*k,2.55*k],8,sk,5+i,furPat);E(add(fp,[.2*k,.9*k,0]),[2.8*k,1*k,2.65*k],ID,'furD',5+i)}
+ /* the lower chest, full and round in front of the front legs so their tops don't show */
+ E([6.4*k,y0-1.6*k,0],[4.2*k,4.6*k,5.6*k],ID,sk,1,furPat);
  E([-1.5*k,y0+.5*k,0],[10.5*k,8*k*br,7.6*k*br],ID,sk,1,furPat);E([4.5*k,y0+4*k,0],[6.5*k,6.6*k,6*k],ID,sk,1,furPat);E([-7.5*k,y0,0],[6*k,6.8*k,6.4*k],ID,sk,1,furPat);
  E([0,y0-5.6*k,0],[9*k,2.6*k,6.4*k],ID,'furD',1,furPat);
  const Hc=[11*k+hx,y0+4.5*k+hy,0],HR=Rz(hd),hp=o=>add(Hc,mv(HR,scl(o,k)));
  E(Hc,[4.4*k,5.2*k,4*k],HR,sk,3,furPat);ball(hp([-.6,3.6,0]),2.8*k,sk,3,furPat);
- for(const s of[-1,1])E(hp([-1.2,.6,3.8*s]),[2.2*k,2.6*k,.7*k],HR,'furD',3);
+ for(const s of[-1,1])E(hp([-1.3,.8,3.9*s]),[2.6*k,3*k,.75*k],HR,'furD',3);
  smooth([hp([3.6,-1.4,0]),hp([5.2,-4.6,0]),hp([5.6+tr*2,-8.6+tr*2,0]),hp([4.8+tr*4,-12+tr*4,0]),hp([3.6+tr*6,-13.6+tr*7,0])],[1.8*k,1.5*k,1.2*k,.9*k,.6*k],12,'furD',4);
  for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),hp([6.4,-6,2.6*s]),hp([9.4,-6.4,3.2*s]),hp([11.4,-4,3*s]),hp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',9+s);
  for(const s of[-1,1])dec.push({eye:1,p:hp([3,1.2,3.5*s]),c:'#0e0804',b:1.6});
  chain([[-13*k,y0+1*k,0],[-15.5*k,y0-3*k,tA*Math.sin(ts)],[-16*k,y0-5.5*k,tA*1.4*Math.sin(ts-.8)]],[1*k,.6*k,.4*k],sk,2,furPat);
  if(roll)xform(base,dec,Rx(roll),y0,y0+(8*k-y0)*Math.min(1,roll/1.5))}
+/* a walking hoofed animal's front foot: on the ground for 70% of the stride, then it curls up and back under the
+   knee (the knee folds forward) before reaching out ahead; the hind foot swings through lower (see the cattle-walk
+   and deer studies) */
+const hoofF=(st,lf)=>ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s)-st*.32*Math.sin(PI*s)*(1-s),lf*1.35*Math.sin(PI*Math.pow(s,.75))]};
+const hoofH=(st,lf)=>ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*.8*Math.sin(PI*s)]};
 /* aurochs: wild cattle of the cold steppe. The bull is near-black with a pale stripe down the spine and a pale muzzle,
    long-legged and deep in the chest, with big horns that sweep out and then forward; cows are smaller and reddish-brown
    with slimmer, more upright horns. Calves (J) are leggy and big-headed, with nubs for horns */
@@ -2136,15 +2148,19 @@ function aurochsM(an,f,nf,dec,bull,J=0){const k=bull?1.08:.95,q=f/nf,st=4.6*k,lf
  coat=bull?'aurB':J>.7?'aurY':'aurC',dark=bull?'aurB':'aurCd',bp=aurPat(bull?'aurS':null,null),lp=aurPat(null,null);
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1*k,0],[-.5*k,0],[.5*k,0],[-1*k,0]],bob=0,hx=0,hy=0,hd=0,br=1,roll=0,tsw=0,pitch=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.3*k*Math.cos(q*4*PI);hy=-.25*k*Math.cos(q*4*PI);hd=.04*Math.sin(q*TAU*2);tsw=.6*k*Math.sin(q*TAU)}
+ if(an==='walk'){const fF=hoofF(st,lf),fH=hoofH(st,lf);F=[fF(q+.75),fF(q+.25),fH(q),fH(q+.5)];bob=.3*k*Math.cos(q*4*PI);hy=-.25*k*Math.cos(q*4*PI);hd=.04*Math.sin(q*TAU*2);tsw=.6*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.8,lf*1.6,.42);F=[g(q),g(q+.12),g(q+.5),g(q+.62)];pitch=.08*Math.sin(q*TAU);bob=-.4*k+.9*k*Math.max(0,Math.sin(q*TAU+1));hx=.5*k;hy=-1.3*k;hd=-.3;tsw=1.2*k}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);tsw=1.4*k*Math.sin(q*TAU);hd=.05*Math.sin(q*TAU);hy=-.15*k*Math.sin(q*TAU)}
  else if(an==='atk'){hd=[-.65,.5,.3,0][f];hx=[-.6,1.4,1,.2][f]*k;hy=[-2.4,1.6,.8,0][f]*k;bob=[-.6,.3,.1,0][f]*k;pitch=[-.04,.1,.04,0][f];
   F[0]=[[1.8,0],[1.2,.6],[1,0],[1,0]][f].map(v=>v*k);F[1]=[[1.2,0],[-.2,0],[-.4,0],[-.5,0]][f].map(v=>v*k);tsw=[.4,-.8,.6,0][f]*k}
  else roll=[.35,.85,1.3,1.5][f];
  const y0=13.2*k*(1+.08*J)+bob,base=PR.length;
- const leg=(i,front)=>{const s=i%2?1:-1,x=(front?5.8:-6)*k*bl,z=2.3*k*s,ff=F[i],H=[x,y0-1.8*k,z],A=[x+ff[0],ff[1]+1.3*k,z],K=ik2(H,A,5.8*k,5.6*k,front?-1:1),pid=5+i;
-  seg(H,K,(front?1.6:1.8)*k,coat,pid,lp);seg(K,A,.85*k,dark,pid,lp);E(add(A,[.35*k,-.65*k,0]),[1*k,.65*k,.85*k],ID,'aurK',pid)};
+ /* how they stand: the front leg a straight column from elbow to hoof (a little longer than shoulder to ground only by
+    a hair, so it bends just when lifted); the hind gaskin slopes down and back to a high hock and the cannon below it stands
+    upright, so the hind hoof sits under the hock, behind the hip */
+ const leg=(i,front)=>{const s=i%2?1:-1,x=(front?5.8:-5.4)*k*bl,z=2.3*k*s,ff=F[i],H=[x,y0-(front?1.8:2.3)*k,z],dr=H[1]-1.3*k,
+  L=front?[dr*.49,dr*.52]:[5.6*k,dr-5.6*k*.9],A=[x+ff[0]-(front?0:5.6*k*.44),ff[1]+1.3*k,z],K=ik2(H,A,L[0],L[1],front?1:-1),pid=5+i;
+  smooth([H,lrp(H,K,.5),K],front?[2*k,1.55*k,1*k]:[2.6*k,1.95*k,1.05*k],6,coat,pid,lp);seg(K,A,.85*k,dark,pid,lp);E(add(A,[.35*k,-.65*k,0]),[1*k,.65*k,.85*k],ID,'aurK',pid)};
  leg(2,0);leg(3,0);const b2=PR.length,d2=dec.length;
  E([-6*k*bl,y0+.9*k,0],[4.3*k,4.4*k*br,3.5*k*br],ID,coat,1,bp);E([-.6*k*bl,y0+.3*k,0],[7.4*k*bl,4.5*k*br,3.9*k*br],ID,coat,1,bp);E([4.6*k*bl,y0+.7*k,0],[4.6*k,5.3*k*br,3.8*k*br],ID,coat,1,bp);
  if(!J)E([3.8*k,y0+(bull?4:3.4)*k,0],[4.2*k,(bull?2.8:2)*k,2.6*k],ID,coat,1,bp);
@@ -2170,19 +2186,20 @@ const merPat=(pc,nc)=>{const sp=(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.
 function merycM(an,f,nf,dec){const k=.78,q=f/nf,st=4.2*k,lf=2.6*k;
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[.8*k,0],[-.4*k,0],[.4*k,0],[-.8*k,0]],bob=0,hx=0,hy=0,hd=0,br=1,roll=0,pitch=0,tw=0;
- if(an==='walk'){F=[ft(q),ft(q+.5),ft(q+.5),ft(q)];bob=.35*k*Math.cos(q*4*PI);hy=-.3*k*Math.cos(q*4*PI);hd=.05*Math.sin(q*TAU*2)}
+ if(an==='walk'){const fF=hoofF(st,lf),fH=hoofH(st,lf);F=[fF(q+.75),fF(q+.25),fH(q),fH(q+.5)];bob=.35*k*Math.cos(q*4*PI);hy=-.3*k*Math.cos(q*4*PI);hd=.05*Math.sin(q*TAU*2)}
  /* the run is a bounding gallop: hind feet together, then the front pair, the back flexing */
- else if(an==='run'){const g=gait(st*2.2,lf*2,.4);F=[g(q+.08),g(q),g(q+.5),g(q+.58)];pitch=.16*Math.sin(q*TAU);bob=-.3*k+1.6*k*Math.max(0,Math.sin(q*TAU+1.2));hx=.6*k;hy=-.8*k;hd=-.25}
+ else if(an==='run'){const g=gait(st*2.5,lf*1.8,.3);F=[g(q+.55),g(q+.43),g(q+.08),g(q)];pitch=.15*Math.sin(q*TAU-.6);bob=-.4*k+1.8*k*Math.max(0,Math.sin(q*TAU-1.1));hx=.6*k;hy=-.8*k;hd=-.25}
  /* idle frame 0 is the alert pose it holds when it freezes: head up, ears up, still */
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);hd=f?(.08*Math.sin(q*TAU)-.15):.15;hy=f?(-1.2*k+.4*k*Math.sin(q*TAU)):.6*k;tw=.3*Math.sin(q*TAU*2)}
  else if(an==='atk'){hd=[-.5,.4,.2,0][f];hx=[-.4,1,.8,.2][f]*k;hy=[-1.6,1,.4,0][f]*k}
  else roll=[.35,.85,1.3,1.5][f];
  const y0=11*k+bob,base=PR.length;
- /* the hips stand higher than the shoulders (the arched back); long, thin hind legs */
- const leg=(i,front)=>{const s=i%2?1:-1,x=(front?5:-5.4)*k,z=1.9*k*s,ff=F[i],H=[x,y0+(front?-1.4:.9)*k,z],A=[x+ff[0],ff[1]+1*k,z],L=front?[5.1,5.2]:[6.4,6.2],K=ik2(H,A,L[0]*k,L[1]*k,front?-1:1),pid=5+i;
-  seg(H,K,(front?1.05:1.35)*k,'mer',pid,merPat);seg(K,A,.48*k,'merL',pid);E(add(A,[.25*k,-.5*k,0]),[.6*k,.45*k,.5*k],ID,'aurK',pid)};
+ /* a level back; slim legs, the upper part muscled and tapering to the knee / hock */
+ const leg=(i,front)=>{const s=i%2?1:-1,x=(front?5:-5.4)*k,z=1.9*k*s,ff=F[i],H=[x,y0+(front?-1.4:-.4)*k,z],dr=H[1]-1*k,
+  L=front?[dr*.49,dr*.52]:[6*k,dr-6*k*.9],A=[x+ff[0]-(front?0:6*k*.44),ff[1]+1*k,z],K=ik2(H,A,L[0],L[1],front?1:-1),pid=5+i;
+  smooth([H,lrp(H,K,.5),K],front?[1.3*k,1*k,.62*k]:[1.7*k,1.25*k,.66*k],6,'mer',pid,merPat);seg(K,A,.56*k,'merL',pid);E(add(A,[.25*k,-.5*k,0]),[.6*k,.45*k,.5*k],ID,'aurK',pid)};
  leg(2,0);leg(3,0);const b2=PR.length,d2=dec.length;
- E([-5*k,y0+2*k,0],[3.6*k,3.7*k*br,2.9*k*br],ID,'mer',1,merPat);E([-.4*k,y0+.6*k,0],[5.8*k,3.4*k*br,3*k*br],ID,'mer',1,merPat);E([3.8*k,y0-.1*k,0],[3.4*k,3.5*k*br,2.8*k*br],ID,'mer',1,merPat);
+ E([-5*k,y0+.8*k,0],[3.6*k,3.5*k*br,2.9*k*br],ID,'mer',1,merPat);E([-.4*k,y0+.6*k,0],[5.8*k,3.4*k*br,3*k*br],ID,'mer',1,merPat);E([3.8*k,y0-.1*k,0],[3.4*k,3.5*k*br,2.8*k*br],ID,'mer',1,merPat);
  E([5.4*k,y0-1*k,0],[2*k,2.2*k,2*k],ID,'merW',1);
  const H=[9.4*k+hx,y0+3.6*k+hy,0],HR=Rz(-.5+hd),hp=o=>add(H,mv(HR,scl(o,k)));
  chain([[5.4*k,y0+1.4*k,0],lrp([5.4*k,y0+1.4*k,0],hp([-1.2,.2,0]),.5),hp([-1.2,.2,0])],[1.9*k,1.45*k,1.1*k],'mer',1,merPat);
@@ -2190,9 +2207,9 @@ function merycM(an,f,nf,dec){const k=.78,q=f/nf,st=4.2*k,lf=2.6*k;
  E(hp([.5,0,0]),[2.2*k,1.35*k,1.2*k],HR,'mer',3,merPat);E(hp([2.5,-.45,0]),[1.15*k,.8*k,.75*k],HR,'merW',3);
  for(const s of[-1,1]){E(hp([-1,1.4,.95*s]),[.55*k,1.15*k,.7*k],m3(HR,Rx(s*(.35+tw*.2))),'merD',3);
   dec.push({eye:1,p:hp([.7,.45,1.05*s]),c:'#0a0604',b:1.7});dec.push({p:hp([3.3,-.35,.4*s]),c:'#1a0f0a',b:1})}
- E([-8.4*k,y0+2.8*k,0],[.7*k,.5*k,.45*k],ID,'merW',2);
+ E([-8.4*k,y0+1.7*k,0],[.7*k,.5*k,.45*k],ID,'merW',2);
  /* rows of white spots and short stripes along each flank */
- for(const s of[-1,1])for(let r=0;r<3;r++)for(let i=0;i<6;i++){const x=(-6+i*1.9+r*.6)*k;dec.push({p:[x,y0+(2.6-r*1.05)*k+(-x*.07),s*(2.85-r*.15)*k],c:'#f2eadb',b:1.45})}
+ for(const s of[-1,1])for(let r=0;r<3;r++)for(let i=0;i<6;i++){const x=(-6+i*1.9+r*.6)*k;dec.push({p:[x,y0+(2.2-r*1.05)*k+(-x*.02),s*(2.85-r*.15)*k],c:'#f2eadb',b:1.45})}
  leg(0,1);leg(1,1);
  if(pitch)rotP(b2,d2,dec,Rz(pitch),[-5*k,y0,0]);
  if(roll)xform(base,dec,Rx(roll),y0,y0+(3*k-y0)*Math.min(1,roll/1.5))}
