@@ -417,7 +417,13 @@ function cfFree(g){for(const b of[g.b,g.cb])if(b)gl.deleteBuffer(b);for(const v 
 function cfGet(c){const C=CFM.cache;let g=C.get(c.bi);if(g){C.delete(c.bi);C.set(c.bi,g);return g}g=CFM.build(c.bi);C.set(c.bi,g);
  while(C.size>CF_KEEP){const[k,o]=C.entries().next().value;cfFree(o);C.delete(k)}return g}
 function genMap(){NEAR=null;T=new Uint8Array(N*N);BLK=new Uint8Array(N*N);const o=[...Array(10)].map(()=>R()*200),jt=()=>(R()-.5)*.05;
- ISL=[{x:.43+jt(),y:.5+jt(),r:.27,th:0},{x:.84+jt(),y:.18+jt(),r:.135,th:1},{x:.83+jt(),y:.83+jt(),r:.11,th:2},{x:.17+jt(),y:.17+jt(),r:.1,th:3}];addIslets();
+ ISL=[{x:.43+jt(),y:.5+jt(),r:.27,th:0},{x:.84+jt(),y:.18+jt(),r:.135,th:1},{x:.83+jt(),y:.83+jt(),r:.11,th:2},{x:.17+jt(),y:.17+jt(),r:.1,th:3}];
+ /* not the same map every time: from the seed (its own stream, so the rest of the island is unchanged) the frozen and
+    volcanic isles may trade corners (both lie on the far side from the main island, with room for either), then the
+    whole layout is turned and/or mirrored: 16 layouts, any outer isle in any corner, the spacing always the same */
+ {const lr=mkR((WSEED^0x7a11)|0);if(lr()<.5){const a=ISL[1],b=ISL[2],ax=a.x-.84,ay=a.y-.18,bx=b.x-.83,by=b.y-.83;a.x=.83+ax;a.y=.83+ay;b.x=.84+bx;b.y=.18+by}
+  const s=Math.floor(lr()*8);for(const q of ISL){if(s&1)q.x=1-q.x;if(s&2)q.y=1-q.y;if(s&4){const t=q.x;q.x=q.y;q.y=t}}}
+ addIslets();
  /* coastlines stretched with the world (WSC), so a big island has the same shape of shore as the original, only larger;
     biome noise stretched by BSC, so each region is bigger, and there are more of them */
  const c1=13*WSC,c2=4.5*WSC,b1=24*BSC,b2=28*BSC,b3=20*BSC,b4=5*BSC;
