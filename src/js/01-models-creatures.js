@@ -524,8 +524,12 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  const[nc0]=curve(nk,nk.map(()=>0),40),neckPat=(pc,nc)=>{let bi=0,bd=1e9;for(let i=0;i<nc0.length;i++){const d=(nc0[i][0]-pc[0])**2+(nc0[i][1]-pc[1])**2;if(d<bd){bd=d;bi=i}}
    const a=nc0[Math.max(0,bi-1)],b=nc0[Math.min(nc0.length-1,bi+1)],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,fx=ty/tl,fy=-tx/tl,
     ox=pc[0]-nc0[bi][0],oy=pc[1]-nc0[bi][1],ol=Math.hypot(ox,oy,pc[2]-nc0[bi][2])||1,u=(ox*fx+oy*fy)/ol;
+   /* the base of the neck sinks into the withers and chest: there it takes the body's own markings, so where the two
+      surfaces lie almost on top of each other they're painted alike and nothing flickers between them; the neck's
+      spots then fade in a little further up */
+   const f=bi/(nc0.length-1);if(f<.2)return braPat(pc,nc);
    const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08;if(roll)return[null,sp];if(u>.58)return['braB',sp];
-   if(u<-.25&&vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)>.52)return['braS',sp];return[null,sp]};
+   if(u<-.25&&vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)>.52+Math.max(0,.34-f)*2)return['braS',sp];return[null,sp]};
  smooth(nk,[5.6*k,4.3*k,3.4*k,2.85*k,2.5*k,2.3*k,2.2*k].map(r=>r*(1-.12*J)),26,sk,3,neckPat);
  /* head (from the close-up reference): full cheeks and the eye at the back; a tall rounded nasal dome rising above and
     in front of the eye with the nostril on its front face; a broad, squared muzzle jutting forward beneath the dome;

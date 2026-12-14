@@ -223,10 +223,10 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
  if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,0);d.wind-=dt;d.wLast=Math.max(0,d.wind);const w=d.wt2,q=d.wo,fh=d.wf&&nearFish(d.wf,d.x,d.y);tg=w?Math.atan2(cpt(w,d.x,d.y)[1]-d.y,cpt(w,d.x,d.y)[0]-d.x):q?Math.atan2(q.y-d.y,q.x-d.x):fh?Math.atan2(fh.y-d.y,fh.x-d.x):Math.atan2(dy,dx);
   /* a bite at you on the run: it keeps coming as it opens its jaws */
-  const wr=d.wrun&&!w&&!q&&!d.wf;if(wr&&pl){const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m}
+  const wr=d.wrun&&!w&&!q&&!d.wf;if(wr&&pl&&d.k!=='bronto'){const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m}
   /* the same at another creature: the hunter keeps running at it through the wind-up, so prey that's running away (a
      mammoth from a sabertooth, a parasaurolophus from raptors) is still in reach when the jaws close */
-  let wq=false;if(q&&!w&&live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd;wq=true;d.wrun=1;d.wmv=1}}
+  let wq=false;if(q&&!w&&live(q)&&d.k!=='bronto'){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd;wq=true;d.wrun=1;d.wmv=1}}
   if(d.wind<=0&&d.k==='bronto'&&!w){d.wo=null;d.wrun=0;d.bite=.2;/* straight into the slam and settle frames */bStomp(d);d.cd=s.cool}
   else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(hasProp(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
    else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
@@ -286,7 +286,9 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
    else if(wb){const gx=(wb.ax+wb.bx)/2-d.x,gy=(wb.ay+wb.by)/2-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;sp=s.spd*.75;tg=Math.atan2(gy,gx);d.wl=1}
    /* the bite starts early enough that it lands as the hunter runs in (allowing for how fast you're getting away), and
       it keeps running through it; between bites it stays on you instead of standing still */
-   else if(d.cd<=0&&dist<biteFrom(d,dist,dx,dy)){d.wind=s.wind;d.wrun=1;d.wt2=d.wo=d.wf=null;tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m;d.wmv=!!m||d.mv}
+   else if(d.cd<=0&&dist<biteFrom(d,dist,dx,dy)){d.wind=s.wind;d.wt2=d.wo=d.wf=null;tg=Math.atan2(dy,dx);
+    /* a brachiosaurus plants its feet to rear up and stomp: it doesn't walk on through the wind-up */
+    if(d.k==='bronto'){d.wrun=0;d.wmv=0}else{d.wrun=1;const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m;d.wmv=!!m||d.mv}}
    else if(dist<s.reach+d.r+P.r){tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,.85);if(m)[mx,my,sp]=m}
    else{/* (no chase target yet, as when it comes straight off a hunt that got stuck: pick one now) */if((d.nt=(d.nt||0)-dt)<=0||d.gx==null){d.nt=.18+R()*.08;steer(d)}const gx=d.gx-d.x,gy=d.gy-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;
     if(d.sst>0){d.sst-=dt;const ux=mx;mx=mx*.35-my*d.sd;my=my*.35+ux*d.sd}

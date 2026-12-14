@@ -1583,8 +1583,12 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  const[nc0]=curve(nk,nk.map(()=>0),40),neckPat=(pc,nc)=>{let bi=0,bd=1e9;for(let i=0;i<nc0.length;i++){const d=(nc0[i][0]-pc[0])**2+(nc0[i][1]-pc[1])**2;if(d<bd){bd=d;bi=i}}
    const a=nc0[Math.max(0,bi-1)],b=nc0[Math.min(nc0.length-1,bi+1)],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,fx=ty/tl,fy=-tx/tl,
     ox=pc[0]-nc0[bi][0],oy=pc[1]-nc0[bi][1],ol=Math.hypot(ox,oy,pc[2]-nc0[bi][2])||1,u=(ox*fx+oy*fy)/ol;
+   /* the base of the neck sinks into the withers and chest: there it takes the body's own markings, so where the two
+      surfaces lie almost on top of each other they're painted alike and nothing flickers between them; the neck's
+      spots then fade in a little further up */
+   const f=bi/(nc0.length-1);if(f<.2)return braPat(pc,nc);
    const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08;if(roll)return[null,sp];if(u>.58)return['braB',sp];
-   if(u<-.25&&vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)>.52)return['braS',sp];return[null,sp]};
+   if(u<-.25&&vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)>.52+Math.max(0,.34-f)*2)return['braS',sp];return[null,sp]};
  smooth(nk,[5.6*k,4.3*k,3.4*k,2.85*k,2.5*k,2.3*k,2.2*k].map(r=>r*(1-.12*J)),26,sk,3,neckPat);
  /* head (from the close-up reference): full cheeks and the eye at the back; a tall rounded nasal dome rising above and
     in front of the eye with the nostril on its front face; a broad, squared muzzle jutting forward beneath the dome;
@@ -4365,10 +4369,10 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
  if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,0);d.wind-=dt;d.wLast=Math.max(0,d.wind);const w=d.wt2,q=d.wo,fh=d.wf&&nearFish(d.wf,d.x,d.y);tg=w?Math.atan2(cpt(w,d.x,d.y)[1]-d.y,cpt(w,d.x,d.y)[0]-d.x):q?Math.atan2(q.y-d.y,q.x-d.x):fh?Math.atan2(fh.y-d.y,fh.x-d.x):Math.atan2(dy,dx);
   /* a bite at you on the run: it keeps coming as it opens its jaws */
-  const wr=d.wrun&&!w&&!q&&!d.wf;if(wr&&pl){const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m}
+  const wr=d.wrun&&!w&&!q&&!d.wf;if(wr&&pl&&d.k!=='bronto'){const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m}
   /* the same at another creature: the hunter keeps running at it through the wind-up, so prey that's running away (a
      mammoth from a sabertooth, a parasaurolophus from raptors) is still in reach when the jaws close */
-  let wq=false;if(q&&!w&&live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd;wq=true;d.wrun=1;d.wmv=1}}
+  let wq=false;if(q&&!w&&live(q)&&d.k!=='bronto'){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd;wq=true;d.wrun=1;d.wmv=1}}
   if(d.wind<=0&&d.k==='bronto'&&!w){d.wo=null;d.wrun=0;d.bite=.2;/* straight into the slam and settle frames */bStomp(d);d.cd=s.cool}
   else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(hasProp(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
    else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
@@ -4428,7 +4432,9 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
    else if(wb){const gx=(wb.ax+wb.bx)/2-d.x,gy=(wb.ay+wb.by)/2-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;sp=s.spd*.75;tg=Math.atan2(gy,gx);d.wl=1}
    /* the bite starts early enough that it lands as the hunter runs in (allowing for how fast you're getting away), and
       it keeps running through it; between bites it stays on you instead of standing still */
-   else if(d.cd<=0&&dist<biteFrom(d,dist,dx,dy)){d.wind=s.wind;d.wrun=1;d.wt2=d.wo=d.wf=null;tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m;d.wmv=!!m||d.mv}
+   else if(d.cd<=0&&dist<biteFrom(d,dist,dx,dy)){d.wind=s.wind;d.wt2=d.wo=d.wf=null;tg=Math.atan2(dy,dx);
+    /* a brachiosaurus plants its feet to rear up and stomp: it doesn't walk on through the wind-up */
+    if(d.k==='bronto'){d.wrun=0;d.wmv=0}else{d.wrun=1;const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m;d.wmv=!!m||d.mv}}
    else if(dist<s.reach+d.r+P.r){tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,.85);if(m)[mx,my,sp]=m}
    else{/* (no chase target yet, as when it comes straight off a hunt that got stuck: pick one now) */if((d.nt=(d.nt||0)-dt)<=0||d.gx==null){d.nt=.18+R()*.08;steer(d)}const gx=d.gx-d.x,gy=d.gy-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;
     if(d.sst>0){d.sst-=dt;const ux=mx;mx=mx*.35-my*d.sd;my=my*.35+ux*d.sd}
@@ -6863,10 +6869,11 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,d.run?F.run:0):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
   else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
-   wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: rears up through the wind-up, highest just before the feet come down */fa=F.atk;fb=F.atk+1;t=Math.min(1,(1-d.wind/d.sp.wind)*1.25)}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
+   wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: first eases from the pose it was in (walking or standing) into the start of the rear, then rears up through the wind-up, highest just before the feet come down */const p=1-d.wind/d.sp.wind;if(p<.25){fa=d.bLF??F.idle;fb=F.atk;t=sm(p/.25)}else{fa=F.atk;fb=F.atk+1;t=Math.min(1,(p-.25)/.6)}}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
   /* straight out of a bite into the run: ease from the end of the bite into the stride */
   else if(d.mv&&d.rec>0){[fa,fb,t]=cyc(d.wp*8,8,d.run?F.run:0);fb=F.atk+3;t=Math.min(1,d.rec/.2)}
   else if(d.mv||d.pivT>0)[fa,fb,t]=cyc(d.wp*8,8,d.mv&&d.run?F.run:0);else[fa,fb,t]=cyc(d.it*3.5,4,F.idle);
+  if(d.k==='bronto'&&!(d.wind>0)&&!(d.bite>0))d.bLF=t>.5&&fb>=0?fb:fa;/* the pose a stomp eases out of */
   /* easing into and out of feeding: the head comes down to the food and lifts back up (about half a second each way)
      instead of snapping between the feeding pose and standing */
   if(md.fr.length>FL.eat&&!d.sp.aq&&!d.dying){const dd=Math.min(.1,Math.max(0,now-(d.eDT??now)));d.eDT=now;
