@@ -122,3 +122,9 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 #tribe b{color:var(--gold);font-size:16px;letter-spacing:.5px}#tribe span{padding-left:8px}#tribe .dn{color:#ff7a6a}
 body:not(.touch) #tribe{font-size:22px;margin-top:6px}body:not(.touch) #tribe b{font-size:24px}
 #tribe[hidden]{display:none}
+/* the map button, left of the clock (placed by script) */
+#bMap{position:fixed;width:46px;min-width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;z-index:5}
+#bMapI{display:block}#bMapI img{width:100%;height:auto;image-rendering:pixelated;display:block}
+#bMapDot{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#d8382c;border:2px solid #2a1c0e;color:#fff;font:bold 12px/16px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+#bMapDot[hidden]{display:none}
+body.title #bMap,body.dead #bMap{display:none}

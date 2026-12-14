@@ -114,13 +114,12 @@ const jrHas=id=>!!(P&&P.jr&&P.jr.includes(id));
 const jrSeenOnly=id=>!jrHas(id)&&!!(P&&P.jr&&P.jr.includes('s|'+id));
 const jrDrops=id=>jrHas(id)&&(P.jr.includes('d|'+id)||!P.jrV);
 function jrAdd(t){if(!P.jr)P.jr=[];if(P.jr.includes(t))return false;P.jr.push(t);jrDirty=1;return true}
-function jrSee(id,x,y){if(!P||!JRI[id]||state==='title')return;if(!jrAdd(id))return;JRN++;
- const e=JRI[id];ftext(x??P.x,(y??P.y)-.4,'Journal: '+e.n,'#e8d2a8',26)}
+function jrSee(id,x,y){if(!P||!JRI[id]||state==='title')return;if(!jrAdd(id))return;JRN++;JNEW++;mapDot()}/* no words over the world: the dot on the map button says there's something new */
 function jrGlimpse(id){if(!P||!JRI[id]||state==='title'||jrHas(id))return;jrAdd('s|'+id)}
 /* a creature you killed, or a carcass you took something from (that also shows what it gives) */
 function jrKill(d){if(!d||!d.k)return;if(JRI['c:'+d.k])jrSee('c:'+d.k,d.x,d.y);if(d.apex&&JRI['ca:'+d.k])jrSee('ca:'+d.k,d.x,d.y)}
 function jrHarv(c){if(!c||!c.k)return;for(const id of['c:'+c.k,...(c.apex?['ca:'+c.k]:[])])if(JRI[id]){jrSee(id,c.x,c.y);jrAdd('d|'+id)}}
-let JRN=0,jrT=0;
+let JRN=0,jrT=0,JNEW=0;/* JNEW: entries since the Journal tab was last opened (the badge on the map button) */
 function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)return;jrT=0;
  for(const d of dinos){if(!live(d)||Math.abs(d.x-P.x)>13||Math.abs(d.y-P.y)>11)continue;jrGlimpse('c:'+d.k);if(d.apex)jrGlimpse('ca:'+d.k);
   /* watching an archelon dig its nest or lay */
@@ -404,6 +403,33 @@ function jrPick(id){if(!JRI[id])return;jrSel=id;jrDirty=1;jrRender()}
 function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.length)%JRG.length][0];jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}
 function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGrid'),first=g.querySelector('.jg');if(!first)return;
  const cols=Math.max(1,Math.round(g.clientWidth/first.offsetWidth)),j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
-function setMapTab(t){mapTab=t;const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
+function setMapTab(t){mapTab=t;if(t==='journal'){JNEW=0;mapDot()}const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
  if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}
+
+/* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you
+   haven't looked at. Kept beside the clock's box whatever its size */
+/* one height for the whole top row: health+stamina, compass, map button, clock and (touch) pause. The height is the
+   bars' own CSS size (PC) or 50 px on touch (the clock's own size there; an easy tap); each canvas keeps its shape, so widths follow. */
+let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
+ for(const e of [$('cvHp'),$('cvSta'),$('cmp'),$('clock')])e.style.width=e.style.height='';
+ for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';
+ const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
+ const hp=$('cvHp').getBoundingClientRect(),st=$('cvSta').getBoundingClientRect(),gap=st.top-hp.bottom,T=Math.round(h.getBoundingClientRect().top);
+ const H=H0||Math.round(document.body.classList.contains('touch')?50:st.bottom-hp.top);
+ const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
+ const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);fitC($('cvSta'),vh);v.style.gap=Math.max(0,H-2*vh)+'px';
+ if(c.offsetWidth)fitC($('cmp'),$('cmp').offsetHeight+H-c.offsetHeight);
+ fitC($('clock'),$('clock').offsetHeight+H-h.offsetHeight);
+ v.style.top=c.style.top=h.style.top=T+'px';
+ if(bp&&bp.offsetWidth){const n=bp.offsetWidth;sq(bp,H+'px');const pz=bp.querySelector('.pzi');if(pz)pz.style.transform=`scale(${(H/n).toFixed(3)})`;
+  mw.style.top=T+'px';h.style.right=Math.round(innerWidth-bp.getBoundingClientRect().left+6)+'px'}
+ const r=h.getBoundingClientRect();sq(bm,H+'px');$('bMapI').style.width=Math.round(H*.62)+'px';bm.style.top=T+'px';bm.style.right=Math.round(innerWidth-r.left+8)+'px';
+ if(c.offsetWidth&&H>34){const cr=c.getBoundingClientRect(),vr=$('cvHp').getBoundingClientRect(),mr=bm.getBoundingClientRect();
+  if(cr.left<vr.right+8||cr.right>mr.left-8){HF=0;return hudFit(H-4)}}/* small screens: shrink the row until the compass clears both sides */
+ requestAnimationFrame(()=>HF=0)}
+function mapDot(){const d=$('bMapDot');if(!d)return;d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}
+{const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
+ const place=()=>hudFit();
+ addEventListener('resize',place);try{new ResizeObserver(place).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
+ const ic=()=>{const I=ICO&&ICO.map;if(I){$('bMapI').innerHTML=`<img src="${I.u}" alt="">`}else setTimeout(ic,500)};ic()}}

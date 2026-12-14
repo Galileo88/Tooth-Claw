@@ -50,7 +50,7 @@ function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['Hold B / hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
- tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map in hotbar','Open the map'],['Drag the island','Turn the view'],['Pause button','Pause']]};
+ tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Turn the view'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
 function optTab(k){OPT_TAB=k;for(const t of $('optTabs').querySelectorAll('.tab')){const on=t.dataset.otab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}

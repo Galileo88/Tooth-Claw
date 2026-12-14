@@ -29,7 +29,7 @@ const axeHeld=()=>{const h=held();return h==='axe'||h==='baxe'};
 /* each waterskin holds 3 drinks */
 const FCAP=()=>3*Math.max(1,P.flask|0);
 const slotLbl=(w,i,id)=>id==='flask'?String(P.flaskW||0):id&&TOOLS[id]&&P[id]>1?String(P[id]):id&&WEAR[id]&&P.inv[id]>1?String(P.inv[id]):id==='raft'&&P.raft>1?String(P.raft):id&&!solo(id)?String(slotN(w,i)):'';
-const STACK=30,slotsNeeded=id=>solo(id)?(hbHas(id)?1:0):Math.ceil(Math.max(0,P.inv[id]||0)/STACK);
+const STACK=30,slotsNeeded=id=>id==='map'?0:/* the map has its own button by the clock */solo(id)?(hbHas(id)?1:0):Math.ceil(Math.max(0,P.inv[id]||0)/STACK);
 const occOf=id=>P.slots.filter(x=>x===id).length+P.bag.filter(x=>x===id).length;
 function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P.inv[k]>=0))P.inv[k]=0;
  /* slot 1 is always your bare hands: it can't be moved or filled, and anything found there moves to another slot */
