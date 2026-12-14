@@ -2753,18 +2753,19 @@ const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){re
 /* SIZE_PICK: the size last picked on New Game (lit there next time). WSIZE: the world this page builds. Going straight
    into a game (New Game at another size, or loading a save of another size, reloads the page with tcAutoStart/tcLoad
    set) builds that game's size; otherwise the page is the main menu, whose background is always a quick Small world */
-const WSZ={small:384,medium:768,large:1024,xl:2048,s1:192,m1:384,l1:512},
- SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}if(MOBILE&&s==='xl'){s='large';try{localStorage.setItem('dinoIsleSize','large');localStorage.removeItem('dinoIsleXlTry')}catch(e){}}return WSZ[s]?s:'medium'})(),
+/* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
+const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
+ SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}return WSZ[s]?s:'medium'})(),
  WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
-  if(MOBILE&&s==='xl')s='large';return go&&WSZ[s]?s:'small'})();
+  return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
 const LOOK=(()=>{let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
 /* WSC: how many times wider than the original; BSC: how much bigger each biome region is */
 const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.25,20,66,30,72,96,1.3],
- small:[1.5,1,18,60,26,64,88,1.25],medium:[2.2,1.5,22,70,30,72,96,1.35],large:[2.5,1.7,24,74,32,76,100,1.4],xl:[3.3,2.4,28,80,34,80,104,1.5]}[WSIZE];
+ small:[1.5,1,18,60,26,64,88,1.25],medium:[2,1.35,21,67,29,69,93,1.32],large:[2.35,1.6,23,72,31,74,98,1.38],xl:[2.6,1.8,25,75,32,77,101,1.41]}[WSIZE];
 /* the sizes on the New Game screen (the old ones only come back through a save made before the sizes doubled) */
-const WSIZES=MOBILE?['small','medium','large']:['small','medium','large','xl'];
+const WSIZES=['small','medium','large','xl'];
 const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 /* view zoom: 1x, 1.2x or 1.4x, stepped with Z or the d-pad's up (zoomStep), on touch screens set in
    Options, kept between visits (an old 1.5x or 2x becomes 1.4x); the pixel scale stays a whole number so the art stays
@@ -8505,7 +8506,7 @@ function touchLayout(){const B=document.body,t=B.classList.contains('touch'),hud
 try{new ResizeObserver(()=>touchLayout()).observe($('hotbar'))}catch(e){}
 /* and checked once a second while playing on a touch screen (the hotbar can move without changing size) */
 setInterval(()=>{if(document.body.classList.contains('touch')&&(state==='play'||state==='bag'||state==='craft'))bagAlign()},1000);addEventListener('resize',()=>touchLayout());
-if(MOBILE)document.querySelector('[data-size="xl"]')?.remove();setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
+setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
 function resize(){DPR=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
  {const b=Math.max(2,Math.round(DPR*Math.sqrt(W*H)/400)),zi=Math.max(0,ZOOMS.indexOf(ZOOM));S=Math.max(2,b+Math.max(zi,Math.round(b*(ZOOM-1))))}pbW=Math.ceil(cv.width/S)+2;pbH=Math.ceil(cv.height/S)+2;pb.width=ovC.width=pbW;pb.height=ovC.height=pbH;
  ovI=ovX.createImageData(pbW,pbH);ov32=new Uint32Array(ovI.data.buffer);LVb=new Uint8Array(pbW*pbH);WMb=new Uint8Array(pbW*pbH);
@@ -8559,7 +8560,7 @@ function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscr
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
- const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"X-Large and Permadeath worlds can't be made multiplayer.":x?"X-Large worlds can't be made multiplayer (too big for phones).":d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=x||d?'':'none'}}
+ const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
@@ -8583,7 +8584,7 @@ function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_
    round them, the time, the weather and the explored map. Four slots in this browser's storage: Autosave (written by
    the lean-to) and Slots 1-3 (from the pause menu). A save from another world size or player reloads the page with
    those settings first, then loads */
-const SV_V=2,SV_KEY=i=>'dinoIsleSave'+i,WS_NAME={small:'Small',medium:'Medium',large:'Large',xl:'Extra large',s1:'Small (old size)',m1:'Medium (old size)',l1:'Large (old size)'};
+const SV_V=3,SV_KEY=i=>'dinoIsleSave'+i,WS_NAME={small:'Small',medium:'Medium',large:'Large',xl:'Extra large',s1:'Small (old size)',m1:'Medium (old size)',l1:'Large (old size)'};
 /* saves before the sizes doubled are version 1: their size names meant the old sizes (192/384/512), so they map to those
    (new saves are version 2, which a game without the new sizes ignores rather than building the wrong world) */
 const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d.size]||d.size}return d};
@@ -10062,7 +10063,6 @@ function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.
 
 /* ---------- hosting ---------- */
 function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
- if(WSIZE==='xl'){netStatus("Extra large worlds are single-player only.");return}
  const code=fixed||[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
  ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.look=LOOK;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
   if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();clStart();return}
@@ -10140,7 +10140,7 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
   peer.on('disconnected',()=>{if(NET.role==='joining')netStatus('Lost the co-op service, retrying…');try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>netFail(e.type==='peer-unavailable'?'No game with that code.':'Problem: '+(e.type||e)))}).catch(e=>netFail(e.message))}
 function netGuestMsg(m){NET.hseen=performance.now();
- if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
+ if(m.t==='welcome'){
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
    if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
@@ -10534,7 +10534,7 @@ function worldSync(){const b=$('coBody');if(!b)return;let h='';
  const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
  if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
  else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
- else if(WSIZE==='xl'||DEATH==='perma')h=`<p class="msub">${WSIZE==='xl'?"X-Large worlds can't be made multiplayer (too big for phones).":"Permadeath worlds can't be made multiplayer."}</p>`;
+ else if(DEATH==='perma')h=`<p class="msub">Permadeath worlds can't be made multiplayer.</p>`;
  else if(!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
  else h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
  b.innerHTML=h+frHTML();netStatus(NET.status);netBandBind();frBind();if(Date.now()-(CL.frT||0)>8000)frRefresh();
@@ -10619,7 +10619,7 @@ setInterval(()=>{if(!ready||lateI<LATE.length||!NCLOUD||NET.role)return;const id
 async function clOpen(id){netStatus('Checking the world…');let doc;
  try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
  if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();coopSync();return}
- if(doc.size==='xl'&&MOBILE){netStatus('That world is too big for this device.');netUnhold();return}
+ 
  if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
  if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
  clTake(id,doc)}
@@ -10627,6 +10627,7 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
  try{doc=doc||await clGet(id);await clPatch(id,{host:NPID,until:Date.now()+90000},{mask:['host','until'],ut:doc._ut})}
  catch(e){/* someone took it a moment ago: join them */try{const d2=await clGet(id);if(d2&&d2.code&&d2.host&&d2.host!==NPID){netJoin(d2.code);return}}catch(_){}netStatus("Couldn't open the world. Try again.");netUnhold();return}
  let sv;try{sv=await clUnpack(doc.d)}catch(e){netStatus("The world couldn't be read.");netUnhold();return}
+ if(!sv||sv.v!==SV_V){netStatus('That world is from an older version and can no longer be opened.');netUnhold();return}
  /* you, as the world kept you; the last host goes in with the kept characters */
  sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({},sv.P);const mine=sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
  sv.P=mine||{map:1,jrV:2,inv:{},hp:100};if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';

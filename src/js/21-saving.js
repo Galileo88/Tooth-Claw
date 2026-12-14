@@ -4,7 +4,7 @@
    round them, the time, the weather and the explored map. Four slots in this browser's storage: Autosave (written by
    the lean-to) and Slots 1-3 (from the pause menu). A save from another world size or player reloads the page with
    those settings first, then loads */
-const SV_V=2,SV_KEY=i=>'dinoIsleSave'+i,WS_NAME={small:'Small',medium:'Medium',large:'Large',xl:'Extra large',s1:'Small (old size)',m1:'Medium (old size)',l1:'Large (old size)'};
+const SV_V=3,SV_KEY=i=>'dinoIsleSave'+i,WS_NAME={small:'Small',medium:'Medium',large:'Large',xl:'Extra large',s1:'Small (old size)',m1:'Medium (old size)',l1:'Large (old size)'};
 /* saves before the sizes doubled are version 1: their size names meant the old sizes (192/384/512), so they map to those
    (new saves are version 2, which a game without the new sizes ignores rather than building the wrong world) */
 const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d.size]||d.size}return d};

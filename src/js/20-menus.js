@@ -42,7 +42,7 @@ function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscr
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
- const n=$('ngNote'),x=NG.size==='xl',d=NG.death==='perma';if(n){n.textContent=x&&d?"X-Large and Permadeath worlds can't be made multiplayer.":x?"X-Large worlds can't be made multiplayer (too big for phones).":d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=x||d?'':'none'}}
+ const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}

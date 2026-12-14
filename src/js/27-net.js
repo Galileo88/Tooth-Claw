@@ -54,7 +54,6 @@ function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.
 
 /* ---------- hosting ---------- */
 function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
- if(WSIZE==='xl'){netStatus("Extra large worlds are single-player only.");return}
  const code=fixed||[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
  ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.look=LOOK;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
   if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();clStart();return}
@@ -132,7 +131,7 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
   peer.on('disconnected',()=>{if(NET.role==='joining')netStatus('Lost the co-op service, retrying…');try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>netFail(e.type==='peer-unavailable'?'No game with that code.':'Problem: '+(e.type||e)))}).catch(e=>netFail(e.message))}
 function netGuestMsg(m){NET.hseen=performance.now();
- if(m.t==='welcome'){if(m.size==='xl'&&MOBILE){netStatus("That world is too big for this device.");netStop();return}
+ if(m.t==='welcome'){
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
    if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
@@ -526,7 +525,7 @@ function worldSync(){const b=$('coBody');if(!b)return;let h='';
  const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
  if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
  else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
- else if(WSIZE==='xl'||DEATH==='perma')h=`<p class="msub">${WSIZE==='xl'?"X-Large worlds can't be made multiplayer (too big for phones).":"Permadeath worlds can't be made multiplayer."}</p>`;
+ else if(DEATH==='perma')h=`<p class="msub">Permadeath worlds can't be made multiplayer.</p>`;
  else if(!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
  else h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
  b.innerHTML=h+frHTML();netStatus(NET.status);netBandBind();frBind();if(Date.now()-(CL.frT||0)>8000)frRefresh();

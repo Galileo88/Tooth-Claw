@@ -54,7 +54,7 @@ setInterval(()=>{if(!ready||lateI<LATE.length||!NCLOUD||NET.role)return;const id
 async function clOpen(id){netStatus('Checking the world…');let doc;
  try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
  if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();coopSync();return}
- if(doc.size==='xl'&&MOBILE){netStatus('That world is too big for this device.');netUnhold();return}
+ 
  if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
  if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
  clTake(id,doc)}
@@ -62,6 +62,7 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
  try{doc=doc||await clGet(id);await clPatch(id,{host:NPID,until:Date.now()+90000},{mask:['host','until'],ut:doc._ut})}
  catch(e){/* someone took it a moment ago: join them */try{const d2=await clGet(id);if(d2&&d2.code&&d2.host&&d2.host!==NPID){netJoin(d2.code);return}}catch(_){}netStatus("Couldn't open the world. Try again.");netUnhold();return}
  let sv;try{sv=await clUnpack(doc.d)}catch(e){netStatus("The world couldn't be read.");netUnhold();return}
+ if(!sv||sv.v!==SV_V){netStatus('That world is from an older version and can no longer be opened.');netUnhold();return}
  /* you, as the world kept you; the last host goes in with the kept characters */
  sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({},sv.P);const mine=sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
  sv.P=mine||{map:1,jrV:2,inv:{},hp:100};if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';

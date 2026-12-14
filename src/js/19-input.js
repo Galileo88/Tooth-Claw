@@ -194,7 +194,7 @@ function touchLayout(){const B=document.body,t=B.classList.contains('touch'),hud
 try{new ResizeObserver(()=>touchLayout()).observe($('hotbar'))}catch(e){}
 /* and checked once a second while playing on a touch screen (the hotbar can move without changing size) */
 setInterval(()=>{if(document.body.classList.contains('touch')&&(state==='play'||state==='bag'||state==='craft'))bagAlign()},1000);addEventListener('resize',()=>touchLayout());
-if(MOBILE)document.querySelector('[data-size="xl"]')?.remove();setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
+setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
 function resize(){DPR=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
  {const b=Math.max(2,Math.round(DPR*Math.sqrt(W*H)/400)),zi=Math.max(0,ZOOMS.indexOf(ZOOM));S=Math.max(2,b+Math.max(zi,Math.round(b*(ZOOM-1))))}pbW=Math.ceil(cv.width/S)+2;pbH=Math.ceil(cv.height/S)+2;pb.width=ovC.width=pbW;pb.height=ovC.height=pbH;
  ovI=ovX.createImageData(pbW,pbH);ov32=new Uint32Array(ovI.data.buffer);LVb=new Uint8Array(pbW*pbH);WMb=new Uint8Array(pbW*pbH);

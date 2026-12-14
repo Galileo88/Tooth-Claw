@@ -10,18 +10,19 @@ const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){re
 /* SIZE_PICK: the size last picked on New Game (lit there next time). WSIZE: the world this page builds. Going straight
    into a game (New Game at another size, or loading a save of another size, reloads the page with tcAutoStart/tcLoad
    set) builds that game's size; otherwise the page is the main menu, whose background is always a quick Small world */
-const WSZ={small:384,medium:768,large:1024,xl:2048,s1:192,m1:384,l1:512},
- SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}if(MOBILE&&s==='xl'){s='large';try{localStorage.setItem('dinoIsleSize','large');localStorage.removeItem('dinoIsleXlTry')}catch(e){}}return WSZ[s]?s:'medium'})(),
+/* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
+const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
+ SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}return WSZ[s]?s:'medium'})(),
  WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
-  if(MOBILE&&s==='xl')s='large';return go&&WSZ[s]?s:'small'})();
+  return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
 const LOOK=(()=>{let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
 /* WSC: how many times wider than the original; BSC: how much bigger each biome region is */
 const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.25,20,66,30,72,96,1.3],
- small:[1.5,1,18,60,26,64,88,1.25],medium:[2.2,1.5,22,70,30,72,96,1.35],large:[2.5,1.7,24,74,32,76,100,1.4],xl:[3.3,2.4,28,80,34,80,104,1.5]}[WSIZE];
+ small:[1.5,1,18,60,26,64,88,1.25],medium:[2,1.35,21,67,29,69,93,1.32],large:[2.35,1.6,23,72,31,74,98,1.38],xl:[2.6,1.8,25,75,32,77,101,1.41]}[WSIZE];
 /* the sizes on the New Game screen (the old ones only come back through a save made before the sizes doubled) */
-const WSIZES=MOBILE?['small','medium','large']:['small','medium','large','xl'];
+const WSIZES=['small','medium','large','xl'];
 const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 /* view zoom: 1x, 1.2x or 1.4x, stepped with Z or the d-pad's up (zoomStep), on touch screens set in
    Options, kept between visits (an old 1.5x or 2x becomes 1.4x); the pixel scale stays a whole number so the art stays
