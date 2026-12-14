@@ -22,12 +22,12 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
 /* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
-let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{Object.assign(o,JSON.parse(localStorage.getItem('tcNG')||'{}'));const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
-const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
+let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);Object.assign(o,L);const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
+const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']]],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']]],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']]],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
 function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
-function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif')Object.assign(T,WPRE[v]);if(ng){ngSync();return}wsApply(true);optSync()}
+function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
 function wsSegs(root,T,lock){for(const b of root.querySelectorAll('[data-ws]')){const[k,v]=b.dataset.ws.split(':'),on=String(T[k])===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}}
 for(const id of ['ngWS','optWS']){const e=$(id);if(e)e.innerHTML=wsHTML()}
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in

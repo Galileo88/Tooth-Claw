@@ -30,7 +30,11 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  function finish(){if(!B.on)return;B.on=false;setPhase('done');const fn=B.after;B.after=null;if(fn)fn();
   el.classList.add('out');setTimeout(()=>{el.style.display='none'},650);if(state==='title'&&MENU==='title'){try{(typeof menuFocus==='function'?menuFocus:(b=>b.focus()))($('start'))}catch(e){}}}
  /* after the splash press (or straight away for a reload into a game): the menu as soon as it's all built, else the bar */
- function next(){if(allBuilt())finish();else setPhase('load')}
+ /* into a game (a reload): world and models; to the title: just its island, the models bake on behind the menus, and a
+    game started before they're done waits for them (B.afterModels). A world of another size reloads anyway, so on the
+    title the wait for models was the first half of a double wait */
+ const upReady=()=>intoGame?allBuilt():ready;
+ function next(){if(upReady())finish();else setPhase('load')}
  function toSplash(){try{vid.pause()}catch(e){}vid.removeAttribute('src');vid.load();setPhase('press')}
  function startAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}try{sndUnlock();sPreload()}catch(e){}}
  function playLogo(){setPhase('logo');let done=false;const end=()=>{if(done)return;done=true;toSplash()};
@@ -46,12 +50,15 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* the loading bar fills with the world build (85%) and then the models baked after it, and goes as soon as both are
     done (and it has been up a moment, so it never just flashes) */
  (function loadTick(){if(!B.on)return;B.progress(ready?.85+.15*Math.min(1,lateI/LATE.length):B.prog);
-  if(B.phase==='load'&&!B.hold&&allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
+  if(B.phase==='load'&&!B.hold&&upReady()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
+ /* a game started from the menus while the models are still baking: the bar until they're done, then the game */
+ B.afterModels=fn=>{if(allBuilt()||B.on){fn();return}el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.after=fn;B.minT=500;setPhase('load');
+  const w=()=>{if(!B.on)return;B.progress(.5+.5*Math.min(1,lateI/LATE.length));if(allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(w)};requestAnimationFrame(w)};
  /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
  B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    /* the screen always comes down, even if building throws (the error is still reported) */
-   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
+   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready)B.progress(.85+.15*Math.min(1,lateI/LATE.length));requestAnimationFrame(wait)}};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
  if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
  return B})();

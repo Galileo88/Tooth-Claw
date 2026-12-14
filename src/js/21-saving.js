@@ -101,7 +101,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;
   if(d.size!==WSIZE||d.look!==LOOK){try{sessionStorage.setItem('tcLoad',i)}catch(e){}reloadWith(d.size,d.look);return}
-  svLoadNow(d)},
+  if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>SAVES.load(i));return}svLoadNow(d)},
  latest(){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&d.t>bt){bt=d.t;b=i}}return b},
  /* the newest save of this island (for "reload last save") */
  lastOf(seed){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&!d.perma&&d.seed===seed&&d.t>bt){bt=d.t;b=i}}return b},

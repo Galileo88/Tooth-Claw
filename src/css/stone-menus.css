@@ -156,6 +156,6 @@
 body.pad #coPCcopy{display:none}
 /* Options: a tab's content sits in the middle of the space under the tabs (from the top when there's more than fits) */
 #options [data-op=pl]{display:flex;flex-direction:column}
-#options [data-op=pl]>:first-child{margin-top:auto}#options [data-op=pl]>:last-child{margin-bottom:auto}
+#options [data-op=pl]::before,#options [data-op=pl]::after{content:'';flex:1 1 0}/* equal spacers above and below: centred, and from the top when it doesn't fit */
 #options [data-op=snd],#options [data-op=game]{align-content:safe center}
 #options [data-op=pl] .cost:empty{display:none}

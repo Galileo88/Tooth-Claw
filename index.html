@@ -2781,11 +2781,14 @@ let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
    the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
    you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
    compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
-const WDEF=()=>({dif:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0}),WSET=WDEF();
-const DIFK={peace:0,easy:.6,normal:1,hard:1.4},AWK={peace:1,easy:.75,normal:1,hard:1.3},DAYLEN={short:720,normal:1440,long:2880};
-const WPEACE=()=>WSET.dif==='peace',WAW=()=>AWK[WSET.dif]||1,staInf=()=>!!WSET.inf;
+const WDEF=()=>({dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0}),WSET=WDEF();
+/* dmg: how hard creatures hit you (none: nothing attacks you at all); aw: predators, how far off they notice you and how long they keep after you */
+const DIFK={none:0,low:.6,normal:1,high:1.4},AWK={calm:.75,normal:1,alert:1.3},DAYLEN={short:720,normal:1440,long:2880};
+const WPEACE=()=>WSET.dmg==='none',WAW=()=>AWK[WSET.aw]||1,staInf=()=>!!WSET.inf;
 /* difficulty presets the map and compass (each can still be changed on its own) */
-const WPRE={peace:{map:'rev',comp:1},easy:{map:'rev',comp:1},normal:{map:'exp',comp:1},hard:{map:'exp',comp:0}};
+/* the difficulties are presets of damage, predators, map and compass; change any of those and it's Custom */
+const WPRE={peace:{dmg:'none',aw:'normal',map:'rev',comp:1},easy:{dmg:'low',aw:'calm',map:'rev',comp:1},normal:{dmg:'normal',aw:'normal',map:'exp',comp:1},hard:{dmg:'high',aw:'alert',map:'exp',comp:0}},WPK=['dmg','aw','map','comp'];
+const wsMatch=T=>{for(const d in WPRE)if(WPK.every(k=>String(WPRE[d][k])===String(T[k])))return d;return'custom'};
 let SPRINT_INF=(()=>{try{return localStorage.getItem('dinoIsleSprint')==='1'}catch(e){return false}})();
 let W=1,H=1,DPR=1,S=3,pbW=8,pbH=8,now=0,state='title',ready=false,ovI=null,ov32=null,LVb=null,WMb=null,frameNo=0;
 let T,MIX,COAST,BLK,OCN,ISL,START=[N/2,N/2],props,pg,fires,dinos,drops,parts,texts,decor,NEAR,SDT,P,time,dayN,gid,shake=0,flash=0,spawnT=0,rexRoar=0,HITSTOP=0,BACK={rex:0,spino:0},anyDead=false,mb,WP=[],kronoSeen=0,fresh=false;
@@ -5278,7 +5281,7 @@ const ARMK=[1,.75,.5];
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dif]*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){if(P.remote){if(NET.role==='host')netHurt(P,a,cause);return}/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
 function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
@@ -5839,7 +5842,7 @@ function clkPhase(c){for(const[a,b,d]of DSEG){if(c<d)return a+(b-a)*c/d;c-=d}ret
    in a running world) */
 function wsDay(rescale){const L=DAYLEN[WSET.day]||1440;if(L!==CYCLE){if(rescale)clk=clk*L/CYCLE;CYCLE=L}const q=L/1440;DSEG[0][2]=DSEG[2][2]=600*q;DSEG[1][2]=DSEG[3][2]=120*q}
 function wsApply(rescale){wsDay(rescale);document.body.classList.toggle('nocomp',!WSET.comp);try{FOG.dirty=1}catch(e){}}
-function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o||{});if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
+function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
 function phaseClk(t){let c=0;for(const[a,b,d]of DSEG){if(t<b)return c+(t-a)/(b-a)*d;c+=d}return 0}
 /* morning fog: it gathers in the last few minutes of the night, is thickest through sunrise and burns off over the
    first few minutes of the day. Some mornings are clear, the rest vary in how thick it gets */
@@ -7738,7 +7741,7 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
  else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0});P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
 function packRaft(){const rp=raftProp();if(!rp)return;delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
-function start(){if(!ready)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
+function start(){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(start);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
  const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;SAVES.save(svSlot());svMsg='';
   if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
@@ -8553,12 +8556,12 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
 /* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
-let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{Object.assign(o,JSON.parse(localStorage.getItem('tcNG')||'{}'));const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
-const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
+let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);Object.assign(o,L);const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
+const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']]],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']]],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']]],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
 function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
-function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif')Object.assign(T,WPRE[v]);if(ng){ngSync();return}wsApply(true);optSync()}
+function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
 function wsSegs(root,T,lock){for(const b of root.querySelectorAll('[data-ws]')){const[k,v]=b.dataset.ws.split(':'),on=String(T[k])===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}}
 for(const id of ['ngWS','optWS']){const e=$(id);if(e)e.innerHTML=wsHTML()}
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
@@ -8694,7 +8697,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;
   if(d.size!==WSIZE||d.look!==LOOK){try{sessionStorage.setItem('tcLoad',i)}catch(e){}reloadWith(d.size,d.look);return}
-  svLoadNow(d)},
+  if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>SAVES.load(i));return}svLoadNow(d)},
  latest(){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&d.t>bt){bt=d.t;b=i}}return b},
  /* the newest save of this island (for "reload last save") */
  lastOf(seed){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&!d.perma&&d.seed===seed&&d.t>bt){bt=d.t;b=i}}return b},
@@ -8773,7 +8776,11 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  function finish(){if(!B.on)return;B.on=false;setPhase('done');const fn=B.after;B.after=null;if(fn)fn();
   el.classList.add('out');setTimeout(()=>{el.style.display='none'},650);if(state==='title'&&MENU==='title'){try{(typeof menuFocus==='function'?menuFocus:(b=>b.focus()))($('start'))}catch(e){}}}
  /* after the splash press (or straight away for a reload into a game): the menu as soon as it's all built, else the bar */
- function next(){if(allBuilt())finish();else setPhase('load')}
+ /* into a game (a reload): world and models; to the title: just its island, the models bake on behind the menus, and a
+    game started before they're done waits for them (B.afterModels). A world of another size reloads anyway, so on the
+    title the wait for models was the first half of a double wait */
+ const upReady=()=>intoGame?allBuilt():ready;
+ function next(){if(upReady())finish();else setPhase('load')}
  function toSplash(){try{vid.pause()}catch(e){}vid.removeAttribute('src');vid.load();setPhase('press')}
  function startAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}try{sndUnlock();sPreload()}catch(e){}}
  function playLogo(){setPhase('logo');let done=false;const end=()=>{if(done)return;done=true;toSplash()};
@@ -8789,12 +8796,15 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* the loading bar fills with the world build (85%) and then the models baked after it, and goes as soon as both are
     done (and it has been up a moment, so it never just flashes) */
  (function loadTick(){if(!B.on)return;B.progress(ready?.85+.15*Math.min(1,lateI/LATE.length):B.prog);
-  if(B.phase==='load'&&!B.hold&&allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
+  if(B.phase==='load'&&!B.hold&&upReady()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
+ /* a game started from the menus while the models are still baking: the bar until they're done, then the game */
+ B.afterModels=fn=>{if(allBuilt()||B.on){fn();return}el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.after=fn;B.minT=500;setPhase('load');
+  const w=()=>{if(!B.on)return;B.progress(.5+.5*Math.min(1,lateI/LATE.length));if(allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(w)};requestAnimationFrame(w)};
  /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
  B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    /* the screen always comes down, even if building throws (the error is still reported) */
-   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(wait)};wait()}))};
+   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready)B.progress(.85+.15*Math.min(1,lateI/LATE.length));requestAnimationFrame(wait)}};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
  if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
  return B})();
@@ -11021,7 +11031,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 body.pad #coPCcopy{display:none}
 /* Options: a tab's content sits in the middle of the space under the tabs (from the top when there's more than fits) */
 #options [data-op=pl]{display:flex;flex-direction:column}
-#options [data-op=pl]>:first-child{margin-top:auto}#options [data-op=pl]>:last-child{margin-bottom:auto}
+#options [data-op=pl]::before,#options [data-op=pl]::after{content:'';flex:1 1 0}/* equal spacers above and below: centred, and from the top when it doesn't fit */
 #options [data-op=snd],#options [data-op=game]{align-content:safe center}
 #options [data-op=pl] .cost:empty{display:none}
 </style>
