@@ -20,10 +20,16 @@ let JRS=0,whT=0;cv.addEventListener('wheel',e=>{if(state!=='play')return;e.preve
 $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.target.closest('.hs');if(b){selectIdx(+b.dataset.i);b.blur()}});
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
-{const box=$('bag'),down=e=>{if(state!=='bag')return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null};
+{const box=$('bag'),down=e=>{if(state!=='bag')return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag)dragOn(el,e)};
  box.addEventListener('pointerdown',down);$('hotbar').addEventListener('pointerdown',down);
  /* drag: let go over another slot to drop it there */
- addEventListener('pointerup',e=>{if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el)});
+ addEventListener('pointerup',e=>{const g=DRG;dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
+  if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el);
+  /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
+  else if(!el&&g&&g.mv){ivPick=null;updInv()}});
+ addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
+ addEventListener('pointermove',e=>{if(!DRG)return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
+  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('#bag [data-iv],#hotbar [data-iv]');if(g.ov!==el){if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='play'||state==='craft')&&!yawDrag){yawDrag={id:e.pointerId,x:e.clientX,t:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}P.turnTip=1;e.preventDefault()}return}if(inMode==='pad')setMode('kb');if(e.button===0&&state==='play')actQ=true;
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
@@ -158,12 +164,14 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(15))openMap();if(pr(12))zoomStep();
   GP.act=b(2);GP.inter=false;if(pr(2))actQ=true;if(pr(7))useQ=true;if(pr(0)){if(placing)actQ=true;else jumpQ=true}GP.run=b(6);if(P&&P.riding){if(pr(10)||pr(6))rowToggle()}else if(pr(10))setRun(!runOn);
   /* placing: RB turns the piece; otherwise LB / RB step through the hotbar */
-  if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag()}
+  if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
+  if(HOLD&&HOLD.src==='padB'&&!b(1))holdEnd();
   GP.turn=0;GP.rx=rx;if(pr(4)&&!placing)selStep(-1);if(pr(5)&&!placing)selStep(1);if(pr(9))pause()}
  else if(state==='map'){if(pr(15)||pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
-  if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else bagTap(el);bagNav(0,0)}}else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
+  if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
+  if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
  else if(MENU&&$(MENU).classList.contains('on')){if(nav){const[a,c]=nav.split(',').map(Number);menuNav(a,c)}
@@ -204,4 +212,35 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */
 function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'');location.reload()}
+/* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
+   your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
+   the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */
+let HOLD=null,HOLD_DONE=-1e9;const DROP_T=1000,DROP_SHOW=400;
+const dropOk=(w,i)=>{if((w!=='hb'&&w!=='bag')||(w==='hb'&&i===0))return false;const id=(w==='hb'?P.slots:P.bag)[i];return!!id&&id!=='map'&&id!=='raft'};
+function holdOff(){if(!HOLD)return;clearTimeout(HOLD.t);clearTimeout(HOLD.s);if(HOLD.g)HOLD.g.remove();HOLD=null}
+/* let go: held long enough (even if a busy frame kept the timer waiting) drops it, otherwise nothing */
+function holdEnd(){const h=HOLD;if(h&&performance.now()-h.t0>=DROP_T)holdDrop(h);else holdOff()}
+function holdDrop(h){if(HOLD!==h)return;holdOff();if(state==='bag'){ivPick=null;ivDrag=null;dragOff()}if(dropSlot(h.w,h.i))HOLD_DONE=performance.now();if(state==='bag')renderBag()}
+function holdStart(w,i,src,x,y){holdOff();if(!dropOk(w,i))return;const h={w,i,src,x,y,g:null,t0:performance.now()};HOLD=h;
+ h.s=setTimeout(()=>{if(HOLD!==h)return;const el=document.querySelector(`#hotbar [data-iv="${w}"][data-i="${i}"],#bag [data-iv="${w}"][data-i="${i}"]`);if(!el)return;
+  const r=el.getBoundingClientRect(),g=document.createElement('div');g.id='holdRing';g.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;animation-duration:${DROP_T-DROP_SHOW}ms`;document.body.appendChild(g);h.g=g},DROP_SHOW);
+ h.t=setTimeout(()=>holdDrop(h),DROP_T)}
+{const hd=e=>{if((state!=='bag'&&state!=='play')||e.button>0)return;const el=e.target.closest('[data-iv]');if(!el)return;holdStart(el.dataset.iv,+el.dataset.i||0,'ptr',e.clientX,e.clientY)};
+ $('bag').addEventListener('pointerdown',hd);$('hotbar').addEventListener('pointerdown',hd);
+ addEventListener('pointermove',e=>{if(HOLD&&HOLD.src==='ptr'&&Math.hypot(e.clientX-HOLD.x,e.clientY-HOLD.y)>8)holdOff()});
+ addEventListener('pointerup',()=>{if(HOLD&&HOLD.src==='ptr')holdEnd()});addEventListener('pointercancel',()=>{if(HOLD&&HOLD.src==='ptr')holdOff()});
+ for(const id of['bag','hotbar'])$(id).addEventListener('contextmenu',e=>e.preventDefault());
+ /* the click that ends a hold doesn't also pick the (now empty) slot */
+ $('hotbar').addEventListener('click',e=>{if(performance.now()-HOLD_DONE<500)e.stopImmediatePropagation()},true);
+ /* G: what's in your hand; in the bag the slot you've picked (else your hotbar slot) */
+ addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||(HOLD&&HOLD.src==='key'))return;
+  if(state==='play')holdStart('hb',P.sel,'key');else if(state==='bag'){if(ivPick&&(ivPick.w==='hb'||ivPick.w==='bag'))holdStart(ivPick.w,ivPick.v,'key');else holdStart('hb',P.sel,'key')}});
+ addEventListener('keyup',e=>{if(e.code==='KeyG'&&HOLD&&HOLD.src==='key')holdEnd()})}
+/* dragging a thing in the bag: a copy of its slot, a little bigger, under your finger or the mouse; where it came from
+   dims and the slot it's over lights up (the drop itself is the pick-and-place above) */
+let DRG=null;
+function dragOn(el0,e){dragOff();/* picking it up redraws the slots: measure the new one */const el=document.querySelector(`#bag [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"],#hotbar [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"]`)||el0,r=el.getBoundingClientRect(),g=document.createElement('div');g.id='dragIc';g.className='hs pk';g.innerHTML=el.innerHTML;
+ g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';document.body.appendChild(g);document.body.classList.add('dragging');
+ DRG={g,x0:e.clientX,y0:e.clientY,mv:0,ov:null}}
+function dragOff(){if(!DRG)return;DRG.g.remove();if(DRG.ov)DRG.ov.classList.remove('dov');DRG=null;document.body.classList.remove('dragging')}
 /* ----

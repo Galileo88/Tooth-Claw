@@ -75,6 +75,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  if(gs.saber.size<gL(2))spawnGroup('saber',1,16);
  /* a terror bird stalks the plains and badlands */if(gs.terrorbird.size<gL(1))spawnGroup('terrorbird',1,18);
  /* now and then on a night by the shore, a giant sea turtle comes up the beach to lay its eggs */if(night&&R()<.02)archSpawn();
+ /* and the rest of the time one lives offshore */if(!gs.archelon.size&&R()<.2)archSea();
  /* imperobators hunt the cold country in pairs */if(gs.imperobator.size<gL(1))spawnGroup('imperobator',2,16);
  {let hn=0;const hb=gL(HBUD);for(const k in HMAX)hn+=gs[k].size;
   /* open plains big enough for sauropods are rare, so they get a search of their own: one herd near you when there's room */

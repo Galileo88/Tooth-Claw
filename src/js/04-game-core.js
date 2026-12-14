@@ -13,7 +13,7 @@ const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){re
 /* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
 const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
  SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}return WSZ[s]?s:'medium'})(),
- WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
+ WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null;/* opening a shared world counts too (without it a world of another size reloaded for ever) */const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;

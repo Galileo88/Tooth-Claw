@@ -267,6 +267,8 @@ function netWReset(){NET.byI=[];NET.byN=new Map();for(const p of props){if(p._i!
   if(p._i!=null){NET.byI[p._i]=p;if(q.g.delete(p._i))q.c.set(p._i,p);return res}
   if(!p._n)p._n=netId();NET.byN.set(p._n,p);if(q.g.delete(p._n))q.c.set(p._n,p);else q.a.set(p._n,p);return res};
  delProp=function(p){const res=d0(p);NDEL.add(p);const q=NET.wq;if(!NET.role||NET.ap||!q)return res;const r=netRef(p);if(r==null)return res;
+  /* taken here: a change to it already on its way from the other side (a torch's fuel, a fire, a rack) mustn't put it back */
+  (NET.tomb||(NET.tomb=new Map())).set(r,performance.now());
   if(q.a.delete(r)){NET.byN.delete(r);return res}q.c.delete(r);q.g.add(r);return res}}
 /* what a thing is, to send: its saved fields, with its clocks as "so long ago" (each page's clock starts at its own load) */
 function netRec(p){const c=svPick(p,SV_PT);delete c._n;if(typeof c.fT==='number')c.fT-=now;if(typeof c.t0==='number')c.t0-=now;return c}
@@ -276,12 +278,12 @@ function netWScan(){const q=NET.wq,x0=Math.max(0,Math.floor(P.x-NWR)),x1=Math.mi
 function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))return null;
  const m={t:'w',c:[],a:[],g:[...q.g]};for(const[r,p]of q.c)m.c.push([r,netRec(p)]);for(const[n,p]of q.a)m.a.push([n,netRec(p)]);
  for(const r of q.g)if(typeof r==='string')NET.byN.delete(r);q.c.clear();q.a.clear();q.g.clear();return m}
-function netWSet(r,c0){const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
+function netWSet(r,c0,chg){if(chg&&NET.tomb){const t=NET.tomb.get(r);if(t!=null){if(performance.now()-t<5000)return;NET.tomb.delete(r)}}const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
  let p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
  const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
  for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p)}
-function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c);for(const[n,c]of m.a||[])netWSet(n,c);
+function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);
  for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p))delProp(p);if(typeof r==='string')NET.byN.delete(r)}}
  catch(e){logEv('net world: '+e.message)}finally{NET.ap=0}}
 /* drops and carcasses near (x, y), as the host sends them */

@@ -245,3 +245,13 @@ body:not(.placing) #bCraft{display:none!important}
 .mn .mkc{display:flex;flex-direction:column;gap:var(--g);flex:none}
 .mn .mkb.all{font-size:13px}
 @media(max-height:520px){.mn .mkb.all{font-size:11px}}
+/* dragging in the bag: the copy under the pointer (a little bigger, so you can see you've got it), the emptied slot dimmed, the target lit */
+#dragIc{position:fixed;z-index:300;pointer-events:none;margin:0;transform:translate(-50%,-50%) scale(1.3);filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));transition:none}
+body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
+.hs.dov{outline:3px solid var(--gold);outline-offset:1px;filter:brightness(1.25)!important}
+#dragIc .k{display:none}
+/* holding a slot to drop it: a red fill rises over it */
+#holdRing{position:fixed;z-index:302;pointer-events:none;outline:2px solid #e2553f;outline-offset:-2px;overflow:hidden;animation-name:holdR;animation-timing-function:linear;animation-fill-mode:forwards}
+#holdRing::after{content:'';position:absolute;left:0;right:0;bottom:0;height:100%;background:rgba(214,64,44,.5);transform-origin:bottom;transform:scaleY(0);animation:inherit;animation-name:holdF}
+@keyframes holdF{to{transform:scaleY(1)}}@keyframes holdR{to{outline-color:#ff7a5a}}
+#bag .hs,#hotbar .hs{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}

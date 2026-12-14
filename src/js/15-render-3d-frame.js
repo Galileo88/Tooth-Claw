@@ -466,6 +466,8 @@ function render3D(dt){rdt=dt;
  const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
  if(state!=='title')drawWeather(rdt);
  const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
+  /* co-op: the other players' torches light the night as yours does */
+  if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&p.tool==='torch'){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
   for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
   for(const v of vents.slice(0,12)){const[X,Y]=prj(v.x,v.y,gz(v.x,v.y));L.push({x:X,y:Y-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}

@@ -652,23 +652,44 @@ function merBolt(d,tt){let first=true;for(const o of dinos)if(o.k===d.k&&o.g===d
    lays its eggs and crawls back into the sea, where it's gone. Peaceful: hit it and it just hurries back to the
    water. Its eggs never hatch here; you (or raiding compys and raptors) can take them */
 let archDay=-1,archSeen=0;
-function archSpawn(){if(archDay===dayN||dinos.some(d=>d.k==='archelon'&&!d.dead)||!MD.archelon)return;
+function archSpawn(){if(archDay===dayN||dinos.some(d=>d.k==='archelon'&&!d.dead&&d.ar&&d.ar.st!=='sea')||!MD.archelon)return;
  for(let t=0;t<50;t++){const a=R()*TAU,r=12+R()*14,bx=Math.floor(P.x+Math.cos(a)*r),by=Math.floor(P.y+Math.sin(a)*r);
   if(bx<4||by<4||bx>N-4||by>N-4||tile(bx,by)!==1||!canStand(bx+.5,by+.5,1))continue;
   /* the nearest open sea, and a start point out in it */
   let sx=null,sy=null,best=1e9;for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const x=bx+i,y=by+j;if(x<2||y<2||x>N-3||y>N-3||!OCN[y*N+x])continue;const q=i*i+j*j;if(q<best){best=q;sx=x+.5;sy=y+.5}}
   if(sx===null)continue;const ux=(sx-bx-.5)/Math.sqrt(best),uy=(sy-by-.5)/Math.sqrt(best),x0=sx+ux*5,y0=sy+uy*5;
+  /* one of the turtles living offshore, if one's about: it swims to the spot off this beach first, then comes in */
+  const res=dinos.find(o=>o.k==='archelon'&&!o.dead&&!o.dying&&o.ar&&o.ar.st==='sea'&&Math.hypot(o.x-bx,o.y-by)<45);
+  if(res){res.ar={st:'app',tx:bx+.5-ux*1.2,ty:by+.5-uy*1.2,ox:x0,oy:y0,t:0,sk:res.ar.sk||0};archDay=dayN;if(!archSeen&&near2(res,P)<45){archSeen=1;toast('A giant sea turtle is coming ashore to lay its eggs. Stay back and watch.')}return}
   if(!spawnGroup('archelon',1,0,[bx+.5,by+.5]))return;const d=dinos[dinos.length-1];if(d.k!=='archelon')return;
   d.x=x0;d.y=y0;d.ang=Math.atan2(-uy,-ux);d.ar={st:'in',tx:bx+.5-ux*1.2,ty:by+.5-uy*1.2,ox:x0,oy:y0,t:0};archDay=dayN;
   if(!archSeen&&near2(d,P)<30){archSeen=1;toast('A giant sea turtle is coming ashore to lay its eggs. Stay back and watch.')}return}}
+/* archelons live offshore: about one near you, cruising the open sea as a shadow under the surface and coming up to
+   breathe every half a minute or so. On a nesting night one comes ashore (archSpawn), and afterwards swims back out */
+const archDeep=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);return i>3&&j>3&&i<N-4&&j<N-4&&OCN[j*N+i]&&SDw(x,y)<-1.5};
+function archSea(){if(!MD.archelon)return;for(let t=0;t<40;t++){const a=R()*TAU,r=16+R()*16,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!archDeep(x,y))continue;
+  let L=null;for(let k=0;k<80&&!L;k++){const b=R()*TAU,q=R()*30,u=x+Math.cos(b)*q,v=y+Math.sin(b)*q;if(u>2&&v>2&&u<N-2&&v<N-2&&canSpawn(SP.archelon,u,v,1))L=[u,v]}
+  if(!L||!spawnGroup('archelon',1,0,L))return;const d=dinos[dinos.length-1];if(d.k!=='archelon')return;d.x=x;d.y=y;d.ang=R()*TAU;d.ar={st:'sea',t:0,sk:6};return}}
 function updArch(d,dt){const s=d.sp,A=d.ar;d.hurt-=dt;d.bite=Math.max(0,d.bite-dt);d.mad-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
  if(!A){d.dead=true;anyDead=true;return}A.t+=dt;let tx=null,ty=null,sp=0;
- if(A.st!=='out'&&(d.hurt>0||d.mad>0)){A.st='out';A.t=0}
- if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0;vox(d,'C',30)}}
+ if(A.st==='sea'){if(d.hurt>0){A.up=false;A.bt=20}}else if(A.st!=='out'&&(d.hurt>0||d.mad>0)){if(A.st==='app'){A.st='sea';A.t=0}else{A.st='out';A.t=0}}
+ let skT=0;
+ if(A.st==='sea'){/* cruising: from one stretch of open water to another, never across land */
+  if(A.wx==null||Math.hypot(A.wx-d.x,A.wy-d.y)<1.5||A.t>40){A.t=0;A.wx=null;for(let k=0;k<20;k++){const a=d.ang+(R()-.5)*2.6,r=8+R()*10,wx=d.x+Math.cos(a)*r,wy=d.y+Math.sin(a)*r;let ok=archDeep(wx,wy);for(let m=1;m<6&&ok;m++)ok=archDeep(d.x+(wx-d.x)*m/6,d.y+(wy-d.y)*m/6);if(ok){A.wx=wx;A.wy=wy;break}}if(A.wx==null){A.wx=d.x-Math.cos(d.ang)*6;A.wy=d.y-Math.sin(d.ang)*6}}
+  tx=A.wx;ty=A.wy;sp=s.spd*.6;
+  A.bt=(A.bt??(10+R()*20))-dt;if(A.bt<=0){A.up=!A.up;A.bt=A.up?4+R()*3:20+R()*20;if(A.up)for(let i=0;i<4;i++)wake(d)}skT=A.up?0:6}
+ else if(A.st==='app'){/* heading for the water off the beach it'll come up */tx=A.ox;ty=A.oy;sp=s.spd;skT=4;if(Math.hypot(tx-d.x,ty-d.y)<1.5||A.t>70){A.st='in';A.t=0}}
+ else if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0;vox(d,'C',30)}}
  else if(A.st==='dig'){/* digging the nest with the back flippers, sand flying */d.wind=0;if(R()<dt*3)puff(d.x-Math.cos(d.ang)*d.r,d.y-Math.sin(d.ang)*d.r,'dust');if(R()<dt*.7)archSnd(d,'dig');if(A.t>7){A.st='lay';A.t=0}}
  else if(A.st==='lay'){if(A.t>6){const n={nest:1,k:'archelon',g:d.g,mom:null,x:d.x-Math.cos(d.ang)*d.r*.8,y:d.y-Math.sin(d.ang)*d.r*.8,eggs:5+(R()*4|0),max:8,cr:0,t:1e12,sz:NSZ.archelon,ph:R()*TAU,r:.5};n.max=n.eggs;nests.push(n);A.st='out';A.t=0;vox(d,'C',30)}}
- else{tx=A.ox;ty=A.oy;sp=land(d.x,d.y)?s.wsp*(d.hurt>0||d.mad>0?1.5:1):s.spd;if(Math.hypot(tx-d.x,ty-d.y)<1||A.t>120){d.dead=true;anyDead=true;return}}
+ else{tx=A.ox;ty=A.oy;sp=land(d.x,d.y)?s.wsp*(d.hurt>0||d.mad>0?1.5:1):s.spd;
+  /* back in deep enough water (or out where it came from) it dives: it slides under the surface over a few seconds,
+     still swimming on, with foam where it went down, and only then is it gone */
+  if(!land(d.x,d.y)&&(SDw(d.x,d.y)<-1.2||Math.hypot(tx-d.x,ty-d.y)<1||A.t>120)){if(!A.dv){A.dv=1e-3;for(let i=0;i<6;i++)wake(d)}A.dv+=dt/3.5;sp*=1-.5*A.dv;if(R()<dt*6)wake(d);
+   if(A.dv>=1){d.ar={st:'sea',t:0,sk:6};return}}}
+ /* how far under the surface: eased toward where it's heading (the dive sets it outright) */
+ if(A.st==='out'&&A.dv)A.sk=6*sm(Math.min(1,A.dv));else{const c=A.sk||0;A.sk=c+Math.max(-dt*8,Math.min(dt*8,skT-c))}d.sink=A.sk;
  const ox=d.x,oy=d.y;if(tx!==null){const ax=tx-d.x,ay=ty-d.y,q=Math.hypot(ax,ay)||1,ta=Math.atan2(ay,ax);let da=((ta-d.ang+PI)%TAU+TAU)%TAU-PI;d.ang+=Math.max(-dt*.8,Math.min(dt*.8,da));
   if(Math.abs(da)<.9){/* on land it heaves along in surges, one with each stroke of the front flippers */const surge=land(d.x,d.y)?.35+.65*Math.max(0,Math.sin(d.wp*TAU)):1,v=sp*surge*dt;d.x+=Math.cos(d.ang)*v;d.y+=Math.sin(d.ang)*v}}
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=tx!==null;d.run=false;d.st=A.st==='dig'?'dig':'walk';

@@ -35,15 +35,20 @@ function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P
  /* slot 1 is always your bare hands: it can't be moved or filled, and anything found there moves to another slot */
  for(let i=0;i<B.length;i++)if(B[i]==='hand')B[i]=null;for(let i=1;i<A.length;i++)if(A[i]==='hand')A[i]=null;A[0]='hand';
  for(const L of[A,B])for(let i=0;i<L.length;i++){const id=L[i];if(id&&id!=='hand'&&!slotsNeeded(id))L[i]=null}
+ scSync();
  for(const id of[...HB_ALL,...MATS]){let need=slotsNeeded(id),have=occOf(id);
-  // too many slots for what is left: free the last ones, backpack before hotbar
-  for(const L of[B,A])for(let i=L.length-1;i>=0&&have>need;i--)if(L[i]===id){L[i]=null;have--}
+  // more slots than it needs: let go of a stack that's used up (part-full stacks stay). If that was a hotbar stack and
+  // the bag has more of it, the bag's last stack moves up into the hotbar slot instead, so you keep eating from your hand
+  while(have>need){let z=-1;for(let j=A.length+B.length-1;j>=0;j--){const L=j<A.length?A:B,i=j<A.length?j:j-A.length;if(L[i]===id&&(solo(id)||scAt(j)===0)){z=j;break}}
+   if(z<0)break;if(z<A.length&&!solo(id)){const bi=B.lastIndexOf(id);if(bi>=0){B[bi]=null;have--;continue}
+    /* the one in your hand: another hotbar stack of it moves in too */if(z===P.sel){let ai=-1;for(let i=A.length-1;i>0;i--)if(i!==z&&A[i]===id){ai=i;break}if(ai>0){A[ai]=null;have--;continue}}}
+   if(z<A.length)A[z]=null;else B[z-A.length]=null;have--}
   // a new stack: hotbar first (the map: backpack first), then the other
   const m=id==='map',a=m?B:A,b=m?A:B;
   /* an empty slot that's selected fills like any other, in order: you then simply hold what you picked up */
   const free=L=>L.indexOf(null);
   while(have<need){let e=free(a),L=a;if(e<0){e=free(b);L=b}if(e<0)break;L[e]=id;have++;if(L===A&&e===P.sel)hbFlash(hbName(id))}}
- const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
+ scSync();const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
 let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
 function selectIdx(i){if(!P||(state!=='play'&&state!=='bag'))return;i=(i%8+8)%8;const ch=P.sel!==i;P.sel=i;const id=held();P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';
  if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));uiSnd('hotbar')}updInv()}
@@ -268,9 +273,25 @@ function swingTrail(){if(!TRL)return;if(!(P.atk>0)){TRL=0;return}const wk=fam(P.
 /* how many more of something fit: the rest of its part-full stack, plus 30 for every empty slot */
 function room(id){if(!P.bag)hbSync();const free=P.slots.filter(x=>!x).length+P.bag.filter(x=>!x).length;
  if(solo(id))return hbHas(id)||free>0?1:0;return Math.max(0,occOf(id)*STACK-(P.inv[id]||0))+free*STACK}
-/* how many sit in one slot: full stacks fill the first slots of that item (hotbar, then backpack), the rest is in the last */
+/* how many sit in one slot. The pack keeps one total per thing (P.inv); on top of it each slot has its own count (SC),
+   so the stack you see is the one that changes: what you pick up tops up the stacks that aren't full (hotbar first,
+   then the bag) before starting a new one; what you eat or use comes off the stack in your hand first, then the
+   other hotbar stacks, then the bag; a stack you move takes its count with it. A slot is let go when it's empty */
+let SC={pos:[],n:[],P:null};
+function scSync(){if(!P||!P.bag)return;const L=[...P.slots,...P.bag],H=P.slots.length,n=new Array(L.length).fill(0),by=new Map();if(SC.P!==P)SC={pos:[],n:[],P};
+ for(let j=0;j<L.length;j++){const id=L[j];if(id&&!solo(id)){if(!by.has(id))by.set(id,[]);by.get(id).push(j)}}
+ for(const[id,ps]of by){const moved=[];let pool=0;
+  for(const j of ps)if(SC.pos[j]===id)n[j]=SC.n[j]||0;else moved.push(j);
+  for(let j=0;j<SC.pos.length;j++)if(SC.pos[j]===id&&L[j]!==id)pool+=SC.n[j]||0;/* the counts of stacks that moved away */
+  for(const j of moved){const a=Math.min(STACK,pool);n[j]=a;pool-=a}
+  let d=(P.inv[id]||0)-ps.reduce((s,j)=>s+n[j],0);
+  if(d>0){for(const j of ps){if(d<=0)break;const a=Math.min(STACK-n[j],d);if(a>0){n[j]+=a;d-=a}}if(d>0)n[ps[ps.length-1]]+=d}
+  else if(d<0){const ord=[];if(P.sel<H&&L[P.sel]===id)ord.push(P.sel);for(const j of ps)if(j<H&&j!==P.sel)ord.push(j);for(let k=ps.length-1;k>=0;k--)if(ps[k]>=H)ord.push(ps[k]);
+   for(const j of ord){if(d>=0)break;const a=Math.min(n[j],-d);n[j]-=a;d+=a}}}
+ SC.pos=L;SC.n=n}
+const scAt=j=>SC.n[j]||0;
 function slotN(w,i){const L=[...P.slots,...P.bag],j=w==='hb'?i:P.slots.length+i,id=L[j];if(!id||solo(id))return 0;
- let k=0;for(let q=0;q<j;q++)if(L[q]===id)k++;return Math.max(0,Math.min(STACK,(P.inv[id]||0)-k*STACK))}
+ if(SC.P!==P||SC.pos[j]!==id||SC.pos.length!==L.length)scSync();return scAt(j)}
 let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).full=1;discover()}if(now-pfT<1.2)return;pfT=now;ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room');nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
@@ -345,6 +366,16 @@ function deathAct(){if(state!=='dead')return;if(DEATH==='things'){goBack();retur
 /* "go back for your things": everything you carried (except the map) is left in a bundle where you fell, or on the
    nearest dry ground, and you wake at the lean-to you last used, or on the beach. Bundles stay until you pick them up */
 const B_TOOLS=['club','knife','bclub','bknife','axe','pick','spear','bow','bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle'];
+/* dropping a stack: hold its slot (bag or hotbar). It goes down by your feet in a bundle anyone can pick up; a tool
+   keeps its wear. Bare hands, the map and the raft stay */
+function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='hand'||id==='map'||id==='raft'||(w==='hb'&&i===0))return false;
+ const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};
+ if(B_TOOLS.includes(id)){if(!P[id])return false;b['t_'+id]=P[id]|0||1;if(P.dur&&P.dur[id]!=null){b['u_'+id]=P.dur[id];delete P.dur[id]}P[id]=0}
+ else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
+ else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
+ L[i]=null;
+ let sp=null;for(let r=.5;r<=3&&!sp;r+=.4)for(let a=0;a<12&&!sp;a++){const x=P.x+Math.cos(P.ang+a/12*TAU)*r,y=P.y+Math.sin(P.ang+a/12*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
+ if(sp){b.x=sp[0];b.y=sp[1]}addProp(b);hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}
 function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};let n=0;
  for(const k in P.inv)if(P.inv[k]>0){b['b_'+k]=P.inv[k];P.inv[k]=0;n++}
  for(const t of B_TOOLS)if(P[t]){b['t_'+t]=P[t]|0||1;if(P.dur&&P.dur[t]!=null)b['u_'+t]=P.dur[t];P[t]=0;n++}

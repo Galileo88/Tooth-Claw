@@ -577,6 +577,16 @@ body:not(.placing) #bCraft{display:none!important}
 .mn .mkc{display:flex;flex-direction:column;gap:var(--g);flex:none}
 .mn .mkb.all{font-size:13px}
 @media(max-height:520px){.mn .mkb.all{font-size:11px}}
+/* dragging in the bag: the copy under the pointer (a little bigger, so you can see you've got it), the emptied slot dimmed, the target lit */
+#dragIc{position:fixed;z-index:300;pointer-events:none;margin:0;transform:translate(-50%,-50%) scale(1.3);filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));transition:none}
+body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
+.hs.dov{outline:3px solid var(--gold);outline-offset:1px;filter:brightness(1.25)!important}
+#dragIc .k{display:none}
+/* holding a slot to drop it: a red fill rises over it */
+#holdRing{position:fixed;z-index:302;pointer-events:none;outline:2px solid #e2553f;outline-offset:-2px;overflow:hidden;animation-name:holdR;animation-timing-function:linear;animation-fill-mode:forwards}
+#holdRing::after{content:'';position:absolute;left:0;right:0;bottom:0;height:100%;background:rgba(214,64,44,.5);transform-origin:bottom;transform:scaleY(0);animation:inherit;animation-name:holdF}
+@keyframes holdF{to{transform:scaleY(1)}}@keyframes holdR{to{outline-color:#ff7a5a}}
+#bag .hs,#hotbar .hs{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 </style>
 <section id="title" class="ov menu on">
   <div class="tablet mpanel mtitle">
@@ -2761,7 +2771,7 @@ const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){re
 /* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
 const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
  SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}return WSZ[s]?s:'medium'})(),
- WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null;const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
+ WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null;/* opening a shared world counts too (without it a world of another size reloaded for ever) */const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
@@ -4767,23 +4777,44 @@ function merBolt(d,tt){let first=true;for(const o of dinos)if(o.k===d.k&&o.g===d
    lays its eggs and crawls back into the sea, where it's gone. Peaceful: hit it and it just hurries back to the
    water. Its eggs never hatch here; you (or raiding compys and raptors) can take them */
 let archDay=-1,archSeen=0;
-function archSpawn(){if(archDay===dayN||dinos.some(d=>d.k==='archelon'&&!d.dead)||!MD.archelon)return;
+function archSpawn(){if(archDay===dayN||dinos.some(d=>d.k==='archelon'&&!d.dead&&d.ar&&d.ar.st!=='sea')||!MD.archelon)return;
  for(let t=0;t<50;t++){const a=R()*TAU,r=12+R()*14,bx=Math.floor(P.x+Math.cos(a)*r),by=Math.floor(P.y+Math.sin(a)*r);
   if(bx<4||by<4||bx>N-4||by>N-4||tile(bx,by)!==1||!canStand(bx+.5,by+.5,1))continue;
   /* the nearest open sea, and a start point out in it */
   let sx=null,sy=null,best=1e9;for(let j=-7;j<=7;j++)for(let i=-7;i<=7;i++){const x=bx+i,y=by+j;if(x<2||y<2||x>N-3||y>N-3||!OCN[y*N+x])continue;const q=i*i+j*j;if(q<best){best=q;sx=x+.5;sy=y+.5}}
   if(sx===null)continue;const ux=(sx-bx-.5)/Math.sqrt(best),uy=(sy-by-.5)/Math.sqrt(best),x0=sx+ux*5,y0=sy+uy*5;
+  /* one of the turtles living offshore, if one's about: it swims to the spot off this beach first, then comes in */
+  const res=dinos.find(o=>o.k==='archelon'&&!o.dead&&!o.dying&&o.ar&&o.ar.st==='sea'&&Math.hypot(o.x-bx,o.y-by)<45);
+  if(res){res.ar={st:'app',tx:bx+.5-ux*1.2,ty:by+.5-uy*1.2,ox:x0,oy:y0,t:0,sk:res.ar.sk||0};archDay=dayN;if(!archSeen&&near2(res,P)<45){archSeen=1;toast('A giant sea turtle is coming ashore to lay its eggs. Stay back and watch.')}return}
   if(!spawnGroup('archelon',1,0,[bx+.5,by+.5]))return;const d=dinos[dinos.length-1];if(d.k!=='archelon')return;
   d.x=x0;d.y=y0;d.ang=Math.atan2(-uy,-ux);d.ar={st:'in',tx:bx+.5-ux*1.2,ty:by+.5-uy*1.2,ox:x0,oy:y0,t:0};archDay=dayN;
   if(!archSeen&&near2(d,P)<30){archSeen=1;toast('A giant sea turtle is coming ashore to lay its eggs. Stay back and watch.')}return}}
+/* archelons live offshore: about one near you, cruising the open sea as a shadow under the surface and coming up to
+   breathe every half a minute or so. On a nesting night one comes ashore (archSpawn), and afterwards swims back out */
+const archDeep=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);return i>3&&j>3&&i<N-4&&j<N-4&&OCN[j*N+i]&&SDw(x,y)<-1.5};
+function archSea(){if(!MD.archelon)return;for(let t=0;t<40;t++){const a=R()*TAU,r=16+R()*16,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(!archDeep(x,y))continue;
+  let L=null;for(let k=0;k<80&&!L;k++){const b=R()*TAU,q=R()*30,u=x+Math.cos(b)*q,v=y+Math.sin(b)*q;if(u>2&&v>2&&u<N-2&&v<N-2&&canSpawn(SP.archelon,u,v,1))L=[u,v]}
+  if(!L||!spawnGroup('archelon',1,0,L))return;const d=dinos[dinos.length-1];if(d.k!=='archelon')return;d.x=x;d.y=y;d.ang=R()*TAU;d.ar={st:'sea',t:0,sk:6};return}}
 function updArch(d,dt){const s=d.sp,A=d.ar;d.hurt-=dt;d.bite=Math.max(0,d.bite-dt);d.mad-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
  if(!A){d.dead=true;anyDead=true;return}A.t+=dt;let tx=null,ty=null,sp=0;
- if(A.st!=='out'&&(d.hurt>0||d.mad>0)){A.st='out';A.t=0}
- if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0;vox(d,'C',30)}}
+ if(A.st==='sea'){if(d.hurt>0){A.up=false;A.bt=20}}else if(A.st!=='out'&&(d.hurt>0||d.mad>0)){if(A.st==='app'){A.st='sea';A.t=0}else{A.st='out';A.t=0}}
+ let skT=0;
+ if(A.st==='sea'){/* cruising: from one stretch of open water to another, never across land */
+  if(A.wx==null||Math.hypot(A.wx-d.x,A.wy-d.y)<1.5||A.t>40){A.t=0;A.wx=null;for(let k=0;k<20;k++){const a=d.ang+(R()-.5)*2.6,r=8+R()*10,wx=d.x+Math.cos(a)*r,wy=d.y+Math.sin(a)*r;let ok=archDeep(wx,wy);for(let m=1;m<6&&ok;m++)ok=archDeep(d.x+(wx-d.x)*m/6,d.y+(wy-d.y)*m/6);if(ok){A.wx=wx;A.wy=wy;break}}if(A.wx==null){A.wx=d.x-Math.cos(d.ang)*6;A.wy=d.y-Math.sin(d.ang)*6}}
+  tx=A.wx;ty=A.wy;sp=s.spd*.6;
+  A.bt=(A.bt??(10+R()*20))-dt;if(A.bt<=0){A.up=!A.up;A.bt=A.up?4+R()*3:20+R()*20;if(A.up)for(let i=0;i<4;i++)wake(d)}skT=A.up?0:6}
+ else if(A.st==='app'){/* heading for the water off the beach it'll come up */tx=A.ox;ty=A.oy;sp=s.spd;skT=4;if(Math.hypot(tx-d.x,ty-d.y)<1.5||A.t>70){A.st='in';A.t=0}}
+ else if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0;vox(d,'C',30)}}
  else if(A.st==='dig'){/* digging the nest with the back flippers, sand flying */d.wind=0;if(R()<dt*3)puff(d.x-Math.cos(d.ang)*d.r,d.y-Math.sin(d.ang)*d.r,'dust');if(R()<dt*.7)archSnd(d,'dig');if(A.t>7){A.st='lay';A.t=0}}
  else if(A.st==='lay'){if(A.t>6){const n={nest:1,k:'archelon',g:d.g,mom:null,x:d.x-Math.cos(d.ang)*d.r*.8,y:d.y-Math.sin(d.ang)*d.r*.8,eggs:5+(R()*4|0),max:8,cr:0,t:1e12,sz:NSZ.archelon,ph:R()*TAU,r:.5};n.max=n.eggs;nests.push(n);A.st='out';A.t=0;vox(d,'C',30)}}
- else{tx=A.ox;ty=A.oy;sp=land(d.x,d.y)?s.wsp*(d.hurt>0||d.mad>0?1.5:1):s.spd;if(Math.hypot(tx-d.x,ty-d.y)<1||A.t>120){d.dead=true;anyDead=true;return}}
+ else{tx=A.ox;ty=A.oy;sp=land(d.x,d.y)?s.wsp*(d.hurt>0||d.mad>0?1.5:1):s.spd;
+  /* back in deep enough water (or out where it came from) it dives: it slides under the surface over a few seconds,
+     still swimming on, with foam where it went down, and only then is it gone */
+  if(!land(d.x,d.y)&&(SDw(d.x,d.y)<-1.2||Math.hypot(tx-d.x,ty-d.y)<1||A.t>120)){if(!A.dv){A.dv=1e-3;for(let i=0;i<6;i++)wake(d)}A.dv+=dt/3.5;sp*=1-.5*A.dv;if(R()<dt*6)wake(d);
+   if(A.dv>=1){d.ar={st:'sea',t:0,sk:6};return}}}
+ /* how far under the surface: eased toward where it's heading (the dive sets it outright) */
+ if(A.st==='out'&&A.dv)A.sk=6*sm(Math.min(1,A.dv));else{const c=A.sk||0;A.sk=c+Math.max(-dt*8,Math.min(dt*8,skT-c))}d.sink=A.sk;
  const ox=d.x,oy=d.y;if(tx!==null){const ax=tx-d.x,ay=ty-d.y,q=Math.hypot(ax,ay)||1,ta=Math.atan2(ay,ax);let da=((ta-d.ang+PI)%TAU+TAU)%TAU-PI;d.ang+=Math.max(-dt*.8,Math.min(dt*.8,da));
   if(Math.abs(da)<.9){/* on land it heaves along in surges, one with each stroke of the front flippers */const surge=land(d.x,d.y)?.35+.65*Math.max(0,Math.sin(d.wp*TAU)):1,v=sp*surge*dt;d.x+=Math.cos(d.ang)*v;d.y+=Math.sin(d.ang)*v}}
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=tx!==null;d.run=false;d.st=A.st==='dig'?'dig':'walk';
@@ -5330,15 +5361,20 @@ function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P
  /* slot 1 is always your bare hands: it can't be moved or filled, and anything found there moves to another slot */
  for(let i=0;i<B.length;i++)if(B[i]==='hand')B[i]=null;for(let i=1;i<A.length;i++)if(A[i]==='hand')A[i]=null;A[0]='hand';
  for(const L of[A,B])for(let i=0;i<L.length;i++){const id=L[i];if(id&&id!=='hand'&&!slotsNeeded(id))L[i]=null}
+ scSync();
  for(const id of[...HB_ALL,...MATS]){let need=slotsNeeded(id),have=occOf(id);
-  // too many slots for what is left: free the last ones, backpack before hotbar
-  for(const L of[B,A])for(let i=L.length-1;i>=0&&have>need;i--)if(L[i]===id){L[i]=null;have--}
+  // more slots than it needs: let go of a stack that's used up (part-full stacks stay). If that was a hotbar stack and
+  // the bag has more of it, the bag's last stack moves up into the hotbar slot instead, so you keep eating from your hand
+  while(have>need){let z=-1;for(let j=A.length+B.length-1;j>=0;j--){const L=j<A.length?A:B,i=j<A.length?j:j-A.length;if(L[i]===id&&(solo(id)||scAt(j)===0)){z=j;break}}
+   if(z<0)break;if(z<A.length&&!solo(id)){const bi=B.lastIndexOf(id);if(bi>=0){B[bi]=null;have--;continue}
+    /* the one in your hand: another hotbar stack of it moves in too */if(z===P.sel){let ai=-1;for(let i=A.length-1;i>0;i--)if(i!==z&&A[i]===id){ai=i;break}if(ai>0){A[ai]=null;have--;continue}}}
+   if(z<A.length)A[z]=null;else B[z-A.length]=null;have--}
   // a new stack: hotbar first (the map: backpack first), then the other
   const m=id==='map',a=m?B:A,b=m?A:B;
   /* an empty slot that's selected fills like any other, in order: you then simply hold what you picked up */
   const free=L=>L.indexOf(null);
   while(have<need){let e=free(a),L=a;if(e<0){e=free(b);L=b}if(e<0)break;L[e]=id;have++;if(L===A&&e===P.sel)hbFlash(hbName(id))}}
- const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
+ scSync();const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
 let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
 function selectIdx(i){if(!P||(state!=='play'&&state!=='bag'))return;i=(i%8+8)%8;const ch=P.sel!==i;P.sel=i;const id=held();P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';
  if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));uiSnd('hotbar')}updInv()}
@@ -5563,9 +5599,25 @@ function swingTrail(){if(!TRL)return;if(!(P.atk>0)){TRL=0;return}const wk=fam(P.
 /* how many more of something fit: the rest of its part-full stack, plus 30 for every empty slot */
 function room(id){if(!P.bag)hbSync();const free=P.slots.filter(x=>!x).length+P.bag.filter(x=>!x).length;
  if(solo(id))return hbHas(id)||free>0?1:0;return Math.max(0,occOf(id)*STACK-(P.inv[id]||0))+free*STACK}
-/* how many sit in one slot: full stacks fill the first slots of that item (hotbar, then backpack), the rest is in the last */
+/* how many sit in one slot. The pack keeps one total per thing (P.inv); on top of it each slot has its own count (SC),
+   so the stack you see is the one that changes: what you pick up tops up the stacks that aren't full (hotbar first,
+   then the bag) before starting a new one; what you eat or use comes off the stack in your hand first, then the
+   other hotbar stacks, then the bag; a stack you move takes its count with it. A slot is let go when it's empty */
+let SC={pos:[],n:[],P:null};
+function scSync(){if(!P||!P.bag)return;const L=[...P.slots,...P.bag],H=P.slots.length,n=new Array(L.length).fill(0),by=new Map();if(SC.P!==P)SC={pos:[],n:[],P};
+ for(let j=0;j<L.length;j++){const id=L[j];if(id&&!solo(id)){if(!by.has(id))by.set(id,[]);by.get(id).push(j)}}
+ for(const[id,ps]of by){const moved=[];let pool=0;
+  for(const j of ps)if(SC.pos[j]===id)n[j]=SC.n[j]||0;else moved.push(j);
+  for(let j=0;j<SC.pos.length;j++)if(SC.pos[j]===id&&L[j]!==id)pool+=SC.n[j]||0;/* the counts of stacks that moved away */
+  for(const j of moved){const a=Math.min(STACK,pool);n[j]=a;pool-=a}
+  let d=(P.inv[id]||0)-ps.reduce((s,j)=>s+n[j],0);
+  if(d>0){for(const j of ps){if(d<=0)break;const a=Math.min(STACK-n[j],d);if(a>0){n[j]+=a;d-=a}}if(d>0)n[ps[ps.length-1]]+=d}
+  else if(d<0){const ord=[];if(P.sel<H&&L[P.sel]===id)ord.push(P.sel);for(const j of ps)if(j<H&&j!==P.sel)ord.push(j);for(let k=ps.length-1;k>=0;k--)if(ps[k]>=H)ord.push(ps[k]);
+   for(const j of ord){if(d>=0)break;const a=Math.min(n[j],-d);n[j]-=a;d+=a}}}
+ SC.pos=L;SC.n=n}
+const scAt=j=>SC.n[j]||0;
 function slotN(w,i){const L=[...P.slots,...P.bag],j=w==='hb'?i:P.slots.length+i,id=L[j];if(!id||solo(id))return 0;
- let k=0;for(let q=0;q<j;q++)if(L[q]===id)k++;return Math.max(0,Math.min(STACK,(P.inv[id]||0)-k*STACK))}
+ if(SC.P!==P||SC.pos[j]!==id||SC.pos.length!==L.length)scSync();return scAt(j)}
 let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).full=1;discover()}if(now-pfT<1.2)return;pfT=now;ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room');nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
@@ -5640,6 +5692,16 @@ function deathAct(){if(state!=='dead')return;if(DEATH==='things'){goBack();retur
 /* "go back for your things": everything you carried (except the map) is left in a bundle where you fell, or on the
    nearest dry ground, and you wake at the lean-to you last used, or on the beach. Bundles stay until you pick them up */
 const B_TOOLS=['club','knife','bclub','bknife','axe','pick','spear','bow','bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle'];
+/* dropping a stack: hold its slot (bag or hotbar). It goes down by your feet in a bundle anyone can pick up; a tool
+   keeps its wear. Bare hands, the map and the raft stay */
+function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='hand'||id==='map'||id==='raft'||(w==='hb'&&i===0))return false;
+ const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};
+ if(B_TOOLS.includes(id)){if(!P[id])return false;b['t_'+id]=P[id]|0||1;if(P.dur&&P.dur[id]!=null){b['u_'+id]=P.dur[id];delete P.dur[id]}P[id]=0}
+ else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
+ else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
+ L[i]=null;
+ let sp=null;for(let r=.5;r<=3&&!sp;r+=.4)for(let a=0;a<12&&!sp;a++){const x=P.x+Math.cos(P.ang+a/12*TAU)*r,y=P.y+Math.sin(P.ang+a/12*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
+ if(sp){b.x=sp[0];b.y=sp[1]}addProp(b);hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}
 function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};let n=0;
  for(const k in P.inv)if(P.inv[k]>0){b['b_'+k]=P.inv[k];P.inv[k]=0;n++}
  for(const t of B_TOOLS)if(P[t]){b['t_'+t]=P[t]|0||1;if(P.dur&&P.dur[t]!=null)b['u_'+t]=P.dur[t];P[t]=0;n++}
@@ -5884,6 +5946,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  if(gs.saber.size<gL(2))spawnGroup('saber',1,16);
  /* a terror bird stalks the plains and badlands */if(gs.terrorbird.size<gL(1))spawnGroup('terrorbird',1,18);
  /* now and then on a night by the shore, a giant sea turtle comes up the beach to lay its eggs */if(night&&R()<.02)archSpawn();
+ /* and the rest of the time one lives offshore */if(!gs.archelon.size&&R()<.2)archSea();
  /* imperobators hunt the cold country in pairs */if(gs.imperobator.size<gL(1))spawnGroup('imperobator',2,16);
  {let hn=0;const hb=gL(HBUD);for(const k in HMAX)hn+=gs[k].size;
   /* open plains big enough for sauropods are rare, so they get a search of their own: one herd near you when there's room */
@@ -7042,6 +7105,8 @@ function render3D(dt){rdt=dt;
  const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
  if(state!=='title')drawWeather(rdt);
  const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
+  /* co-op: the other players' torches light the night as yours does */
+  if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&p.tool==='torch'){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
   for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
   for(const v of vents.slice(0,12)){const[X,Y]=prj(v.x,v.y,gz(v.x,v.y));L.push({x:X,y:Y-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
@@ -8348,10 +8413,16 @@ let JRS=0,whT=0;cv.addEventListener('wheel',e=>{if(state!=='play')return;e.preve
 $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.target.closest('.hs');if(b){selectIdx(+b.dataset.i);b.blur()}});
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
-{const box=$('bag'),down=e=>{if(state!=='bag')return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null};
+{const box=$('bag'),down=e=>{if(state!=='bag')return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag)dragOn(el,e)};
  box.addEventListener('pointerdown',down);$('hotbar').addEventListener('pointerdown',down);
  /* drag: let go over another slot to drop it there */
- addEventListener('pointerup',e=>{if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el)});
+ addEventListener('pointerup',e=>{const g=DRG;dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
+  if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el);
+  /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
+  else if(!el&&g&&g.mv){ivPick=null;updInv()}});
+ addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
+ addEventListener('pointermove',e=>{if(!DRG)return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
+  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('#bag [data-iv],#hotbar [data-iv]');if(g.ov!==el){if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='play'||state==='craft')&&!yawDrag){yawDrag={id:e.pointerId,x:e.clientX,t:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}P.turnTip=1;e.preventDefault()}return}if(inMode==='pad')setMode('kb');if(e.button===0&&state==='play')actQ=true;
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
@@ -8486,12 +8557,14 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(15))openMap();if(pr(12))zoomStep();
   GP.act=b(2);GP.inter=false;if(pr(2))actQ=true;if(pr(7))useQ=true;if(pr(0)){if(placing)actQ=true;else jumpQ=true}GP.run=b(6);if(P&&P.riding){if(pr(10)||pr(6))rowToggle()}else if(pr(10))setRun(!runOn);
   /* placing: RB turns the piece; otherwise LB / RB step through the hotbar */
-  if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag()}
+  if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
+  if(HOLD&&HOLD.src==='padB'&&!b(1))holdEnd();
   GP.turn=0;GP.rx=rx;if(pr(4)&&!placing)selStep(-1);if(pr(5)&&!placing)selStep(1);if(pr(9))pause()}
  else if(state==='map'){if(pr(15)||pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
-  if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else bagTap(el);bagNav(0,0)}}else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
+  if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
+  if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
  else if(MENU&&$(MENU).classList.contains('on')){if(nav){const[a,c]=nav.split(',').map(Number);menuNav(a,c)}
@@ -8532,6 +8605,37 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */
 function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'');location.reload()}
+/* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
+   your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
+   the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */
+let HOLD=null,HOLD_DONE=-1e9;const DROP_T=1000,DROP_SHOW=400;
+const dropOk=(w,i)=>{if((w!=='hb'&&w!=='bag')||(w==='hb'&&i===0))return false;const id=(w==='hb'?P.slots:P.bag)[i];return!!id&&id!=='map'&&id!=='raft'};
+function holdOff(){if(!HOLD)return;clearTimeout(HOLD.t);clearTimeout(HOLD.s);if(HOLD.g)HOLD.g.remove();HOLD=null}
+/* let go: held long enough (even if a busy frame kept the timer waiting) drops it, otherwise nothing */
+function holdEnd(){const h=HOLD;if(h&&performance.now()-h.t0>=DROP_T)holdDrop(h);else holdOff()}
+function holdDrop(h){if(HOLD!==h)return;holdOff();if(state==='bag'){ivPick=null;ivDrag=null;dragOff()}if(dropSlot(h.w,h.i))HOLD_DONE=performance.now();if(state==='bag')renderBag()}
+function holdStart(w,i,src,x,y){holdOff();if(!dropOk(w,i))return;const h={w,i,src,x,y,g:null,t0:performance.now()};HOLD=h;
+ h.s=setTimeout(()=>{if(HOLD!==h)return;const el=document.querySelector(`#hotbar [data-iv="${w}"][data-i="${i}"],#bag [data-iv="${w}"][data-i="${i}"]`);if(!el)return;
+  const r=el.getBoundingClientRect(),g=document.createElement('div');g.id='holdRing';g.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;animation-duration:${DROP_T-DROP_SHOW}ms`;document.body.appendChild(g);h.g=g},DROP_SHOW);
+ h.t=setTimeout(()=>holdDrop(h),DROP_T)}
+{const hd=e=>{if((state!=='bag'&&state!=='play')||e.button>0)return;const el=e.target.closest('[data-iv]');if(!el)return;holdStart(el.dataset.iv,+el.dataset.i||0,'ptr',e.clientX,e.clientY)};
+ $('bag').addEventListener('pointerdown',hd);$('hotbar').addEventListener('pointerdown',hd);
+ addEventListener('pointermove',e=>{if(HOLD&&HOLD.src==='ptr'&&Math.hypot(e.clientX-HOLD.x,e.clientY-HOLD.y)>8)holdOff()});
+ addEventListener('pointerup',()=>{if(HOLD&&HOLD.src==='ptr')holdEnd()});addEventListener('pointercancel',()=>{if(HOLD&&HOLD.src==='ptr')holdOff()});
+ for(const id of['bag','hotbar'])$(id).addEventListener('contextmenu',e=>e.preventDefault());
+ /* the click that ends a hold doesn't also pick the (now empty) slot */
+ $('hotbar').addEventListener('click',e=>{if(performance.now()-HOLD_DONE<500)e.stopImmediatePropagation()},true);
+ /* G: what's in your hand; in the bag the slot you've picked (else your hotbar slot) */
+ addEventListener('keydown',e=>{if(e.code!=='KeyG'||e.repeat||(HOLD&&HOLD.src==='key'))return;
+  if(state==='play')holdStart('hb',P.sel,'key');else if(state==='bag'){if(ivPick&&(ivPick.w==='hb'||ivPick.w==='bag'))holdStart(ivPick.w,ivPick.v,'key');else holdStart('hb',P.sel,'key')}});
+ addEventListener('keyup',e=>{if(e.code==='KeyG'&&HOLD&&HOLD.src==='key')holdEnd()})}
+/* dragging a thing in the bag: a copy of its slot, a little bigger, under your finger or the mouse; where it came from
+   dims and the slot it's over lights up (the drop itself is the pick-and-place above) */
+let DRG=null;
+function dragOn(el0,e){dragOff();/* picking it up redraws the slots: measure the new one */const el=document.querySelector(`#bag [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"],#hotbar [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"]`)||el0,r=el.getBoundingClientRect(),g=document.createElement('div');g.id='dragIc';g.className='hs pk';g.innerHTML=el.innerHTML;
+ g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';document.body.appendChild(g);document.body.classList.add('dragging');
+ DRG={g,x0:e.clientX,y0:e.clientY,mv:0,ov:null}}
+function dragOff(){if(!DRG)return;DRG.g.remove();if(DRG.ov)DRG.ov.classList.remove('dov');DRG=null;document.body.classList.remove('dragging')}
 /* ---------- menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
@@ -8582,9 +8686,9 @@ function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
- tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Bag','Inventory and crafting'],['Map in hotbar','Open the map'],['Drag the island','Turn the view'],['Pause button','Pause']]};
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['Hold B / hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
+ tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map in hotbar','Open the map'],['Drag the island','Turn the view'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
 function optTab(k){OPT_TAB=k;for(const t of $('optTabs').querySelectorAll('.tab')){const on=t.dataset.otab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
@@ -10299,6 +10403,8 @@ function netWReset(){NET.byI=[];NET.byN=new Map();for(const p of props){if(p._i!
   if(p._i!=null){NET.byI[p._i]=p;if(q.g.delete(p._i))q.c.set(p._i,p);return res}
   if(!p._n)p._n=netId();NET.byN.set(p._n,p);if(q.g.delete(p._n))q.c.set(p._n,p);else q.a.set(p._n,p);return res};
  delProp=function(p){const res=d0(p);NDEL.add(p);const q=NET.wq;if(!NET.role||NET.ap||!q)return res;const r=netRef(p);if(r==null)return res;
+  /* taken here: a change to it already on its way from the other side (a torch's fuel, a fire, a rack) mustn't put it back */
+  (NET.tomb||(NET.tomb=new Map())).set(r,performance.now());
   if(q.a.delete(r)){NET.byN.delete(r);return res}q.c.delete(r);q.g.add(r);return res}}
 /* what a thing is, to send: its saved fields, with its clocks as "so long ago" (each page's clock starts at its own load) */
 function netRec(p){const c=svPick(p,SV_PT);delete c._n;if(typeof c.fT==='number')c.fT-=now;if(typeof c.t0==='number')c.t0-=now;return c}
@@ -10308,12 +10414,12 @@ function netWScan(){const q=NET.wq,x0=Math.max(0,Math.floor(P.x-NWR)),x1=Math.mi
 function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))return null;
  const m={t:'w',c:[],a:[],g:[...q.g]};for(const[r,p]of q.c)m.c.push([r,netRec(p)]);for(const[n,p]of q.a)m.a.push([n,netRec(p)]);
  for(const r of q.g)if(typeof r==='string')NET.byN.delete(r);q.c.clear();q.a.clear();q.g.clear();return m}
-function netWSet(r,c0){const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
+function netWSet(r,c0,chg){if(chg&&NET.tomb){const t=NET.tomb.get(r);if(t!=null){if(performance.now()-t<5000)return;NET.tomb.delete(r)}}const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
  let p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
  const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
  for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p)}
-function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c);for(const[n,c]of m.a||[])netWSet(n,c);
+function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);
  for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p))delProp(p);if(typeof r==='string')NET.byN.delete(r)}}
  catch(e){logEv('net world: '+e.message)}finally{NET.ap=0}}
 /* drops and carcasses near (x, y), as the host sends them */
