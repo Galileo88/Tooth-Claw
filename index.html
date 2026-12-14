@@ -297,9 +297,11 @@ body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:
 body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
 #bBag{position:fixed;z-index:3;min-height:0;padding:0 10px;font-size:15px}
 /* portrait is not supported: phones held upright get asked to turn sideways,and the game waits */
-#rot{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
+#rot{position:fixed;inset:0;z-index:2147483600;/* above the studio logo and splash (#boot) too */display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
 #rot canvas{width:96px;height:96px;image-rendering:pixelated}
 @media(orientation:portrait){body.touch #rot{display:flex}}
+/* a touch-first phone held upright gets the notice from the very first paint, before the scripts mark it touch */
+@media(orientation:portrait) and (pointer:coarse){#rot{display:flex}}
 @media(max-height:520px){#hud{padding:3px 6px 4px}}
 @media(max-width:440px){#mm{width:92px;height:46px}#clock{width:88px;height:30px}}
 #pick{left:0;top:0;padding:3px 9px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s steps(2);transform:translate(-50%,-100%)}
@@ -8252,7 +8254,21 @@ function eggSnd(kind,x,y,range=20){if(!AC||muted||!SNDB.egg)return false;const L
 function uiArt(){
  {const R=['.###########.','#,,,,,|,,,,,#','#,~~~~|~gg~,#','#,~gg~|gggg,#','#,gggg|gg~~,#','#,~gx~|~~~~,#','#,~~~~|~~~~,#','.###########.'],C={'#':'#6a4426',',':'#e6d2a0','|':'#c4a670','~':'#7cb8cc','g':'#5f9a46','x':'#c8342a'};
   ICO.map={u:px2(13,8,D=>{for(let y=0;y<8;y++)for(let x=0;x<13;x++){const c=C[R[y][x]];if(c)D[y*13+x]=C32(c)}}).toDataURL(),w:13,h:8}}
- {const c=$('rotIc'),g=c.getContext('2d');const R=['....########....','....#......#....','....#.####.#....','....#.####.#....','....#.####.#....','....#.####.#....','....#......#....','....###..###....','................','...#........#...','..##........##..','.###.#....#.###.','..##.#....#.##..','...#.######.#...','.....######.....','................'];for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(R[y][x]==='#'){g.fillStyle='#ffd25e';g.fillRect(x,y,1,1)}}
+ /* the "turn your phone sideways" picture: a phone outline that turns from upright to sideways under a curved arrow,
+   holds there, and starts again (only drawn while the notice shows) */
+{const c=$('rotIc');c.width=c.height=48;const g=c.getContext('2d'),Y='#ffd25e',r=$('rot');
+ const rr=(x,y,w,h,q)=>{g.beginPath();g.moveTo(x+q,y);g.arcTo(x+w,y,x+w,y+h,q);g.arcTo(x+w,y+h,x,y+h,q);g.arcTo(x,y+h,x,y,q);g.arcTo(x,y,x+w,y,q);g.closePath()};
+ const draw=t=>{const T=t%2.6,e=T<.7?0:T<1.4?sm((T-.7)/.7):T<2.3?1:1-sm((T-2.3)/.3);g.clearRect(0,0,48,48);
+  g.save();g.translate(24,24);
+  /* two arrows at opposite corners, both turning clockwise: the way the phone turns */
+  g.strokeStyle=g.fillStyle=Y;g.globalAlpha=.85;g.lineWidth=2.6;g.lineCap='round';const R=20;
+  for(const[a0,a1]of[[-PI*.97,-PI*.62],[PI*.03,PI*.38]]){g.beginPath();g.arc(0,0,R,a0,a1);g.stroke();
+   const hx=Math.cos(a1)*R,hy=Math.sin(a1)*R,tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1);g.beginPath();
+   g.moveTo(hx+tx*4.5,hy+ty*4.5);g.lineTo(hx-tx*1.2+nx*4,hy-ty*1.2+ny*4);g.lineTo(hx-tx*1.2-nx*4,hy-ty*1.2-ny*4);g.closePath();g.fill()}
+  /* the phone */
+  g.globalAlpha=1;g.rotate(e*PI/2);rr(-7,-12,14,24,3);g.fill();g.globalCompositeOperation='destination-out';rr(-5,-9,10,16,1);g.fill();
+  g.globalCompositeOperation='source-over';g.globalAlpha=.25;rr(-5,-9,10,16,1);g.fill();g.globalAlpha=1;g.beginPath();g.arc(0,9.6,1.2,0,TAU);g.fill();g.restore()};
+ draw(0);setInterval(()=>{if(r&&r.offsetWidth)draw(performance.now()/1000)},33)}
  const bars={iHp:[['.##.##.','#######','#######','.#####.','..###..','...#...'],'#e8473b','#ff9a8a','#a02a22'],
   iSta:[['...##','..##.','.##..','#####','..##.','.##..','##...'],'#c8ef5a','#f2ffb0','#7a9a2a']};
  for(const id in bars){const[r,c1,c2,c3]=bars[id],e=$(id);if(e)e.src=maskIcon(r,c1,c2,c3).toDataURL()}
@@ -8917,9 +8933,15 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  function toSplash(){try{vid.pause()}catch(e){}vid.removeAttribute('src');vid.load();setPhase('press')}
  function startAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}try{sndUnlock();sPreload()}catch(e){}}
  function playLogo(){setPhase('logo');let done=false;const end=()=>{if(done)return;done=true;toSplash()};
-  vid.onended=()=>{seen=true;try{localStorage.setItem('tcLogoSeen','1')}catch(e){}end()};vid.onerror=end;setTimeout(end,12000);
+  vid.onended=()=>{seen=true;try{localStorage.setItem('tcLogoSeen','1')}catch(e){}end()};vid.onerror=end;{let left=12000;const tk=setInterval(()=>{if(done){clearInterval(tk);return}if(!rotOn())left-=250;if(left<=0){clearInterval(tk);end()}},250)}/* the safety skip doesn't count time spent turned upright */
   vid.muted=false;vid.currentTime=0;const p=vid.play();if(p&&p.catch)p.catch(()=>{vid.muted=true;vid.play().catch(end)})}
- function onPress(){if(B.phase==='press'){startAudio();next()}else if(B.phase==='logo'&&seen)toSplash()}
+ /* held upright, the "turn your phone sideways" notice covers everything: the logo waits for it (and pauses if the phone
+    is turned upright part way through), and taps on the notice don't count as presses */
+ const rotOn=()=>{const r=$('rot');return!!r&&getComputedStyle(r).display!=='none'};
+ const rotWatch=()=>{if(B.phase==='logo'&&!vid.ended){if(rotOn())vid.pause();else if(vid.paused&&B.logoGo)vid.play().catch(()=>{})}};
+ addEventListener('resize',rotWatch);addEventListener('orientationchange',()=>setTimeout(rotWatch,250));
+ function whenLand(fn){if(!rotOn())return fn();const t=setInterval(()=>{if(!rotOn()){clearInterval(t);fn()}},200)}
+ function onPress(){if(rotOn())return;if(B.phase==='press'){startAudio();next()}else if(B.phase==='logo'&&seen)toSplash()}
  /* while the screen is up, input is its own: nothing reaches the menus behind it */
  const keep=e=>{if(!B.on)return;e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!/^(F5|F11|F12)$/.test(e.key))onPress();else if(e.type==='pointerdown')onPress()};
  for(const t of['keydown','keyup','pointerdown','pointerup','click','touchstart','touchend','wheel','contextmenu'])addEventListener(t,keep,true);
@@ -8939,7 +8961,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
    /* the screen always comes down, even if building throws (the error is still reported) */
    try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready)B.progress(.85+.15*Math.min(1,lateI/LATE.length));requestAnimationFrame(wait)}};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
- if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
+ if(intoGame){B.minT=1200;setPhase('load')}else{setPhase('logo');whenLand(()=>{B.logoGo=1;playLogo()})}
  return B})();
 /* ---------- landmarks: a few one-off places in every world: the bones of a giant, a pterosaur rookery on a high cliff (home
    of an apex quetzalcoatlus), a hot spring and a tar pit (pools in the land itself, carved when the island is made, so

@@ -100,9 +100,11 @@ body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:
 body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
 #bBag{position:fixed;z-index:3;min-height:0;padding:0 10px;font-size:15px}
 /* portrait is not supported: phones held upright get asked to turn sideways,and the game waits */
-#rot{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
+#rot{position:fixed;inset:0;z-index:2147483600;/* above the studio logo and splash (#boot) too */display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
 #rot canvas{width:96px;height:96px;image-rendering:pixelated}
 @media(orientation:portrait){body.touch #rot{display:flex}}
+/* a touch-first phone held upright gets the notice from the very first paint, before the scripts mark it touch */
+@media(orientation:portrait) and (pointer:coarse){#rot{display:flex}}
 @media(max-height:520px){#hud{padding:3px 6px 4px}}
 @media(max-width:440px){#mm{width:92px;height:46px}#clock{width:88px;height:30px}}
 #pick{left:0;top:0;padding:3px 9px;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s steps(2);transform:translate(-50%,-100%)}

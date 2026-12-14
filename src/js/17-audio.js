@@ -409,7 +409,21 @@ function eggSnd(kind,x,y,range=20){if(!AC||muted||!SNDB.egg)return false;const L
 function uiArt(){
  {const R=['.###########.','#,,,,,|,,,,,#','#,~~~~|~gg~,#','#,~gg~|gggg,#','#,gggg|gg~~,#','#,~gx~|~~~~,#','#,~~~~|~~~~,#','.###########.'],C={'#':'#6a4426',',':'#e6d2a0','|':'#c4a670','~':'#7cb8cc','g':'#5f9a46','x':'#c8342a'};
   ICO.map={u:px2(13,8,D=>{for(let y=0;y<8;y++)for(let x=0;x<13;x++){const c=C[R[y][x]];if(c)D[y*13+x]=C32(c)}}).toDataURL(),w:13,h:8}}
- {const c=$('rotIc'),g=c.getContext('2d');const R=['....########....','....#......#....','....#.####.#....','....#.####.#....','....#.####.#....','....#.####.#....','....#......#....','....###..###....','................','...#........#...','..##........##..','.###.#....#.###.','..##.#....#.##..','...#.######.#...','.....######.....','................'];for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(R[y][x]==='#'){g.fillStyle='#ffd25e';g.fillRect(x,y,1,1)}}
+ /* the "turn your phone sideways" picture: a phone outline that turns from upright to sideways under a curved arrow,
+   holds there, and starts again (only drawn while the notice shows) */
+{const c=$('rotIc');c.width=c.height=48;const g=c.getContext('2d'),Y='#ffd25e',r=$('rot');
+ const rr=(x,y,w,h,q)=>{g.beginPath();g.moveTo(x+q,y);g.arcTo(x+w,y,x+w,y+h,q);g.arcTo(x+w,y+h,x,y+h,q);g.arcTo(x,y+h,x,y,q);g.arcTo(x,y,x+w,y,q);g.closePath()};
+ const draw=t=>{const T=t%2.6,e=T<.7?0:T<1.4?sm((T-.7)/.7):T<2.3?1:1-sm((T-2.3)/.3);g.clearRect(0,0,48,48);
+  g.save();g.translate(24,24);
+  /* two arrows at opposite corners, both turning clockwise: the way the phone turns */
+  g.strokeStyle=g.fillStyle=Y;g.globalAlpha=.85;g.lineWidth=2.6;g.lineCap='round';const R=20;
+  for(const[a0,a1]of[[-PI*.97,-PI*.62],[PI*.03,PI*.38]]){g.beginPath();g.arc(0,0,R,a0,a1);g.stroke();
+   const hx=Math.cos(a1)*R,hy=Math.sin(a1)*R,tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1);g.beginPath();
+   g.moveTo(hx+tx*4.5,hy+ty*4.5);g.lineTo(hx-tx*1.2+nx*4,hy-ty*1.2+ny*4);g.lineTo(hx-tx*1.2-nx*4,hy-ty*1.2-ny*4);g.closePath();g.fill()}
+  /* the phone */
+  g.globalAlpha=1;g.rotate(e*PI/2);rr(-7,-12,14,24,3);g.fill();g.globalCompositeOperation='destination-out';rr(-5,-9,10,16,1);g.fill();
+  g.globalCompositeOperation='source-over';g.globalAlpha=.25;rr(-5,-9,10,16,1);g.fill();g.globalAlpha=1;g.beginPath();g.arc(0,9.6,1.2,0,TAU);g.fill();g.restore()};
+ draw(0);setInterval(()=>{if(r&&r.offsetWidth)draw(performance.now()/1000)},33)}
  const bars={iHp:[['.##.##.','#######','#######','.#####.','..###..','...#...'],'#e8473b','#ff9a8a','#a02a22'],
   iSta:[['...##','..##.','.##..','#####','..##.','.##..','##...'],'#c8ef5a','#f2ffb0','#7a9a2a']};
  for(const id in bars){const[r,c1,c2,c3]=bars[id],e=$(id);if(e)e.src=maskIcon(r,c1,c2,c3).toDataURL()}

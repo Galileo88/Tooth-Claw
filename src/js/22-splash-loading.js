@@ -38,9 +38,15 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  function toSplash(){try{vid.pause()}catch(e){}vid.removeAttribute('src');vid.load();setPhase('press')}
  function startAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}try{sndUnlock();sPreload()}catch(e){}}
  function playLogo(){setPhase('logo');let done=false;const end=()=>{if(done)return;done=true;toSplash()};
-  vid.onended=()=>{seen=true;try{localStorage.setItem('tcLogoSeen','1')}catch(e){}end()};vid.onerror=end;setTimeout(end,12000);
+  vid.onended=()=>{seen=true;try{localStorage.setItem('tcLogoSeen','1')}catch(e){}end()};vid.onerror=end;{let left=12000;const tk=setInterval(()=>{if(done){clearInterval(tk);return}if(!rotOn())left-=250;if(left<=0){clearInterval(tk);end()}},250)}/* the safety skip doesn't count time spent turned upright */
   vid.muted=false;vid.currentTime=0;const p=vid.play();if(p&&p.catch)p.catch(()=>{vid.muted=true;vid.play().catch(end)})}
- function onPress(){if(B.phase==='press'){startAudio();next()}else if(B.phase==='logo'&&seen)toSplash()}
+ /* held upright, the "turn your phone sideways" notice covers everything: the logo waits for it (and pauses if the phone
+    is turned upright part way through), and taps on the notice don't count as presses */
+ const rotOn=()=>{const r=$('rot');return!!r&&getComputedStyle(r).display!=='none'};
+ const rotWatch=()=>{if(B.phase==='logo'&&!vid.ended){if(rotOn())vid.pause();else if(vid.paused&&B.logoGo)vid.play().catch(()=>{})}};
+ addEventListener('resize',rotWatch);addEventListener('orientationchange',()=>setTimeout(rotWatch,250));
+ function whenLand(fn){if(!rotOn())return fn();const t=setInterval(()=>{if(!rotOn()){clearInterval(t);fn()}},200)}
+ function onPress(){if(rotOn())return;if(B.phase==='press'){startAudio();next()}else if(B.phase==='logo'&&seen)toSplash()}
  /* while the screen is up, input is its own: nothing reaches the menus behind it */
  const keep=e=>{if(!B.on)return;e.stopImmediatePropagation();if(e.type==='keydown'&&!e.repeat&&!/^(F5|F11|F12)$/.test(e.key))onPress();else if(e.type==='pointerdown')onPress()};
  for(const t of['keydown','keyup','pointerdown','pointerup','click','touchstart','touchend','wheel','contextmenu'])addEventListener(t,keep,true);
@@ -60,5 +66,5 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
    /* the screen always comes down, even if building throws (the error is still reported) */
    try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready)B.progress(.85+.15*Math.min(1,lateI/LATE.length));requestAnimationFrame(wait)}};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
- if(intoGame){B.minT=1200;setPhase('load')}else playLogo();
+ if(intoGame){B.minT=1200;setPhase('load')}else{setPhase('logo');whenLand(()=>{B.logoGo=1;playLogo()})}
  return B})();
