@@ -117,3 +117,8 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
+/* your tribe, under the health and stamina */
+#tribe{grid-column:1/-1;display:flex;flex-direction:column;gap:1px;margin-top:4px;font-size:15px;line-height:1.15;color:#efe6d0;text-shadow:2px 2px 0 #1e140a,0 0 3px #000;pointer-events:none}
+#tribe b{color:var(--gold);font-size:16px;letter-spacing:.5px}#tribe span{padding-left:8px}#tribe .dn{color:#ff7a6a}
+body:not(.touch) #tribe{font-size:22px;margin-top:6px}body:not(.touch) #tribe b{font-size:24px}
+#tribe[hidden]{display:none}

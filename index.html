@@ -189,7 +189,7 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 <div id="lmCard" class="ui" aria-live="polite"><p class="k"></p><h3></h3></div>
 <div id="ftCard" class="ui" aria-live="polite"><img alt=""><div><p class="k">Achievement</p><h3></h3><p class="d"></p></div></div>
 <div id="hbName" class="ui" aria-live="polite"></div>
-<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><canvas id="cvSta" width="95" height="9" role="img" aria-label="Stamina"></canvas></div>
+<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><canvas id="cvSta" width="95" height="9" role="img" aria-label="Stamina"></canvas><div id="tribe" hidden></div></div>
 <div id="hotbar" class="ui pn" role="toolbar" aria-label="Hotbar"></div>
 <button id="bBag" class="sq ui touchonly">Bag</button>
 <div id="pick" class="ui pn" aria-live="polite"></div>
@@ -313,6 +313,11 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
+/* your tribe, under the health and stamina */
+#tribe{grid-column:1/-1;display:flex;flex-direction:column;gap:1px;margin-top:4px;font-size:15px;line-height:1.15;color:#efe6d0;text-shadow:2px 2px 0 #1e140a,0 0 3px #000;pointer-events:none}
+#tribe b{color:var(--gold);font-size:16px;letter-spacing:.5px}#tribe span{padding-left:8px}#tribe .dn{color:#ff7a6a}
+body:not(.touch) #tribe{font-size:22px;margin-top:6px}body:not(.touch) #tribe b{font-size:24px}
+#tribe[hidden]{display:none}
 </style>
 <div id="pad" class="ui touchonly"><div id="base"></div><div id="knob"></div></div>
 <div id="btns" class="ui">
@@ -10125,7 +10130,7 @@ function netSendWorld(w,rp){const j=JSON.stringify(netGuestSave(rp)),n=Math.ceil
  w.send({t:'welcome',size:WSIZE,n});for(let i=0;i<n;i++)w.send({t:'wpart',i,d:j.slice(i*NCH,(i+1)*NCH)})}
 /* a free spot to stand near (x, y) */
 function netSpot(x,y){for(let r=2;r<8;r+=.5)for(let a=0;a<12;a++){const u=x+Math.cos(a/12*TAU+r)*r,v=y+Math.sin(a/12*TAU+r)*r;if(walk(u,v)&&canStand(u,v,.4))return[u,v]}return[x,y]}
-function netStop(){if(NET.role==='host'){clStop();for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
+function netStop(){setTimeout(()=>{try{netTribeHud()}catch(e){}},0);if(NET.role==='host'){clStop();for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
  if(NET.role==='guest'||NET.role==='joining'){if(NET.hc){if(NET.role==='guest')NET.hc.send({t:'me',s:netMe()});/* your latest self, for the world to keep */NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}}
  try{if(NET.tr)NET.tr.close();if(NET.peer)NET.peer.destroy()}catch(e){}
  if(NET.death0!=null){DEATH=NET.death0;NET.death0=null}if(P&&P.dn>0)netRealDie(P.dnc||'Bled out.');
@@ -10239,7 +10244,7 @@ function netTick(dt){const t=performance.now();
   if((NET.meT+=dt)>=5){NET.meT=0;NET.hc.send({t:'me',s:netMe()})}
   if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
   NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null,ev:NET.sq.length?NET.sq.splice(0):undefined})}}
- if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick()}}
+ if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick();netTribeHud()}}
  if((NET.fgT=(NET.fgT||0)+dt)>=.5&&FOG.seen&&(NET.role==='host'||NET.role==='guest')){NET.fgT=0;for(const p of bandMates())netFogAt(p.x,p.y)}
  netPing()
  /* other players drawn where they are, eased between updates */
@@ -10382,7 +10387,7 @@ function netBandDo(from,m){NET.bd=NET.bd||{};NET.boff=NET.boff||{};const now2=pe
 function netBandTidy(){const n={};for(const id in NET.bd)n[NET.bd[id]]=(n[NET.bd[id]]||0)+1;for(const id in NET.bd)if(n[NET.bd[id]]<2)delete NET.bd[id]}
 function netBandSend(ev){const m={t:'band',bd:Object.assign({},NET.bd),ev};for(const w of NET.conns)if(w.rp)w.send(m);netBandSet(m)}
 /* everyone: the new table, and what happened */
-function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{};const ev=m.ev;
+function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{};const ev=m.ev;setTimeout(netTribeHud,0);
  if(ev&&ev.k==='join'&&sameBand(NPID,ev.a)){
   if(ev.a===NPID){toast(`You and ${netName(ev.b)} are now a tribe`);for(const p of bandMates())netSendFog(p.pid)}
   else{toast(`${netName(ev.a)} joined your tribe`);netSendFog(ev.a)}}
@@ -10571,6 +10576,13 @@ function netBgOn(){if(NBG.w||NET.role!=='host'||!document.hidden)return;NBG.last
  try{NBG.w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));NBG.w.onmessage=netBgStep}
  catch(e){NBG.w={terminate(){clearInterval(this.i)},i:setInterval(netBgStep,50)}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)netBgOn();else if(NBG.w){NBG.w.terminate();NBG.w=null}});
+/* your tribe under the health and stamina: its name (after whoever started it, the first to invite) and who's in it
+   with you, a downed tribemate in red. Kept up to date twice a second and whenever the tribes change */
+function netTribeHud(){const e=$('tribe');if(!e)return;const b=(NET.role==='host'||NET.role==='guest')?bandOf(NPID):null;
+ if(!b){if(!e.hidden){e.innerHTML='';e.hidden=true}return}
+ NET.bnm=NET.bnm||{};const fp=b.slice(1);if(fp===NPID||netPById(fp))NET.bnm[b]=netName(fp);const tn=NET.bnm[b]?NET.bnm[b]+"'s tribe":'Your tribe';
+ let h=`<b>${esc(tn)}</b><span>${esc(NNAME)} (you)</span>`;for(const p of bandMates())h+=`<span${p.dn>0?' class="dn"':''}>${esc(p.pnm||'A player')}${p.dn>0?' - down':''}</span>`;
+ if(e.innerHTML!==h)e.innerHTML=h;e.hidden=false}
 /* ================= shared worlds in the cloud (Firestore, project tooth-claw) =================
    A shared world lives online under a long secret id (WCID, kept in its saves), so anyone who has played it can open it
    again later, host or not. The cloud copy is one document (worlds/<id>): the world save, gzipped (v version, d data,

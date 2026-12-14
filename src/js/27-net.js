@@ -108,7 +108,7 @@ function netSendWorld(w,rp){const j=JSON.stringify(netGuestSave(rp)),n=Math.ceil
  w.send({t:'welcome',size:WSIZE,n});for(let i=0;i<n;i++)w.send({t:'wpart',i,d:j.slice(i*NCH,(i+1)*NCH)})}
 /* a free spot to stand near (x, y) */
 function netSpot(x,y){for(let r=2;r<8;r+=.5)for(let a=0;a<12;a++){const u=x+Math.cos(a/12*TAU+r)*r,v=y+Math.sin(a/12*TAU+r)*r;if(walk(u,v)&&canStand(u,v,.4))return[u,v]}return[x,y]}
-function netStop(){if(NET.role==='host'){clStop();for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
+function netStop(){setTimeout(()=>{try{netTribeHud()}catch(e){}},0);if(NET.role==='host'){clStop();for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
  if(NET.role==='guest'||NET.role==='joining'){if(NET.hc){if(NET.role==='guest')NET.hc.send({t:'me',s:netMe()});/* your latest self, for the world to keep */NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}}
  try{if(NET.tr)NET.tr.close();if(NET.peer)NET.peer.destroy()}catch(e){}
  if(NET.death0!=null){DEATH=NET.death0;NET.death0=null}if(P&&P.dn>0)netRealDie(P.dnc||'Bled out.');
@@ -222,7 +222,7 @@ function netTick(dt){const t=performance.now();
   if((NET.meT+=dt)>=5){NET.meT=0;NET.hc.send({t:'me',s:netMe()})}
   if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
   NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null,ev:NET.sq.length?NET.sq.splice(0):undefined})}}
- if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick()}}
+ if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick();netTribeHud()}}
  if((NET.fgT=(NET.fgT||0)+dt)>=.5&&FOG.seen&&(NET.role==='host'||NET.role==='guest')){NET.fgT=0;for(const p of bandMates())netFogAt(p.x,p.y)}
  netPing()
  /* other players drawn where they are, eased between updates */
@@ -365,7 +365,7 @@ function netBandDo(from,m){NET.bd=NET.bd||{};NET.boff=NET.boff||{};const now2=pe
 function netBandTidy(){const n={};for(const id in NET.bd)n[NET.bd[id]]=(n[NET.bd[id]]||0)+1;for(const id in NET.bd)if(n[NET.bd[id]]<2)delete NET.bd[id]}
 function netBandSend(ev){const m={t:'band',bd:Object.assign({},NET.bd),ev};for(const w of NET.conns)if(w.rp)w.send(m);netBandSet(m)}
 /* everyone: the new table, and what happened */
-function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{};const ev=m.ev;
+function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{};const ev=m.ev;setTimeout(netTribeHud,0);
  if(ev&&ev.k==='join'&&sameBand(NPID,ev.a)){
   if(ev.a===NPID){toast(`You and ${netName(ev.b)} are now a tribe`);for(const p of bandMates())netSendFog(p.pid)}
   else{toast(`${netName(ev.a)} joined your tribe`);netSendFog(ev.a)}}
@@ -554,3 +554,10 @@ function netBgOn(){if(NBG.w||NET.role!=='host'||!document.hidden)return;NBG.last
  try{NBG.w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));NBG.w.onmessage=netBgStep}
  catch(e){NBG.w={terminate(){clearInterval(this.i)},i:setInterval(netBgStep,50)}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)netBgOn();else if(NBG.w){NBG.w.terminate();NBG.w=null}});
+/* your tribe under the health and stamina: its name (after whoever started it, the first to invite) and who's in it
+   with you, a downed tribemate in red. Kept up to date twice a second and whenever the tribes change */
+function netTribeHud(){const e=$('tribe');if(!e)return;const b=(NET.role==='host'||NET.role==='guest')?bandOf(NPID):null;
+ if(!b){if(!e.hidden){e.innerHTML='';e.hidden=true}return}
+ NET.bnm=NET.bnm||{};const fp=b.slice(1);if(fp===NPID||netPById(fp))NET.bnm[b]=netName(fp);const tn=NET.bnm[b]?NET.bnm[b]+"'s tribe":'Your tribe';
+ let h=`<b>${esc(tn)}</b><span>${esc(NNAME)} (you)</span>`;for(const p of bandMates())h+=`<span${p.dn>0?' class="dn"':''}>${esc(p.pnm||'A player')}${p.dn>0?' - down':''}</span>`;
+ if(e.innerHTML!==h)e.innerHTML=h;e.hidden=false}
