@@ -68,7 +68,7 @@ function chunk(cx,cy){const key=cy*1000+cx;let c=CHK.get(key);if(c){CHK.delete(k
    the surf doesn't roll in */
 let SEAO=null;
 function seaMask(){const OP=new Uint8Array(N*N),Q=[];for(let i=0;i<N;i++)for(const k of[i,(N-1)*N+i,i*N,i*N+N-1])if(!T[k]&&!OP[k]){OP[k]=1;Q.push(k)}
- while(Q.length){const k=Q.pop(),x=k%N,y=(k/N)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const q=ny*N+nx;if(!T[q]&&!OP[q]){OP[q]=1;Q.push(q)}}}
+ while(Q.length){const k=Q.pop(),x=k%N,y=(k/N)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=N||ny>=N)continue;const q=ny*N+nx;if(!T[q]&&!OP[q]&&!(RIVM&&RIVM[q])){OP[q]=1;Q.push(q)}/* the river is fresh water, not sea */}}
  SEAO=OP}
 const isSea=(x,y)=>{if(!SEAO)return true;const i=Math.floor(x),j=Math.floor(y);for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=i+a,v=j+b;if(u<0||v<0||u>=N||v>=N)return true;if(SEAO[v*N+u]===1)return true}return false};
 function initGround(){seaMask();GW=N*32;GH=N*16+CLIFF+4;CXN=Math.ceil(GW/CS);CYN=Math.ceil(GH/CS);CHK.clear();
@@ -78,7 +78,7 @@ function initGround(){seaMask();GW=N*32;GH=N*16+CLIFF+4;CXN=Math.ceil(GW/CS);CYN
  for(let k=0;k<N*N;k++)SDT[k]=T[k]?DL[k]-.5:-(DW[k]-.5);
  NEAR=new Uint8Array(N*N);for(let k=0;k<N*N;k++)NEAR[k]=Math.abs(SDT[k])<3.6?1:0;
  mb=mkC(N,N);const m=mb.getContext('2d'),mi=m.createImageData(N,N),MC=[[22,104,124],[226,204,140],[96,168,70],[46,106,52],[96,104,60],[34,74,60],[196,112,70],[128,122,110],[56,50,48],[236,242,248],[150,160,140],[170,212,232],0,0,0,[150,164,72]];
- for(let k=0;k<N*N;k++){const c=BLK[k]?(T[k]===8?[90,70,62]:[214,214,220]):!T[k]&&LMQ&&LMQ[k]?(LMQ[k]===80?[26,22,26]:[62,170,190]):MC[T[k]];mi.data.set([c[0],c[1],c[2],255],k*4)}m.putImageData(mi,0,0)}
+ for(let k=0;k<N*N;k++){const c=BLK[k]?(T[k]===8?[90,70,62]:[214,214,220]):!T[k]&&LMQ&&LMQ[k]?(LMQ[k]===80?[26,22,26]:[62,170,190]):FORD&&FORD[k]>=128?[140,176,170]:MC[T[k]];mi.data.set([c[0],c[1],c[2],255],k*4)}m.putImageData(mi,0,0)}
 function bakeWater(){const r=mkR(77),ds=[];for(let i=0;i<24;i++)ds.push({x:r()*64|0,y:r()*32|0,l:2+(r()*4|0),p:r()*TAU,t:r()<.7});
  WP=[];for(let f=0;f<8;f++){const cc=mkC(64,32),g=cc.getContext('2d');g.fillStyle='#2a84a0';g.fillRect(0,0,64,32);
   for(const d of ds){const a=f/8*TAU+d.p,s=Math.sin(a);if(s<-.3)continue;const x=(d.x+Math.round(Math.cos(a)*2)+64)%64;g.fillStyle=d.t?(s>.7?'#86d4e2':'#56b0c8'):'#20708c';g.fillRect(x,d.y,d.l,1);if(x+d.l>64)g.fillRect(x-64,d.y,d.l,1)}
@@ -106,6 +106,9 @@ const TSET={cyp:1,pine:1,dead:1,spine:1},RSET={rockR:1,rockB:1,rockS:1},FB={spin
 const sset=k=>SPR[k]||SPR[FB[k]];
 function mk(k,x,y){const p={k,x,y,v:R()*12|0,ph:R()*7,sh:0,rg:0};if(TSET[k]){p.ts=k;p.k=k='tree'}if(RSET[k]){p.rs=k;p.k=k='rock'}
  if(k==='tree')p.hp=5;if(k==='palm'){p.hp=3;p.co=1+(R()*3|0)}if(k==='rock')p.amt=5;if(k==='bush')p.be=2+(R()*3|0);return p}
+/* trees keep about a tile and a half back from water (no trunks on the bank, no canopy over the river); palms on the
+   beach and swamp cypresses are left as they are, they belong by the water */
+const TREEK=new Set(['tree','pine','spine','dead','palm']);
 const PD={1:[['palm',.1],['rock',.03]],2:[['tree',.06],['bush',.07],['rock',.04],['palm',.015]],3:[['tree',.42],['bush',.1],['rock',.04]],4:[['cyp',.16],['bush',.05]],5:[['pine',.3],['rock',.05],['bush',.03]],
  6:[['dead',.04],['rockR',.1],['bush',.015]],7:[['rock',.12],['pine',.05]],8:[['rockB',.1],['dead',.05]],9:[['spine',.07],['rockS',.05],['bush',.012]],10:[['spine',.06],['dead',.02],['rockS',.04],['bush',.03]],11:[['rockS',.008]]};
 const DD={2:[['tuft',.3],['flower',.07]],3:[['fern',.3],['jtuft',.2]],4:[['reed',.35],['jtuft',.1]],5:[['fern',.2],['jtuft',.12]],6:[['dry',.14],['pebble',.03]],7:[['pebble',.1],['jtuft',.05]],8:[['vent',.025],['pebbleB',.06]],9:[['drift',.12]],10:[['ftuft',.22],['drift',.06]]},
@@ -124,7 +127,7 @@ function genProps(){props=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[]
   const dl=DD[t];if(dl){let r=R();for(const[dk,pr]of dl){if(r<pr){const v=R()*3|0,d={x:i+.2+R()*.6,y:j+.2+R()*.6,k:dk,v,ph:R()*9,fr:dk==='vent'?SPR.vent:dk==='flower'?[SPR.flower[v%4]]:SPR[dk][v%SPR[dk].length]};if(!land(d.x,d.y))break;
      if(dk==='vent'){d.sp=DSP[dk]||0;VSPOT.push(d)}else if(tr!==TALL)decor.push(d);break}r-=pr}}
   if(Math.hypot(i+.5-START[0],j+.5-START[1])<(STARTB?4.5:3))continue;const pl=PD[t];if(!pl)continue;let q=R();
-  for(const[pk,pr]of pl){if(q<pr){const x=i+.25+R()*.5,y=j+.25+R()*.5;if(canStand(x,y,.3)&&!rampZone(x,y))addProp(mk(pk,x,y));break}q-=pr}}
+  for(const[pk,pr]of pl){if(q<pr){const x=i+.25+R()*.5,y=j+.25+R()*.5;if(canStand(x,y,.3)&&!rampZone(x,y)&&!(TREEK.has(pk)&&t!==1&&SDw(x,y)<1.5))addProp(mk(pk,x,y));break}q-=pr}}
  /* sticks in the woods, stones on hard ground, plus a few right by the start */
  const SD2={1:[0,.03],2:[.05,.035],3:[.08,.02],4:[.05,.012],5:[.07,.03],6:[.03,.05],7:[.012,.08],8:[.012,.06],9:[.01,.02],10:[.03,.03]};
  const loose=(k,x,y)=>{if(!walk(x,y)||rampZone(x,y))return false;const p=mk(k,x,y);p.ang=R()*TAU;addProp(p);return true};
@@ -138,9 +141,10 @@ function genProps(){props=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[]
  {const WR=mkR((WSEED^0x1a4e)|0),lake=k=>!T[k]&&SEAO&&!SEAO[k]&&!(LMQ&&LMQ[k]),o1=(WSEED%997)*.37,o2=(WSEED%577)*.53;
   for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){const k=j*N+i;let wet=lake(k);
    if(!wet){if(!T[k]||BLK[k])continue;let by=false;for(let v=-1;v<=1&&!by;v++)for(let u=-1;u<=1;u++)if(lake(k+v*N+u)){by=true;break}if(!by)continue}
+   const rv=RIVI&&RIVI[k]>=0;/* the river: cattails only right along the banks (not on the fords), no lily pads on running water */
    for(let c=0;c<3;c++){const x=i+WR(),y=j+WR(),dd=-SDw(x,y),pk=WR(),pv=WR(),ph=WR()*9;
-    if(dd>-.45&&dd<1.3&&vn(x/4.5+o1,y/4.5+o2)>.44&&pk<.5){const v=pv*4|0;decor.push({x,y,k:'cattail',v,ph,fr:(dd>.08?SPR.cattailW:SPR.cattail)[v]})}
-    else if(wet&&dd>1.1&&dd<8&&vn(x/6+o2+40,y/6+o1+17)>.5&&pk<.28){const v=pv*8|0;decor.push({x,y,k:'lily',v,ph,fr:SPR.lily[v]})}}}}
+    if(dd>-.45&&dd<(rv?.4:1.3)&&!(rv&&fordAt(x,y))&&vn(x/4.5+o1,y/4.5+o2)>.44&&pk<.5){const v=pv*4|0;decor.push({x,y,k:'cattail',v,ph,fr:(dd>.08?SPR.cattailW:SPR.cattail)[v]})}
+    else if(wet&&!rv&&dd>1.1&&dd<8&&vn(x/6+o2+40,y/6+o1+17)>.5&&pk<.28){const v=pv*8|0;decor.push({x,y,k:'lily',v,ph,fr:SPR.lily[v]})}}}}
  /* the tall grass itself: three clumps a tile, from a random stream of its own */
  {const TR=mkR((WSEED^0x7a11)|0);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(T[k]!==TALL||BLK[k])continue;
   for(let c=0;c<3;c++){const x=i+(c+.15+TR()*.7)/3,y=j+.1+TR()*.8,v=TR()*SPR.tall.length|0;if(!land(x,y))continue;decor.push({x,y,k:'tall',v,ph:TR()*9,fr:SPR.tall[v],bn:0,bk:0})}}}

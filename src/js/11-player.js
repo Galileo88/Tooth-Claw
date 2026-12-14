@@ -445,8 +445,10 @@ function wakeUp(){(P.did||(P.did={})).slept=1;const p=props.find(q=>q.k==='lean'
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
 const DECK_L=.56,DECK_W=.44;
 /* the raft glides on after you stop rowing, slowing to a stop; anything in the way stops it. You move with it */
-function raftDrift(dt){const k=Math.exp(-1.1*dt);P.rvx*=k;P.rvy*=k;P.dvx=P.dvy=0;if(Math.hypot(P.rvx,P.rvy)<.02){P.rvx=P.rvy=0;return}
- const dx=P.rvx*dt,dy=P.rvy*dt,nx=P.rx+dx,ny=P.ry+dy;if(nx<2||ny<2||nx>N-2||ny>N-2||land(nx,ny)){P.rvx=P.rvy=0;return}
+function raftDrift(dt){const k=Math.exp(-1.1*dt);P.rvx*=k;P.rvy*=k;P.dvx=P.dvy=0;if(Math.hypot(P.rvx,P.rvy)<.02)P.rvx=P.rvy=0;
+ /* in the river the current carries the raft along with whatever way it was already gliding */
+ const f=flowAt(P.rx,P.ry);if(!f&&!P.rvx&&!P.rvy)return;
+ const dx=(P.rvx+(f?f[0]:0))*dt,dy=(P.rvy+(f?f[1]:0))*dt,nx=P.rx+dx,ny=P.ry+dy;if(nx<2||ny<2||nx>N-2||ny>N-2||land(nx,ny)){P.rvx=P.rvy=0;return}
  P.rx=nx;P.ry=ny;P.x+=dx;P.y+=dy;P.dvx=dx;P.dvy=dy}
 /* walking on the deck: kept inside the raft's outline, turned with the raft */
 function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,ey=P.y+dy-P.ry;
@@ -478,7 +480,7 @@ function updPlayer(dt){if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Op
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,
     and only out where the caustics fade (~1.5 deep) does the player lose their footing and swim (and back at 1.3 to stand again) */
- const wet=!P.riding&&!land(P.x,P.y),dep=wet?Math.max(0,-SDw(P.x,P.y)):0,swim=wet&&dep>(P.swim?1.3:1.5);P.swim=swim;P.dep=dep;
+ const wet=!P.riding&&!land(P.x,P.y),dep=wet?Math.max(0,-SDw(P.x,P.y))*(fordAt(P.x,P.y)?0:1)+(wet&&fordAt(P.x,P.y)?.6:0):0,swim=wet&&dep>(P.swim?1.3:1.5);P.swim=swim;P.dep=dep;
  poolPlayer(dt,wet,dep,moving);const wzT=swim?12.5:wet?Math.min(1,dep/1.5)*11:0;P.wz=(P.wz||0)+(wzT-(P.wz||0))*Math.min(1,dt*7);
  if(swim){P.sta=Math.max(0,P.sta-dt*(running?12:moving?6:0));/* treading water still: no drain */if(P.sta<=0){P.ex=true;
    P.drown=(P.drown||0)+dt;hurtP(dt*14,'drown');if(R()<dt*6)burst(P.x,P.y,'#e8fbff',2,6,.4,1)}else P.drown=0}
@@ -497,7 +499,9 @@ function updPlayer(dt){if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Op
  else if(moving&&!rooted&&!P.climb&&!P.perch){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;
   const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?2.9:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  if(P.riding&&P.row&&dt>0){P.rvx=(P.x-ox)/dt;P.rvy=(P.y-oy)/dt;P.rx=P.x;P.ry=P.y;P.ra=P.ang}
- const mvd=Math.hypot(P.x-ox-(deck?P.dvx||0:0),P.y-oy-(deck?P.dvy||0:0));P.mv=mvd>dt*.25;P.sea=!land(P.x,P.y);
+ const mvd=Math.hypot(P.x-ox,P.y-oy)/* ox,oy are taken after raftDrift, so the drift is already out (taking it off again made the current count as walking) */;P.mv=mvd>dt*.25;P.sea=!land(P.x,P.y);
+ /* in the river the current carries you, swimming or rowing (after the stroke, so drifting alone doesn't count as swimming forward) */
+ {const f=P.alive&&(wet||P.riding&&P.row)?flowAt(P.x,P.y):null;if(f){const kf=!P.riding&&!P.swim?.3:1;/* wading (a ford, the shallows) only nudges you */move(P,f[0]*kf*dt,f[1]*kf*dt);P.sea=!land(P.x,P.y);if(P.riding){P.rx=P.x;P.ry=P.y}}}/* rowing, you are the raft: it goes with you (standing on the deck, raftDrift carries it) */
  P.run=running;P.gait=running?'run':'walk';if(P.mv){const pw=P.wp;P.wp+=mvd/(P.swim?(running?.9:.7):gaitTiles(HG[P.gait]));if(Math.floor(pw*2)!==Math.floor(P.wp*2))pStep();if(!P.sea&&P.gait!=='walk'&&Math.floor(pw*2)!==Math.floor(P.wp*2))puff(P.x-P.fx*.2,P.y-P.fy*.2,'dust')}else P.it+=dt;
  P.cd-=dt;P.atk=Math.max(0,P.atk-dt);swingTrail();P.iv-=dt;P.hurt-=dt;
  /* a tap always acts once; holding the action button (F, X, Use) only repeats while you stand still */

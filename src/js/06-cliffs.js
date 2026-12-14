@@ -21,7 +21,7 @@ const mkRampZone=(RA0,RA1,RW2)=>(x,y)=>{for(const R of RMP){const ex=x-R.x,ey=y-
 function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null;RMP=[];CTHt=null;CTB=null;if(!CLIFFS_ON)return;
  const r=mkR((WSEED^0x2c1f)|0),o=[r()*300,r()*300,r()*300,r()*300],p1=15*BSC,p2=5.5*BSC,n=2*N+1,sm2=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  /* suitability per tile, softened over the neighbours so a plateau fades out at a biome border instead of stopping on it */
- let W=new Float32Array(N*N);for(let k=0;k<N*N;k++){const t=T[k]===TALL?15:T[k];W[k]=(CBIO[t]||0)*sm2((SDT[k]-3)/4)*sm2((Math.hypot(k%N+.5-START[0],((k/N)|0)+.5-START[1])-9)/6)}
+ let W=new Float32Array(N*N);for(let k=0;k<N*N;k++){const t=T[k]===TALL?15:T[k];W[k]=(CBIO[t]||0)*sm2((SDT[k]-3)/4)*sm2((Math.hypot(k%N+.5-START[0],((k/N)|0)+.5-START[1])-9)/6)*(VOLC?sm2((Math.hypot(k%N+.5-VOLC.x,((k/N)|0)+.5-VOLC.y)-VOLC.rb*1.15-3)/6):1)}
  for(let it=0;it<3;it++){const V=new Float32Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let a=0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++)a+=W[(j+v)*N+i+u];V[j*N+i]=a/9}W=V}
  const Wt=(x,y)=>{const fx=x-.5,fy=y-.5,i=Math.max(0,Math.min(N-2,Math.floor(fx))),j=Math.max(0,Math.min(N-2,Math.floor(fy))),ax=Math.min(1,Math.max(0,fx-i)),ay=Math.min(1,Math.max(0,fy-j)),k=j*N+i;
   return W[k]*(1-ax)*(1-ay)+W[k+1]*ax*(1-ay)+W[k+N]*(1-ax)*ay+W[k+N+1]*ax*ay};
@@ -61,6 +61,16 @@ function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null
  const SOFT=(F,th,mark,also)=>{const D=new Float32Array(n*n),U=new Float32Array(n*n);mark(D,U);
    const bl=A=>{let B=A;for(let it=0;it<2;it++){const C=new Float32Array(n*n),RZ=new Uint8Array(n);for(let j=0;j<n;j++){let z=1;for(let i=0,o=j*n;i<n;i++)if(B[o+i]!==0){z=0;break}RZ[j]=z}for(let j=1;j<n-1;j++){if(RZ[j-1]&&RZ[j]&&RZ[j+1])continue;for(let i=1;i<n-1;i++){const k=j*n+i;C[k]=(B[k-n-1]+B[k-n]+B[k-n+1]+B[k-1]+B[k]+B[k+1]+B[k+n-1]+B[k+n]+B[k+n+1])/9}}B=C}return B},Db=bl(D),Ub=bl(U);
    for(let k=0;k<n*n;k++){const d=Math.max(D[k],Db[k]),u=Math.max(U[k],Ub[k]);if(d>0&&F[k]>th-.25){F[k]-=d*(F[k]-(th-.25));if(also&&D[k])also(k)}if(u>0&&F[k]<th+.25)F[k]+=u*(th+.25-F[k])}};
+ /* the meteor crater: the field is a ring over its rim (rising from the coast, highest along the middle, dropping to the
+    crater floor), so the rim stands as cliffs facing the sea outside and the crater inside, a double wall at its
+    heart; it fades out at the gap where the sea broke in */
+ if(CRT){const C=CRT,R1=C.Rn*1.1;/* the same sea fade as every other cliff (no cliff within 3 tiles of the sea, full height from 7), softened the same way */
+   let Ws=new Float32Array(N*N);for(let k=0;k<N*N;k++)Ws[k]=sm2((SDT[k]-3)/4);for(let it=0;it<3;it++){const V=new Float32Array(N*N);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){let a=0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++)a+=Ws[(j+v)*N+i+u];V[j*N+i]=a/9}Ws=V}
+   const Wsea=(x,y)=>{const fx=x-.5,fy=y-.5,i=Math.max(0,Math.min(N-2,Math.floor(fx))),j=Math.max(0,Math.min(N-2,Math.floor(fy))),ax=Math.min(1,Math.max(0,fx-i)),ay=Math.min(1,Math.max(0,fy-j)),k=j*N+i;return Ws[k]*(1-ax)*(1-ay)+Ws[k+1]*ax*(1-ay)+Ws[k+N]*(1-ax)*ay+Ws[k+N+1]*ax*ay};
+   for(let j=Math.max(0,Math.floor((C.y-R1)*2));j<=Math.min(n-1,(C.y+R1)*2);j++)for(let i=Math.max(0,Math.floor((C.x-R1)*2));i<=Math.min(n-1,(C.x+R1)*2);i++){
+   const x=i/2,y=j/2,dm=Math.hypot(x-C.x,y-C.y)/C.Rn;if(dm>1.08)continue;const t=tile(Math.floor(x),Math.floor(y));
+   const da=C.gd(x,y),gap=sm2((da-.26-.1*dm)/.3),u=(dm-.57)/(.93-.57);
+   E[j*n+i]=t===6||t===7?(u>0&&u<1?(.4+.4*Math.sin(PI*u)+(vn(x/3.1+o[1],y/3.1+o[0])-.5)*.12)*gap:.2)*Wsea(x,y):0}}
  SOFT(E,CA[1],D=>THIN(E,CA[1],k=>{D[k]=1}));
  SOFT(E,CA[1],(D,U)=>THINL(E,CA[1],.85,k=>{U[k]=1}));
  SOFT(E,CA[1],(D,U)=>CLEAN(E,CA[1],(k,up)=>{(up?D:U)[k]=1}));
@@ -416,13 +426,20 @@ const CF_KEEP=700;
 function cfFree(g){for(const b of[g.b,g.cb])if(b)gl.deleteBuffer(b);for(const v of[g.v,g.cv])if(v)gl.deleteVertexArray(v)}
 function cfGet(c){const C=CFM.cache;let g=C.get(c.bi);if(g){C.delete(c.bi);C.set(c.bi,g);return g}g=CFM.build(c.bi);C.set(c.bi,g);
  while(C.size>CF_KEEP){const[k,o]=C.entries().next().value;cfFree(o);C.delete(k)}return g}
-function genMap(){NEAR=null;T=new Uint8Array(N*N);BLK=new Uint8Array(N*N);const o=[...Array(10)].map(()=>R()*200),jt=()=>(R()-.5)*.05;
- ISL=[{x:.43+jt(),y:.5+jt(),r:.27,th:0},{x:.84+jt(),y:.18+jt(),r:.135,th:1},{x:.83+jt(),y:.83+jt(),r:.11,th:2},{x:.17+jt(),y:.17+jt(),r:.1,th:3}];
+function genMap(){NEAR=null;T=new Uint8Array(N*N);HM=new Float32Array(N*N);HI=new Uint8Array(N*N);BLK=new Uint8Array(N*N);const o=[...Array(10)].map(()=>R()*200),jt=()=>(R()-.5)*.05;
+ ISL=[{x:.43+jt(),y:.5+jt(),r:.27,th:0},{x:.84+jt(),y:.18+jt(),r:.135,th:1},{x:.83+jt(),y:.83+jt(),r:.11,th:2},{x:.17+jt(),y:.17+jt(),r:.1,th:3},{x:.165,y:.835,r:.1,th:4,cr:1}];/* 4: the meteor crater */
  /* not the same map every time: from the seed (its own stream, so the rest of the island is unchanged) the frozen and
     volcanic isles may trade corners (both lie on the far side from the main island, with room for either), then the
     whole layout is turned and/or mirrored: 16 layouts, any outer isle in any corner, the spacing always the same */
  {const lr=mkR((WSEED^0x7a11)|0);if(lr()<.5){const a=ISL[1],b=ISL[2],ax=a.x-.84,ay=a.y-.18,bx=b.x-.83,by=b.y-.83;a.x=.83+ax;a.y=.83+ay;b.x=.84+bx;b.y=.18+by}
   const s=Math.floor(lr()*8);for(const q of ISL){if(s&1)q.x=1-q.x;if(s&2)q.y=1-q.y;if(s&4){const t=q.x;q.x=q.y;q.y=t}}}
+ {const ci=ISL.findIndex(q=>q.cr),s=ISL[ci];CRT=s?{i:ci,x:s.x*N,y:s.y*N,Rn:s.r*N*1.28,ba:Math.atan2(s.y-.5,s.x-.5)}:null
+  /* the gap's angle from its middle, ragged: the channel wanders a little on its way in and its sides are broken by noise
+     (two scales), so it reads as rock the sea broke through, not a wedge cut out. genMap (the sea in it) and genCliffs
+     (the rim fading out beside it) both use this, so the walls follow the same ragged edge */
+  if(CRT){const C=CRT,g0=o[3]*.37+11,g1=o[4]*.41+23;C.gd=(x,y)=>{const dx=x-C.x,dy=y-C.y,dm=Math.hypot(dx,dy)/C.Rn,bend=(vn(dm*2.4+g0,g1)-.5)*.45;
+   const Rn=C.Rn,nt=(vn(x/(Rn*.07)+g0,y/(Rn*.07)+g1)-.5)*Rn*.1+(vn(x/(Rn*.032)+g1,y/(Rn*.032)+g0)-.5)*Rn*.018;
+   return Math.abs(((Math.atan2(dy,dx)-C.ba-bend)%TAU+3*PI)%TAU-PI)+nt/(Math.max(.3,dm)*Rn)}}}
  addIslets();
  /* coastlines stretched with the world (WSC), so a big island has the same shape of shore as the original, only larger;
     biome noise stretched by BSC, so each region is bigger, and there are more of them */
@@ -431,22 +448,33 @@ function genMap(){NEAR=null;T=new Uint8Array(N*N);BLK=new Uint8Array(N*N);const 
     lists those, in order; a tile with none is open sea whichever island is "nearest", as before */
  const IC=32,ICW=Math.ceil(N/IC),ICL=[...Array(ICW*ICW)].map(()=>[]);ISL.forEach((s,q)=>{const R=s.r*N*1.28*1.3+1;
   for(let cj=Math.max(0,Math.floor((s.y*N-R)/IC));cj<=Math.min(ICW-1,Math.floor((s.y*N+R)/IC));cj++)for(let ci=Math.max(0,Math.floor((s.x*N-R)/IC));ci<=Math.min(ICW-1,Math.floor((s.x*N+R)/IC));ci++)ICL[cj*ICW+ci].push(q)});
- for(let j=0;j<N;j++)for(let i=0;i<N;i++){const nz=vn(i/c1+o[0],j/c1+o[1])*.6+vn(i/c2+o[2],j/c2)*.4;let h=-9,I=0,dm=0;
-  for(const q of ICL[Math.floor(j/IC)*ICW+Math.floor(i/IC)]){const s=ISL[q],dd=Math.hypot(i+.5-s.x*N,j+.5-s.y*N)/(s.r*N*1.28),hh=nz+.5-dd*.98;if(hh>h){h=hh;I=q;dm=dd}}
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const nz=vn(i/c1+o[0],j/c1+o[1])*.6+vn(i/c2+o[2],j/c2)*.4;let h=-9,I=0,dm=0;const dC=CRT?Math.hypot(i+.5-CRT.x,j+.5-CRT.y)/CRT.Rn:9,sup=dC<1.55?.62*sm(Math.min(1,(1.55-dC)/.4)):0;
+  for(const q of ICL[Math.floor(j/IC)*ICW+Math.floor(i/IC)]){const s=ISL[q],dd=Math.hypot(i+.5-s.x*N,j+.5-s.y*N)/(s.r*N*1.28),hh=nz+.5-dd*.98-(CRT&&q!==CRT.i?sup:0);if(hh>h){h=hh;I=q;dm=dd}}
+  /* near the meteor crater the other islands' land sinks away gradually (from 1.55 crater radii in, full by 1.15), so
+     their own coast curves away naturally and a channel always parts them from it; no hard cut */
+  /* its coast is the island's own coastline noise (lobes, bays, little peninsulas), with a band of land always round
+     the rim so the ring never breaks but at its gap */
+  if(CRT&&dC<(.72+(nz-.5)*.12)&&h<.3){h=.3;I=CRT.i;dm=dC}
   const k=j*N+i;let t=0;
   if(h>=.24&&i>1&&j>1&&i<N-2&&j<N-2){const th=ISL[I].th,co=h<.31,m=vn(i/b1+o[3],j/b1+o[4]),c=vn(i/b2+o[5],j/b2+o[6]),w=vn(i/b3+o[7],j/b3+o[8]),lk=vn(i/b4+o[9],j/b4+9)>.83&&dm>.15&&dm<.6;
    if(th===0){if(co)t=1;else if(lk)t=0;else if(c>.63&&h>.42){t=7}else if(m>.63)t=h<.62?4:3;else if(m>.5)t=3;else if(m<.34)t=6;else t=w>.56?5:2}
    else if(th===1){if(co)t=9;else if(lk||m>.7)t=11;else if(c>.58&&h>.42){t=9}else t=w>.45?10:9}
    else if(th===2){if(co)t=1;else t=c>.58&&dm>.35?7:8}
+   else if(th===4){if(!ISL[I].cr)t=co?1:7;else{const s=ISL[I],ax=i+.5-s.x*N,ay=j+.5-s.y*N,dn=dm+(nz-.5)*.14,e=(CRT.gd(i+.5,j+.5)-.2-.1*dm)*Math.max(.3,dm)*CRT.Rn,tp=Math.min(1,Math.max(0,e/(CRT.Rn*.14)));
+     /* e: tiles from the gap's side. The sea fills the gap; its sides and the lagoon's shore get a beach like any shore (2-3.5 tiles), and the
+        crater floor narrows away as it nears the gap, so the rim runs down to the lagoon there instead of ending square */
+     if(dn<.46||e<0&&dm<1.05)t=0;else if(e<2+1.5*nz&&dm<1.05||(dn-.46)*CRT.Rn<2+1.5*nz)t=1;else if(dn<.46+.1*sm(tp))t=6;else t=co?1:7}}
    else{if(co)t=1;else if(lk)t=0;else t=m>.45?3:2}}
-  T[k]=t}
+  HM[k]=h;HI[k]=I;T[k]=t}
  for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;if(!T[k]&&T[k-1]&&T[k+1]&&T[k-N]&&T[k+N])T[k]=T[k-1]}
  /* tall grass: meadows in the plains, from noise of their own (built from the offsets above, drawing no new random
     numbers, so every world, saved ones included, keeps its trees, rocks and start) */
  {const b5=13*BSC;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(T[k]!==2)continue;
   const g=vn(i/b5+o[1]*1.37+71,j/b5+o[8]*1.21+33)*.75+vn(i/(b5*.35)+o[3]*.9+5,j/(b5*.35)+o[5]*.7+11)*.25;if(g>.57)T[k]=TALL}}
 
- OCN=new Uint8Array(N*N);{const st=[0];OCN[0]=1;while(st.length){const k=st.pop(),i=k%N,j=(k/N)|0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v;if(a<0||b<0||a>=N||b>=N)continue;const kk=b*N+a;if(!OCN[kk]&&!T[kk]){OCN[kk]=1;st.push(kk)}}}}
+ /* the river (below): water at sea level, like the lakes, cut before the ocean, the start and the shores are worked out */
+ riverGen();
+ OCN=new Uint8Array(N*N);{const st=[0];OCN[0]=1;while(st.length){const k=st.pop(),i=k%N,j=(k/N)|0;for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v;if(a<0||b<0||a>=N||b>=N)continue;const kk=b*N+a;if(!OCN[kk]&&!T[kk]&&!RIVM[kk]){OCN[kk]=1;st.push(kk)}}}}
  /* the start: washed up on a beach of the main island, at the edge of the open sea, facing inland. Sand that meets the sea,
     with land around it and solid ground behind (not a spit); a different stretch of shore each world */
  STARTB=0;STARTA=PI/4;{const m=ISL[0],cx=m.x*N,cy=m.y*N,c=[];
@@ -468,4 +496,197 @@ function genMap(){NEAR=null;T=new Uint8Array(N*N);BLK=new Uint8Array(N*N);const 
  MIX=new Uint8Array(N*N);COAST=new Uint8Array(N*N);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const t=T[j*N+i];for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const n=tile(i+u,j+v);if(t&&!n)COAST[j*N+i]=1;if(!t&&n)COAST[j*N+i]=2;if(t&&n&&n!==t)MIX[j*N+i]=1}
   if(!MIX[j*N+i]&&t)for(let v=-2;v<=2&&!MIX[j*N+i];v++)for(let u=-2;u<=2;u++){const n=tile(i+u,j+v);if(n&&n!==t){MIX[j*N+i]=1;break}}}}
+/* ---------- the volcano: a mountain in the middle of the volcanic isle, built in the cliffs' own rock ----------
+   A cone of rough basalt rising in uneven terraces, cut by gullies running down from the rim. The crater at the top is
+   open, with a lake of lava in it that lights the night. Its slopes can't be climbed (the tiles under them are blocked):
+   you walk round its foot. The ground under it is volcanic field, kept flat (no plateaus) so the foot meets it cleanly. */
+/* the main island's river: water at sea level (T 0, like a lake), so the shores, swimming and the cliffs' keeping back
+   from water all hold along it. RIV = {p:[[x,y,w],...]} (tile coords, width in
+   tiles), RIVM = the tiles under it. It crosses the island from shore to shore through the low ground: a least-cost path
+   over the island's own height (genMap's h, kept in HM) on a 4-tile grid, smoothed, then given broad meanders that
+   die out at the two mouths. HI: which island each tile belongs to */
+let RIV=null,RIVM=null,RIVI=null,FORD=null,HM=null,HI=null;
+function riverGen(){RIV=null;RIVI=null;FORD=null;RIVM=new Uint8Array(N*N);if(/noriver/.test(location.hash))return;const q=ISL.findIndex(s=>s.th===0);if(q<0)return;
+ const r=mkR((WSEED^0x5a17)|0),o=[r()*300,r()*300,r()*300],s=ISL[q],cx=s.x*N,cy=s.y*N,
+  land=(x,y)=>{const i=x|0,j=y|0;if(i<1||j<1||i>=N-1||j>=N-1)return false;const k=j*N+i;return HI[k]===q&&HM[k]>=.24};
+ /* the shore along a line from the middle: the last land before open sea (lakes inside count as land) */
+ const shore=a=>{const dx=Math.cos(a),dy=Math.sin(a);let last=null,sea=0;for(let d=0;d<N;d+=.5){const x=cx+dx*d,y=cy+dy*d;if(x<0||y<0||x>=N||y>=N)break;if(land(x,y)){last=[x,y,d];sea=0}else if(++sea>16)break}return last};
+ let best=null,bs=-1;const a0=r()*PI;for(let k=0;k<12;k++){const a=a0+k*PI/12,A=shore(a),B=shore(a+PI);if(!A||!B)continue;const sc=(A[2]+B[2])*(.8+.4*r());if(sc>bs){bs=sc;best=[A,B]}}
+ if(!best)return;
+ /* least cost: low ground is cheap, high ground and rocky highlands dear, the sea off limits */
+ const G=4,W=Math.ceil(N/G),cost=new Float32Array(W*W);for(let gj=0;gj<W;gj++)for(let gi=0;gi<W;gi++){const x=gi*G+G/2,y=gj*G+G/2;
+  if(!land(x,y)){cost[gj*W+gi]=1e9;continue}const k=(y|0)*N+(x|0);cost[gj*W+gi]=1+4*Math.max(0,HM[k]-.42)+(T[k]===7?2:0)}
+ /* the sea is off limits and the land near it dear (fading out about 20 tiles in), so the river keeps inland (no hugging
+    the coast, no cutting across a bay) but at its two mouths */
+ {const ds=new Float32Array(W*W).fill(1e9),Q=[];for(let k=0;k<W*W;k++)if(cost[k]>=1e9){ds[k]=0;Q.push(k)}
+  for(let h=0;h<Q.length;h++){const k=Q[h],i=k%W,j=(k/W)|0;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const a=i+u,b=j+v;if(a<0||b<0||a>=W||b>=W)continue;const kk=b*W+a;if(ds[kk]>ds[k]+1){ds[kk]=ds[k]+1;Q.push(kk)}}}
+  for(let k=0;k<W*W;k++)if(cost[k]<1e9)cost[k]+=10*Math.max(0,1-(ds[k]-1)/5)}
+ /* from coast to coast: any shore cell near each chosen mouth (within about a sixth of the island's
+    radius) will do, so the river meets the sea wherever the going is easiest there instead of hooking round to one point */
+ const Rm=s.r*N*1.28*.16,side=(k,e)=>{if(cost[k]>=1e9)return false;const i=k%W,j=(k/W)|0;if(Math.hypot(i*G+G/2-e[0],j*G+G/2-e[1])>Rm)return false;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const ii=i+u,jj=j+v;if(ii<0||jj<0||ii>=W||jj>=W||cost[jj*W+ii]>=1e9)return true}return false};
+ const push=(H,e)=>{H.push(e);let i=H.length-1;while(i){const pa=(i-1)>>1;if(H[pa][0]<=H[i][0])break;[H[pa],H[i]]=[H[i],H[pa]];i=pa}},
+  pop=H=>{const t=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<H.length&&H[a][0]<H[m][0])m=a;if(b<H.length&&H[b][0]<H[m][0])m=b;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m}}return t};
+ /* cheapest path from any source cell to any goal cell (cells, in order), or null. Distances in full precision: rounded
+    ones re-queue the same cells over and over (it hung XL); the guard is a backstop */
+ const dij=(src,goal)=>{const D=new Float64Array(W*W).fill(1e18),F=new Int32Array(W*W).fill(-1),H=[];for(const k of src){D[k]=0;push(H,[0,k])}
+  let en=-1,guard=W*W*16;while(H.length&&guard-->0){const[d,k]=pop(H);if(d>D[k])continue;if(goal(k)){en=k;break}const i=k%W,j=(k/W)|0;
+   for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ii=i+u,jj=j+v;if(ii<0||jj<0||ii>=W||jj>=W)continue;const kk=jj*W+ii;if(cost[kk]>=1e9)continue;
+    const nd=d+(cost[k]+cost[kk])*.5*(u&&v?1.414:1);if(nd<D[kk]){D[kk]=nd;F[kk]=k;push(H,[nd,kk])}}}
+  if(en<0)return null;const out=[];for(let k=en;k>=0;k=F[k])out.push(k);return out.reverse()};
+ /* through the middle: a waypoint, the cheapest land cell within about a fifth of the island's radius of its centre;
+    one leg from the first mouth's shore to it, one on to the second mouth's */
+ const SA=[],GB=new Uint8Array(W*W);for(let k=0;k<W*W;k++){if(side(k,best[0]))SA.push(k);if(side(k,best[1]))GB[k]=1}
+ let wc=-1,wb=1e18;{const R0=s.r*N*1.28*.2;for(let k=0;k<W*W;k++){if(cost[k]>=1e9)continue;const d=Math.hypot((k%W)*G+G/2-cx,((k/W)|0)*G+G/2-cy);if(d>R0)continue;const sc=cost[k]+d/R0;if(sc<wb){wb=sc;wc=k}}}
+ let C;if(wc>=0){const l1=dij(SA,k=>k===wc),l2=l1&&dij([wc],k=>GB[k]===1);C=l1&&l2?l1.concat(l2.slice(1)):null;
+  /* the corner where the two legs meet is cut off (up to 6 cells, about 24 tiles, either side, as far as the straight
+     join stays on land), so the river sweeps through the middle instead of turning hard at the waypoint */
+  if(C){const iw=l1.length-1,clear=(a,b)=>{const ax=a%W,ay=(a/W)|0,bx=b%W,by=(b/W)|0,n=Math.max(Math.abs(bx-ax),Math.abs(by-ay))*2;for(let t=0;t<=n;t++){const x=Math.round(ax+(bx-ax)*t/n),y=Math.round(ay+(by-ay)*t/n);if(cost[y*W+x]>=1e9)return false}return true};
+   for(let c=6;c>=2;c--){const a=iw-c,b=iw+c;if(a<1||b>C.length-2)continue;if(clear(C[a],C[b])){C=C.slice(0,a+1).concat(C.slice(b));break}}}}
+ if(!C)C=dij(SA,k=>GB[k]===1);if(!C)return;let P=C.map(k=>[(k%W)*G+G/2,((k/W)|0)*G+G/2]);
+ /* each mouth runs on a few tiles into the sea, straight out from the last stretch */
+ {const ext=(a,b)=>{const l=Math.hypot(a[0]-b[0],a[1]-b[1])||1;return[a[0]+(a[0]-b[0])/l*G*1.5,a[1]+(a[1]-b[1])/l*G*1.5]};if(P.length>2){P.unshift(ext(P[0],P[Math.min(2,P.length-1)]));P.push(ext(P[P.length-1],P[Math.max(0,P.length-3)]))}}
+ /* the grid's little zig-zags out (Douglas-Peucker, about two cells), then rounded */
+ const DP=(Q,e)=>{if(Q.length<3)return Q;const a=Q[0],b=Q[Q.length-1],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;let m=0,mi=0;
+   for(let i=1;i<Q.length-1;i++){const d=Math.abs((Q[i][0]-a[0])*dy-(Q[i][1]-a[1])*dx)/l;if(d>m){m=d;mi=i}}return m>e?DP(Q.slice(0,mi+1),e).slice(0,-1).concat(DP(Q.slice(mi),e)):[a,b]};
+ P=DP(P,G*2.2);
+ for(let it=0;it<5;it++){const Q=[P[0]];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];Q.push([a[0]*.75+b[0]*.25,a[1]*.75+b[1]*.25],[a[0]*.25+b[0]*.75,a[1]*.25+b[1]*.75])}Q.push(P[P.length-1]);P=Q}
+ /* even steps of one tile, then the meanders: a sideways swing that fades in from each mouth, pulled back wherever it
+    would leave the land */
+ const S=[P[0]];let acc=0;for(let i=1;i<P.length;i++){const a=S[S.length-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<1)continue;const n=Math.floor(l);for(let t=1;t<=n;t++)S.push([a[0]+(b[0]-a[0])*t/l,a[1]+(b[1]-a[1])*t/l])}
+ const L=S.length,A=4*BSC,wl=20*BSC,out=[];for(let i=0;i<L;i++){const a=S[Math.max(0,i-3)],b=S[Math.min(L-1,i+3)],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,nx=-ty/tl,ny=tx/tl;
+  const fade=Math.min(1,i/(wl*.8),(L-1-i)/(wl*.8)),off0=((vn(i/wl+o[0],o[1])-.5)*2+(vn(i/(wl*.45)+o[2],o[0])-.5)*.6)*A*fade;let off=off0;
+  while(Math.abs(off)>.5&&!land(S[i][0]+nx*off,S[i][1]+ny*off))off*=.6;
+  const mouth=Math.max(0,1-Math.min(i,L-1-i)/(wl*.6)),w=(2.6+1.8*vn(i/(wl*1.5)+o[1],o[2]))*Math.sqrt(BSC/1.5)+2*mouth;out.push([S[i][0]+nx*off,S[i][1]+ny*off,w])}
+ /* smooth the bent line once more so the swings stay round */
+ for(let it=0;it<Math.round(2*BSC);it++)for(let i=1;i<L-1;i++){out[i][0]=(out[i-1][0]+out[i][0]*2+out[i+1][0])/4;out[i][1]=(out[i-1][1]+out[i][1]*2+out[i+1][1])/4}
+ /* each mouth runs on, straight out from its last stretch, until it is two tiles into open sea (not a lake), so it always
+    opens onto the ocean instead of stopping at a strip of beach */
+ {const sea=(x,y)=>{const i=x|0,j=y|0;if(i<0||j<0||i>=N||j>=N)return true;const k=j*N+i;return!T[k]&&HM[k]<.24},
+   ours=(x,y)=>{const i=x|0,j=y|0;if(i<0||j<0||i>=N||j>=N)return false;const k=j*N+i;return HI[k]===q||sea(x,y)},
+   /* a straight run from e along (dx,dy): the points, or null if it leaves the main island for another one first */
+   run=(e,dx,dy,max)=>{const P=[];let inS=0;for(let t=1;t<=max&&inS<3;t++){const x=e[0]+dx*t,y=e[1]+dy*t;if(!ours(x,y))return null;P.push([x,y,e[2]]);if(sea(x,y))inS++;else inS=0}return inS>=3?P:null};
+  for(const end of[0,1]){const e=end?out[out.length-1]:out[0],b=end?out[Math.max(0,out.length-6)]:out[Math.min(out.length-1,5)],l=Math.hypot(e[0]-b[0],e[1]-b[1])||1;
+   let P=run(e,(e[0]-b[0])/l,(e[1]-b[1])/l,30);
+   /* straight on doesn't reach open sea (another isle across a strait, say): aim at the nearest open sea that can be */
+   if(!P){let best=null,bd=1e9;for(let v=-30;v<=30;v++)for(let u=-30;u<=30;u++){const d=Math.hypot(u,v);if(d>30||d>=bd||!sea(e[0]+u,e[1]+v))continue;const R=run(e,u/d,v/d,Math.ceil(d)+3);if(R){bd=d;best=R}}P=best}
+   if(P){if(end)out.push(...P);else out.unshift(...P.reverse())}}}
+ RIV={p:out};for(const[x,y,w]of out){const R2=w/2;for(let j=Math.floor(y-R2);j<=y+R2;j++)for(let i=Math.floor(x-R2);i<=x+R2;i++){if(i<0||j<0||i>=N||j>=N)continue;if(Math.hypot(i+.5-x,j+.5-y)<=R2&&land(i+.5,j+.5))RIVM[j*N+i]=1}}
+ for(let k=0;k<N*N;k++)if(RIVM[k])T[k]=0;
+ /* the current: for every tile in or beside the river, the nearest point of its course (RIVI); it runs one way the whole
+    length, from the higher end down to the lower (genMap's height a fifth of the way in from each mouth) */
+ RIVI=new Int32Array(N*N).fill(-1);const BD=new Float32Array(N*N).fill(1e9);
+ for(let n=0;n<out.length;n++){const[x,y,w]=out[n],R2=w/2+1.5;for(let j=Math.floor(y-R2);j<=y+R2;j++)for(let i=Math.floor(x-R2);i<=x+R2;i++){if(i<0||j<0||i>=N||j>=N)continue;const k=j*N+i,d=Math.hypot(i+.5-x,j+.5-y);if(d<BD[k]){BD[k]=d;RIVI[k]=n}}}
+ const hAt=f=>{const p=out[Math.floor((out.length-1)*f)];return HM[(p[1]|0)*N+(p[0]|0)]};RIV.dir=hAt(.2)>=hAt(.8)?1:-1
+ /* fords: a strip about three tiles across the river (FORD 0-255: full in the middle, fading out over a tile and a half
+    either side, the edges broken by noise; wadeable where it is past half) every 120 tiles or so (at least two, none near a mouth), shallow
+    enough to wade: land animals and walkers cross there; it stays water, so a raft goes straight over */
+ FORD=new Uint8Array(N*N);const LO=out.length,nf=Math.max(2,Math.round(LO/120)),at=[];for(let q=0;q<nf;q++){const n0=Math.round(LO*(q+1)/(nf+1));if(n0>25&&n0<LO-25)at.push(n0)}
+ for(let k=0;k<N*N;k++){const n=RIVI[k];if(n<0||!RIVM[k])continue;const i=k%N,j=(k/N)|0,a=out[n],b=out[Math.min(LO-1,n+1)],c0=out[Math.max(0,n-1)],tx=b[0]-c0[0],ty=b[1]-c0[1],tl=Math.hypot(tx,ty)||1,
+   s=n+((i+.5-a[0])*tx+(j+.5-a[1])*ty)/tl+(vn(i/2.3+o[0],j/2.3+o[1])-.5)*1.6;let f=0;for(const n0 of at){const e=Math.abs(s-n0);f=Math.max(f,e<1.4?1:e>3?0:1-(e-1.4)/1.6)}if(f>0)FORD[k]=Math.round(f*f*(3-2*f)*255)}RIV.fords=at}
+function fordAt(x,y){if(!FORD)return false;const i=Math.floor(x),j=Math.floor(y);return i>=0&&j>=0&&i<N&&j<N&&FORD[j*N+i]>=128}
+/* the river's push at a point (tiles/s, [x,y]) or null away from it: along the course, strongest mid-stream and gentle at
+   the banks (so you can always swim out of it), easing off over the last stretch before each mouth */
+const RIV_SP=3.2;
+function flowAt(x,y){if(!RIVI||!RIV)return null;const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=N||j>=N)return null;const n=RIVI[j*N+i];if(n<0)return null;
+ const L=RIV.p,m=L.length,a=L[Math.max(0,n-2)],b=L[Math.min(m-1,n+2)],tx=b[0]-a[0],ty=b[1]-a[1],tl=Math.hypot(tx,ty)||1,c=L[n],
+  d=Math.abs((x-c[0])*ty-(y-c[1])*tx)/tl,h=c[2]/2+.6,s=Math.max(0,1-(d/h)**2)*Math.min(1,Math.min(n,m-1-n)/10);if(s<=0)return null;
+ const v=RIV_SP*s*RIV.dir/tl;return[tx*v,ty*v]}
+let VOLC=null,CRT=null;
+function volcGen(){VOLC=null;if(/novolc/.test(location.hash))return;const s=ISL.find(q=>q.th===2);if(!s)return;
+ const r=mkR((WSEED^0x51c4)|0),RI=s.r*N*1.28,rb=Math.max(9,Math.min(10.5,RI*.19)),H=4.4*CTH;
+ /* the spot: near the middle of the isle, where the most land lies all round (so the foot doesn't run into the sea) */
+ const clear=(x,y,R)=>{let m=1e9;for(let a=0;a<24;a++){const c=Math.cos(a/24*TAU),sn=Math.sin(a/24*TAU);for(let d=1;d<=R;d+=1){if(!tile(Math.floor(x+c*d),Math.floor(y+sn*d))){m=Math.min(m,d);break}}}return m};
+ const lava=(x,y,R)=>{let n=0,m=0;for(let k=0;k<48;k++){const a=k*2.39996,d=R*Math.sqrt((k+.5)/48),t=tile(Math.floor(x+Math.cos(a)*d),Math.floor(y+Math.sin(a)*d));if(t){m++;if(t===8)n++}}return m?n/m:0};
+ let bx=s.x*N,by=s.y*N,bs=-1,bcl=0;for(let k=0;k<60;k++){const a=r()*TAU,d=k?r()*RI*.4:0,x=s.x*N+Math.cos(a)*d,y=s.y*N+Math.sin(a)*d,c=clear(x,y,rb+12),sc=Math.min(c,rb+8)+lava(x,y,rb+5)*14-d*.03;if(sc>bs){bs=sc;bx=x;by=y;bcl=c}}
+ const rB=Math.min(rb,Math.max(7,bcl-4));
+ /* gullies and ridges round the cone (a few wide lobes and more narrow ones) and an uneven rim */
+ const o=[...Array(8)].map(()=>r()*100),rim=.24*rB;
+ VOLC={x:bx,y:by,rb:rB,rim,H,o,lvH:H-.7*CTH,
+  lobe:a=>.93+.12*vn(Math.cos(a)*1.3+o[0],Math.sin(a)*1.3+o[1])+.1*(vn(Math.cos(a)*3.2+o[2],Math.sin(a)*3.2+o[3])-.5)+.05*(vn(Math.cos(a)*7+o[4],Math.sin(a)*7+o[5])-.5),
+  rimH:a=>{const M=volcHM(),fa=((a/TAU)%1+1)%1*VHA,a0=Math.floor(fa)%VHA,w=fa-Math.floor(fa);return(M[a0]*(1-w)+M[(a0+1)%VHA]*w)/200*H}};
+ /* the ground under it: volcanic field; the slopes are blocked where they stand more than a few px high */
+ const V=VOLC;for(let j=Math.floor(by-rB*1.3-9);j<=by+rB*1.3+9;j++)for(let i=Math.floor(bx-rB*1.3-9);i<=bx+rB*1.3+9;i++){if(i<1||j<1||i>=N-1||j>=N-1)continue;
+  const dx=i+.5-bx,dy=j+.5-by,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),R0=V.rim+(rB-V.rim)*V.lobe(a);if(!T[j*N+i])continue;
+  if(d<R0+3+3.5*vn(Math.cos(a)*2.2+o[6],Math.sin(a)*2.2+o[7])+(vn(i*.35+o[5],j*.35)-.5)*2.5&&T[j*N+i]!==1&&T[j*N+i]!==11)T[j*N+i]=8;if(volcH(volcPD(d,a),a)>6)BLK[j*N+i]=1}
+ /* scree: boulders round the foot, where the ground meets the slope (some a little way out) */
+ V.tal=[];const nt=Math.round(TAU*rB*1.6);for(let k=0;k<nt;k++){const a=r()*TAU;let d=V.rim+(rB-V.rim)*V.lobe(a)+.5;while(d>V.rim&&volcH(volcPD(d,a),a)<3)d-=.1;d+=.2+Math.pow(r(),2)*1.4;const x=bx+Math.cos(a)*d,y=by+Math.sin(a)*d;if(tile(Math.floor(x),Math.floor(y))>1)V.tal.push({x,y,v:Math.floor(r()*6),ang:r()*TAU,s:.55+r()*.7})}}
+/* the mountain's shape: heights sampled from a sculpted volcano (deep ridges and gullies running down from the rim to a
+   wide, spreading foot) on a polar grid, 192 angles round x 60 steps from the rim (row 0) out to the foot; 200 = the rim */
+const VOLHM='xMTDw8LBwsPExMTEwcHBwsbGx8jIycjIyMjJysrLzMzMzMvLysrKysrKysnIx8fHyMnJysrKysvLzM3Oz9DQ0dLT0NHR0tbW1tbW1dXV1dXU0NDPz87S0tLS0tLR0dHR0dDQ0M/Pzs7Ozs7Ozs7Ozs7Ozs3Nzc3NzczLycjHyMjIx8bFwr+9vL/BwcLBwcHAv7u5t7q+wMHBwcHAvLu7vsHDxMTExMTDwb68vL7BwsPDw8PDwsC9urm5u7/BwsPDvr6+vru5u72/v768ube4vMDBw8PDw8LAvr6/w8XGxsbHxsXCwMDDxMTFxMPBvr7Aw8TExcXFxcLCxMbIycrKy8vMycrLy8/Pz8/Pzs7Ozs7NzczLy8vLy8vLy8vKycnJysnJycjHxcTExcfHyMjIyMfGxcXHx8jIx8fFwsDAwsPDw8LAvLi1tbi7vb29vLy7ubazsLO3u7y9vbu5trKzt7q+v8DAwL++u7i1s7a6vb6+v76+vbq3tLGwtLi8vb6+ubm5t7SytLi5ubi1sa+zt7u9vr6+vr24tbW5vcDBwsLCwb66t7i8vr/Av766tba6vb+/wMDAvru5u8HDxMXFxcPExsjJycnJycfGx8jIyMjHx8XCwMDCxMXFxcTDwcDBxMPEw8LBvLm6vcHCw8PDwsG9u73Bw8PDw8K+u7i6vr/Av767t7Ovr7K1uLi4uLe2s7Ctqqyxtbi4uLazr6yrr7O4uru7u7q5trKvrK+zt7m5urm5t7SxrquqrbG1uLi5tLOzsa6rrrK0s7Gtqaqusra4ubm5uLWxrbC0uLu8vb28u7ezr7K2ubu7uriyrrG0uLq7u7u6t7Sxtru+wMC/vbq7wMPExMXEw7+9vsLDw8PDwr+7t7a5vr/AwL+9ube6vb6/vry6tbG0t7u9vr6+vbu2s7e7vr+/v7y4tLG1ubu8u7m1sa2pqaywsrOzs7Gwraqopaaqr7Kzsq+sqaakqKyxtba2trWzsK2ppqessLO0tbSzsa6rqKWkp6uvsrOzrq2sqqikp6utrKqmoqWprbCztLS0sq6ppquvs7a4uLi3tK+rqKyws7a2tbGsqKuvsrW2tra0sa6rsLa6u7u6trO1ur7AwMC/vbm1tru9vr6+vbm1sq6ytrm7u7m2s7Cztrm6ubezrqqusbW4ubm5uLSvrbG0uLq7urayrqqus7W2trOwq6ejo6eqrKysrKuppqShoKCkqautrKmmo5+coKWqrrCxsLCtqqejoKCkqayurq6tq6mmo6CdoKSoq62tpqalpKGeoKOlpaKenKCkp6qsrq6tq6eioaWqrbGys7KwrKijoqaprbCxr6qlo6aprK+wsbCuq6imq7G1t7azr6yus7m7u7u6uLOvr7S4ubm5t7SwrKmqr7O1trSwraqssLO0tLGsp6Woq6+ytLS0sq6op6uvsrW2tLCsp6OorK+vr62qpqGdnqGkpaWlpaSin52cm5ueoqSlpKKgnJmWmZ6ip6mqqqqnpKGempmdoqSmp6empKKgnZqYmp6hpKWmn5+fnZuYmZydnZuYl5qeoaSlp6emo6Cbm5+kp6usrayppaCcnKCjp6mqqKSenqCjpqiqqqqopaKgpquwsa+sqaWorbK2t7e1sq6pp6yxtLS0sq6rp6Sjp6uvr62qp6SmqautraqloZ+ipqmrra6tq6eioaWorK+vrqmloJ2ipaeop6akoJyXmZyenp+enZ2bmZmYl5aYm52enZyZl5OQkZabn6OkpKOhnpuYlZKWmp2fn5+fnpyal5SSk5ebnZ6fmJiYlpWSkpWWlpSRkpWYm52en5+enJiUlZqeoaWmpqWhnpmVlpqdoaKjoZ2YmJudn6Gio6Ohn5yboKaqqqilop+hp6ywsbGwrKikoKWqra2urKmmop6coKSnqKakoJ+foqSmpaOfmpqcn6KkpqampKCbm5+ipqipp6OemZecn6ChoJ+em5eTlJaYmJiXlpubl5STkpGSlZeYl5aUkY6Mio+UmJydnp2bmJaTkI2PkpWXmJiYl5WUkY+NjZGTlpeYkZGQkI6NjI6Pj42LjI+SlJaYmJiWlZGNj5SYm56gn56alpKOkZWYm5ycmpeTlJWXmZqbnJybmZeWm6Cjo6KfnJiboKWqq6uqpqOemZ2jpaampaOgnZmXmJyfoJ+dmpqam52enZuYlJSXmZydn5+fnJmUlZmcoKKioZyYk5KXmZqbmpmYlpKOj5GSkpKUmZ6fm5eTjY2Nj5GSkpGPjYuJhoiNkpWXmJeVk5CNi4iHi42PkJGRkI6NjImHh4qMjpCQioqKiYiGhYeIiIeFh4mMjY+RkZCPjYqHio6SlpiZmZeTj4uIjI+TlZaWlJGNj5CUmZ6ZlZWVk5GRlpqcnZuZlpKUmp+jpaWkoJ2YlJacnp+fnpyal5SSkpWXmJiWlZWVlZaWlZSRjo+Rk5aWmJiXlZKMj5OXmpycm5aRjI6RlJWVlZSTkY6KiYuNjZCXmpybmZeVj4mIiYuMjYyLioiFg4GGi46RkpGQjYuJhoOBg4aIiYqNjYqHhoSCgYOFh4mJiIyJhYKAf4CCgYCAgYOFh4mMiomIhoSBhImMkJKUk5CNiISDh4qOkJCQjouJi5OYnZ+clpCPjouMkZSWlpWTkIyOk5mdn5+empeTjo+Ul5iYl5aVlJGNi42PkJCPj5CQj46Pjo2KiI2Tl5eTkZGQj4uGio6RlZaWlI+KhYmMj5GUlZOQjImFg4aHiZGVlpeXlZOQjYqDhIWHiImJh4WCf3t/hIiLjIuKiIaEgX57fX+EiY2Rko+LiIN+e3x+gIGDjY+OiYJ6eXp7e3p6fYOIjI6QjYmFgH16foOHioyOjImGgX1/g4eKi4yLiIWEjZSWmJqYl5KKiIaIjI+QkZCNioeIjZOXmZmYlZGNiIiNkJGRkZGWmZaSjIaHiYmJiYqLiYiHh4WDiZOWl5eUj4uLiYSBhYiMj5CQjomEgISIjZKUk5GOioWBfoCCh4yPkJKTkI2LiIWCfn+BhoeGhIJ/e3d4fIGEhoaEgoB/fHl2dn2DiYuNj4yKhoB6dHV2eH+Ii4yKiIJ4c3R1dXV0e4KIi46PjYuGgHl0eH2BhYeHhoOAe3h7gISGiIiGg4CDio+SlJaUko+JgoCDh4uMjIqIhYGBh42Qk5STkIyIgoGGiYuMjZKVl5WUkoiAgYGChY2SjISBf31/iZCRkpGPjYmGg318gISHiouLiIN+eoCGi46QjoyKh4J9eHp8gYaJioyNi4iFgn98eXl+goSEgn98eHNxdXp+gH9+fXt5d3VycHd+hYeJi4mGgnt1b25vdYGKh4iGhH10bm5vcG9wd3+FiIuKiYeDfHRucXd7f4GBgH15dXN3fICDhYSCfnp+hImMj5GOjIiEf3t/g4eJiIaDgH17gYeLjo+Ni4eCfHqAhIaGjI6PkZCPjoZ8eHl/i5CSkIuAd3V5hYuLjIuJh4SBfHZ4fICDhYeHg354dXuBhomLiYeFg396c3N3e3+ChIWFhoOAfXp2c3N6f4KCgHx5dHBsbnN3eXl4dnVzcnBubHB3foKFiIWBfHZwamdpdYKGgoOBfXduaWtramlsdHuBhYiGhIJ9dm9oa3F1eXt7end0cG5zeX2AgoB9eXV4foOGiYuJhoJ9eHV6f4OFhIJ/fHh2e4GFiImIhYF9dnR5foGEhoiKi4qKiYN5cHGAi42OjIqEcG10f4SFhYSDgX58dXBzeHx/gYKCfXhyb3V7gIOGhIKAfnt2cGtwdXl8fX5/gH57d3RxbW52fH+AfXl1cWxpaGxwcnNycG9tbW1raWlwd3t+gX98d3FrZV9nc3+BfH16d3FpZmhoZmNpcHd8gIKAfnt2cGliZWpucnR1dHFubGpvdXl9f3x5dG9yd3yAg4WDgHx3cnB2e4CCgX57d3Rwdnt/g4SDgHx3cW5zeHx+gIKDhISDgn91a2mAh4mLiYaCcWVuen1+fn18e3l1bmtvc3h6fXx7d3JtaXB2e36Af317eXdya2Rpb3N2d3h6enl2cm9rZ2pyeH19eXZybWlmZWVpa21ramlnaGppZmJpcHR4enl2cmxmYFplcXh7dnZ0cGpjY2VkYV5lbHN3e3t6d3NvamRcXmRobG5wb2xpZ2VrcXV5end0b2pscXZ6fX99enZxbGpxd3x/fXp3c3BscHZ6fX59e3dxa2hucnZ5e3x9fX18e3lxZ2F8gIOGg4B8dF5pdHZ3d3Z1dHNuZ2drb3N2d3VzcW1oZGtxdXh7eHVzcnFuZ15jaW5wcXN0dHNxbWlmYmVtdHh3dXJuamZjYWFiZGZlZGJhY2VlY19iaW1xdHNwbGdhWldjbnJ1cHBtaWRdYWJgXFphaG5ydnVzcGxpZF5XWF1iZmhqaWdkYmFnbXF1dnNvamRma3B0d3p3dHBrZmVtc3h6eXZzb2tna3B0eHl4dXFsZWNobXFzdXZ2dnZ2dHJtYl51en2Afnp1cVtkbm9wcHBvbmxnYGNna25wb21samdjXmZsb3NzcW5ra2xoYllcZGlrbG1vbm1saGRgWGFpb3JycG5qZ2RhXl5cXV9fXVxcXmFjYFxaYWdrbW1qZ2JcVVRhaWxvampnY15aXl9cV1ZdZGltb25saWZiXllSUVdcYGJkY2JgXl1jaW1wcW5qZV9gZmtvcXRxbmplYGBobnN1dHJua2djZmtvcnNycGxmX11iZ2ttb29wcG9vbWtoXlxvc3d5eHRva1tfZ2lqamlpaGZgW19jZ2hqaGZkYmBeWWBmamtqamZlZWVjXFRVXmRmZ2hqaGdmY19aU1xlaWxramlnZGFdW1taVldZV1ZYWlxeXVpVWmFkZmhlYl1XUFJdY2dpZGRgXFhYW1tYUVJZYGRnaWhlYl9bWFROTFFWWlxeXl1bWVlfZWlsbGllYFlbYGVpbG5raWRfWVpjaW1vb25qZ2NfYGZqbW5ta2ZgWVhdYmZoaWlpaWloZ2VjWlpobXFzcm5qZVxaYWNkY2NiYWBaWFtfY2JjYV9dW1taVFtgY2JiYl9fX19dVk5QWF9hY2VmZGJgXlpTTldfZGVlZWZlYV5aV1dWU1BSUVFUVlhaWVZSU1peYGJfXFhSS09YXWFjXl1aVlJVWFZTTE5VW19iYmFeW1hVUk9JRktQVFdYWVhXVFVbYWRnZ2RgW1RVW2BjZmlmY19ZU1VeZGdpaWlmY19bW2BkZ2lnZWFbU1VZXWFiZGVkY2JiYV9cVVliZ2ttbGhkX1pUWlxeXVxcW1pTVFhbXV1cWldVVVZVUFRaW1taWVhYWFhXUElPVFpdYGFiYF5cWVRMSVJZXF5fX2NiX1tXU1NTUU1LS0xPUlRVVVJPTVRXWVtZV1JNR0xTV1tdV1dUUFBTVFJNRktRVlldXFpYVVJPTElFQkVKT1FSVFRSUFFXXGBiY2BbVk9QVVpeYWNgXVlUTlBZXmFkZGRiX1xXVVtfYmNiYFtVTlFVWV1eYGFgXlxbWllWUVZcYWVnZ2JeWVRPU1ZXV1ZWVVRNUVVXWVhWUlBOUFJRTU5TU1JRVFZVUlJRSkhNUldbXV1eXFpXVE5HRUxTVVdYXGBfXFlUT1BQTkpGRUhMTlBRUE5MSE1RU1VTUU1IQkhNUVVXUVFOS05QUE1IQkdNUVRWVVRRTktKR0VCPkBESUxOUFBOS05UWFteXltXUUpNUlZZXF9bWFRPSktUWFxeXmJfXFlTUFVaXF5cWlZQSk5SVllaXF1cWldVU1JPTFBWW19hYVxYVE5KTU9RUFFRT01KTlFUVFRRTUlKTE5NSUhMS0pOVFhWUk5KQkZLUFVYWVlaWFZTT0pEQUZLTk9QWV1cWVZSTExNS0hDQUVISkxMTEpIRUdKTE5OTElEP0NITFBQTEtJSUtMTElDQERJTE9QT01KR0lIRkNAPTxBRUhLTExKR0pQVFdZWVZSTEZKT1NWWFpXVFBLRUZOUlZYW2BcWVVQS1BVV1hXVVBKRktPUlVXWFlYVlNQTktJRkpRVVlbW1dUUElESExOS0tLSkdGS05QUE9MSERGSEpJRkJEQ0lOVFlWUk1IP0NITVJUVFVWVFFPSkZAPT9ERkhNVlpaV1NPSUlKSEVBPkJERkhISEZEQUFER0tLSUZBPEBFSUxLR0ZERkhJSEQ+PUJHSkxLSUdEREdGREE+Ozo+QkVHSEhGQkdNUVNVVVJOSEJHS09SVVZTUExHQUFITFBUWV1ZVVJMRktQUlNRT0tFQ0dLT1FTVFVUUk9NTElGQ0RLUVRWVlNQS0VCRkpMSUZFREFDR0pMTEtIQ0BCRUZFQzw9QkhNU1dTT0tGPT1DSU9QUFFSUE1LR0Q/Ozo8P0BMVFhXVFFMRUVGRUI+PD5BREVEQ0JAPjxAREdIRkQ/OT1CRkhHQkFBQ0RFQz85O0BER0lHRUE+QkVEQkA9OTc7P0JERERCPkRJTU9RUU5JQz9ESExOUVJPTEhDPTtCRktRVltXUk5IQkZLTU9NS0ZAQERHS01PUFFQTktLS0dEQUBHTVBSU1BNSEJBRUhKR0RCPjxAREdISEdDPjs+QUJCQDk7QEZLUFRQTEhDOjY8QklLTE1OTkxJRkM+Ojc1NzpLUlZUUU5JQkJDQT46OTxAQ0FAQEA/PDk8QERFQ0E8Nzo/QkRDPj0+P0BBPjo2OT1BQ0VDQDw8QENDQT47NzQ4PD5BQUA9OkBFSUtNTUpFPjxAREhLTU5LSEQ/OTY7QklOVFhUT0tFPkJHSUtJR0E8PkFFSEpLTExMSkdJSUVCPzxDSU1OT01KRT8/Q0dHREJAOzg9QUNFREM/OTg7Pj8+PDc4PkNJTVBOSUVBNzExO0JFRkdHTUtJRkI9ODQzMTlJT1NST0tGPz8/Pjs3ODw/Pz09PT89OjY5PUBCQD46NDc7P0A/Ojk6Ozw9OjUzNjs+QEE/OzY6P0JBPz06NjI1OTs9PTw5Nz1CRUdJSUZAOjg9QURHSUpHREA6NDE3P0ZMUVVRTEhBOj1DRUdGQz44PEBDRkZHSElHRUNGR0RAPTk+RUlKS0lHQjw9QkVFQkA9NzU6P0BCQkA7NTQ4Ozw7OTU2O0FGSkxLRkI+NC0uLjtAQUBAR0tJRUE8NzIwLjlGTVFPTEhDOzs8OjczODs+PDo6Oz07ODQ1OTw/PTs3MjQ4Ozw7Njc2Nzg4NTMyNDg7PT07NjM5PUA/PTs4NDAzNjg6Ojg1NDk+QkNFRUI8NTU5PUFDRUZDQDw2MCw0PENJT1JOSUU+Nzk/QkNCQDo0Oj5BRURDREVDQUFERUI/Ozc6QUVGR0VDPjg7QENEQD06MzI4PD5AQD44MTE1ODk5NjIxOT5CRklIRD87MSoqKissOTk5QklIRUA7NS8tKzlES01MSUU/Nzg5NzQzODo9Ojc3ODo6NzIwNjk7Ozk1MDI0ODg3NDUyMzQ0MDMxMjY4Ojk2MTE3PD89Ozk2Mi4wMzY3NzUxMjY7PkBBQT44MTI2Oj0/QUI/PDgyLCgxOkBGTE5LRkE7MzU7PkA+PDcxODxAQ0JAQUA+Oz9CQ0A9OjU2PUFDREJAOzU4PUBCPjs2MC81Ojw+PTs1LS4yNTc3NC8tNjs/Q0VEQTw4LSYmJicoKi84P0VIRD86My0qKDlAR0lJRkI8NDU2MzAyNzo7NzI1Njg4NTAsMjU4ODYzLzExNDQzMjMwLzAvMDIvLzM2NzUyLDA2Oj07OTc0MC4uMTM1NDIuMDQ4Ojw9PjkzLTAzNjk7Pj87ODQuKCUuNz5ESUtHQz43MDE3Ojw7ODMvNTo+QkA9PTw5NTxAQT87ODMyOT4/QT89ODI2Oz5APDkzLCwyNzk8OzkxKSsvMzY0MS0pMTg8P0JBPTk0KiIiIiQmKS42PUNGQj03MSknJTQ8REZGQz84MDI0MS0xNjk5NS0xMzU3NC8oLjI1NTQxLjAvMDAvMDEuLCwrMDEuLTAzMzEtJi81OTs5NzUzMC0tLzEyMS8qLjI2NTc5OjUvKy4wMzY4Ojs3NDAqJSIrNDtBRkdEQDs0LC00ODo5NjEsMzg8QD47OjczMTo/Pzw5NjEuNTo8PTw6NS8zOTs+OzcwKCkwNDc6OjYuJigsMDMyLyslLTQ5PD4+OjYxJh4fISMlJy0zO0BDPzo1LiYjIi44QENCPzs0LjAyLyswNTg3MyktMDI1Mi0kKi8yMjEvLTAvLCwtLy8sKSgqMC8sKy4wLy0oJC80ODk3NTIyLywrLS8vLisnLDA0MzI0NTEqKSwuMDI0Njc0MCwnIx8oMTg+QkRBPDgxKSoxNTc3NC4pMDc7Pjw5NTEtLjc9PTo4NDArMTc4Ozk3MiwwNjk8OTQsJSYtMjU4ODMrIyYqLjEwLSkjKTE1ODs6NjMtIhwdHyEkJSowOD4/PDcyKiIgHx4zPD8+PDgwLC8wLSkvNDc1MCUoLC8zMSwhJiwuMC8tLC8uKSgsLS0qJyUpMC4rKCstLCkjJC4zNzc1Mi8xLispKywsKyglKi4xMi4vMSwmJyosLi8xNDYwLSgkIR0lLjU7P0A9OTQuJicuMzU1Mi0mLTU5PTo3MisnKzQ7Ojg1Mi4pLTM2OTc0LyktNDc6NzEpISMqMDM2NjAoICMoKy8uKychJi4yNTg2Mi8pHxocHiEkJCguNjs8OTQvJyAfHR0rNjo5ODQsKy4uKycuMzYyLSIkKC0wMCofIygrLSwqKy8tJScqKysoJSIoLy0pJigqKCYfIywxNjUyMCkxLSonKSoqKCYjKCwvMCwrLCgiJSgqKywvMzQvKSUiHxsiKzI3PD05NjErIyMrMDMzMCskKzM3Ozg1MCkiKDI5ODYzMCwnKjA0NzUxLSYpMTQ3NC0mHh8nLTE0NS4mHSElKSwsKSMgJCouMTQyLismGxgaHCAjIictNTg4NTArIx8eHRwgLDQ0MzAoKiwsKSUsMjQwKx8gJSktLigdHyUoKiooKS0sIiUoKSkmIx8mLisnJCYmJSIbIiswNTMwKycwLSklJycnJiUiJiosLiomJiQgIyYoKSotMjMtJyMhHRkfKC80ODk2Mi4oICApLjEyLikiKDA1OjYyLSYdJS83NjMxLiolJi0xNDIuKiQlLjE1MSoiGhwlKi8yMy0kGx8jJyopJh8eIygrLjEuKigiGBcYGx8hICYtNTU1Mi0oIB4dHB0hJS4uLSwkKSsqJyMqMTItKBwbISYqLSYbGyElJycmJyspICMmKCgkIR0jKyglIiMjIR4XIikvNDAtJiYvLCgkJSUkJSUhIycqLCgkIR8eISMlJycsMDIsJSEfGxccJSwxNTYyLyslHR0mKy8wLCghJC4zODQwKyMZIiw1NDEuLCgjIyouMS8sJyEhKi4xLScfFxkiKCwwMSsiGh0hJCgnJBsbISUpLC8rJyUeFBUXGh4fHyYtNTMxLykkHB0cGx0hJSkoKCghJyopJSEoMDArJRoYHiMnKiQZFx4iJCQkJigkHSEkJiYiHxofJyUiHyAgHhkWISgtMi4pICUuKiYiIiIhJCQgISUoKiYiHRscHyEjJCUqLzAqIx8dGhYYIikuMzQvKygiGxojKSwuKyYgICoyNzIuKCAWHykwMS4sKSYhHyYqLi0pJR4dJystKSQcFRYfJSotLykgGBsfIiUkIRgZHiMmKSwpJCIbEBIWGh0eHSYuNDEuKyYhGxwcGx0hJickIyQfJiknIx8mLS0oIxgUGyAkJiEXFBsfISEhIyUgGx8jJSQhHRgbIyIgHR0dGxYVICYrLiokGiQtKSUhICAfIyMfHyMmKCUgGxcaHB8hIiIoLi8pIR4bGBQVHyYsMTEtKSUfGBcgJyotKSUfGyYuMzArJh4THCYsLSspJiQeHCMnKyomIhsZIycpJSAbExMdIycrLSceFhkdICMhHhUXHCEkJyknIh8XDREVGRwcGyYtMy8rKCIdGhsbGh0iJiYiHx8eJCglIR0iKiolIBYRFx0hIx4WERccHh8fICIbGR4hJCMfGxUXHx4dGhoaFxIVHiQpKiYfFyMpJiIeHR0eIyIeHSEjJiMfGRUXGh0fICAmLC4nHxwaFhISHSQpLy8rJyIcFRQeJCgrKSQeFiIqLy0pIxsRGiMnKigmJCEcGCAkKCYjHxgVICMlIR4ZEhAaICQoKSUdFBcbHiAeHBIUGh4iJCckIBwUDBAUGBsaGSUsMSwoJR8ZGBoaGR0iJiQgHBocIycjHxsfJiciHRQOFBoeIBwUDhQZGxwcHR4WFxwgISEdGRQTGxoZGBgXFA8UHCImJiIbFiEmIx8bGhoeIiIdGx4hIyEdGBIVGBsdHR4kKi0lHRoYFREQGiInLC0pJCAaExEbIiYpKCMeEx0nLCsmIRkPGB4jJiUjIR4aFR0hJCMhHRYTHB8hHRwYEQ0XHiIlJiMbEhUZHB0cGRASGBwfIiQhHhoRCw8TFxkYFyUsLyomIRsUFxkZGR0iJiIeGhYbISUhHRkbIiQfGhMMEhcbHRkSDBEWGBkaGhoSFRoeHx4bFxIPFxYWFRUUEQwTGh8jIx8WFB8iIBwYFxgdIiEcGRwfIR8bFhASFhgaGxwiKSskGhgXEw8NFx8lKiomIh0YEQ8ZICQoJyMeFBkjKCgkHxcNFhwfIiEgHhwYExkeISAeGhQRGRwdGhoXEAsVGx8iIyAZEBQXGhoZFg0QFRodHyEfHBcOCg4SFhgWFSQrLCgjHxgTFhgYGB4iJCAcGBQZICQfGxcYHyAcGBEKEBQYGhYQCg8TFRYXFxYOExgbHBsYFRAMExMTExMRDwoSGB0gHxsRExwfHRkVFRccISAbFxocHx0aFA4QExYYGRkfJioiGBYVEg4KFR0iJyckIBsWDw0XHiImJiIdFRUfJCUhHBULFRoaHh0cGxkWERYbHh0bFxIPFhgaGBgWEAkTGBwfIB4XDhIVFxgWFAoOExcbHR8cGRULCQ4RFRYVFCEoKiUhHBURFRgWFh4iIh4aFxMXHiIeGRUUGx0ZFQ8IDRIVFxQOCA0QExQUFBMMERYZGRgWEg4JDxAQERAPDAcQFhodGxcNEhocGhYSEhYbIR8ZFRgaHBsYEw0OERQWFxcdJCcgFhQUEQ0JEhogJCUiHhkUDgoVHCAkJSEcFRAcICIeGhMKExcXGhkZGBYUDxQYGxoYFRANExUXFRYVDwgRFhkcHRsWDRATFRUUEQgMERUYGhwZFxMJCA0QExQTEh8lJyMeGhMQFBYVFBwjIBwZFRETHCAcFxMRFxoWEgwGCw8SFBEMBgsOEBESEQ8KDxMWFhUTEAwHDA0ODg4MCgYOExcaGBMJERcYFxMPEBUbIB4YExYYGhkWEQsMEBIUFRUbIiQeFBISEA0JDxgeIiIfGxcSDAkTGh4hIyAbFgwZHR8cFxEJEhUUFxYWFRMSDREVGBcWEw8LERMUEhQTDgcOExYZGhkTCw4RExMRDwcLEBMWGBkXFBEHCAwPEhIREBwiJCAbFxEPExUTEhoiHxsXEw8QGR0ZFRENExYTDwoECQ0PEQ4JBQkLDQ8PDgsJDRETEhIQDQoGCQoLDAsKBwUMERQYFBAGDxQVExAMDxUaHx0WERMVFxcUEAoKDhASExMYHyEbERAQDwwIDRYbHx8dGRUQCwcSGBwfIR8bFgoVGRwZFRAIEBMRExMTEhEPCw8TFRUTEAwJDhAREBISDQcMERQWFxcRCQwPERAPDAYJDhETFRcUEg4FBwsOERAPDhkfIB0ZFA4OEhQREBkfHRkVEQ0NFhoXEw8KEBIQDAcDBwoNDgsHAwYJCwwMCwgHCw4QDw4NCwgEBggJCgkHBQQKDhIUEQ0DDBISEA0KDhQZHhsVDxETFRUSDggJDA4QEBEWHB4ZDw4ODQsHChMZHBwaFxMPCgYQFhocHh4aFQsRFhkWEw4GDhEPEBAQEA4NCgwQExIRDgoIDA0PDhAQDAYKDxETFBQPCAsNDw4MCQUIDA8RExQSDwwDBwoNEA8NDBccHRsWEQwNERIQDhccGhcTDwwKExYUEQ0IDA8NCQQABAcKCwgEAQQHCAoJCAQFCQsNCwsKCQYCAwUHBwYFAwMHDA8RDgkCCg8PDQsIDRMYHBkTDA8REhMQDQcHCgwODg8TGhsWDQ0NDAoHCBEWGRkXFBENCQQPFBcaGxwZFA0NExUUEAsGDQ8NDQ0NDQwKCAoOERAODAgGCQsMDA4PCwYIDA8RERINBwkLDAsKBwMHCg0PEBIQDQoCBgkMDg0MChQZGhgTDwoLEBEODBQaFxURDQoHEBMSDgoGCAsKBgIAAgUICAUBAAIEBgcHBQEDBwkKCAgHBwQAAAMFBQQDAAAFCQwOCwYBCA0LCggHDBIXGRYRCg0PEBEOCwYGCQsMDAwRFxkTCwsLCwkGBg8TFhcVEg8LBwMNERUXGRoYEw4JEBIRDgkFCw0LCQoKCgkIBggLDg0MCQYEBwgJCgwOCgUGCgwODw8KBQcJCgkIBQIFCAoMDg8NCwgCBQgKDAsKCBEWFhQRDAgKDg8MChIXFBMPCwgFDRAPDAgEBAcHAwAAAAIFBgIAAAACBAUEAgABBQcIBgYFBAIAAAACAwIAAAADBgkLBwMABQoIBwUGCxEVFhMPCQsMDg8MCQQFBwkKCgoOFBYRCQkJCggGBAwRFBQSEA0KBgILDxMVFhcWEg0FDQ8PCwcECgsJBwcHBwYFBAYJDAsJBwQCBQYGCAoMCQQEBwoLDA0IBAYHCAcFAgIEBggKCw0LCAYCBAcJCQkIBw4TExEOCgUIDAwJCA8TERANCQYDCg0NCQYCAAQEAAAAAAACAwAAAAAAAQMAAAAAAwQFBAQDAgAAAAAAAQAAAAAABAcIBAAAAgcFBAIFCg8TExAMBwkKCw0KBwMDBgcICAgMERMOBwcICAcFAgoOEREPDgsIBQIJDRASFBQUEQwFCgwMCQUDCQkHBQQEBAQDAgQHCQkHBQIAAgMEBggKBwMCBQcJCQoFAgQFBgUDAQACBAYICQoIBgQBAwUHBwcGBQsQEA4MBwIGCgoHBgwQDgwLBwQCBgoKBwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQIDAgEAAAAAAAAAAAAAAAAAAAQFAQAAAAMCAAAECQ0REQ4KBQYICQoIBQICBAYHBgYJDhALBQYGBwYEAgcLDg8NCwkGAwEHCw4QERITEAsGBwkKBgIDBwcFAwEBAgEAAAIEBwYFAwAAAAACBAYIBQIAAgUGBwgDAAIDBAIBAAAAAgQFBgcGBAEAAgQFBQQEAwgNDQsJBAAECAcFAwkNCwkIBQIAAwcHBAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAAAAAAAAAAADBwsPDgsHAwQFBwgGAwAAAgQFBAQGCw0IBAQFBQUDAQUJCwwKCQcEAgEFCQwNDg8QDgoFBAYHBAABBQUDAAAAAAAAAAACBQQCAAAAAAAAAQQGAwAAAAIDBAUAAAABAgAAAAAAAAIDBAUEAQAAAAIEAwIBAAUKCggGAgACBQUCAQYKCAYFAwAAAAQFAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACBQoMCwgEAAIDBAYDAAAAAAIDAgIDCAoFAgIDBAMCAAMGCAkHBgUDAAADBwkLDA0ODAkEAQMFAQAAAwMBAAAAAAAAAAAAAgEAAAAAAAAAAAIEAgAAAAAAAQIAAAAAAAAAAAAAAAAAAQIBAAAAAAACAQAAAAIHBwUDAAAAAwIAAAMHBQMCAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgJCAYBAAAAAgMBAAAAAAAAAAAABQcCAAABAgIAAAADBgYFBAIAAAABBQcICQoLCwcDAAACAAAAAgEAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAwEAAAAAAAAAAAAEAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgYHBQMAAAAAAAAAAAAAAAAAAAAAAgQAAAAAAAAAAAAAAwQCAQAAAAAAAgUGBwcICQUCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEAwAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAIDBAUGBwQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQIDBAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',VHA=192,VHR=60;let VHM=null;
+/* decoded once, and softened a little (a short blur round the mountain and along the slope) so no crease is sharp
+   enough to fold the rock blocks laid over it; the ridges and gullies keep their shape */
+const volcHM=()=>{if(VHM)return VHM;const R=Uint8Array.from(atob(VOLHM),c=>c.charCodeAt(0)),A=new Float32Array(R.length),O=new Float32Array(R.length);
+ for(let r=0;r<VHR;r++)for(let c=0;c<VHA;c++){let s=0,w=0;for(let d=-2;d<=2;d++){const k=[.12,.22,.32,.22,.12][d+2];s+=R[r*VHA+(c+d+VHA)%VHA]*k;w+=k}A[r*VHA+c]=s/w}
+ for(let r=0;r<VHR;r++)for(let c=0;c<VHA;c++){let s=0,w=0;for(let d=-1;d<=1;d++){const rr=Math.max(0,Math.min(VHR-1,r+d)),k=d?.25:.5;s+=A[rr*VHA+c]*k;w+=k}O[r*VHA+c]=s/w}
+ return VHM=O};
+/* the slope's height (px) at plain radius d (tiles) and angle a; inside the rim, the crater wall drops to the lava; toward
+   the foot it sinks a little into the ground by an uneven amount, so the ground meets it along a wandering line */
+function volcH(d,a){const V=VOLC;if(!V)return 0;
+ if(d<=V.rim){const rh=V.rimH(a),t=Math.max(0,(d-V.rim*.62)/(V.rim*.38));return d<V.rim*.62?V.lvH:V.lvH+(rh-V.lvH)*Math.pow(t,1.4)}
+ const t=(d-V.rim)/(V.rb-V.rim);if(t>=1)return-30;const M=volcHM(),fr=t*(VHR-1),r0=Math.floor(fr),r1=Math.min(VHR-1,r0+1),fa=((a/TAU)%1+1)%1*VHA,a0=Math.floor(fa)%VHA,a1=(a0+1)%VHA,u=fr-r0,w=fa-Math.floor(fa);
+ const g=(r,c)=>M[r*VHA+c],h=((g(r0,a0)*(1-w)+g(r0,a1)*w)*(1-u)+(g(r1,a0)*(1-w)+g(r1,a1)*w)*u)/200*V.H;
+ return h-(5+7*vn(Math.cos(a)*4+V.o[6]+t*2.5,Math.sin(a)*4+V.o[7]))*sm(Math.min(1,Math.max(0,(t-.5)/.5)))}
+/* plain radius (as volcH takes it) of a point d tiles out at angle a, through the uneven footprint */
+const volcPD=(d,a)=>{const V=VOLC;return d<=V.rim?d:V.rim+(d-V.rim)/V.lobe(a)};
+/* height (px) at a world point (tiles) */
+const volcXY=(x,y)=>{const V=VOLC,a=Math.atan2(y-V.y,x-V.x);return volcH(volcPD(Math.hypot(x-V.x,y-V.y),a),a)};
+/* after the props: nothing grows or lies on its slopes */
+function volcClear(){const V=VOLC;if(!V)return;const on=(x,y,m)=>{const a=Math.atan2(y-V.y,x-V.x);return volcH(volcPD(Math.hypot(x-V.x,y-V.y),a),a)>m};
+ for(const p of[...props])if(on(p.x,p.y,-3))delProp(p);
+ if(typeof decor!=='undefined'&&Array.isArray(decor))decor=decor.filter(p=>!on(p.x,p.y,-1))}
+/* the mesh, in the cliff faces' format and drawn with them, built the way the cliffs are: the slopes are rows of rough
+   rock blocks following the mountain's curve. The seams between rows run on a slant, the joints within a row are
+   staggered and lean, and each block's face is a 3x3 grid that bulges in the middle with bevelled corners, with its
+   own part number (so the outlines draw round it and it takes its own shade) and sides and a top where it stands out.
+   Behind the blocks a plain backing of the same rock, so no gap shows through. The crater wall is blocks too, facing
+   in; the lava a flat, lit lake of crust and glowing patches */
+/* the mesh, drawn with the cliff faces: the mountain covered in the cliffs' own rock blocks, at about two and a half
+   times their size. Rows of blocks follow the slope up the mountain; the seams between rows run on a slant, the joints
+   within a row are staggered and lean, and each block's face is a 3x3 grid that bulges in the middle with bevelled
+   corners, with sides and a top where it stands out, and its own part number (its outline and its own shade), as on
+   the cliffs. Behind them a plain backing of the same rock, so no gap shows; the lava a flat lit floor in the crater */
+function volcMesh(){const V=VOLC;if(V&&V.gb){gl.deleteBuffer(V.gb);gl.deleteVertexArray(V.gv);V.gb=V.gv=null}if(!V||!PG.cf)return;
+ const D=[],K=MI[['cliffK','cliffG','volcR'][V.pal??2]],B=MI.cliffB,LV=MI.lavaM;
+ const tri=(a,b,c,want,m,pt)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
+  if(n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0)n=n.map(x=>-x);/* soft: each corner lit mostly by the smooth slope at that point (3/4) and a little by the block's own face, so the
+   light flows across the blocks; their outlines stay */
+  for(const p of[a,b,c]){let q=n;if(soft&&p[3]){q=n.map((x,k)=>x*.25+p[3][k]*.75);const l2=Math.hypot(...q)||1;q=q.map(x=>x/l2)}D.push(p[0],p[1],p[2],q[0],q[1],q[2],m,pt,p.uv?p.uv[0]:-1,p.uv?p.uv[1]:-1)}},
+  quad=(a,b,c,d,want,m,pt)=>{tri(a,b,c,want,m,pt);tri(a,c,d,want,m,pt)};let soft=0;
+ const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+ const R=(a,d)=>d<=V.rim?d:V.rim+(d-V.rim)*V.lobe(a);
+ /* a point (world units) at angle a, plain radius d, pushed out from the slope by o tiles, with the slope's normal there */
+ const SP=(a,d,o)=>{const r=R(a,d),x=V.x+Math.cos(a)*r,y=V.y+Math.sin(a)*r,h=volcH(d,a),e=.12,hx=(volcXY(x+e,y)-volcXY(x-e,y))*HU/(2*e*TU),hy=(volcXY(x,y+e)-volcXY(x,y-e))*HU/(2*e*TU);
+  let n=[-hx,1,-hy];const l=Math.hypot(...n);n=n.map(v=>v/l);return[x*TU+n[0]*o*TU,h*HU+n[1]*o*TU,y*TU+n[2]*o*TU,n]};
+ /* length along the slope (world units, on the mean profile) <-> plain radius, from d0 (top) to d1 */
+ const prof=(d0,d1)=>{const n=160,P=[];let L=0,pp=null;for(let i=0;i<=n;i++){const d=d0+(d1-d0)*i/n;let h=0;for(let k=0;k<12;k++)h+=volcH(d,k/12*TAU);h/=12;const q=[d*TU,h*HU];if(pp)L+=Math.hypot(q[0]-pp[0],q[1]-pp[1]);P.push([d,L]);pp=q}
+  return{L,at:s=>{s=Math.max(0,Math.min(L,s));let i=1;while(i<P.length-1&&P[i][1]<s)i++;const a=P[i-1],b=P[i];return a[0]+(b[0]-a[0])*((s-a[1])/((b[1]-a[1])||1))}}};
+ let pid=0;
+ /* the backing */
+ {const NA=96,RS=[];for(let k=0;k<=36;k++)RS.push(V.rim*.62+(V.rb+.3-V.rim*.62)*k/36);
+  for(let ri=0;ri<RS.length-1;ri++)for(let ai=0;ai<NA;ai++){const a0=ai/NA*TAU,a1=(ai+1)/NA*TAU,p=(a,d)=>SP(a,d,-.02),A=p(a0,RS[ri]),Bq=p(a1,RS[ri]),C=p(a0,RS[ri+1]),Dq=p(a1,RS[ri+1]);quad(A,Bq,Dq,C,A[3],K,120)}}
+ /* rows of blocks from d0 (top) to d1: rowL world units along the slope, blocks bw tiles wide */
+ const band=(d0,d1,rowL,bw,seed)=>{const pf=prof(d0,d1),nr=Math.max(2,Math.round(pf.L/rowL)),RL=pf.L/nr;
+  const cut=(k,a)=>k<=0?0:k>=nr?pf.L:(k+(vn(Math.cos(a)*3.4+k*1.7+seed,Math.sin(a)*3.4+k*.9)-.5)*.5)*RL;
+  for(let k=0;k<nr;k++){const dm=pf.at((k+.5)*RL),nb=Math.max(6,Math.round(TAU*(dm>V.rim?V.rim+(dm-V.rim)*1.02:dm)/bw)),off=(k%2)*.5+hs(k,seed)*.3;
+   const jt=[];for(let j=0;j<=nb;j++){if(j===nb){jt.push([jt[0][0]+TAU,jt[0][1]+TAU]);break}const q=((j+off+(hs(k*31+j,seed+7)-.5)*.5)/nb)*TAU;jt.push([q,q+(hs(k+j*13,seed+3)-.5)*.3/nb*TAU])}
+   for(let j=0;j<nb;j++){const pt=130+(pid++%700),r=hs(k*7+j*3,seed+11);
+    const aAt=(u,v)=>{const L0=jt[j][0]+(jt[j][1]-jt[j][0])*v,R0=jt[j+1][0]+(jt[j+1][1]-jt[j+1][0])*v,g=.002;return L0+g+(R0-g-L0-g)*u};
+    const pAt=(u,v,o)=>{const a=aAt(u,v),s0=cut(k,a),s1=cut(k+1,a);return SP(a,pf.at(s0+(s1-s0)*v),o)};
+    if(pAt(.5,1,0)[1]<-6*HU)continue;/* none under the ground */
+    /* flush: the block's edges lie on the slope (no row hangs over the next), only its middle bulges gently; its own
+       (u,v) go with it so the cracks between blocks are drawn as thin dark lines */
+    const bul=.07+.13*r;
+    const GV=[0,.5,1].map(v=>[0,.5,1].map(u=>{const e=(u===.5?1:0)+(v===.5?1:0),p=pAt(u,v,.012+bul*(e===2?1:e===1?.42:0));p.uv=[u,v];return p}));
+    const w=GV[1][1][3];
+    soft=1;for(let v=0;v<2;v++)for(let u=0;u<2;u++){const A=GV[v][u],Bq=GV[v][u+1],C=GV[v+1][u+1],Dq=GV[v+1][u];if((u+v)&1)quad(A,Bq,C,Dq,w,K,pt);else quad(Bq,C,Dq,A,w,K,pt)}soft=0}}};
+ band(V.rim,V.rb+.3,48,.8,0);/* the mountain */
+ band(V.rim,V.rim*.62,40,.75,5);/* the crater wall, facing in */
+ /* the lava */
+ {const NA=48,NR=4,rl=V.rim*.62;for(let ri=0;ri<NR;ri++)for(let ai=0;ai<NA;ai++){const r0=rl*ri/NR,r1=rl*(ri+1)/NR,a0=ai/NA*TAU,a1=(ai+1)/NA*TAU,hL=V.lvH*HU+1,P=(a,r)=>[(V.x+Math.cos(a)*r)*TU,hL,(V.y+Math.sin(a)*r)*TU];
+   const mx=V.x+Math.cos((a0+a1)/2)*(r0+r1)/2,my=V.y+Math.sin((a0+a1)/2)*(r0+r1)/2,crust=false,pq=crust?960:1000+Math.floor(Math.min(9,Math.max(0,(vn(mx*2.4+V.o[3],my*2.4+V.o[4])-.25)*16)));
+   quad(P(a0,r0),P(a1,r0),P(a1,r1),P(a0,r1),[0,1,0],crust?B:LV,pq)}}
+ const b=gl.createBuffer(),v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
+ for(const[nm,sz,of]of[['aP',3,0],['aN',3,3],['aI',4,6]]){const l=PG.cf.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,of*4);gl.vertexAttribDivisor(l,0)}
+ gl.bindVertexArray(null);V.gb=b;V.gv=v;V.gn=D.length/10;logEv('volcano mesh: '+V.gn/3+' triangles')}
+function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);if(PG.cf.u.tVN&&TX.vn)bindT(PG.cf,'tVN',6,TX.vn);if(PG.cf.u.tNT&&TX.nt)bindT(PG.cf,'tNT',7,TX.nt);if(PG.cf.u.uN)gl.uniform1i(PG.cf.u.uN,N);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0)}
 /* ----

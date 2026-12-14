@@ -76,6 +76,22 @@ function driftSpr(v){const r=mkR(2300+v),W=13+(v*4),H=5;return px2(W,H,D=>{for(l
 function ventFrames(){return[0,1,2].map(f=>px2(13,7,D=>{for(let y=0;y<7;y++)for(let x=0;x<13;x++){const d=Math.hypot((x-6)/6.5,(y-3)/3.5);if(d>1)continue;
  let c=d>.72?'#1a1614':d>.5?'#3a2a22':((x+y+f)%3===0?'#ffe080':'#ff7a20');if(d<=.5&&hsh(x+f*7,y)<.2)c='#c83a10';D[y*13+x]=C32(c)}}))}
 function flowerSpr(c){return px2(3,4,D=>{D[1+3*3]=C32('#3f7a3a');D[1+2*3]=C32('#3f7a3a');D[1]=C32(c);D[3]=C32(c);D[5]=C32(c);D[4]=C32('#ffe680')})}
+/* the volcano's plume: big round clouds (72px), each a cluster of rounded lumps (a main body, lumps round its top and
+   sides, a flatter one under it), every lump lit as a ball from the upper left: a bright top, mid tones, a shadowed
+   underside, darker creases where lumps meet; five greys stepped with the game's pixel dither, the edge ragged so it
+   fades into the air. Over its 5 frames a puff swells and thins out as it rises */
+/* v: which of the cloud shapes (each its own lumps: how many, where and how big) */
+function plumeFrames(v=0,C=['#4a4848','#686664','#8a8884','#aeaca6','#cfcdc6']){const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],L=[-.5,-.68,.53];
+ const n=5+Math.floor(hsh(v*31,5)*4),LB=[[0,0,1]];for(let j=0;j<n;j++){const a=-PI*.95+j/(n-1||1)*PI*1.9+(hsh(v*17+j,9)-.5)*.6,d=.45+hsh(j,v*7+2)*.35;LB.push([Math.cos(a)*d,Math.sin(a)*d*.9-.08,.42+hsh(v+j*5,11)*.28])}
+ /* 7 frames: two small faint ones as it first wells up (so it swells into view), then it swells and thins out */
+ return[6,9,13,17,21,25,29].map((r,i)=>px2(72,72,D=>{const a=[.38,.68,.92,.82,.7,.55,.36][i],cx=36,cy=38;
+  const B=LB.map(([x,y,k],j)=>[cx+x*r+(hsh(j*13+i,7+v)-.5)*r*.12,cy+y*r*.85+(hsh(j*7,i+3+v)-.5)*r*.1,k*r]);
+  for(let y=0;y<72;y++)for(let x=0;x<72;x++){let bz=-1,bn=null;for(const[bx,by,br]of B){const dx=x+.5-bx,dy=y+.5-by,q=br*br-dx*dx-dy*dy;if(q<=0)continue;const z=Math.sqrt(q);if(z>bz){bz=z;bn=[dx/br,dy/br,z/br]}}
+   if(!bn)continue;
+   /* the ragged rim: the outermost pixels of the silhouette thin out */
+   const edge=bz/r;if(edge<.32&&hsh(x*5+i,y*3+i*7)<(.32-edge)*2.6)continue;
+   const sh=bn[0]*L[0]+bn[1]*L[1]+bn[2]*L[2],t=(sh*.5+.5)*4.6-.3+(BY[(y&3)*4+(x&3)]/16-.5)*.9,k=Math.max(0,Math.min(4,Math.floor(t)));
+   D[y*72+x]=C32(C[k],a)}}))}
 function smokeLFrames(C=['#6c6a6a','#b4b2ae','#8e8c8a']){return[3,4,5,6,7].map((r,i)=>px2(15,15,D=>{const a=[.62,.5,.38,.26,.14][i];for(let y=0;y<15;y++)for(let x=0;x<15;x++){const dx=x-7,dy=y-7,d=Math.hypot(dx,dy*1.1);
  if(d>r+.3||(d>r-1.2&&hsh(x*3+i,y*5)<.45))continue;const sh=(dx+dy)/(2*r);D[y*15+x]=C32(sh>.25?C[0]:sh<-.25?C[1]:C[2],a*(1-.35*(d/r)*(d/r)))}}))}
 /* a soft little cloud: a few overlapping round lumps, rounded all round, lit

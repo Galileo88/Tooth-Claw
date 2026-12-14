@@ -74,7 +74,7 @@ const GL_LAT=`uniform ivec2 uB;uniform int uH;ivec2 lat(){return ivec2(int(gl_Fr
 const VS_GROUND=`${GL_CAM}in vec3 aP;out vec2 vG;out float vD;out vec3 vW;
 void main(){vec4 w=vec4(aP.x*${TU.toFixed(6)},aP.z,aP.y*${TU.toFixed(6)},1.),v=uV*w;vG=aP.xy;vW=w.xyz;vD=-v.z;gl_Position=uP*v;}`;
 const FS_GROUND=`${GL_LAT}
-uniform sampler2D tTT,tSD,tNT,tVN,tGP,tCH;uniform float uNow,uAA,uWet,uRain,uWind,uLift;uniform vec2 uWd;uniform int uN;uniform vec3 uR,uU,uF;
+uniform sampler2D tTT,tSD,tNT,tVN,tGP,tCH,tFL;uniform float uNow,uAA,uWet,uRain,uWind,uLift;uniform vec2 uWd;uniform int uN;uniform vec3 uR,uU,uF;
 in vec2 vG;in float vD;in vec3 vW;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 const float TAU=6.2831853,SHW_W=2.2,CLF=8.,RSG=.085;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
@@ -163,6 +163,10 @@ float cov1(vec2 q,ivec2 L,float dy){return shp(max(0.,1.-abs(q.x-float(L.x)-.5))
 /* surf: each stretch of coast runs its own wave cycle (sets roll along the shore): a swell line travels in, steepens and
    breaks into foam (w .6-.76), the foam rushes up the sand and drains back (w .74-1), leaving lace behind */
 bool seaAt(vec2 g){int i=int(floor(g.x)),j=int(floor(g.y));for(int b=-1;b<=1;b++)for(int a=-1;a<=1;a++)if(TTf(i+a,j+b).a>128)return true;return false;}
+/* the river: the marbling and the light streaks carried downstream by its flow map (tFL: direction, strength, ford),
+   sampled twice half a cycle apart and cross-faded, so the pattern moves on without ever stretching */
+float mbAt(vec2 g){vec2 wp=g*.2+(vec2(vnr(g*.4+vec2(uNow*.012,1.)),vnr(g*.4+vec2(5.,uNow*.01)))-.5)*1.8;return vnr(wp)*.65+vnr(wp*2.2+vec2(9.,4.))*.35;}
+float stkAt(vec2 q,vec2 d){vec2 s=vec2(dot(q,d)*.32,dot(q,vec2(-d.y,d.x))*1.5);return vn(s)-vn(s*1.17+vec2(13.,5.));}
 float surfW(vec2 g){return fract(uNow/3.-vn(g*.06+vec2(7.,3.))*.3);}
 float swashF(float w){if(w<.3)return mix(-.14,.36,smf(w/.3));return mix(.36,-.16,smf((w-.3)/.7));}
 /* the landmark pools (tile code in the tile texture's 4th channel: 40 a hot spring, 80 a tar pit, on the pool and the
@@ -245,8 +249,10 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
   /* depth with marbling: the colour steps from aqua at the shore to deep royal blue, the steps bent into big, soft,
      slowly drifting marbled shapes (domain-warped noise), so open water has flowing patches rather than flat bands */
   float dS=-SDw(g);
-  vec2 wp=g*.2+(vec2(vnr(g*.4+vec2(uNow*.012,1.)),vnr(g*.4+vec2(5.,uNow*.01)))-.5)*1.8;
-  float mb=vnr(wp)*.65+vnr(wp*2.2+vec2(9.,4.))*.35,fd=dS*.9+(mb-.5)*2.6;
+  vec4 flq=texture(tFL,g/float(uN));float fs=flq.b;vec2 fdr=vec2(1.,0.),o0=vec2(0.),o1=vec2(0.);float fw=0.;
+  if(fs>.02){fdr=normalize((flq.rg*255.-128.)/127.+vec2(1e-4));float T=uNow*.5,p0=fract(T);o0=fdr*fs*p0*6.4;o1=fdr*fs*fract(T+.5)*6.4;fw=abs(1.-2.*p0);}
+  dS=mix(dS,min(dS,.55),flq.a);/* a ford: shallow all the way across, easing into the deep either side */
+  float mb=fs>.02?mix(mbAt(g-o0),mbAt(g-o1),fw):mbAt(g),fd=dS*.9+(mb-.5)*2.6;
   /* a fine gradient rather than hard bands: blend between neighbouring ramp colours in quarter steps (24 shades),
      a faint ordered dither only between adjacent quarter steps, and broad soft light and shade drifting over the deep */
   float tq=clamp(fd/1.1+.35,0.,5.999),Bq=B4[(L.x&3)+4*(L.y&3)];int li=int(floor(tq));float fq=floor((tq-float(li))*4.+(Bq-.5)*.45+.5)/4.;
@@ -257,6 +263,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
    vec2 rf=g+rw*.09;float bn=vn(rf*2.6+vec2(3.,8.))*.6+vn(rf*7.+vec2(9.,2.))*.4;vec3 bed=GPc(1,bn<.42?1:bn<.6?2:3);
    float v=clamp(1.-dS/1.6,0.,1.),vq=floor(v*4.+.5)/4.;col=mix(col,bed*vec3(.6,.94,.92)+vec3(.04,.16,.17),vq*.72);}
   {float rp=vn(vec2(Xw*.13,Yw*.4)+vec2(uNow*.45,uNow*.06))-vn(vec2(Xw*.16,Yw*.48)+vec2(-uNow*.35,uNow*.09)+vec2(13.,5.));
+   if(fs>.05)rp=mix(rp,mix(stkAt(g-o0,fdr),stkAt(g-o1,fdr),fw),min(1.,fs*2.));
    col*=1.+rp*.03;if(rp>.5)col=mix(col,GPc(14,9),.18);}
   bool sea=dS<2.8&&seaAt(g);
   /* caustics: a faint, slowly shifting web of light on the bottom of the shallows */
@@ -287,13 +294,40 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
 /* flat ground discs: blob shadows and fire glow, blended into the ground colour only */
 /* cliff faces: real geometry; like a model they leave normal (view space), depth, material and part in the G-buffer,
    so the compositing lights, shadows and outlines them like everything else. Streaky, layered rock in the shading */
-const VS_CF=`${GL_CAM}in vec3 aP;in vec3 aN;in vec4 aI;out float vD;out vec3 vN;flat out vec2 vM;out vec3 vW;
-void main(){vec4 v=uV*vec4(aP,1.);vD=-v.z;vN=mat3(uV)*aN;vM=aI.xy;vW=aP;gl_Position=uP*v;}`;
+const VS_CF=`${GL_CAM}in vec3 aP;in vec3 aN;in vec4 aI;out float vD;out vec3 vN;flat out vec2 vM;out vec3 vW;out vec3 vNw;out vec2 vC;
+void main(){vec4 v=uV*vec4(aP,1.);vD=-v.z;vN=mat3(uV)*aN;vNw=aN;vM=aI.xy;vC=aI.zw;vW=aP;gl_Position=uP*v;}`;
 /* flat-toned faces (each block a touch lighter or darker than its neighbours), no grain: the blocks and their outlines carry it */
-const FS_CF=`uniform float uShd;in float vD;in vec3 vN;flat in vec2 vM;in vec3 vW;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
+const FS_CF=`${GL_LAT}uniform float uShd;uniform vec4 uVo;uniform sampler2D tVN,tNT;uniform int uN;in float vD;in vec3 vN;flat in vec2 vM;in vec3 vW;in vec3 vNw;in vec2 vC;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 float h3(ivec3 c){uint h=uint(c.x+c.z*1442695041)*374761393u+uint(c.y)*668265263u;h=(h^(h>>13u))*1274126177u;return float(h^(h>>16u))/4294967296.;}
+float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);ivec2 q=ivec2(i);float a=h3(ivec3(q.x,q.y,7)),b=h3(ivec3(q.x+1,q.y,7)),c=h3(ivec3(q.x,q.y+1,7)),d=h3(ivec3(q.x+1,q.y+1,7));return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
+/* the volcanic field's cracks, exactly as the ground draws them (the same noise texture and pattern) */
+float VLc(int a,int b){return texelFetch(tVN,ivec2(a&255,b&255),0).r;}
+float vnc(vec2 p){vec2 fl=floor(p),f=p-fl;ivec2 X=ivec2(fl);float u=f.x*f.x*(3.-2.*f.x),v=f.y*f.y*(3.-2.*f.y),a=VLc(X.x,X.y),b=VLc(X.x+1,X.y),c=VLc(X.x,X.y+1),d=VLc(X.x+1,X.y+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+float crkc(vec2 g){return vnc(g*1.1+vec2(19.,91.))*.88+vnc(g*2.6+vec2(5.,47.))*.12;}
+float crmc(vec2 g){return smoothstep(.45,.62,vnc(g*.21+vec2(61.,13.)));}
+/* the ground's camo: the same noise texture and sampling as the ground's own shades */
+float NTc(int x,int y){return texelFetch(tNT,ivec2(x&255,y&255),0).r;}
+float ntwc(float x,float y){float fx=floor(x),fy=floor(y),ax=x-fx,ay=y-fy;int i=int(fx),j=int(fy);return mix(mix(NTc(i,j),NTc(i+1,j),ax),mix(NTc(i,j+1),NTc(i+1,j+1),ax),ay);}
+float hshc(int x,int y){uint h=uint(x)*374761393u+uint(y)*668265263u;h=(h^(h>>13u))*1274126177u;return float(h^(h>>16u))/4294967296.;}
+const float B4c[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
+/* cells: distance to the nearest and second-nearest point, and the nearest one's own number */
+vec3 vor(vec2 p){vec2 i=floor(p),f=p-i;float d1=9.,d2=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=ivec2(i)+ivec2(x,y);vec2 r=vec2(x,y)+vec2(h3(ivec3(q,11)),h3(ivec3(q,12)))*.85+.075-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=h3(ivec3(q,13));}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),id);}
 void main(){if(uShd>.5){o0=vec4(0.,0.,0.,vD);return;}
- float DI=(fract(vM.y*.6180339)-.5)*.1;o0=vec4(normalize(vN),vD);o1=vec4(10.+vM.x,vM.y,vM.y,DI+2.);}`;
+ float DI=vM.y>999.?.25+(vM.y-1000.)*.09:(fract(vM.y*.6180339)-.5)*.1;/* 1000+: glows (the volcano's lava) */float mt=vM.x;
+ /* the volcano's rock: no shade of its own per block (it tipped some blocks a whole tone step darker than their
+    neighbours): blocks facing the same way take the same tone */
+ if(uVo.w>.5&&vM.y<999.)DI=-.14;/* and a step darker overall, to sit with the lava field */
+ /* the volcano's foot (only while it is drawn): the volcanic field's own ground and glowing cracks run up onto it,
+    giving way to the rock in the game's pixel dither a little way up */
+ if(uVo.w>.5&&vM.y<999.){vec2 g=vW.xz/${TU.toFixed(4)};float hy=vW.y/uVo.z,f=1.-smoothstep(.02,.15,hy+(vnc(g*.7+vec2(3.,9.))-.5)*.06);
+  /* dithered on the ground's own pixel grid, fixed to the world (no shimmer as the camera moves) */
+  ivec2 L=lat();bool gd=hy<.045||f>B4c[(L.x&3)+4*(L.y&3)];if(gd){float n=ntwc(8.*(g.x-g.y)+float(uN*8),8.*(g.x+g.y));mt=${MI.volcG0}.+float(clamp(int(floor(n*4.)),0,3));DI=0.;
+   /* the ground's specks, by its own rule: one chance a 1.5-unit patch, at a point of its own, a pixel across */
+   ivec2 c=ivec2(floor(vW.xz/1.5));vec2 p=(vec2(c)+.2+.6*vec2(hshc(c.x+7,c.y+911),hshc(c.x+313,c.y+5)))*1.5;float hx=hshc(c.x+40011,c.y+20063);
+   if(length(vW.xz-p)<.5){if(hx<.025*1.125)mt=${MI.volcS1}.;else if(hx>1.-.003*1.125)mt=${MI.volcS2}.;}}
+  /* the cracks solid (not dithered) wherever the ground reaches */
+  float l=abs(crkc(g)-.5),m=crmc(g);if(f>.25&&m>.5&&l<.015&&normalize(vNw).y>.75){mt=l<.006?${MI.volcC2}.:${MI.volcC1}.;DI=0.;}}
+ o0=vec4(normalize(vN),vD);o1=vec4(10.+mt,vM.y,vM.y,DI+2.);}`;
 const VS_DISC=`${GL_CAM}in vec2 aQ;in vec4 iS;in vec4 iK;in vec4 iE;out vec2 vQ;flat out vec4 vK;flat out float vIn,vSoft;
 void main(){vQ=aQ;vK=iK;vIn=iE.z;vSoft=iE.w;float c=cos(iE.y),s=sin(iE.y);vec2 l=vec2(aQ.x*iS.w,aQ.y*iS.w*iE.x),w=vec2(l.x*c-l.y*s,l.x*s+l.y*c);gl_Position=uP*uV*vec4(iS.x+w.x,iS.y,iS.z+w.y,1.);}`;
 const FS_DISC=`in vec2 vQ;flat in vec4 vK;flat in float vIn,vSoft;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
@@ -402,10 +436,10 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
  else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.);bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/7.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
   if(br>0){vec3 s=vec3(0.);for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){if(abs(dx)>br||abs(dy)>br)continue;ivec2 q=p+ivec2(dx,dy);vec4 qb=g1(q);
     if(qb.x<9.5||qb.z!=b.z)continue;vec4 qa=g0(q);if(abs(qa.w-a.w)>3.)continue;s+=qa.xyz;}n=normalize(s);}
-  float sh=und?0.:max(shadowAt(p,a.w,transpose(mat3(uVc))*n),cloudAt(p,a.w)*.8)*uShS;
+  float sh=und?0.:max(m==${MI.volcR}?0.:shadowAt(p,a.w,transpose(mat3(uVc))*n),cloudAt(p,a.w)*.8)*uShS;/* the volcano's rock takes no cast sun shadow (its own coarse self-shadow cut hard dark shapes across it): only its facing and the clouds */
   float I=${AMB3}+(1.-${AMB3})*max(0.,dot(n,uLv))*(1.-sh*.78)+DI;vec4 oT=texelFetch(tMat,ivec2(7,m),0);int nr=int(oT.a*255.+.5);
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
-  if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
+  if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=m==${MI.volcR}?texelFetch(tMat,ivec2(max(lv-2,0),m),0).rgb*.8:oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;/* the volcano's outlines follow its shading: two shades darker than the face, so lighter in the sun, still darker than the darkest shadow */if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
   else col=mix(col,uSea,.62*(.1+.9*ud));
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
@@ -512,7 +546,7 @@ function fogMap(){const W8=[.55,.5,.7,.9,1,.85,.12,.2,0,.25,.5,.65],F=new Float3
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;let w;if(LMQ&&LMQ[k])w=.12;/* no mist lying over the landmark pools and their shores */else if(T[k])w=W8[T[k]]??.5;else if(SEAO&&SEAO[k]){const d=-SDT[k];w=d<5?.75:Math.max(.2,.75-(d-5)*.06)}else w=1;F[k]=w}
  let A=F,B=new Float32Array(N*N);for(let it=0;it<3;it++){for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,n=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;s+=A[y*N+x];n++}B[j*N+i]=s/n}[A,B]=[B,A]}
  const U=new Uint8Array(N*N);for(let k=0;k<N*N;k++)U[k]=Math.round(Math.min(1,A[k])*255);return U}
-function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.error(e)}const tt=new Uint8Array(N*N*4);
+function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.error(e)}try{volcMesh()}catch(e){console.error(e)}const tt=new Uint8Array(N*N*4);
  /* which water is open sea (joined to the edge of the map), so surf only rolls in there and lakes stay calm */
  if(!SEAO||SEAO.length!==N*N)seaMask();const OP=SEAO;
  for(let k=0;k<N*N;k++){tt[k*4]=T[k];tt[k*4+1]=MIX[k];tt[k*4+2]=NEAR[k];tt[k*4+3]=OP[k]?255:LMQ?LMQ[k]:0}

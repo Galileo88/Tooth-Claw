@@ -1,4 +1,11 @@
 ------ per-frame instance assembly ---------- */
+/* the river's flow map for the water shader: per tile the current's direction (r, g), its strength (b) and fords (a);
+   rebuilt when the world (its river) changes, a 1x1 blank when there is none */
+function flowTex(){if(TX.fl&&TX.flR===RIV)return TX.fl;if(TX.fl)gl.deleteTexture(TX.fl);TX.flR=RIV;
+ if(!RIV||!RIVI){TX.fl=mkTex(1,1,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0,0]));return TX.fl}
+ const D=new Uint8Array(N*N*4);for(let k=0;k<N*N;k++){const o=k*4;D[o]=D[o+1]=128;if(RIVI[k]<0)continue;const f=flowAt(k%N+.5,((k/N)|0)+.5);
+  if(f){const v=Math.hypot(f[0],f[1]);D[o]=128+Math.round(f[0]/v*127);D[o+1]=128+Math.round(f[1]/v*127);D[o+2]=Math.round(Math.min(1,v/RIV_SP)*255)}if(FORD)D[o+3]=FORD[k]}
+ TX.fl=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,D,true);return TX.fl}
 /* a damaged wall section shows a health bar above it; it goes once the section is mended back to full */
 const WBH={spike:22,gate:22,logw:28,stonew:28};
 function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)||p.hp<=0)continue;const q=at(p);if(!q)continue;const X=Math.round(q[0])-8,Y=Math.round(q[1]);
@@ -131,6 +138,9 @@ function wakeSrc(o,kind,ang){const c=WKS[kind],s=o.wk||(o.wk={x:o.x,y:o.y,t:WT,m
   WAKES.push({x:o.x+Math.cos(ang)*h,y:o.y+Math.sin(ang)*h,a:ang,t:WT,w:c.w,sp:v*TU*.36,v:v*TU,l:c.l,sd:R(),k:0});s.x=o.x;s.y=o.y;s.t=WT;s.mt=WT}
  else if(WT-s.mt>.35&&WT>=s.rt){s.rt=WT+1.1+R()*.8;WAKES.push({x:o.x,y:o.y,a:ang,t:WT,w:c.r,q:c.q,g:c.g,l:1.7,sd:R(),k:1})}}
 function drawWakes(){if(state!=='pause')WT+=rdt;const sy=-CLIFF*HU+.5;let j=0;
+ /* nothing under the raft you ride: its wake shows in the open water round it, never in the gaps between its logs */
+ const rr=P&&P.riding&&P.alive&&P.rx!=null,rc=rr?Math.cos(P.ra):0,rs=rr?Math.sin(P.ra):0,n0=DSC.length,
+  under=(X,Z)=>{if(!rr)return false;const ex=X/TU-P.rx,ey=Z/TU-P.ry;return Math.abs(ex*rc+ey*rs)<DECK_L+.5&&Math.abs(-ex*rs+ey*rc)<DECK_W+.5};
  for(const w of WAKES){const e=WT-w.t,f=e/w.l;if(f>=1||f<0)continue;WAKES[j++]=w;const X=w.x*TU,Z=w.y*TU,ca=Math.cos(w.a),sa=Math.sin(w.a);
   if(w.k){const r=w.w+w.g*Math.pow(f,.7);DSC.push(X,sy,Z,r,.86,.97,1,(1-f)*.75,w.q+(1-w.q)*f,w.a,1-2.3/r,-2-w.sd*.99);continue}
   /* arms: solid overlapping dashes while fresh, so they read as lines and not as the sea's own sparkle; past halfway they
@@ -140,6 +150,7 @@ function drawWakes(){if(state!=='pause')WT+=rdt;const sy=-CLIFF*HU+.5;let j=0;
    const jt=lat+((w.sd*(s+5)*3.7)%1-.5)*(1+f*2.2);DSC.push(X-sa*s*jt,sy,Z+ca*s*jt,hl,cr,cg,1,al,tk/hl,w.a-s*th,0,-1)}
   /* churned water down the middle */
   if(f<.5){const jl=(w.sd*13.7%1-.5)*(w.w*.9+w.sp*e*.5),r=1.4+(w.sd*5.3%1)*1.1;DSC.push(X-sa*jl,sy,Z+ca*jl,r,.93,.99,1,f<.25?1:1-(f-.25)/.25,1,0,0,-1)}}
+ if(rr){let o=n0;for(let i=n0;i<DSC.length;i+=12){if(under(DSC[i],DSC[i+2]))continue;for(let q=0;q<12;q++)DSC[o+q]=DSC[i+q];o+=12}DSC.length=o}
  WAKES.length=j;if(j>2500)WAKES.splice(0,j-2500)}
 const SEAT_H=7.5;/* how high the seat of the sitting log is (model units) */
 /* a gate stands tall when a log or stone wall meets either of its ends; checked once a second */
@@ -346,6 +357,7 @@ function render3D(dt){rdt=dt;
     if(c.tl==null){const q=(Math.floor(c.x*13.7)*31+Math.floor(c.y*11.3)*17)&255;c.tl=q<150&&!c.side&&!c.nch?1:0;c.tr=q%9<2&&!c.side&&!c.nch?1:0;c.ts=.5+(q%11)/10;/* only where the ground is really at the foot (or top) of this wall: none floating on a face where the two levels run flush, none on a ledge too narrow to hold them, none near a ramp */const base=c.lv*CTH,top=(c.lv+(c.tall||1))*CTH,d=.32+(c.v%3)*.08,gf=gridAt(PHG,c.x+c.nx*d,c.y+c.ny*d);if(c.tl&&(Math.abs(gf-base)>5||(c.h0o!=null&&c.h0o<base-6)||rampZone(c.x,c.y)))c.tl=0;if(c.tr){let ok=!rampZone(c.x,c.y);for(const dd of[.15,.5,1])if(Math.abs(gridAt(PHG,c.x-c.nx*dd,c.y-c.ny*dd)-top)>4)ok=false;if(c.lv===0)for(const o of clNear(c.x,c.y))if(o.lv===1&&Math.abs(o.x-c.x)<1.6&&Math.abs(o.y-c.y)<1.6&&Math.hypot(o.x-c.x,o.y-c.y)<1.4)ok=false;if(!ok)c.tr=0}}
     if(c.tl&&inV(c.x,c.y,60)){const d=.32+(c.v%3)*.08;SCL=c.ts;pushM(MD.talu[c.m][c.v],0,-1,0,wpt(c.x+c.nx*d,c.y+c.ny*d,c.lv*CTH),c.ang);SCL=1}
     if(c.tr&&inV(c.x,c.y,60)){SCL=c.ts*.8;pushM(MD.talu[c.m][(c.v+3)%6],0,-1,0,wpt(c.x-c.nx*.08,c.y-c.ny*.08,(c.lv+(c.tall||1))*CTH-1),c.ang);SCL=1}}}}
+  if(VOLC&&VOLC.tal&&MD.talu&&inV(VOLC.x,VOLC.y,200))for(const t of VOLC.tal)if(inV(t.x,t.y,60)){SCL=t.s;pushM(MD.talu[(VOLC.pal??2)===2?1:0][t.v],0,-1,0,wpt(t.x,t.y,gz(t.x,t.y)),t.ang);SCL=1}
  /* open the window only when the canopy round the player is thick: a lone tree or a small clump stays whole (the
     player shows through it as an outline instead); opens a little faster than it closes */
  {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
@@ -389,7 +401,7 @@ function render3D(dt){rdt=dt;
   gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.sh.f);gl.viewport(0,0,SMAPN,SMAPN);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
   const pr=PG.obj;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u.uV,false,LVm);gl.uniformMatrix4fv(pr.u.uP,false,LPm);gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uBy,Lb[1]);gl.uniform1f(pr.u.uShd,1);
-  if(CFM&&CFM.n){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0);gl.useProgram(pr.p)}
+  if(CFM&&CFM.n||VOLC&&VOLC.gv){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0)}volcDraw();gl.useProgram(pr.p)}
   if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now);bindT(pr,'tAt',0,TX.at);gl.bindVertexArray(VB.vObj);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);
   for(const[B,n]of[[IB,nI],[IB2,nI2],[IB3,nI3]])if(n){gl.bufferData(gl.ARRAY_BUFFER,B.subarray(0,n*20),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
   {const pc=PG.objc;if(pc&&R3.tcl&&R3.tcl.length){gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uSeaY,-CLIFF*HU);if(pc.u.uBy)gl.uniform1f(pc.u.uBy,Lb[1]);bindT(pc,'tAt',0,TX.at);tcDraw(R3.tcl,1);gl.useProgram(pr.p)}}
@@ -401,7 +413,7 @@ function render3D(dt){rdt=dt;
  gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
  const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
- {const pr=PG.ground;cam(pr);bindT(pr,'tTT',0,TX.tt);bindT(pr,'tSD',1,TX.sd);bindT(pr,'tNT',2,TX.nt);bindT(pr,'tVN',3,TX.vn);bindT(pr,'tGP',4,TX.gp);bindT(pr,'tCH',5,TX.ch||(TX.ch=mkTex(1,1,gl.R16F,gl.RED,gl.FLOAT,new Float32Array(1),1)));
+ {const pr=PG.ground;cam(pr);bindT(pr,'tTT',0,TX.tt);bindT(pr,'tSD',1,TX.sd);bindT(pr,'tNT',2,TX.nt);bindT(pr,'tVN',3,TX.vn);bindT(pr,'tGP',4,TX.gp);bindT(pr,'tFL',8,flowTex());bindT(pr,'tCH',5,TX.ch||(TX.ch=mkTex(1,1,gl.R16F,gl.RED,gl.FLOAT,new Float32Array(1),1)));
   gl.uniform1f(pr.u.uNow,now);gl.uniform1i(pr.u.uN,N);gl.uniform1f(pr.u.uWet,state==='title'?0:WX.wet);gl.uniform1f(pr.u.uLift,GLIFT);gl.uniform1f(pr.u.uRain,state==='title'||WX.cold?0:WX.rain);gl.uniform1f(pr.u.uWind,state==='title'?0:WX.wind);gl.uniform2f(pr.u.uWd,Math.cos(WX.wd),Math.sin(WX.wd));gl.uniform3fv(pr.u.uR,R3.r);gl.uniform3fv(pr.u.uU,R3.u);gl.uniform1f(pr.u.uAA,R3.aa||0);gl.uniform1f(pr.u.uSW,R3.sw??.45);
   {const f=[R3.r[2],0,-R3.r[0]],sg=-dot3(R3.u,f);gl.uniform3fv(pr.u.uF,f.map(v=>v/sg))}
   /* only the chunks whose box (from sea level up to the hilltops) lands on screen; those just off screen are built a few
@@ -416,7 +428,7 @@ function render3D(dt){rdt=dt;
   while(C.size>GRN_KEEP){const[k,g]=C.entries().next().value;gl.deleteBuffer(g.b);gl.deleteVertexArray(g.v);C.delete(k)}
   gl.bindVertexArray(GRN.svao);gl.drawElements(gl.TRIANGLES,GRN.sn,gl.UNSIGNED_SHORT,0);
   if(CFM&&CFM.cn){R3.cfv=cfVis(40);gl.bindVertexArray(CFM.cv);cfDraw(R3.cfv,1)}}
- {if(CFM&&CFM.n){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}}
+ {if(CFM&&CFM.n||VOLC&&VOLC.gv){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}volcDraw()}}
  if(DSC.length){const pr=PG.disc;cam(pr);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
   gl.bindBuffer(gl.ARRAY_BUFFER,VB.disc);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(DSC),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vDisc);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,DSC.length/12);
   gl.disable(gl.BLEND);gl.depthMask(true);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}
@@ -447,11 +459,12 @@ function render3D(dt){rdt=dt;
   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
  {const PI2=[];const MZ=M4V[14];for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
-   if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
+   if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
+   else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
    else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
-  if(PI2.length){if(!TX.pa){const ca=mkC(270,15),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));TX.pa=mkTex(270,15,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(PI2.length){if(!TX.pa){const ca=mkC(2286,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));TX.pa=mkTex(2286,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
    gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
@@ -471,6 +484,7 @@ function render3D(dt){rdt=dt;
   if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&p.tool==='torch'){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
   for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
   for(const v of vents.slice(0,12)){const[X,Y]=prj(v.x,v.y,gz(v.x,v.y));L.push({x:X,y:Y-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1})}
+  if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);

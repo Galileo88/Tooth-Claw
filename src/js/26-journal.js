@@ -358,7 +358,7 @@ function mapBorder(g,ox,oy,Z,F){const pts=[[0,0],[N,0],[N,N],[0,N],[0,0]];
    if(s===0&&t===0)g.moveTo(X,Y);else g.lineTo(X,Y)}}g.stroke()}}
 function mapHideImg(){if(MBH&&MBHsrc===mb)return MBH;const c=mkC(N,N),g=c.getContext('2d');g.drawImage(mb,0,0);const im=g.getImageData(0,0,N,N),D=im.data;
  for(let k=0;k<D.length;k+=4){const r=D[k],gg=D[k+1],b=D[k+2];if(D[k+3]<10)continue;
-  if(b-r>40){D[k]=58+r*.12;D[k+1]=84+gg*.12;D[k+2]=96+b*.14;D[k+3]=120}
+  if(b-r>40){D[k]=38+r*.12;D[k+1]=96+gg*.14;D[k+2]=146+b*.16;D[k+3]=205}/* the sea: a clear blue (it read as grey when faint over the hide) */
   else{D[k]=r*.78+150*.22;D[k+1]=gg*.78+110*.22;D[k+2]=b*.78+70*.22;D[k+3]=235}}
  g.putImageData(im,0,0);MBH=c;MBHsrc=mb;return c}
 /* ---------- the journal tab ---------- */
