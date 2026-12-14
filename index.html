@@ -2691,6 +2691,16 @@ function fernFrames(v){const r=mkR(950+v*3),W=17,H=10;return[0,1].map(sw=>px2(W,
    the four frames sway the tops (more the taller the blade) */
 /* lake cattails: a stand of long arching leaves and three to five stalks, each topped with a brown seed head and a pale
    spike; taller than swamp reeds and standing in the water (no wet patch under). Four frames sway the tops */
+/* a plant standing in water: its lowest rows go into the water, thinning out (dithered) and taking on the water's colour
+   instead of stopping in a hard line at the surface */
+function wetFade(c,rows,wc){const w=c.width,h=c.height,o=mkC(w,h),g=o.getContext('2d');g.drawImage(c,0,0);const im=g.getImageData(0,0,w,h),D=im.data,
+  W=[parseInt(wc.slice(1,3),16),parseInt(wc.slice(3,5),16),parseInt(wc.slice(5,7),16)];
+ let base=h-1;while(base>0){let any=false;for(let x=0;x<w;x++)if(D[(base*w+x)*4+3]>127){any=true;break}if(any)break;base--}
+ const top=base-rows+1;
+ for(let x=0;x<w;x++){/* each stem goes under at its own depth: a ragged end, no straight line */const cut=base-Math.floor(((x*37+w*11)%7)/7*rows*.55);
+  for(let y=Math.max(0,top);y<=base;y++){const k=(y*w+x)*4;if(D[k+3]<128)continue;if(y>cut){D[k+3]=0;continue}
+   const t=(y-top+1)/rows,m=Math.min(.85,t*t*.95+t*.2);for(let q=0;q<3;q++)D[k+q]=Math.round(D[k+q]*(1-m)+W[q]*m)}}
+ g.putImageData(im,0,0);return o}
 function cattailFrames(v){const r=mkR(2300+v*13),W=17,H=26,cx=8,bl=[];
  for(let i=0;i<5+(v%3);i++){const sd=i%2?1:-1;bl.push({k:'leaf',x:cx+(r()-.5)*7,h:12+r()*8,l:sd*(1.5+r()*3.2),d:r()})}
  for(let i=0;i<3+(v%3);i++)bl.push({k:'cat',x:cx+(r()-.5)*8,h:16+r()*7,l:(r()-.5)*2.2,d:r()*.7+.3});
@@ -2967,7 +2977,7 @@ const JOBS=[
    ['kfwp',["................", "P..............p", "P..............p", "P..............p", "P.bb..bb..bb..bb", "PbrRbbrRbbrRbbrR", "PbRcbbRcbbRcbbRc", "P.bb..bb..bb..bb", "P...bb..bb..bb.p", "P..brRbbrRbbrRbp", "P..bRcbbRcbbRcbp", "P...bb..bb..bb.p", "P.bb..bb..bb..bb", "PbrRbbrRbbrRbbrR", "PbRcbbRcbbRcbbRc", "P.bb..bb..bb..bb"],{o:"#2a160c","p":"#6a4426","P":"#8a5c34","b":"#5a3a20","r":"#e8c890","R":"#c8a060","c":"#9a6a3a","d":"#6e4626"}]]){
    const cc=mkC(16,16),x=cc.getContext('2d');G.forEach((r,y)=>[...r].forEach((c,i)=>{if(C[c]){x.fillStyle=C[c];x.fillRect(i,y,1,1)}}));ICO[k]={u:cc.toDataURL(),w:16,h:16}}
   SPR.flame=[flameFrames(1.15),flameFrames(.85),flameFrames(.55)];SPR.glow=glowSpr(17);SPR.tuft=[0,1,2].map(v=>tuftFrames(v,['#2e5e2e','#4f9a44','#8ccf62']));SPR.jtuft=[0,1].map(v=>tuftFrames(v+5,['#173621','#2c6a34','#4f8a44']));
-  SPR.fern=[0,1].map(v=>fernFrames(v));SPR.tall=[0,1,2,3].map(tallFrames);SPR.cattail=[0,1,2,3].map(cattailFrames);SPR.lily=[0,1,2,3,4,5,6,7].map(lilyFrames);SPR.reed=[0,1,2,3].map(reedFrames);SPR.dry=[0,1].map(v=>tuftFrames(v+9,['#6e4e24','#a07a3a','#d0aa62']));SPR.ftuft=[0,1].map(v=>tuftFrames(v+12,['#6a7466','#9aa498','#d6dee0']));
+  SPR.fern=[0,1].map(v=>fernFrames(v));SPR.tall=[0,1,2,3].map(tallFrames);SPR.cattail=[0,1,2,3].map(cattailFrames);SPR.cattailW=SPR.cattail.map(fs=>fs.map(c=>wetFade(c,7,'#46b8c4')));SPR.lily=[0,1,2,3,4,5,6,7].map(lilyFrames);SPR.reed=[0,1,2,3].map(reedFrames);SPR.dry=[0,1].map(v=>tuftFrames(v+9,['#6e4e24','#a07a3a','#d0aa62']));SPR.ftuft=[0,1].map(v=>tuftFrames(v+12,['#6a7466','#9aa498','#d6dee0']));
   SPR.pebble=[0,1,2].map(v=>[pebbleSpr(v,0)]);SPR.pebbleB=[0,1,2].map(v=>[pebbleSpr(v,1)]);SPR.drift=[0,1,2].map(v=>[driftSpr(v)]);SPR.vent=ventFrames();SPR.furI=bake([()=>furM()],[0]);SPR.flower=['#fff6d8','#ffd84a','#ff8fb1','#9ad0ff'].map(flowerSpr);SPR.dust=puffFrames('#e8d8b0');SPR.smoke=puffFrames('#a4a8a6');SPR.vsmoke=smokeLFrames();SPR.steam=smokeLFrames(['#c4ced2','#ffffff','#e6eef0']);
   bakeWater();uiArt();
   const cell=(c1,c2)=>px2(33,17,D=>{for(let y=0;y<17;y++)for(let x=0;x<33;x++){const d=Math.abs(x-16)/16.5+Math.abs(y-8)/8.5;if(d>1)continue;if(d>.84)D[y*33+x]=C32(c1,.95);else if(!((x+y)&1))D[y*33+x]=C32(c2,.32)}});
@@ -3672,7 +3682,7 @@ function genProps(){props=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[]
   for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){const k=j*N+i;let wet=lake(k);
    if(!wet){if(!T[k]||BLK[k])continue;let by=false;for(let v=-1;v<=1&&!by;v++)for(let u=-1;u<=1;u++)if(lake(k+v*N+u)){by=true;break}if(!by)continue}
    for(let c=0;c<3;c++){const x=i+WR(),y=j+WR(),dd=-SDw(x,y),pk=WR(),pv=WR(),ph=WR()*9;
-    if(dd>-.45&&dd<1.3&&vn(x/4.5+o1,y/4.5+o2)>.44&&pk<.5){const v=pv*4|0;decor.push({x,y,k:'cattail',v,ph,fr:SPR.cattail[v]})}
+    if(dd>-.45&&dd<1.3&&vn(x/4.5+o1,y/4.5+o2)>.44&&pk<.5){const v=pv*4|0;decor.push({x,y,k:'cattail',v,ph,fr:(dd>.08?SPR.cattailW:SPR.cattail)[v]})}
     else if(wet&&dd>1.1&&dd<8&&vn(x/6+o2+40,y/6+o1+17)>.5&&pk<.28){const v=pv*8|0;decor.push({x,y,k:'lily',v,ph,fr:SPR.lily[v]})}}}}
  /* the tall grass itself: three clumps a tile, from a random stream of its own */
  {const TR=mkR((WSEED^0x7a11)|0);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(T[k]!==TALL||BLK[k])continue;
@@ -6420,7 +6430,7 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
     dipping under doesn't blink in and out */
  float und=0.;if(((fl>>7)&1)==1){float wy=vWy.x+dot(vWy.yzw,u),h=wy-uSeaY;vec3 Wp=transpose(mat3(uV))*(vec3(vXY,z)-uV[3].xyz);
   float wob=sin(Wp.x*.83+uNow*4.1)*sin(Wp.z*.71-uNow*3.3);bool fo=h<.55+.5*wob&&h>-.5-.3*wob;if(fo){mat=uFoamM;DI=.22;}
-  if(h<0.){if(!fo)und=1.;float zs=z+(uSeaY-wy)/uBy;z=zs+.3+(z-zs)*.005;}}
+  if(h<0.){if(!fo)und=1.+floor(clamp(-h/8.,0.,1.)*7.+.5);float zs=z+(uSeaY-wy)/uBy;z=zs+.3+(z-zs)*.005;}}
  vec4 cl=uP*vec4(vXY,z,1.);gl_FragDepth=cl.z*.5+.5;
  o0=vec4(n,-z);o1=vec4(10.+mat+1000.*float(((fl>>3)&3)+4*((fl>>5)&3)),vM.y,vM.z,DI+2.+8.*float((fl>>1)&3)+32.*und);}`;
 /* pixel billboards: grass, flowers, flames - snapped to whole pixels, depth of their base */
@@ -6490,14 +6500,14 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
    /* a dot painted on a model blinks and fades with it, instead of leaving a see-through hole */
    if(b.x>2.5&&bm>=0){col=tintc(col,bm/1000);al=FA[(bm/1000)>>2];}
    if(b.x>.5&&uLay==0)col*=mix(vec3(1.),uShC,max(shadowAt(p,a.w,vec3(0.,1.,0.)),cloudAt(p,a.w)*.8)*uShS);}}
- else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;bool und=misc>=32.;if(und)misc-=32.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
+ else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.);bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/7.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
   if(br>0){vec3 s=vec3(0.);for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){if(abs(dx)>br||abs(dy)>br)continue;ivec2 q=p+ivec2(dx,dy);vec4 qb=g1(q);
     if(qb.x<9.5||qb.z!=b.z)continue;vec4 qa=g0(q);if(abs(qa.w-a.w)>3.)continue;s+=qa.xyz;}n=normalize(s);}
   float sh=und?0.:max(shadowAt(p,a.w,transpose(mat3(uVc))*n),cloudAt(p,a.w)*.8)*uShS;
   float I=${AMB3}+(1.-${AMB3})*max(0.,dot(n,uLv))*(1.-sh*.78)+DI;vec4 oT=texelFetch(tMat,ivec2(7,m),0);int nr=int(oT.a*255.+.5);
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
-  else col=mix(col,uSea,.62);
+  else col=mix(col,uSea,.62*(.1+.9*ud));
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
  oc=vec4(col,al);od=vec4(dd,0.,0.,1.);}`;

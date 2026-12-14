@@ -24,6 +24,16 @@ function fernFrames(v){const r=mkR(950+v*3),W=17,H=10;return[0,1].map(sw=>px2(W,
    the four frames sway the tops (more the taller the blade) */
 /* lake cattails: a stand of long arching leaves and three to five stalks, each topped with a brown seed head and a pale
    spike; taller than swamp reeds and standing in the water (no wet patch under). Four frames sway the tops */
+/* a plant standing in water: its lowest rows go into the water, thinning out (dithered) and taking on the water's colour
+   instead of stopping in a hard line at the surface */
+function wetFade(c,rows,wc){const w=c.width,h=c.height,o=mkC(w,h),g=o.getContext('2d');g.drawImage(c,0,0);const im=g.getImageData(0,0,w,h),D=im.data,
+  W=[parseInt(wc.slice(1,3),16),parseInt(wc.slice(3,5),16),parseInt(wc.slice(5,7),16)];
+ let base=h-1;while(base>0){let any=false;for(let x=0;x<w;x++)if(D[(base*w+x)*4+3]>127){any=true;break}if(any)break;base--}
+ const top=base-rows+1;
+ for(let x=0;x<w;x++){/* each stem goes under at its own depth: a ragged end, no straight line */const cut=base-Math.floor(((x*37+w*11)%7)/7*rows*.55);
+  for(let y=Math.max(0,top);y<=base;y++){const k=(y*w+x)*4;if(D[k+3]<128)continue;if(y>cut){D[k+3]=0;continue}
+   const t=(y-top+1)/rows,m=Math.min(.85,t*t*.95+t*.2);for(let q=0;q<3;q++)D[k+q]=Math.round(D[k+q]*(1-m)+W[q]*m)}}
+ g.putImageData(im,0,0);return o}
 function cattailFrames(v){const r=mkR(2300+v*13),W=17,H=26,cx=8,bl=[];
  for(let i=0;i<5+(v%3);i++){const sd=i%2?1:-1;bl.push({k:'leaf',x:cx+(r()-.5)*7,h:12+r()*8,l:sd*(1.5+r()*3.2),d:r()})}
  for(let i=0;i<3+(v%3);i++)bl.push({k:'cat',x:cx+(r()-.5)*8,h:16+r()*7,l:(r()-.5)*2.2,d:r()*.7+.3});

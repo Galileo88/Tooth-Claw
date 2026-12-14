@@ -139,7 +139,7 @@ function genProps(){props=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[]
   for(let j=2;j<N-2;j++)for(let i=2;i<N-2;i++){const k=j*N+i;let wet=lake(k);
    if(!wet){if(!T[k]||BLK[k])continue;let by=false;for(let v=-1;v<=1&&!by;v++)for(let u=-1;u<=1;u++)if(lake(k+v*N+u)){by=true;break}if(!by)continue}
    for(let c=0;c<3;c++){const x=i+WR(),y=j+WR(),dd=-SDw(x,y),pk=WR(),pv=WR(),ph=WR()*9;
-    if(dd>-.45&&dd<1.3&&vn(x/4.5+o1,y/4.5+o2)>.44&&pk<.5){const v=pv*4|0;decor.push({x,y,k:'cattail',v,ph,fr:SPR.cattail[v]})}
+    if(dd>-.45&&dd<1.3&&vn(x/4.5+o1,y/4.5+o2)>.44&&pk<.5){const v=pv*4|0;decor.push({x,y,k:'cattail',v,ph,fr:(dd>.08?SPR.cattailW:SPR.cattail)[v]})}
     else if(wet&&dd>1.1&&dd<8&&vn(x/6+o2+40,y/6+o1+17)>.5&&pk<.28){const v=pv*8|0;decor.push({x,y,k:'lily',v,ph,fr:SPR.lily[v]})}}}}
  /* the tall grass itself: three clumps a tile, from a random stream of its own */
  {const TR=mkR((WSEED^0x7a11)|0);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;if(T[k]!==TALL||BLK[k])continue;
