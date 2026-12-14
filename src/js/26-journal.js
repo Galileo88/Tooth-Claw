@@ -395,9 +395,11 @@ function jrRender(){if(!jrDirty)return;jrDirty=0;const L=jrList();if(!jrSel||JRI
  $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${jrArt(e,72,52)}" alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
  $('jrPage').innerHTML=jrPage(JRI[jrSel]);jrFit();const sn=JRE.filter(e=>jrHas(e.id)).length;$('jrN').textContent=sn+' of '+JRE.length+' learned'}
 /* size the grid's paintings so the whole category fits without scrolling: try every column count, keep the largest */
-function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clientHeight;if(!W||!H)return;let best=36;
- for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=W/c-10,ch=H/r-24,w=Math.min(cw,ch*72/52);if(w>best)best=w}
- best=Math.max(36,Math.min(216,Math.floor(best/18)*18));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',Math.max(1,Math.floor(W/(best+10))))}
+function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
+ for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=W/c-10,ch=H/r-26,w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
+ /* the exact best size and the column count that gave it (no rounding down to steps, which left rows bunched at the top) */
+ best=Math.max(36,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
+{const G=$('jrGrid');if(G)try{new ResizeObserver(()=>{if(state==='map'&&mapTab==='journal')jrFit()}).observe(G)}catch(e){}}
 addEventListener('resize',()=>{if(state!=='map')return;if(mapTab==='journal')jrFit();else{$('mapov').style.backgroundImage=`url(${jrHide()})`;drawBigMap()}});
 function jrPick(id){if(!JRI[id])return;jrSel=id;jrDirty=1;jrRender()}
 function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.length)%JRG.length][0];jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}
