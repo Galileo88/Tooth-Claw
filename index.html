@@ -322,8 +322,8 @@ body:not(.touch) #tribe{font-size:22px;margin-top:6px}body:not(.touch) #tribe b{
 /* the map button, left of the clock (placed by script) */
 #bMap{position:fixed;width:46px;min-width:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;z-index:5}
 #bMapI{display:block}#bMapI img{width:100%;height:auto;image-rendering:pixelated;display:block}
-#bMapDot{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#d8382c;border:2px solid #2a1c0e;color:#fff;font:bold 12px/16px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
-#bMapDot[hidden]{display:none}
+#bMapDot,#jrTabDot{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#d8382c;border:2px solid #2a1c0e;color:#fff;font:bold 12px/16px system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none}
+#bMapDot[hidden],#jrTabDot[hidden]{display:none}#mTabs .tab{position:relative;overflow:visible}
 body.title #bMap,body.dead #bMap{display:none}
 </style>
 <div id="pad" class="ui touchonly"><div id="base"></div><div id="knob"></div></div>
@@ -718,7 +718,7 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
   </div>
 </section>
 <section id="mapov" class="ov">
-  <div id="mTabs" class="tabs" role="tablist"><button class="tab on" data-mt="map" role="tab">Map</button><button class="tab" data-mt="journal" role="tab">Journal</button></div>
+  <div id="mTabs" class="tabs" role="tablist"><button class="tab on" data-mt="map" role="tab">Map</button><button class="tab" data-mt="journal" role="tab">Journal<span id="jrTabDot" hidden></span></button></div>
   <div id="jrnl" role="tabpanel"><div id="jrWall" class="tablet"></div><div class="jin">
     <div class="jhd"><h2>Journal</h2><p id="jrN"></p></div>
     <div id="jrCats"></div>
@@ -5717,6 +5717,11 @@ function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='h
  else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
  else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
  L[i]=null;
+ /* join a bundle already lying within reach rather than scattering a new one per drop (a tool or flask the bundle
+    already holds gets its own, so no wear or water is lost) */
+ {let hb=null,hd=1.5;for(const p of near(P.x,P.y).p)if(p.k==='bundle'&&!NDEL.has(p)){const q=Math.hypot(p.x-P.x,p.y-P.y);if(q<hd){hd=q;hb=p}}
+  if(hb&&!Object.keys(b).some(k=>k[0]==='t'&&k[1]==='_'&&hb[k])){for(const k in b)if(/^[btu]_|^fw$/.test(k))hb[k]=k[0]==='b'&&k[1]==='_'?(hb[k]||0)+b[k]:b[k];
+   hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}}
  let sp=null;for(let r=.5;r<=3&&!sp;r+=.4)for(let a=0;a<12&&!sp;a++){const x=P.x+Math.cos(P.ang+a/12*TAU)*r,y=P.y+Math.sin(P.ang+a/12*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
  if(sp){b.x=sp[0];b.y=sp[1]}addProp(b);hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}
 function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};let n=0;
@@ -7340,7 +7345,7 @@ function mapClamp(){MZ.z=Math.max(1,Math.min(8*WSC,MZ.z));const h=N/2/MZ.z;MZ.cx
 /* zooming (buttons, keys, pad, wheel, pinch) always centres on you, as far as the map's edges allow; dragging still pans */
 function mapZoom(f){MZ.z*=f;mapClamp();if(P){MZ.cx=P.x;MZ.cy=P.y}mapClamp();drawBigMap()}
 function mapPan(dx,dy){const b=BMS()*MAPF;MZ.cx-=dx/b*N/MZ.z;MZ.cy-=dy/b*N/MZ.z;mapClamp();drawBigMap()}
-function openMap(){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab('map');nSnd('open_close_map',.45)}
+function openMap(tab){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab(tab||'map');nSnd('open_close_map',.45)}
 function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.4);$('mapov').classList.remove('on')}
 /* ---------- UI ---------- */
 let tTimer=0;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),3200)}
@@ -8418,7 +8423,7 @@ addEventListener('keydown',e=>{if(state==='name'){if(e.target!==$('nmIn')){if(e.
  else if(state==='map'&&e.code==='Tab'){e.preventDefault();if(!e.repeat)mapTabStep()}
  else if(state==='map'&&mapTab==='journal'&&/^(KeyQ|KeyE|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){e.preventDefault();const c=e.code;if(c==='KeyQ')jrStepCat(-1);else if(c==='KeyE')jrStepCat(1);else jrMove(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
  else if(state==='map'&&/^(Equal|NumpadAdd|Minus|NumpadSubtract|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){const c=e.code;if(c==='Equal'||c==='NumpadAdd')mapZoom(1.6);else if(c==='Minus'||c==='NumpadSubtract')mapZoom(1/1.6);else{const r=BMS()*.12;mapPan(/Left|KeyA/.test(c)?r:/Right|KeyD/.test(c)?-r:0,/Up|KeyW/.test(c)?r:/Down|KeyS/.test(c)?-r:0)}e.preventDefault()}
- else if(e.code==='KeyI')state==='bag'?closeBag():openBag();else if(e.code==='KeyM')state==='map'?closeMap():openMap();else if(e.code==='KeyZ'){if(state==='play'&&!e.repeat)zoomStep()}else if(e.code==='KeyF'&&state==='play'){if(!e.repeat)actQ=true}else if(e.code==='KeyR')rotatePlace();else if(e.code==='KeyC')placing?endPlace():state==='craft'?closeCraft():state==='bag'?closeBag():openBag();
+ else if(e.code==='KeyI')state==='bag'?closeBag():openBag();else if(e.code==='KeyM')state==='map'?closeMap():openMap();else if(e.code==='KeyJ'){if(state==='map')mapTab==='journal'?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab('journal'));else openMap('journal')}else if(e.code==='KeyZ'){if(state==='play'&&!e.repeat)zoomStep()}else if(e.code==='KeyF'&&state==='play'){if(!e.repeat)actQ=true}else if(e.code==='KeyR')rotatePlace();else if(e.code==='KeyC')placing?endPlace():state==='craft'?closeCraft():state==='bag'?closeBag():openBag();
  else if(e.code==='Escape'&&placing)endPlace();
  else if(e.code==='KeyP'||e.code==='Escape')state==='map'?closeMap():state==='pause'?resume():state==='craft'?closeCraft():state==='bag'?closeBag():pause();
  if(e.code.startsWith('Arrow')&&state==='play')e.preventDefault()});
@@ -8571,13 +8576,13 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  /* a screen redrawn under the cursor (the hotbar updating, say) gets its outline back */
  if((state==='bag'||state==='craft')&&inMode==='pad'&&UNAV.el&&!UNAV.el.isConnected)state==='bag'?bagNav(0,0):craftNav(0,0);
  GP.lx=GP.ly=GP.rx=GP.ry=GP.turn=0;GP.act=GP.run=false;
- if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(15))openMap();if(pr(12))zoomStep();
+ if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(14))openMap();if(pr(15))openMap('journal');if(pr(12))zoomStep();/* D-pad down: drop what's in your hand, no hold */if(pr(13)&&!placing&&!HOLD)dropSlot('hb',P.sel);
   GP.act=b(2);GP.inter=false;if(pr(2))actQ=true;if(pr(7))useQ=true;if(pr(0)){if(placing)actQ=true;else jumpQ=true}GP.run=b(6);if(P&&P.riding){if(pr(10)||pr(6))rowToggle()}else if(pr(10))setRun(!runOn);
   /* placing: RB turns the piece; otherwise LB / RB step through the hotbar */
   if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
   if(HOLD&&HOLD.src==='padB'&&!b(1))holdEnd();
   GP.turn=0;GP.rx=rx;if(pr(4)&&!placing)selStep(-1);if(pr(5)&&!placing)selStep(1);if(pr(9))pause()}
- else if(state==='map'){if(pr(15)||pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
+ else if(state==='map'){const pt=t=>mapTab===t?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab(t));/* D-pad left = map, right = journal: the open one closes */if(pr(14))pt('map');else if(pr(15))pt('journal');else if(pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
   if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
@@ -8703,8 +8708,8 @@ function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M','Map'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['Hold B / hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad right','Map'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['D-pad down / hold B','Drop what you hold'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
  tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Turn the view'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
@@ -10172,7 +10177,7 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
  if(c.offsetWidth&&H>34){const cr=c.getBoundingClientRect(),vr=$('cvHp').getBoundingClientRect(),mr=bm.getBoundingClientRect();
   if(cr.left<vr.right+8||cr.right>mr.left-8){HF=0;return hudFit(H-4)}}/* small screens: shrink the row until the compass clears both sides */
  requestAnimationFrame(()=>HF=0)}
-function mapDot(){const d=$('bMapDot');if(!d)return;d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}
+function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
  const place=()=>hudFit();
  addEventListener('resize',place);try{new ResizeObserver(place).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);

@@ -374,6 +374,11 @@ function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='h
  else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
  else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
  L[i]=null;
+ /* join a bundle already lying within reach rather than scattering a new one per drop (a tool or flask the bundle
+    already holds gets its own, so no wear or water is lost) */
+ {let hb=null,hd=1.5;for(const p of near(P.x,P.y).p)if(p.k==='bundle'&&!NDEL.has(p)){const q=Math.hypot(p.x-P.x,p.y-P.y);if(q<hd){hd=q;hb=p}}
+  if(hb&&!Object.keys(b).some(k=>k[0]==='t'&&k[1]==='_'&&hb[k])){for(const k in b)if(/^[btu]_|^fw$/.test(k))hb[k]=k[0]==='b'&&k[1]==='_'?(hb[k]||0)+b[k]:b[k];
+   hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}}
  let sp=null;for(let r=.5;r<=3&&!sp;r+=.4)for(let a=0;a<12&&!sp;a++){const x=P.x+Math.cos(P.ang+a/12*TAU)*r,y=P.y+Math.sin(P.ang+a/12*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
  if(sp){b.x=sp[0];b.y=sp[1]}addProp(b);hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}
 function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};let n=0;

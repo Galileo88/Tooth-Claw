@@ -80,7 +80,7 @@ function mapClamp(){MZ.z=Math.max(1,Math.min(8*WSC,MZ.z));const h=N/2/MZ.z;MZ.cx
 /* zooming (buttons, keys, pad, wheel, pinch) always centres on you, as far as the map's edges allow; dragging still pans */
 function mapZoom(f){MZ.z*=f;mapClamp();if(P){MZ.cx=P.x;MZ.cy=P.y}mapClamp();drawBigMap()}
 function mapPan(dx,dy){const b=BMS()*MAPF;MZ.cx-=dx/b*N/MZ.z;MZ.cy-=dy/b*N/MZ.z;mapClamp();drawBigMap()}
-function openMap(){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab('map');nSnd('open_close_map',.45)}
+function openMap(tab){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab(tab||'map');nSnd('open_close_map',.45)}
 function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.4);$('mapov').classList.remove('on')}
 /* ---------- UI ---------- */
 let tTimer=0;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),3200)}

@@ -428,7 +428,7 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
  if(c.offsetWidth&&H>34){const cr=c.getBoundingClientRect(),vr=$('cvHp').getBoundingClientRect(),mr=bm.getBoundingClientRect();
   if(cr.left<vr.right+8||cr.right>mr.left-8){HF=0;return hudFit(H-4)}}/* small screens: shrink the row until the compass clears both sides */
  requestAnimationFrame(()=>HF=0)}
-function mapDot(){const d=$('bMapDot');if(!d)return;d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}
+function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
  const place=()=>hudFit();
  addEventListener('resize',place);try{new ResizeObserver(place).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
