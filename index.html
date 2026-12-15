@@ -1688,7 +1688,7 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
  if(an==='swim'){bob=.35*k*Math.sin(q*TAU*2);sw=.22*Math.sin(q*TAU);ts=q*TAU;tA=2*k;hy=.5*k*Math.sin(q*TAU*2+1)}
  else if(an==='idle'){bob=.25*k*Math.sin(q*TAU);sw=.4*Math.sin(q*TAU);hy=.7*k*Math.sin(q*TAU*2);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-2,5.5,4.5,1][f]*k;hy=[2.5,-7,-6,-1.5][f]*k;jaw=[.5,1,.15,.3][f];ts=f;tA=k}
- else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll)}/* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
+ else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll);const nl=[.3,.8,1,1][f];hx=6.6*k*nl;hy=-16.6*k*nl}/* dead: the neck swings forward to lie flat along the surface as it rolls, instead of hanging straight down under the upturned body (dg208) *//* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
  const base=PR.length,sk='ela';
  E([0,-1.1*k+bob,0],[8.5*k,3.3*k,5.3*k],ID,sk,1,ep);E([-6.5*k,-1.5*k+bob,0],[4.6*k,2.6*k,3.9*k],ID,sk,1,ep);
  const tb=[-9.5*k,-1.2*k+bob,0],tp=[tb],tr=[2.6*k];for(let i=1;i<=5;i++){const t=i/5;tp.push([tb[0]-t*9*k,tb[1]-t*.6*k,tA*Math.sin(ts-t*2)*t]);tr.push(Math.max(.4*k,2.6*k*(1-t*.85)))}smooth(tp,tr,12,sk,2,ep);
@@ -5189,7 +5189,7 @@ function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
   if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
- if(carcs.some(c=>c.fade>1.2))carcs=carcs.filter(c=>!(c.fade>1.2))}
+ if(carcs.some(c=>c.fade>(c.aq?4.2:1.2)))carcs=carcs.filter(c=>!(c.fade>(c.aq?4.2:1.2)))}/* sea bones take 4 s to sink (carcM) */
 /* a nest: the ring of earth, the eggs in the hollow, and broken shells (hatched or eaten) */
 const EGGP=[[.3,3],[2.4,3.4],[4.5,3],[1.4,.4],[3.5,1.2],[5.6,3.6]],SHP=[[1,5],[3.1,4.6],[5.2,5.3],[.2,6],[2.2,5.8]];
 function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const g=gz(n.x,n.y),W=snapW(wpt(n.x,n.y,g)),c=Math.cos(n.ph),s=Math.sin(n.ph),S=n.sz;
@@ -5198,7 +5198,11 @@ function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const
  for(let i=0;i<Math.min(n.eggs,EGGP.length);i++){const[a,r]=EGGP[i];pushM(MD.egg,0,-1,0,at(a,r,1),n.ph+a*2)}
  for(let i=0;i<Math.min(n.cr,SHP.length);i++){const[a,r]=SHP[i];pushM(MD.shell,0,-1,0,at(a,r,1.2),n.ph+a*3)}
  SCL=1;shadow(n.x,n.y,g,9*S,undefined,.18)}
-function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&Math.floor(c.fade*14)%2))return;
+function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.floor(c.fade*14)%2))return;
+ /* a sea body that's finished (stripped, or eaten): its skeleton stays at the surface a moment, then sinks out of sight
+    over about four seconds, slowly at first (no blinking, no jump; dg207). Bones that sink can't be taken */
+ if(c.aq&&(c.fade||(c.meat<=.05&&!(c.hide>0)))){if(!MD.bones)return;const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+s*s*1.6)*(c.sp.hz||20)*(c.bsz||1);
+  SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,h)),c.ang,128);SCL=1;return}
  if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
  const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;
  /* a body in the sea rolls over onto its back in its first 1.2 s (die frames 0-1 blended into 2), floats belly up while
@@ -5403,6 +5407,11 @@ function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+M
 function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.length)continue;const pd=Math.hypot(sc.x-P.x,sc.y-P.y);if(pd<far||pd>SPN)continue;
   for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far)continue;
    if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc,L.r))setG(L,'fish',sc,40);return true}}}return false}
+/* where a long sea animal's body is, for your blows and arrows (dg208): a line from its tail to the tip of its head
+   (tiles from its middle: [ahead, behind, half its thickness], measured off the models), not a circle round its middle,
+   so you can strike the head or tail and not only the middle. Anything else: its circle (d.r) as before */
+const BODY={krono:[2.6,2.1,.6],elasmo:[1.75,1.55,.45],leeds:[2.3,2.8,.7]};
+function bodyGap(d,x,y){const b=BODY[d.k];if(!b)return Math.hypot(d.x-x,d.y-y)-d.r;const s=d.bsz||1,c=Math.cos(d.ang),n=Math.sin(d.ang),dx=x-d.x,dy=y-d.y,u=Math.max(-b[1]*s,Math.min(b[0]*s,dx*c+dy*n));return Math.hypot(dx-c*u,dy-n*u)-b[2]*s}
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
@@ -5815,7 +5824,7 @@ function act(){const id=held()||'fist';
  if(id==='raft'){const c=raftCtx();if(c==='Board'){if(!P.raftLock){packRaft();P.cd=.3}}else if(c){raftAct();P.cd=.3}return}
  if(fam(id)==='spear'&&!fightNow()&&spearFish())return;
  const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;swingSnd(fw);
- let best=null,bd=9;for(const d of dinos){if(d.dead||d.dying||(d.sp.fly&&d.alt>14))continue;const dd=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(dd<w[1]&&dd<bd){bd=dd;best=d}}
+ let best=null,bd=9;for(const d of dinos){if(d.dead||d.dying||(d.sp.fly&&d.alt>14))continue;const dd=bodyGap(d,P.x,P.y)-P.r;if(dd<w[1]&&dd<bd){bd=dd;best=d}}
  /* co-op: a player not in your band, nearer than any creature, takes the blow (27) */
  {const rv=netRival(w[1],best?bd:9);if(rv){swingSta(w);faceTo({x:rv._x??rv.x,y:rv._y??rv.y});slash();netPvp(rv,w[0]);hitSnd(fw);shake=Math.max(shake,.1);return}}
  if(best){swingSta(w);faceTo(best);slash();damageDino(best,w[0],P.x,P.y,1);hitSnd(fw);shake=Math.max(shake,.1);
@@ -5944,7 +5953,7 @@ function arrowLead(d){const vx=d.avx||0,vy=d.avy||0;let x=d.x,y=d.y,t=0;
 function dropArrow(x,y,ang,b){if(land(x,y)&&canStand(x,y,.1))addProp({k:'arrow',x,y,ang,v:0,b:b|0})}
 function arrowTick(dt){if(!arrows.length)return;for(const a of arrows){const st=Math.max(1,Math.ceil(dt*ARROW_SPD/.25));
  for(let k=0;k<st&&!a.done;k++){const e=dt/st;a.x+=a.vx*e;a.y+=a.vy*e;a.d+=ARROW_SPD*e;a.z=AZ0+((a.tz||AZ0)-AZ0)*Math.min(1,a.d/(a.td||1));
-  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12))continue;if(Math.hypot(d.x-a.x,d.y-a.y)<d.r+.18){FTW='bow';damageDino(d,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1),P.x,P.y,1);FTW=null;/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
+  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12))continue;if(bodyGap(d,a.x,a.y)<.18){FTW='bow';damageDino(d,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1),P.x,P.y,1);FTW=null;/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
   if(!a.done&&NET.role){const rv=netArrowRival(a);if(rv){netPvp(rv,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1));nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1}}
   if(a.done)break;
   const L=pg[Math.floor(a.y)*N+Math.floor(a.x)];if(L)for(const p of L){const sr=solidR(p);if(sr&&Math.hypot(p.x-a.x,p.y-a.y)<sr){a.done=1;nSndAt('arrow_tree_hit',a.x,a.y,20,.7);if(R()<(a.b?.65:.5))dropArrow(a.x-a.vx*.04,a.y-a.vy*.04,a.ang,a.b);break}}

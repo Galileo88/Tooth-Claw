@@ -624,7 +624,7 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
  if(an==='swim'){bob=.35*k*Math.sin(q*TAU*2);sw=.22*Math.sin(q*TAU);ts=q*TAU;tA=2*k;hy=.5*k*Math.sin(q*TAU*2+1)}
  else if(an==='idle'){bob=.25*k*Math.sin(q*TAU);sw=.4*Math.sin(q*TAU);hy=.7*k*Math.sin(q*TAU*2);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-2,5.5,4.5,1][f]*k;hy=[2.5,-7,-6,-1.5][f]*k;jaw=[.5,1,.15,.3][f];ts=f;tA=k}
- else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll)}/* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
+ else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll);const nl=[.3,.8,1,1][f];hx=6.6*k*nl;hy=-16.6*k*nl}/* dead: the neck swings forward to lie flat along the surface as it rolls, instead of hanging straight down under the upturned body (dg208) *//* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
  const base=PR.length,sk='ela';
  E([0,-1.1*k+bob,0],[8.5*k,3.3*k,5.3*k],ID,sk,1,ep);E([-6.5*k,-1.5*k+bob,0],[4.6*k,2.6*k,3.9*k],ID,sk,1,ep);
  const tb=[-9.5*k,-1.2*k+bob,0],tp=[tb],tr=[2.6*k];for(let i=1;i<=5;i++){const t=i/5;tp.push([tb[0]-t*9*k,tb[1]-t*.6*k,tA*Math.sin(ts-t*2)*t]);tr.push(Math.max(.4*k,2.6*k*(1-t*.85)))}smooth(tp,tr,12,sk,2,ep);

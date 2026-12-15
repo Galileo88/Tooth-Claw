@@ -46,6 +46,11 @@ function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+M
 function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.length)continue;const pd=Math.hypot(sc.x-P.x,sc.y-P.y);if(pd<far||pd>SPN)continue;
   for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far)continue;
    if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc,L.r))setG(L,'fish',sc,40);return true}}}return false}
+/* where a long sea animal's body is, for your blows and arrows (dg208): a line from its tail to the tip of its head
+   (tiles from its middle: [ahead, behind, half its thickness], measured off the models), not a circle round its middle,
+   so you can strike the head or tail and not only the middle. Anything else: its circle (d.r) as before */
+const BODY={krono:[2.6,2.1,.6],elasmo:[1.75,1.55,.45],leeds:[2.3,2.8,.7]};
+function bodyGap(d,x,y){const b=BODY[d.k];if(!b)return Math.hypot(d.x-x,d.y-y)-d.r;const s=d.bsz||1,c=Math.cos(d.ang),n=Math.sin(d.ang),dx=x-d.x,dy=y-d.y,u=Math.max(-b[1]*s,Math.min(b[0]*s,dx*c+dy*n));return Math.hypot(dx-c*u,dy-n*u)-b[2]*s}
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}

@@ -721,7 +721,7 @@ function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
   if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
- if(carcs.some(c=>c.fade>1.2))carcs=carcs.filter(c=>!(c.fade>1.2))}
+ if(carcs.some(c=>c.fade>(c.aq?4.2:1.2)))carcs=carcs.filter(c=>!(c.fade>(c.aq?4.2:1.2)))}/* sea bones take 4 s to sink (carcM) */
 /* a nest: the ring of earth, the eggs in the hollow, and broken shells (hatched or eaten) */
 const EGGP=[[.3,3],[2.4,3.4],[4.5,3],[1.4,.4],[3.5,1.2],[5.6,3.6]],SHP=[[1,5],[3.1,4.6],[5.2,5.3],[.2,6],[2.2,5.8]];
 function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const g=gz(n.x,n.y),W=snapW(wpt(n.x,n.y,g)),c=Math.cos(n.ph),s=Math.sin(n.ph),S=n.sz;
@@ -730,7 +730,11 @@ function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const
  for(let i=0;i<Math.min(n.eggs,EGGP.length);i++){const[a,r]=EGGP[i];pushM(MD.egg,0,-1,0,at(a,r,1),n.ph+a*2)}
  for(let i=0;i<Math.min(n.cr,SHP.length);i++){const[a,r]=SHP[i];pushM(MD.shell,0,-1,0,at(a,r,1.2),n.ph+a*3)}
  SCL=1;shadow(n.x,n.y,g,9*S,undefined,.18)}
-function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&Math.floor(c.fade*14)%2))return;
+function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.floor(c.fade*14)%2))return;
+ /* a sea body that's finished (stripped, or eaten): its skeleton stays at the surface a moment, then sinks out of sight
+    over about four seconds, slowly at first (no blinking, no jump; dg207). Bones that sink can't be taken */
+ if(c.aq&&(c.fade||(c.meat<=.05&&!(c.hide>0)))){if(!MD.bones)return;const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+s*s*1.6)*(c.sp.hz||20)*(c.bsz||1);
+  SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,h)),c.ang,128);SCL=1;return}
  if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
  const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;
  /* a body in the sea rolls over onto its back in its first 1.2 s (die frames 0-1 blended into 2), floats belly up while
