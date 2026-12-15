@@ -616,20 +616,23 @@ function stroke(an,q,f,p,r){if(an==='swim')return[-.24+.5*Math.sin(p),-.3*Math.s
  if(an==='idle')return[-.2+.12*Math.sin(p),.08*Math.cos(p),.2*Math.sin(p)];
  if(an==='atk')return[[[.25,-.45,-.35,-.1],[-.1,.2,.15,0]][r][f],0,0];
  return[-.3-.12*f,.1*f,0]}
+/* a body rolled belly up (dead, afloat: roll PI then lowered by sink) is coloured as it was before the roll, so the pale
+   belly is what shows on top (dg204) */
+const unflip=(p,sink,roll=PI)=>{const M=Rx(-roll);return(pc,nc)=>p(mv(M,[pc[0],pc[1]+sink,pc[2]]),nc&&mv(M,nc))};
 const elaPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1;if(nc[1]<-.3)return['elaB',sp];if(nc[1]>0&&vn3(pc[0]*.45,pc[1]*.45,pc[2]*.45)>.63)return['elaS',sp];return[null,sp]};
-function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,sink=0,roll=0,jaw=.05;
+function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,sink=0,roll=0,jaw=.05,ep=elaPat;
  if(an==='swim'){bob=.35*k*Math.sin(q*TAU*2);sw=.22*Math.sin(q*TAU);ts=q*TAU;tA=2*k;hy=.5*k*Math.sin(q*TAU*2+1)}
  else if(an==='idle'){bob=.25*k*Math.sin(q*TAU);sw=.4*Math.sin(q*TAU);hy=.7*k*Math.sin(q*TAU*2);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-2,5.5,4.5,1][f]*k;hy=[2.5,-7,-6,-1.5][f]*k;jaw=[.5,1,.15,.3][f];ts=f;tA=k}
- else{sink=[1.5,4,8,13][f]*k;roll=[.25,.5,.8,1][f];jaw=.4}
+ else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll)}/* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
  const base=PR.length,sk='ela';
- E([0,-1.1*k+bob,0],[8.5*k,3.3*k,5.3*k],ID,sk,1,elaPat);E([-6.5*k,-1.5*k+bob,0],[4.6*k,2.6*k,3.9*k],ID,sk,1,elaPat);
- const tb=[-9.5*k,-1.2*k+bob,0],tp=[tb],tr=[2.6*k];for(let i=1;i<=5;i++){const t=i/5;tp.push([tb[0]-t*9*k,tb[1]-t*.6*k,tA*Math.sin(ts-t*2)*t]);tr.push(Math.max(.4*k,2.6*k*(1-t*.85)))}smooth(tp,tr,12,sk,2,elaPat);
+ E([0,-1.1*k+bob,0],[8.5*k,3.3*k,5.3*k],ID,sk,1,ep);E([-6.5*k,-1.5*k+bob,0],[4.6*k,2.6*k,3.9*k],ID,sk,1,ep);
+ const tb=[-9.5*k,-1.2*k+bob,0],tp=[tb],tr=[2.6*k];for(let i=1;i<=5;i++){const t=i/5;tp.push([tb[0]-t*9*k,tb[1]-t*.6*k,tA*Math.sin(ts-t*2)*t]);tr.push(Math.max(.4*k,2.6*k*(1-t*.85)))}smooth(tp,tr,12,sk,2,ep);
  for(const s of[-1,1])for(const[fx,fz,L,b0,ph]of[[5,3.6,5.2,.45,0],[-4.5,3.2,4.6,.6,PI]]){const[el,sw,tw]=stroke(an,q,f,q*TAU+ph,ph?1:0);
-  flipper([fx*k,-1.4*k+bob,s*fz*k],s,L*k,1.3*k,.55*k,el,b0+sw,tw,sk,7,elaPat)}
+  flipper([fx*k,-1.4*k+bob,s*fz*k],s,L*k,1.3*k,.55*k,el,b0+sw,tw,sk,7,ep)}
  const sz=i=>sw*k*i,n0=[7*k,.4*k+bob,0],n1=[10.5*k+hx*.15,3.6*k+bob+hy*.15,sz(2)],n2=[12.8*k+hx*.35,8*k+bob+hy*.35,sz(4)],n3=[13.8*k+hx*.65,12.8*k+hy*.65+bob,sz(6)],n4=[15.4*k+hx,16.6*k+hy+bob,sz(7)];
- smooth([n0,n1,n2,n3,n4],[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,elaPat);
- const hd=add(n4,[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,elaPat);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,elaPat);
+ smooth([n0,n1,n2,n3,n4],[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,ep);
+ const hd=add(n4,[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,ep);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,ep);
  if(jaw>.3){const J=add(hd,[-.6*k,-.6*k,0]),ja=-.15-jaw*.6,jd=[Math.cos(ja),Math.sin(ja),0];E(add(J,scl(jd,2.2*k)),[2.4*k,.5*k,.8*k],fr3(jd,[0,1,0]),sk,4);
   for(let i=0;i<3;i++)for(const s of[-1,1])dec.push({p:add(hd,[(1+i*1.1)*k,-.75*k,s*.6*k]),c:'#f2ecd6',b:1.2})}
  for(const s of[-1,1])dec.push({eye:1,p:add(hd,[.7*k,.55*k,s*1.05*k]),c:'#120c08',b:1.3});
@@ -642,11 +645,11 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
 const kroPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06;if(nc[1]<-.3)return['kroB',sp];
  const v=vn3(pc[0]*.32,pc[1]*.32,pc[2]*.32);if(nc[1]>-.1&&v>.7)return['kroS',sp];
  return[null,sp+(v>.6?-.05:0)+(nc[1]>.7?.04:0)]};
-function kronoM(an,f,nf,dec){const k=2.2,q=f/nf,pat=kroPat;let bob=0,hx=0,hy=0,ts=0,tA=0,sink=0,roll=0,jaw=.04,hp=0,yaw=0;
+function kronoM(an,f,nf,dec){const k=2.2,q=f/nf;let pat=kroPat;let bob=0,hx=0,hy=0,ts=0,tA=0,sink=0,roll=0,jaw=.04,hp=0,yaw=0;
  if(an==='swim'){bob=.25*k*Math.sin(q*TAU*2);hy=.25*k*Math.sin(q*TAU*2+.8);ts=q*TAU;tA=2.4*k;yaw=.05*Math.sin(q*TAU)}
  else if(an==='idle'){bob=.2*k*Math.sin(q*TAU);hy=.25*k*Math.sin(q*TAU);ts=q*TAU;tA=.8*k;jaw=.04+.1*Math.max(0,Math.sin(q*TAU))}
  else if(an==='atk'){hx=[-1.5,4,3.5,1][f]*k;hy=[2.2,3.2,.8,0][f]*k;jaw=[.85,1.15,.08,.3][f];hp=[.22,.1,-.08,0][f];bob=[.4,.9,.3,0][f]*k;ts=f;tA=k}
- else{sink=[1.5,4,8,13][f]*k;roll=[.3,.7,1.1,1.5][f];jaw=.5}
+ else{sink=[.3,1.8,3,17][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.5;pat=unflip(kroPat,sink,roll)}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
  const base=PR.length,sk='kro';
  /* body: a smooth torpedo, deepest behind the front flippers, the back just breaking the surface */
  E([1*k,-1.5*k+bob,0],[9*k,3.3*k,4.5*k],ID,sk,1,pat);

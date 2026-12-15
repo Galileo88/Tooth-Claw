@@ -125,7 +125,9 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
+function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};
+ /* from the raft: a sea creature's body floating alongside, to skin and butcher (dg204) */
+ if(P.riding){let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
@@ -188,7 +190,7 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
 const SHK_T=1.1,SKN_T=1.3,GRASS_T=200,GRASS={tuft:1,jtuft:1,ftuft:1,reed:1,dry:1,fern:1};
 /* what a carcass offers next: the hide, then meat, then bones */
 /* everything from a carcass (meat, fur, hide) needs a knife; bare bones, once the meat is gone, are picked up by hand */
-const carcJob=c=>{const j=c.bones?(c.bone>0?'Take bones':null):c.fur>0?'Take fur':c.hide>0?'Skin':c.meat>=1?'Take meat':null;return j&&j!=='Take bones'&&!hasKnife()?'Butcher (needs a knife)':j};
+const carcJob=c=>{const j=c.bones?(c.bone>0?'Take bones':null):c.fur>0?'Take fur':c.hide>0?'Skin':c.meat>=1?(c.k==='leeds'?'Take fish':'Take meat'):null;return j&&j!=='Take bones'&&!hasKnife()?'Butcher (needs a knife)':j};
 const hasKnife=()=>!!(P.knife||P.bknife||P.iknife),knifeWear=()=>wear(P.iknife?'iknife':P.bknife?'bknife':'knife');
 const grassCut=d=>d.cutT!==undefined&&now-d.cutT<(d.cutR||GRASS_T)||FARMT.size>0&&FARMT.has(Math.floor(d.y)*N+Math.floor(d.x));
 const coatDur=()=>Math.ceil(durOf('fcoat'));

@@ -246,6 +246,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
   else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
  else{const F=d.sp.aq?FA:FL;d.vocOn=0;
+  if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,d.run?F.run:0):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
   else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole

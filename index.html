@@ -1680,20 +1680,23 @@ function stroke(an,q,f,p,r){if(an==='swim')return[-.24+.5*Math.sin(p),-.3*Math.s
  if(an==='idle')return[-.2+.12*Math.sin(p),.08*Math.cos(p),.2*Math.sin(p)];
  if(an==='atk')return[[[.25,-.45,-.35,-.1],[-.1,.2,.15,0]][r][f],0,0];
  return[-.3-.12*f,.1*f,0]}
+/* a body rolled belly up (dead, afloat: roll PI then lowered by sink) is coloured as it was before the roll, so the pale
+   belly is what shows on top (dg204) */
+const unflip=(p,sink,roll=PI)=>{const M=Rx(-roll);return(pc,nc)=>p(mv(M,[pc[0],pc[1]+sink,pc[2]]),nc&&mv(M,nc))};
 const elaPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1;if(nc[1]<-.3)return['elaB',sp];if(nc[1]>0&&vn3(pc[0]*.45,pc[1]*.45,pc[2]*.45)>.63)return['elaS',sp];return[null,sp]};
-function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,sink=0,roll=0,jaw=.05;
+function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,sink=0,roll=0,jaw=.05,ep=elaPat;
  if(an==='swim'){bob=.35*k*Math.sin(q*TAU*2);sw=.22*Math.sin(q*TAU);ts=q*TAU;tA=2*k;hy=.5*k*Math.sin(q*TAU*2+1)}
  else if(an==='idle'){bob=.25*k*Math.sin(q*TAU);sw=.4*Math.sin(q*TAU);hy=.7*k*Math.sin(q*TAU*2);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-2,5.5,4.5,1][f]*k;hy=[2.5,-7,-6,-1.5][f]*k;jaw=[.5,1,.15,.3][f];ts=f;tA=k}
- else{sink=[1.5,4,8,13][f]*k;roll=[.25,.5,.8,1][f];jaw=.4}
+ else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll)}/* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
  const base=PR.length,sk='ela';
- E([0,-1.1*k+bob,0],[8.5*k,3.3*k,5.3*k],ID,sk,1,elaPat);E([-6.5*k,-1.5*k+bob,0],[4.6*k,2.6*k,3.9*k],ID,sk,1,elaPat);
- const tb=[-9.5*k,-1.2*k+bob,0],tp=[tb],tr=[2.6*k];for(let i=1;i<=5;i++){const t=i/5;tp.push([tb[0]-t*9*k,tb[1]-t*.6*k,tA*Math.sin(ts-t*2)*t]);tr.push(Math.max(.4*k,2.6*k*(1-t*.85)))}smooth(tp,tr,12,sk,2,elaPat);
+ E([0,-1.1*k+bob,0],[8.5*k,3.3*k,5.3*k],ID,sk,1,ep);E([-6.5*k,-1.5*k+bob,0],[4.6*k,2.6*k,3.9*k],ID,sk,1,ep);
+ const tb=[-9.5*k,-1.2*k+bob,0],tp=[tb],tr=[2.6*k];for(let i=1;i<=5;i++){const t=i/5;tp.push([tb[0]-t*9*k,tb[1]-t*.6*k,tA*Math.sin(ts-t*2)*t]);tr.push(Math.max(.4*k,2.6*k*(1-t*.85)))}smooth(tp,tr,12,sk,2,ep);
  for(const s of[-1,1])for(const[fx,fz,L,b0,ph]of[[5,3.6,5.2,.45,0],[-4.5,3.2,4.6,.6,PI]]){const[el,sw,tw]=stroke(an,q,f,q*TAU+ph,ph?1:0);
-  flipper([fx*k,-1.4*k+bob,s*fz*k],s,L*k,1.3*k,.55*k,el,b0+sw,tw,sk,7,elaPat)}
+  flipper([fx*k,-1.4*k+bob,s*fz*k],s,L*k,1.3*k,.55*k,el,b0+sw,tw,sk,7,ep)}
  const sz=i=>sw*k*i,n0=[7*k,.4*k+bob,0],n1=[10.5*k+hx*.15,3.6*k+bob+hy*.15,sz(2)],n2=[12.8*k+hx*.35,8*k+bob+hy*.35,sz(4)],n3=[13.8*k+hx*.65,12.8*k+hy*.65+bob,sz(6)],n4=[15.4*k+hx,16.6*k+hy+bob,sz(7)];
- smooth([n0,n1,n2,n3,n4],[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,elaPat);
- const hd=add(n4,[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,elaPat);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,elaPat);
+ smooth([n0,n1,n2,n3,n4],[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,ep);
+ const hd=add(n4,[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,ep);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,ep);
  if(jaw>.3){const J=add(hd,[-.6*k,-.6*k,0]),ja=-.15-jaw*.6,jd=[Math.cos(ja),Math.sin(ja),0];E(add(J,scl(jd,2.2*k)),[2.4*k,.5*k,.8*k],fr3(jd,[0,1,0]),sk,4);
   for(let i=0;i<3;i++)for(const s of[-1,1])dec.push({p:add(hd,[(1+i*1.1)*k,-.75*k,s*.6*k]),c:'#f2ecd6',b:1.2})}
  for(const s of[-1,1])dec.push({eye:1,p:add(hd,[.7*k,.55*k,s*1.05*k]),c:'#120c08',b:1.3});
@@ -1706,11 +1709,11 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
 const kroPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06;if(nc[1]<-.3)return['kroB',sp];
  const v=vn3(pc[0]*.32,pc[1]*.32,pc[2]*.32);if(nc[1]>-.1&&v>.7)return['kroS',sp];
  return[null,sp+(v>.6?-.05:0)+(nc[1]>.7?.04:0)]};
-function kronoM(an,f,nf,dec){const k=2.2,q=f/nf,pat=kroPat;let bob=0,hx=0,hy=0,ts=0,tA=0,sink=0,roll=0,jaw=.04,hp=0,yaw=0;
+function kronoM(an,f,nf,dec){const k=2.2,q=f/nf;let pat=kroPat;let bob=0,hx=0,hy=0,ts=0,tA=0,sink=0,roll=0,jaw=.04,hp=0,yaw=0;
  if(an==='swim'){bob=.25*k*Math.sin(q*TAU*2);hy=.25*k*Math.sin(q*TAU*2+.8);ts=q*TAU;tA=2.4*k;yaw=.05*Math.sin(q*TAU)}
  else if(an==='idle'){bob=.2*k*Math.sin(q*TAU);hy=.25*k*Math.sin(q*TAU);ts=q*TAU;tA=.8*k;jaw=.04+.1*Math.max(0,Math.sin(q*TAU))}
  else if(an==='atk'){hx=[-1.5,4,3.5,1][f]*k;hy=[2.2,3.2,.8,0][f]*k;jaw=[.85,1.15,.08,.3][f];hp=[.22,.1,-.08,0][f];bob=[.4,.9,.3,0][f]*k;ts=f;tA=k}
- else{sink=[1.5,4,8,13][f]*k;roll=[.3,.7,1.1,1.5][f];jaw=.5}
+ else{sink=[.3,1.8,3,17][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.5;pat=unflip(kroPat,sink,roll)}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */
  const base=PR.length,sk='kro';
  /* body: a smooth torpedo, deepest behind the front flippers, the back just breaking the surface */
  E([1*k,-1.5*k+bob,0],[9*k,3.3*k,4.5*k],ID,sk,1,pat);
@@ -5181,7 +5184,7 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if(c.meat<=.05||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if((c.meat<=.05&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
@@ -5198,9 +5201,10 @@ function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const
 function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&Math.floor(c.fade*14)%2))return;
  if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
  const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;
- /* a body in the sea floats rolled over at the surface while there's meat on it, sinking lower as it's eaten, and only
+ /* a body in the sea rolls over onto its back in its first 1.2 s (die frames 0-1 blended into 2), floats belly up while
+   there is meat or hide on it, and only
    goes right under (faded) once it's finished or left */
- const fd=c.aq?F.die+(c.fade||c.meat<=.05?3:k<.35?0:1):F.die+3;SCL=c.bsz||1;pushM(md,fd,-1,0,snapW(wpt(c.x,c.y,h)),c.ang+ja,c.aq&&(c.fade||c.meat<=.05)?128:0);SCL=1;MSWAP=null;if(!c.aq)shadow(c.x,c.y,g,c.sp.sh*1.1*(1-k*.4))}
+ const u=c.aq?Math.min(2,c.t/.6):0,fd=c.aq?F.die+(c.fade||(c.meat<=.05&&!(c.hide>0))?3:Math.floor(u)):F.die+3,fb=c.aq&&u<2&&fd<F.die+3?fd+1:-1;SCL=c.bsz||1;pushM(md,fd,fb,fb>=0?u%1:0,snapW(wpt(c.x,c.y,h)),c.ang+ja,c.aq&&(c.fade||c.meat<=.05)?128:0);SCL=1;MSWAP=null;if(!c.aq)shadow(c.x,c.y,g,c.sp.sh*1.1*(1-k*.4))}
 /* ---------- pterodactyls: snatch compys out in the open, circle down over carcasses ---------- */
 function thinkFly(d,dist,pl){if(d.st!=='soar'&&d.st!=='circ')return;
  if(d.hun<HUNGRY){if(d.st==='circ'){d.st='soar';d.cc=null}return}
@@ -5665,15 +5669,15 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
   if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn)d.st=d.sp.fly?'climb':'chase'}
  if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
-  if(by&&!byP){const c=mkCarc(d,by);
+  if(by&&!byP){const c=mkCarc(d,by);if(d.sp.aq)d.flt=1;
    for(const o of dinos){if(!live(o)||o===d)continue;const q=near2(o,d);
     if((o===by||(o.k===by.k&&o.g===by.g&&q<10))&&HUN[o.k])setG(o,'feed',c,0);
     else if(o.g===d.g&&!o.sp.carn&&q<14){setG(o,'flee',by,6);o.mad=0}}}
   /* killed by you: the body stays as a carcass too, to skin, butcher and strip; the rest of its herd scatters. A sea
-     creature's body is out of reach, so its meat washes up on the shore instead */
+     creature's body floats where it died (dg204), to be worked from the raft: a kronosaurus or elasmosaurus gives meat
+     and leather, a Leedsichthys raw fish (it's a fish: no hide); their bones sink, so there are none to take */
   else if(!d.sp.aq){mkCarc(d,null);for(const o of dinos)if(live(o)&&o!==d&&o.g===d.g&&!o.sp.carn&&near2(o,d)<14){setG(o,'flee',null,6);o.mad=0}}
-  else{for(let m=0;m<d.sp.meat;m++){let x=d.x+(R()-.5)*d.r*2.2,y=d.y+(R()-.5)*d.r*2.2;if(d.sp.aq){const sp=shoreSpot(d.x,d.y);if(!sp)break;x=sp[0]+(R()-.5)*.5;y=sp[1]+(R()-.5)*.5;if(!canStand(x,y,.1)){x=sp[0];y=sp[1]}}drops.push({drop:1,x,y,b:R()*7})}
-   for(let m=0;m<(d.sp.fur||0);m++)drops.push({drop:1,k:'fur',x:d.x+(R()-.5)*d.r*2,y:d.y+(R()-.5)*d.r*2,b:R()*7})}
+  else{const c=mkCarc(d,null);c.meat=c.max=d.sp.meat;c.bone=0;c.pk=1;d.flt=1;if(d.k==='leeds')c.hide=0}
   if(byP)P.kills++;
   /* a dead T-rex or spinosaurus (killed by you or anything else) stays gone for 3 to 6 days: your reward */
   if((d.k==='rex'||d.k==='spino')&&!d.isl)BACK[d.k]=gameDays()+3+R()*3;
@@ -5826,7 +5830,9 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
+function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};
+ /* from the raft: a sea creature's body floating alongside, to skin and butcher (dg204) */
+ if(P.riding){let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
@@ -5889,7 +5895,7 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
 const SHK_T=1.1,SKN_T=1.3,GRASS_T=200,GRASS={tuft:1,jtuft:1,ftuft:1,reed:1,dry:1,fern:1};
 /* what a carcass offers next: the hide, then meat, then bones */
 /* everything from a carcass (meat, fur, hide) needs a knife; bare bones, once the meat is gone, are picked up by hand */
-const carcJob=c=>{const j=c.bones?(c.bone>0?'Take bones':null):c.fur>0?'Take fur':c.hide>0?'Skin':c.meat>=1?'Take meat':null;return j&&j!=='Take bones'&&!hasKnife()?'Butcher (needs a knife)':j};
+const carcJob=c=>{const j=c.bones?(c.bone>0?'Take bones':null):c.fur>0?'Take fur':c.hide>0?'Skin':c.meat>=1?(c.k==='leeds'?'Take fish':'Take meat'):null;return j&&j!=='Take bones'&&!hasKnife()?'Butcher (needs a knife)':j};
 const hasKnife=()=>!!(P.knife||P.bknife||P.iknife),knifeWear=()=>wear(P.iknife?'iknife':P.bknife?'bknife':'knife');
 const grassCut=d=>d.cutT!==undefined&&now-d.cutT<(d.cutR||GRASS_T)||FARMT.size>0&&FARMT.has(Math.floor(d.y)*N+Math.floor(d.x));
 const coatDur=()=>Math.ceil(durOf('fcoat'));
@@ -7441,6 +7447,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
   else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
  else{const F=d.sp.aq?FA:FL;d.vocOn=0;
+  if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,d.run?F.run:0):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
   else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
@@ -8427,7 +8434,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
   if(job==='Skin'){if(room(c.furSkin?'fur':'leather')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
   if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  grab(()=>{if(room(c.fur>0?'fur':'raw')<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=1){c.meat-=1;c.jolt=.2;give('raw',1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=1){c.meat-=1;c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}
@@ -11760,15 +11767,15 @@ function leedsM(an,f,nf,dec){const k=2.8,q=f/nf;let ts=0,tA=0,jaw=.4,bob=0,yaw=0
  if(an==='swim'){ts=q*TAU;tA=1.5*k;jaw=.55+.3*Math.sin(q*TAU);bob=.15*k*Math.sin(q*TAU*2);yaw=.04*Math.sin(q*TAU+PI)}
  else if(an==='idle'){ts=q*TAU;tA=.6*k;jaw=.75+.15*Math.sin(q*TAU);bob=.12*k*Math.sin(q*TAU)}
  else if(an==='atk'){ts=f*1.6;tA=2.4*k;jaw=.2;bob=[.2,.5,.3,0][f]*k}/* a flinch: a hard sweep of the tail */
- else{sink=[1.5,4,8,13][f]*k;roll=[.4,1,1.8,2.6][f];jaw=.6}
+ else{sink=[.4,2.4,4,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.6}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0, a carcass to work from the raft), then sinking (dg204) */
  const base=PR.length,top=-.35*k+bob;
  /* how far the body swings to the side at x (model units): nothing at the head, most at the tail */
  const sw=x=>{const t=Math.max(0,(8*k-x)/(30*k));return tA*Math.sin(ts-t*2.4)*t*t+yaw*x};
  /* countershading: pale below the body's middle, darker above, mottled faintly */
- const cut=(cy,plain)=>pc=>{const sp=(hsh3(pc[0]*.5|0,pc[1]*.5|0,pc[2]*.5|0)-.5)*.08;if(pc[1]<cy)return['ldsB',sp];
+ const cut=(cy,plain)=>(roll?p=>unflip(p,sink,roll):p=>p)(pc=>{const sp=(hsh3(pc[0]*.5|0,pc[1]*.5|0,pc[2]*.5|0)-.5)*.08;if(pc[1]<cy)return['ldsB',sp];
   /* pale blotches along the lower flanks (the reference's mottling), fading out up the back */
   if(!plain&&pc[1]<cy+2.2*k&&vn3(pc[0]*.33,pc[1]*.33,pc[2]*.33)>.6-.05*(pc[1]-cy)/k)return['ldsB',sp+.05];
-  return[null,sp+(vn3(pc[0]*.12,pc[1]*.12,pc[2]*.12)>.62?-.12:0)]};
+  return[null,sp+(vn3(pc[0]*.12,pc[1]*.12,pc[2]*.12)>.62?-.12:0)]})
  /* the body: deep and a little flattened side to side, its back level just under the surface; many overlapping
     sections along a smooth profile, so it reads as one body and not a row of beads */
  const PROF=[[14,3],[8,3.9],[2,4.2],[-4,3.8],[-10,3],[-15,2],[-19.5,1.1]],at=(x,i)=>{for(let j=0;j<PROF.length-1;j++){const a=PROF[j],b=PROF[j+1];if(x<=a[0]&&x>=b[0]){const t=(a[0]-x)/(a[0]-b[0]);return a[1]+(b[1]-a[1])*t}}return PROF[PROF.length-1][1]};

@@ -716,7 +716,7 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if(c.meat<=.05||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if((c.meat<=.05&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
@@ -733,9 +733,10 @@ function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const
 function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&Math.floor(c.fade*14)%2))return;
  if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
  const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;
- /* a body in the sea floats rolled over at the surface while there's meat on it, sinking lower as it's eaten, and only
+ /* a body in the sea rolls over onto its back in its first 1.2 s (die frames 0-1 blended into 2), floats belly up while
+   there is meat or hide on it, and only
    goes right under (faded) once it's finished or left */
- const fd=c.aq?F.die+(c.fade||c.meat<=.05?3:k<.35?0:1):F.die+3;SCL=c.bsz||1;pushM(md,fd,-1,0,snapW(wpt(c.x,c.y,h)),c.ang+ja,c.aq&&(c.fade||c.meat<=.05)?128:0);SCL=1;MSWAP=null;if(!c.aq)shadow(c.x,c.y,g,c.sp.sh*1.1*(1-k*.4))}
+ const u=c.aq?Math.min(2,c.t/.6):0,fd=c.aq?F.die+(c.fade||(c.meat<=.05&&!(c.hide>0))?3:Math.floor(u)):F.die+3,fb=c.aq&&u<2&&fd<F.die+3?fd+1:-1;SCL=c.bsz||1;pushM(md,fd,fb,fb>=0?u%1:0,snapW(wpt(c.x,c.y,h)),c.ang+ja,c.aq&&(c.fade||c.meat<=.05)?128:0);SCL=1;MSWAP=null;if(!c.aq)shadow(c.x,c.y,g,c.sp.sh*1.1*(1-k*.4))}
 /* ---------- pterodactyls: snatch compys out in the open, circle down over carcasses ---------- */
 function thinkFly(d,dist,pl){if(d.st!=='soar'&&d.st!=='circ')return;
  if(d.hun<HUNGRY){if(d.st==='circ'){d.st='soar';d.cc=null}return}

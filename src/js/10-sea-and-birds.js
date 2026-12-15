@@ -312,15 +312,15 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
   if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn)d.st=d.sp.fly?'climb':'chase'}
  if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
-  if(by&&!byP){const c=mkCarc(d,by);
+  if(by&&!byP){const c=mkCarc(d,by);if(d.sp.aq)d.flt=1;
    for(const o of dinos){if(!live(o)||o===d)continue;const q=near2(o,d);
     if((o===by||(o.k===by.k&&o.g===by.g&&q<10))&&HUN[o.k])setG(o,'feed',c,0);
     else if(o.g===d.g&&!o.sp.carn&&q<14){setG(o,'flee',by,6);o.mad=0}}}
   /* killed by you: the body stays as a carcass too, to skin, butcher and strip; the rest of its herd scatters. A sea
-     creature's body is out of reach, so its meat washes up on the shore instead */
+     creature's body floats where it died (dg204), to be worked from the raft: a kronosaurus or elasmosaurus gives meat
+     and leather, a Leedsichthys raw fish (it's a fish: no hide); their bones sink, so there are none to take */
   else if(!d.sp.aq){mkCarc(d,null);for(const o of dinos)if(live(o)&&o!==d&&o.g===d.g&&!o.sp.carn&&near2(o,d)<14){setG(o,'flee',null,6);o.mad=0}}
-  else{for(let m=0;m<d.sp.meat;m++){let x=d.x+(R()-.5)*d.r*2.2,y=d.y+(R()-.5)*d.r*2.2;if(d.sp.aq){const sp=shoreSpot(d.x,d.y);if(!sp)break;x=sp[0]+(R()-.5)*.5;y=sp[1]+(R()-.5)*.5;if(!canStand(x,y,.1)){x=sp[0];y=sp[1]}}drops.push({drop:1,x,y,b:R()*7})}
-   for(let m=0;m<(d.sp.fur||0);m++)drops.push({drop:1,k:'fur',x:d.x+(R()-.5)*d.r*2,y:d.y+(R()-.5)*d.r*2,b:R()*7})}
+  else{const c=mkCarc(d,null);c.meat=c.max=d.sp.meat;c.bone=0;c.pk=1;d.flt=1;if(d.k==='leeds')c.hide=0}
   if(byP)P.kills++;
   /* a dead T-rex or spinosaurus (killed by you or anything else) stays gone for 3 to 6 days: your reward */
   if((d.k==='rex'||d.k==='spino')&&!d.isl)BACK[d.k]=gameDays()+3+R()*3;

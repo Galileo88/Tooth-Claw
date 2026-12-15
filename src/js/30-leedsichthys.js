@@ -17,15 +17,15 @@ function leedsM(an,f,nf,dec){const k=2.8,q=f/nf;let ts=0,tA=0,jaw=.4,bob=0,yaw=0
  if(an==='swim'){ts=q*TAU;tA=1.5*k;jaw=.55+.3*Math.sin(q*TAU);bob=.15*k*Math.sin(q*TAU*2);yaw=.04*Math.sin(q*TAU+PI)}
  else if(an==='idle'){ts=q*TAU;tA=.6*k;jaw=.75+.15*Math.sin(q*TAU);bob=.12*k*Math.sin(q*TAU)}
  else if(an==='atk'){ts=f*1.6;tA=2.4*k;jaw=.2;bob=[.2,.5,.3,0][f]*k}/* a flinch: a hard sweep of the tail */
- else{sink=[1.5,4,8,13][f]*k;roll=[.4,1,1.8,2.6][f];jaw=.6}
+ else{sink=[.4,2.4,4,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.6}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0, a carcass to work from the raft), then sinking (dg204) */
  const base=PR.length,top=-.35*k+bob;
  /* how far the body swings to the side at x (model units): nothing at the head, most at the tail */
  const sw=x=>{const t=Math.max(0,(8*k-x)/(30*k));return tA*Math.sin(ts-t*2.4)*t*t+yaw*x};
  /* countershading: pale below the body's middle, darker above, mottled faintly */
- const cut=(cy,plain)=>pc=>{const sp=(hsh3(pc[0]*.5|0,pc[1]*.5|0,pc[2]*.5|0)-.5)*.08;if(pc[1]<cy)return['ldsB',sp];
+ const cut=(cy,plain)=>(roll?p=>unflip(p,sink,roll):p=>p)(pc=>{const sp=(hsh3(pc[0]*.5|0,pc[1]*.5|0,pc[2]*.5|0)-.5)*.08;if(pc[1]<cy)return['ldsB',sp];
   /* pale blotches along the lower flanks (the reference's mottling), fading out up the back */
   if(!plain&&pc[1]<cy+2.2*k&&vn3(pc[0]*.33,pc[1]*.33,pc[2]*.33)>.6-.05*(pc[1]-cy)/k)return['ldsB',sp+.05];
-  return[null,sp+(vn3(pc[0]*.12,pc[1]*.12,pc[2]*.12)>.62?-.12:0)]};
+  return[null,sp+(vn3(pc[0]*.12,pc[1]*.12,pc[2]*.12)>.62?-.12:0)]})
  /* the body: deep and a little flattened side to side, its back level just under the surface; many overlapping
     sections along a smooth profile, so it reads as one body and not a row of beads */
  const PROF=[[14,3],[8,3.9],[2,4.2],[-4,3.8],[-10,3],[-15,2],[-19.5,1.1]],at=(x,i)=>{for(let j=0;j<PROF.length-1;j++){const a=PROF[j],b=PROF[j+1];if(x<=a[0]&&x>=b[0]){const t=(a[0]-x)/(a[0]-b[0]);return a[1]+(b[1]-a[1])*t}}return PROF[PROF.length-1][1]};
