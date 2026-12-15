@@ -58,7 +58,7 @@ const SP={
  bronto:{hp:130,spd:2.4,wsp:.85,dmg:30,aggro:0,reach:1.8,r:1.35,meat:12,wind:.85,cool:1.7,cyc:.74,rcyc:1.23,sh:38,kb:.02,hz:70,tr:1.8,home:[2],open:1},
  quetz:{hp:30,spd:5,wsp:1.4,dmg:14,aggro:0,reach:3.4,r:1,meat:4,cool:1.4,carn:1,fly:1,sh:34,kb:.1,hz:64,tr:2},
  ptero:{hp:6,spd:6.2,wsp:4.2,dmg:8,aggro:11,reach:.6,r:.35,meat:1,cool:1,carn:1,fly:1,sh:5,kb:0,hz:8,tr:2.6},
- leeds:{hp:160,spd:1.7,wsp:.9,dmg:0,aggro:0,reach:2,r:1.9,meat:16,wind:.5,cool:2,aq:1,cyc:2.4,rcyc:2.4,sh:44,kb:.004,hz:30,tr:.7},/* Leedsichthys: a giant filter-feeding fish, harmless (30-leedsichthys) */
+ leeds:{hp:160,spd:1.7,wsp:.9,dmg:0,aggro:0,reach:2,r:1.9,meat:16,wind:.5,cool:2,aq:1,cyc:1.5,rcyc:1.5,sh:44,kb:.004,hz:30,tr:.7},/* Leedsichthys: a giant filter-feeding fish, harmless (30-leedsichthys) */
  elasmo:{hp:40,spd:2.4,wsp:1.2,dmg:16,aggro:7,carn:1,/* hunts swimmers and rafts, fights off a kronosaurus (dg196) */reach:2.4,r:1.1,meat:6,wind:.45,cool:1.4,aq:1,cyc:1.4,rcyc:1.4,sh:22,kb:.05,hz:36,tr:2.2},
  krono:{hp:100,spd:3.2,wsp:1.4,dmg:26,aggro:10,reach:2.1,r:1.5,meat:10,wind:.55,cool:1.6,carn:1,aq:1,cyc:1.7,rcyc:1.7,sh:32,kb:.03,hz:22,tr:2.6},
  mammoth:{hp:70,spd:2.7,wsp:.8,dmg:22,aggro:0,reach:1.3,r:.8,meat:6,wind:.45,cool:1.4,cyc:.44,rcyc:.88,sh:20,kb:.06,hz:34,tr:2.6,bio:[9,10,11]},

@@ -2917,7 +2917,7 @@ const SP={
  bronto:{hp:130,spd:2.4,wsp:.85,dmg:30,aggro:0,reach:1.8,r:1.35,meat:12,wind:.85,cool:1.7,cyc:.74,rcyc:1.23,sh:38,kb:.02,hz:70,tr:1.8,home:[2],open:1},
  quetz:{hp:30,spd:5,wsp:1.4,dmg:14,aggro:0,reach:3.4,r:1,meat:4,cool:1.4,carn:1,fly:1,sh:34,kb:.1,hz:64,tr:2},
  ptero:{hp:6,spd:6.2,wsp:4.2,dmg:8,aggro:11,reach:.6,r:.35,meat:1,cool:1,carn:1,fly:1,sh:5,kb:0,hz:8,tr:2.6},
- leeds:{hp:160,spd:1.7,wsp:.9,dmg:0,aggro:0,reach:2,r:1.9,meat:16,wind:.5,cool:2,aq:1,cyc:2.4,rcyc:2.4,sh:44,kb:.004,hz:30,tr:.7},/* Leedsichthys: a giant filter-feeding fish, harmless (30-leedsichthys) */
+ leeds:{hp:160,spd:1.7,wsp:.9,dmg:0,aggro:0,reach:2,r:1.9,meat:16,wind:.5,cool:2,aq:1,cyc:1.5,rcyc:1.5,sh:44,kb:.004,hz:30,tr:.7},/* Leedsichthys: a giant filter-feeding fish, harmless (30-leedsichthys) */
  elasmo:{hp:40,spd:2.4,wsp:1.2,dmg:16,aggro:7,carn:1,/* hunts swimmers and rafts, fights off a kronosaurus (dg196) */reach:2.4,r:1.1,meat:6,wind:.45,cool:1.4,aq:1,cyc:1.4,rcyc:1.4,sh:22,kb:.05,hz:36,tr:2.2},
  krono:{hp:100,spd:3.2,wsp:1.4,dmg:26,aggro:10,reach:2.1,r:1.5,meat:10,wind:.55,cool:1.6,carn:1,aq:1,cyc:1.7,rcyc:1.7,sh:32,kb:.03,hz:22,tr:2.6},
  mammoth:{hp:70,spd:2.7,wsp:.8,dmg:22,aggro:0,reach:1.3,r:.8,meat:6,wind:.45,cool:1.4,cyc:.44,rcyc:.88,sh:20,kb:.06,hz:34,tr:2.6,bio:[9,10,11]},
@@ -5575,6 +5575,15 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
    if(dist<rch){d.chT=0;if(d.cd<=0)d.wind=s.wind;tg=Math.atan2(dy,dx)}else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
   else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
+ if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
+    go (around anything in the way, looking a body length ahead) and slowing in a tight turn, so it sweeps round in an
+    arc instead of sliding sideways or spinning on the spot like the smaller swimmers */
+  const want=Math.atan2(gy-d.y,gx-d.x),la=d.r+2;let a0=null;
+  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOk(d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
+  if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
+  turn(d,a0,dt,s.tr);const df=Math.abs(((a0-d.ang)%TAU+TAU*1.5)%TAU-PI),v=sp*Math.max(.35,Math.cos(Math.min(df,1.35)));
+  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
+  sp=0;tg=null}
  if(sp){const want=Math.atan2(gy-d.y,gx-d.x);let ok=false;
   for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){const a=want+o*d.side,nx=d.x+Math.cos(a)*sp*dt,ny=d.y+Math.sin(a)*sp*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny;tg=a;ok=true;break}}
   if(!ok){d.wt=0;d.side=-d.side}}
@@ -5831,8 +5840,8 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
 function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};
- /* from the raft: a sea creature's body floating alongside, to skin and butcher (dg204) */
- if(P.riding){let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
+ /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
+ {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
@@ -11764,13 +11773,13 @@ mat('ldsM',['#06080b','#0b0f14','#11171e','#182029'],'#030405');
 function lfin(root,tip,W,T,nv,m,pt){const d=sub(tip,root),L=len(d),R=fr3(d,nv);
  E(add(root,scl(d,.3)),[L*.34,T,W],R,m,pt);E(add(root,scl(d,.64)),[L*.26,T*.8,W*.62],R,m,pt);E(add(root,scl(d,.87)),[L*.15,T*.6,W*.3],R,m,pt)}
 function leedsM(an,f,nf,dec){const k=2.8,q=f/nf;let ts=0,tA=0,jaw=.4,bob=0,yaw=0,sink=0,roll=0;
- if(an==='swim'){ts=q*TAU;tA=1.5*k;jaw=.55+.3*Math.sin(q*TAU);bob=.15*k*Math.sin(q*TAU*2);yaw=.04*Math.sin(q*TAU+PI)}
- else if(an==='idle'){ts=q*TAU;tA=.6*k;jaw=.75+.15*Math.sin(q*TAU);bob=.12*k*Math.sin(q*TAU)}
+ if(an==='swim'){ts=q*TAU;tA=3.8*k;jaw=.55+.3*Math.sin(q*TAU);bob=.15*k*Math.sin(q*TAU*2);yaw=.09*Math.sin(q*TAU+PI)}/* dg206: the sway was ~4% of its length, it looked rigid */
+ else if(an==='idle'){ts=q*TAU;tA=1.6*k;jaw=.75+.15*Math.sin(q*TAU);bob=.12*k*Math.sin(q*TAU)}
  else if(an==='atk'){ts=f*1.6;tA=2.4*k;jaw=.2;bob=[.2,.5,.3,0][f]*k}/* a flinch: a hard sweep of the tail */
- else{sink=[.4,2.4,4,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.6}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0, a carcass to work from the raft), then sinking (dg204) */
+ else{sink=[.5,3.2,5.4,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.6}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0, a carcass to work from the raft), then sinking (dg204) */
  const base=PR.length,top=-.35*k+bob;
  /* how far the body swings to the side at x (model units): nothing at the head, most at the tail */
- const sw=x=>{const t=Math.max(0,(8*k-x)/(30*k));return tA*Math.sin(ts-t*2.4)*t*t+yaw*x};
+ const sw=x=>{const t=Math.max(0,(11*k-x)/(31*k));return tA*Math.sin(ts-t*3.2)*t*(.35+.65*t)+yaw*x};/* the wave runs from behind the head to the tail, growing toward the tail */
  /* countershading: pale below the body's middle, darker above, mottled faintly */
  const cut=(cy,plain)=>(roll?p=>unflip(p,sink,roll):p=>p)(pc=>{const sp=(hsh3(pc[0]*.5|0,pc[1]*.5|0,pc[2]*.5|0)-.5)*.08;if(pc[1]<cy)return['ldsB',sp];
   /* pale blotches along the lower flanks (the reference's mottling), fading out up the back */

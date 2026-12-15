@@ -14,13 +14,13 @@ mat('ldsM',['#06080b','#0b0f14','#11171e','#182029'],'#030405');
 function lfin(root,tip,W,T,nv,m,pt){const d=sub(tip,root),L=len(d),R=fr3(d,nv);
  E(add(root,scl(d,.3)),[L*.34,T,W],R,m,pt);E(add(root,scl(d,.64)),[L*.26,T*.8,W*.62],R,m,pt);E(add(root,scl(d,.87)),[L*.15,T*.6,W*.3],R,m,pt)}
 function leedsM(an,f,nf,dec){const k=2.8,q=f/nf;let ts=0,tA=0,jaw=.4,bob=0,yaw=0,sink=0,roll=0;
- if(an==='swim'){ts=q*TAU;tA=1.5*k;jaw=.55+.3*Math.sin(q*TAU);bob=.15*k*Math.sin(q*TAU*2);yaw=.04*Math.sin(q*TAU+PI)}
- else if(an==='idle'){ts=q*TAU;tA=.6*k;jaw=.75+.15*Math.sin(q*TAU);bob=.12*k*Math.sin(q*TAU)}
+ if(an==='swim'){ts=q*TAU;tA=3.8*k;jaw=.55+.3*Math.sin(q*TAU);bob=.15*k*Math.sin(q*TAU*2);yaw=.09*Math.sin(q*TAU+PI)}/* dg206: the sway was ~4% of its length, it looked rigid */
+ else if(an==='idle'){ts=q*TAU;tA=1.6*k;jaw=.75+.15*Math.sin(q*TAU);bob=.12*k*Math.sin(q*TAU)}
  else if(an==='atk'){ts=f*1.6;tA=2.4*k;jaw=.2;bob=[.2,.5,.3,0][f]*k}/* a flinch: a hard sweep of the tail */
- else{sink=[.4,2.4,4,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.6}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0, a carcass to work from the raft), then sinking (dg204) */
+ else{sink=[.5,3.2,5.4,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.6}/* rolls over, floats belly up, sunk (dg204d) *//* dead: belly up, afloat (frame 0, a carcass to work from the raft), then sinking (dg204) */
  const base=PR.length,top=-.35*k+bob;
  /* how far the body swings to the side at x (model units): nothing at the head, most at the tail */
- const sw=x=>{const t=Math.max(0,(8*k-x)/(30*k));return tA*Math.sin(ts-t*2.4)*t*t+yaw*x};
+ const sw=x=>{const t=Math.max(0,(11*k-x)/(31*k));return tA*Math.sin(ts-t*3.2)*t*(.35+.65*t)+yaw*x};/* the wave runs from behind the head to the tail, growing toward the tail */
  /* countershading: pale below the body's middle, darker above, mottled faintly */
  const cut=(cy,plain)=>(roll?p=>unflip(p,sink,roll):p=>p)(pc=>{const sp=(hsh3(pc[0]*.5|0,pc[1]*.5|0,pc[2]*.5|0)-.5)*.08;if(pc[1]<cy)return['ldsB',sp];
   /* pale blotches along the lower flanks (the reference's mottling), fading out up the back */

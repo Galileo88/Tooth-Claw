@@ -54,7 +54,7 @@ self.addEventListener('fetch', e => {
   const p = rel(r.url);
   if (p === null) return;
   if (r.mode === 'navigate' || p === '' || p === 'index.html') {
-    e.respondWith(page(r));
+    e.respondWith(page(r, p === '' || p === 'index.html'));
     e.waitUntil(fillRest());
     return;
   }
@@ -62,11 +62,13 @@ self.addEventListener('fetch', e => {
   e.respondWith(asset(r, p));
 });
 
-async function page(r) {
+/* only the game's own page is kept as the offline copy: another page on the site (test-sea.html, mp-test.html) is
+   fetched as it is and never stored as index.html (dg205) */
+async function page(r, main) {
   const c = await caches.open(CACHE);
   try {
     const n = await fetch(r);
-    if (n.ok) await c.put('index.html', n.clone());
+    if (n.ok && main) await c.put('index.html', n.clone());
     return n;
   } catch (x) {
     return (await c.match('index.html')) || Response.error();

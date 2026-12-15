@@ -218,6 +218,15 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
    if(dist<rch){d.chT=0;if(d.cd<=0)d.wind=s.wind;tg=Math.atan2(dy,dx)}else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
   else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
+ if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
+    go (around anything in the way, looking a body length ahead) and slowing in a tight turn, so it sweeps round in an
+    arc instead of sliding sideways or spinning on the spot like the smaller swimmers */
+  const want=Math.atan2(gy-d.y,gx-d.x),la=d.r+2;let a0=null;
+  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOk(d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
+  if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
+  turn(d,a0,dt,s.tr);const df=Math.abs(((a0-d.ang)%TAU+TAU*1.5)%TAU-PI),v=sp*Math.max(.35,Math.cos(Math.min(df,1.35)));
+  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
+  sp=0;tg=null}
  if(sp){const want=Math.atan2(gy-d.y,gx-d.x);let ok=false;
   for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){const a=want+o*d.side,nx=d.x+Math.cos(a)*sp*dt,ny=d.y+Math.sin(a)*sp*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny;tg=a;ok=true;break}}
   if(!ok){d.wt=0;d.side=-d.side}}
