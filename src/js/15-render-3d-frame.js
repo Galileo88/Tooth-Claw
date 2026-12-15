@@ -12,6 +12,40 @@ function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)
  if(X<-20||Y<-20||X>pbW+20||Y>pbH+40)continue;const f=Math.max(0,Math.min(1,p.hp/mx)),w=Math.max(1,Math.round(14*f));
  px.fillStyle='rgba(20,14,10,.85)';px.fillRect(X,Y,16,4);px.fillStyle=f>.6?'#7fd65a':f>.3?'#e8c547':'#e0533c';px.fillRect(X+1,Y+1,w,2)}}
 
+/* which fireflies are really in view: after the particles are drawn (each tested against the scene's depth, so whatever
+   is in front hides it), the finished pixel at each one's spot is read back without stalling (into a buffer, fenced,
+   collected a frame later). If it is the firefly's own colour it showed, and lighting() keeps the night off it */
+/* what's in front of the meteors: their pixels have to shine through the night overlay (lighting() lights them), but
+   only where nothing nearer hides them. GLW holds this frame's glowing pixels (x,y,w,h,depth); the scene's depth and the
+   trees' depth and cover (FBO.c and FBO.c2, one texel a game pixel) are read back without waiting, a frame or two old,
+   and lighting() tests each glowing pixel against them the way the particle shader does (shifted for any camera move) */
+const GLW=[],GDR={st:0,buf:[],sync:null,fmt:0,D:null,FD:null,FA:null,bx:0,by:0,mz:0,w:0,h:0,f:0};
+function glowRead(bx,by,mz){const G=GDR;
+ if(G.sync){if(gl.getSyncParameter(G.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const n=G.w*G.h,get=(b,a)=>{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,b);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a)};
+  const A=new Float32Array(n*G.fmt),B=new Float32Array(n*G.fmt),C=new Uint8Array(n*4);get(G.buf[0],A);get(G.buf[1],B);get(G.buf[2],C);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  if(G.fmt>1){const a=new Float32Array(n),b=new Float32Array(n);for(let i=0;i<n;i++){a[i]=A[i*G.fmt];b[i]=B[i*G.fmt]}G.D=a;G.FD=b}else{G.D=A;G.FD=B}
+  G.FA=C;G.bx=G.nbx;G.by=G.nby;G.mz=G.nmz;G.rw=G.w;G.rh=G.h;gl.deleteSync(G.sync);G.sync=null}
+ if(!GLW.length){G.D=null;return}if(G.f++%2)return;/* every other frame: the scene behind hardly changes */
+ const w=pbW,h=pbH;if(!G.buf.length)for(let i=0;i<3;i++)G.buf.push(gl.createBuffer());
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FBO.c.f);gl.readBuffer(gl.COLOR_ATTACHMENT1);
+ if(!G.fmt){const f=gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT),t=gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);G.fmt=f===gl.RED&&t===gl.FLOAT?1:4}
+ const ff=G.fmt===1?gl.RED:gl.RGBA,sz=w*h*4*G.fmt;if(G.w!==w||G.h!==h){for(let i=0;i<3;i++){gl.bindBuffer(gl.PIXEL_PACK_BUFFER,G.buf[i]);gl.bufferData(gl.PIXEL_PACK_BUFFER,i<2?sz:w*h*4,gl.STREAM_READ)}G.w=w;G.h=h}
+ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,G.buf[0]);gl.readPixels(0,0,w,h,ff,gl.FLOAT,0);
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FBO.c2.f);gl.readBuffer(gl.COLOR_ATTACHMENT1);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,G.buf[1]);gl.readPixels(0,0,w,h,ff,gl.FLOAT,0);
+ gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,G.buf[2]);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,0);
+ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.readBuffer(gl.COLOR_ATTACHMENT0);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null);G.nbx=bx;G.nby=by;G.nmz=mz;G.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
+/* is the glowing pixel X,Y (this frame) at depth dd in sight? */
+function glowSeen(X,Y,dd){const G=GDR;if(!G.D)return 1;const x=X+R3.bx-G.bx,y=Y+R3.by-G.by;if(x<0||y<0||x>=G.rw||y>=G.rh)return 1;
+ const k=(G.rh-1-y)*G.rw+x,pd=dd-3+(R3.mz-G.mz);if(G.D[k]<pd)return 0;if(G.FA[k*4+3]>127&&G.FD[k]<pd)return 0;return 1}
+const FLR={buf:null,sync:null,ids:[],n:0};
+function flyRead(offX,offY){
+ if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=new Uint8Array(FLR.n*4);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a);
+  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteSync(FLR.sync);FLR.sync=null;for(let i=0;i<FLR.n;i++){const f=FLR.ids[i];if(f)f.vis=a[i*4]>215&&a[i*4+1]>215&&a[i*4+2]>110&&a[i*4+2]<240?1:0}}
+ if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,64*4,gl.STREAM_READ)}
+ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids=[];let i=0;
+ for(const f of FLY){if(i>=64)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
+  if(cx<0||cy<0||cx>=glc.width||cy>=glc.height)continue;gl.readPixels(cx,cy,1,1,gl.RGBA,gl.UNSIGNED_BYTE,i*4);FLR.ids[i]=f;i++}
+ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);FLR.n=i;if(i)FLR.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
 let IB=new Float32Array(20*8192),nI=0,IB2=new Float32Array(20*2048),nI2=0,IB3=new Float32Array(20*1024),nI3=0,DB3=[],DB=[],BBB=[],DSC=[],oid=0;
 const growI=n=>{if(n*20>IB.length){const nb=new Float32Array(Math.max(n*20,IB.length*2));nb.set(IB);IB=nb}};
 function snapW(W){const X=dot3(R3.r,W),Y=-dot3(R3.u,W),dx=Math.round(X)-X,dy=Math.round(Y)-Y;return[W[0]+R3.r[0]*dx-R3.u[0]*dy,W[1]+R3.r[1]*dx-R3.u[1]*dy,W[2]+R3.r[2]*dx-R3.u[2]*dy]}
@@ -126,6 +160,8 @@ const SUN={st:0};const SMAPN=1024;
 /* a flyer's stand-in shadow: its outline from above (a narrow body and long thin wings) turned to its heading */
 function shadowWing(x,y,hpx,span,ang,a=.3){a*=SUN.ok?Math.max(0,1-(SUN.st||0)/.2):1;if(a<=.01)return;const W=wpt(x,y,hpx),c=[.031,.094,.059];
  DSC.push(W[0],W[1]+.6,W[2],span,c[0],c[1],c[2],a,.13,ang+PI/2,0,1);DSC.push(W[0],W[1]+.6,W[2],span*.3,c[0],c[1],c[2],a*.8,.3,ang,0,1)}
+/* a scorched patch where a meteor came down (k 0-1: how fresh; it fades over the last part) */
+function scorch(x,y,k){if(k<=.01)return;const W=wpt(x,y,gz(x,y));DSC.push(W[0],W[1]+.6,W[2],23,.06,.045,.035,.55*k,1,0,0,1);DSC.push(W[0],W[1]+.62,W[2],15,.035,.028,.022,.75*k,1,0,0,1)}
 function shadow(x,y,hpx,rx,col=[.031,.094,.059],a=.36){a*=SUN.ok?Math.max(0,1-(SUN.st||0)/.2):1;if(a<=.01)return;const W=wpt(x,y,hpx);DSC.push(W[0],W[1]+.6,W[2],rx*1.12,col[0],col[1],col[2],a,1,0,0,1)}
 /* wakes: foam left on the water by anything moving through the sea. Moving things drop points at the bow; each point's
    two arms spread sideways as it ages, so together they draw a V that follows the real path, breaking up and dithering
@@ -267,6 +303,8 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'dlog':{if(p.taken)return;if(MD.dlog)pushM(MD.dlog,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8);break}
  case'arrow':{if(p.taken||!MD.arrowF)return;pushM(MD.arrowF,0,-1,0,[W[0],W[1]+.8,W[2]],p.ang||0);break}
  case'torch':{if(MD.torchP)pushM(MD.torchP,0,-1,0,W,0);if(p.fuel>0){const fl=SPR.flame[2][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+11,W[2],...r)}break}
+ case'crat':{if(!MD.crat)return;scorch(p.x,p.y,1);pushM(MD.crat,0,-1,0,W,p.ang||0);break}
+ case'mtr':{if(p.taken||!MD.mtr)return;pushM(MD.mtr,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),5);break}
  case'stick':case'stones':{if(p.taken)return;const st=MD[p.k];if(!st)return;pushM(st[p.v%3],0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),p.k==='stick'?6:4);break}
  case'coco':{if(p.taken||!MD.cocoI)return;const t=now-p.t0,g=520,zg=gz(p.x,p.y),z0=p.z0??zg,tf=Math.sqrt(2*Math.max(0,z0-zg)/g);let x=p.x,y=p.y,z=zg,spin=0;
   if(t<tf){const u=t/tf;x=p.x0+(p.x-p.x0)*u;y=p.y0+(p.y-p.y0)*u;z=z0-.5*g*t*t;spin=t*9}
@@ -458,18 +496,31 @@ function render3D(dt){rdt=dt;
  {const pr=PG.up;gl.useProgram(pr.p);bindT(pr,'tC',0,FBO.c.t[0]);bindT(pr,'tF',1,FBO.c2.t[0]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tCd',3,FBO.c.t[1]);bindT(pr,'tFd',4,FBO.c2.t[1]);bindT(pr,'tPd',5,FBO.c3.t[1]);
   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
- {const PI2=[];const MZ=M4V[14];for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
+ {const PI2=[];const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
    if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
-   else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1)}}
+   else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1);if(p.gl!=null&&p.l>p.gl)GLW.push(X,Y,p.s,p.s,dd)/* lit by something glowing (a meteor's splash): shines through the night while it lasts */}}
+  /* fireflies: a dot that brightens and grows as it lights (hidden behind trees and hills like any particle) */
+  for(const f of FLY)if(f.b>.2){const W=wpt(f.x,f.y,f.z+gz(f.x,f.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ);f.sx=X;f.sy=Y;
+   if(f.b>.55){PI2.push(X-1,Y,3,1,dd,-1,0,0,.62,.9,.3,1);PI2.push(X,Y-1,1,3,dd,-1,0,0,.62,.9,.3,1)}PI2.push(X,Y,1,1,dd-.01,-1,0,0,1,1,.72,1)}
+  if(METS.length||MTP.length){const C=[[1,1,.92],[1,.9,.5],[1,.6,.22],[.85,.3,.12]],pt=(x,y,za,s,c,a)=>{const W=wpt(x,y,za),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ),h=s>>1;
+    if(X<-8||Y<-8||X>pbW+8||Y>pbH+8)return;PI2.push(X-h,Y-h,s,s,dd,-1,0,0,c[0],c[1],c[2],a);GLW.push(X-h,Y-h,s,s,dd)};
+   /* trail points: white when new, then yellow, orange, red as they fade */
+   for(const q of MTP){const u=q.l/q.L,c=C[u>.78?0:u>.5?1:u>.25?2:3];pt(q.x,q.y,q.za,q.sp?1:Math.max(1,Math.round(q.s*(.45+.55*u))),c,q.sp?.95:Math.min(1,.35+u))}
+   /* heads: a white-hot core, bigger the lower a falling one comes */
+   for(const m of METS){const lo=m.big?1-Math.max(0,Math.min(1,(m.za-m.tz)/m.z0)):0;pt(m.x,m.y,m.za,m.big?4+Math.round(2*lo):m.k>.7?3:2,C[1],1);pt(m.x,m.y,m.za,m.big?2+Math.round(2*lo):1,C[0],1)}}
+  /* a hot crater: embers glowing in its floor, flickering, fewer and redder as it cools */
+  for(const c of CRATS){const ht=mHeat(c,75);if(!(ht>0)||Math.abs(c.x-R3.fx)+Math.abs(c.y-R3.fy)>=40)continue;const h=Math.min(1,ht/60),n=Math.round(4+14*h),r=mkR(c.sd);for(let i=0;i<18;i++){const a=r()*TAU,d=Math.sqrt(r())*.55,ph=r()*9;if(i>=n)continue;
+    const fl=.5+.5*Math.sin(now*(3+ph*.4)+ph);if(fl<.25)continue;const W=wpt(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,gz(c.x,c.y)+.5),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ);
+    const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
   if(PI2.length){if(!TX.pa){const ca=mkC(2286,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));TX.pa=mkTex(2286,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
    gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(PI2),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND)}}
+   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(PI2),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND);flyRead(offX,offY)}glowRead(bx,by,MZ)}
  gl.bindVertexArray(null);
  /* 2D overlay: particles, floating text, dusk and night light */
  px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pbW,pbH);px.imageSmoothingEnabled=false;
@@ -483,7 +534,13 @@ function render3D(dt){rdt=dt;
   /* co-op: the other players' torches light the night as yours does */
   if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&p.tool==='torch'){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
   for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
+  /* meteors: the ground brightening under one as it comes down; the flash where it lands; a hot one glowing faintly */
+  for(const m of METS)if(m.big){const lo=1-Math.max(0,Math.min(1,(m.za-m.tz)/m.z0));if(lo>.25){const[X,Y]=prj(m.imp.x,m.imp.y,m.tz);L.push({x:X,y:Y,r:40+150*lo*lo,w:1})}}
+  for(const f of MSH.fl){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y)),k=f.l/f.L;L.push({x:X,y:Y-4,r:f.r*(f.lin?k:k*k),w:k<.6||f.lin?1:0})}
+  for(const c of CRATS){const ht=mHeat(c,75);if(ht>0){const[X,Y]=prj(c.x,c.y,gz(c.x,c.y));L.push({x:X,y:Y-1,r:12+26*Math.min(1,ht/60),w:1})}}
+  for(const p of MTRS){const ht=mHeat(p,150);if(ht>0){const[X,Y]=prj(p.x,p.y,gz(p.x,p.y));L.push({x:X,y:Y-2,r:14+22*Math.min(1,ht/90),w:1})}}
   for(const v of vents.slice(0,12)){const[X,Y]=prj(v.x,v.y,gz(v.x,v.y));L.push({x:X,y:Y-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1})}
+  /* each lit firefly lights a little round it */
   if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
@@ -585,6 +642,9 @@ function drawBolt(){if(WX.fl>.01){const f=WX.fl*(Math.sin(now*60+WX.flS)>-.3?1:.
  px.fillStyle='#f4f8ff';for(let i=0;i<P2.length-1;i++)line(P2[i],P2[i+1],1);
  const k=b.br,q=P2[k],e=[q[0]+(P2[k+1][0]>q[0]?-1:1)*(8+k),q[1]+10+k];line(q,e,1)}
 function lighting(A,L,bx,by){LVb.fill(0);WMb.fill(0);
+ for(let i=0;i<GLW.length;i+=5){const X=GLW[i],Y=GLW[i+1],w=GLW[i+2],h=GLW[i+3],dd=GLW[i+4];for(let y=Y;y<Y+h;y++)for(let x=X;x<X+w;x++)if(x>=0&&y>=0&&x<pbW&&y<pbH&&glowSeen(x,y,dd))LVb[y*pbW+x]=4}
+ /* a firefly the GPU found in view last frame (flyRead) keeps its own pixels out of the night; nothing round it is lit */
+ if(R3.ok!==false)for(const f of FLY)if(f.vis&&f.b>.2&&f.sx>=1&&f.sy>=1&&f.sx<pbW-1&&f.sy<pbH-1){const k=f.sy*pbW+f.sx;LVb[k]=4;if(f.b>.55){LVb[k-1]=Math.max(LVb[k-1],3);LVb[k+1]=Math.max(LVb[k+1],3);LVb[k-pbW]=Math.max(LVb[k-pbW],3);LVb[k+pbW]=Math.max(LVb[k+pbW],3)}}
  for(const l of L){const r=l.r,x0=Math.max(0,Math.floor(l.x-r)),x1=Math.min(pbW-1,Math.ceil(l.x+r)),y0=Math.max(0,Math.floor(l.y-r/2)),y1=Math.min(pbH-1,Math.ceil(l.y+r/2));
   for(let y=y0;y<=y1;y++){const dy=(y-l.y)*2;for(let x=x0;x<=x1;x++){const dx=x-l.x,d=Math.sqrt(dx*dx+dy*dy)/r;if(d>=1)continue;
    const k=y*pbW+x,v=Math.max(0,Math.min(4,Math.floor((1-d)*5.4+B4[((x+bx)&3)+(((y+by)&3)<<2)]-.5)));if(v>LVb[k])LVb[k]=v;if(l.w&&v>WMb[k])WMb[k]=v}}}

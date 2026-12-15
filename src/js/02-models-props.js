@@ -430,7 +430,7 @@ const eggPat=pc=>[vn3(pc[0]*.9,pc[1]*.9,pc[2]*.9)>.66?'eggS':null,(hsh3(pc[0]*3|
 function eggM(ck){E([0,4,0],[3.1,4.1,3.1],ID,ck?'cook':'egg',1,ck?null:eggPat)}
 function shellM(){E([.4,1.3,.2],[3,1.6,3],Rx(.3),'egg',1,eggPat);E([-3.3,1.1,-1.5],[2.1,1.3,2],m3(Rz(.9),Rx(-.4)),'egg',2,eggPat)}
 function nestM0(){const r=mkR(55);E([0,.4,0],[9.5,1.2,9.5],ID,'mud',1);E([0,1.1,0],[6.4,.7,6.4],ID,'leaf',2);
- for(let i=0;i<13;i++){const a=i/13*TAU+r()*.2,rr=8.4+r()*1.2;E([Math.cos(a)*rr,1.8+r()*.7,Math.sin(a)*rr],[3.2+r(),2.1+r()*.6,2.6+r()],Ry(-a+r()*.4),'mud',3)}
+ for(let i=0;i<15;i++){const a=i/15*TAU+r()*.2,rr=8.4+r()*1.2;E([Math.cos(a)*rr,1.8+r()*.7,Math.sin(a)*rr],[3.2+r(),2.1+r()*.6,2.6+r()],Ry(-a+r()*.4),'mud',3)}
  for(let i=0;i<11;i++){const a=r()*TAU,rr=8+r()*2.2,b=a+PI/2+(r()-.5);seg([Math.cos(a)*rr-Math.cos(b)*3,3.2+r(),Math.sin(a)*rr-Math.sin(b)*3],[Math.cos(a)*rr+Math.cos(b)*3,2.6+r(),Math.sin(a)*rr+Math.sin(b)*3],.35,'bark',4)}
  for(let i=0;i<9;i++){const a=r()*TAU,rr=6.5+r()*3;E([Math.cos(a)*rr,3+r()*.5,Math.sin(a)*rr],[1.8,.35,1],m3(Ry(r()*TAU),Rz(.3)),'leaf',5)}}
 /* bones: what is left of a stripped carcass: a curving spine and tail, a rack of ribs, the skull and jaw, the hips and a
@@ -555,7 +555,14 @@ const boneIc=f=>()=>{const b0=PR.length;f();for(let i=b0;i<PR.length;i++)if(PR[i
 /* a carved wooden bowl, its broth near the rim, one chunk (meat or fish) showing and a few herbs */
 function brothBowl(liq,chunk,dec){E([0,2.4,0],[5.4,2.6,5.4],ID,'wood',1);E([0,1.1,0],[3.2,1.1,3.2],ID,'wood',1);
  E([0,4.75,0],[4.6,.35,4.6],ID,liq,2);E([1.3,5.1,.9],[1.4,.7,1.1],Ry(.6),chunk,3);for(const[x,z]of[[-1.8,1.2],[-.6,-2],[2.2,-1.4],[-2.4,-.6]])dec.push({p:[x,5.2,z],c:'#4e8a2a',b:1})}
+/* a meteorite: a pitted, lumpy chunk of dark iron with rusty patches (k sizes it: small on the ground, big as an icon) */
+function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'mrust':null,(hsh3(pc[0]*1.7|0,pc[1]*1.7|0,pc[2]*1.7|0)-.5)*.32];
+ E([0,1.8*k,0],[2.8*k,1.9*k,2.4*k],Ry(.4),'miron',1,pt);E([1.4*k,1.3*k,.9*k],[1.6*k,1.4*k,1.5*k],Ry(-.5),'miron',2,pt);E([-1.3*k,1.1*k,-.8*k],[1.4*k,1.1*k,1.3*k],Ry(1.1),'miron',3,pt)}
+/* a small meteor crater: a ragged rim of thrown-up earth, scorched dark on top */
+function craterM(){const r=mkR(4417);for(let i=0;i<15;i++){const a=i/15*TAU+(r()-.5)*.35,d=13.5+r()*3,k=1.05+r()*.65;
+ E([Math.cos(a)*d,1.1*k,Math.sin(a)*d],[3.4*k,1.5*k,2.4*k],Ry(-a),r()<.45?'ash':'soil',1+i%3,(pc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
 const ICONM={
+ miron:()=>meteorM(1.5),
  /* the new food icons, baked like the rest: a domed round flatbread with toasted spots; a carved wooden bowl
     of broth (a chunk of meat, or of fish, and green herbs); a heap of bone meal with a bone fragment; a water drop */
  /* two thin, wide flatbreads stacked a little askew, the top one

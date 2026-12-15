@@ -152,14 +152,133 @@ function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trap
 /* a shared world doesn't stop for its host: paused or on the death screen, its time, weather and the island's own
    timers (racks, traps, crops, drying, catches, nest boxes, holes) go on (only sleeping skips ahead; with everyone gone it
    stops, saved as it was) */
-function worldTime(dt){updWeather(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
-function update(dt){const pt=time;updWeather(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
+function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
+function update(dt){const pt=time;updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}
 function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(R()-.5)*.6,y:y+(R()-.5)*.6,z:24+R()*16,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:3,g:10,l:1.6+R(),col:R()<.5?'#4f9a44':'#8ccf62',s:1,lf:R()*9,pt:1})}
 /* a thermal's smoke: big soft puffs rising from the crater, swaying, drifting with the wind, spreading and fading */
 function thermSmoke(p,dt){const z=p.sz;if(p.gy){if(R()<dt*3)steam(p.x+(R()-.5)*.2,p.y+(R()-.5)*.2,11*z,.9);return}if(R()>=dt*5.5*z)return;const wv=(WX.wind||0)*.35,l=3.2+R()*1.2;
  parts.push({x:p.x+(R()-.5)*.14*z,y:p.y+(R()-.5)*.14*z,z:11*z,vx:Math.cos(WX.wd||0)*wv+(R()-.5)*.06,vy:Math.sin(WX.wd||0)*wv+(R()-.5)*.06,vz:7+R()*3,g:1.1,lf:R()*9,l,L:l,pf:'vsmoke',pt:1})}
+/* fireflies: from dusk through the night, over plains, tall grass and the forests (broadleaf and pine) round you, more as
+   it darkens (up to 18, gathered in 2-3 small patches of up to 6, open ground between): small green-gold lights drifting low, each wandering lazily round its own spot and blinking on
+   its own slow rhythm, easing on and off. Drawn in the world (trees and hills hide them), each lighting a little of the
+   ground while it glows. Nothing to catch, nothing saved */
+const FLY_T=new Set([2,3,5,15]),FLY_MAX=18;let FLY=[],FLYP=[];/* FLYP: the few patches they gather in */
+function flyTick(dt){const dk=dark();if(state!=='play'||!P||dk<.2){FLY.length=0;FLYP.length=0;return}
+ const want=Math.round(FLY_MAX*Math.min(1,(dk-.2)/.45));
+ /* 2-3 patches within about 25 tiles, each on their ground; one left behind is dropped and another found */
+ FLYP=FLYP.filter(q=>Math.abs(q.x-P.x)+Math.abs(q.y-P.y)<36);
+ for(let t=0;t<4&&FLYP.length<3;t++){const a=R()*TAU,d=6+R()*19,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(x<4||y<4||x>N-4||y>N-4)continue;
+  if(FLY_T.has(tile(x|0,y|0))&&walk(x,y)&&FLYP.every(q=>Math.hypot(q.x-x,q.y-y)>9))FLYP.push({x,y})}
+ for(let t=0;t<3&&FLY.length<want&&FLYP.length;t++){const q=FLYP[Math.floor(R()*FLYP.length)];if(FLY.filter(f=>f.q===q).length>=6)continue;
+  const a=R()*TAU,d=Math.sqrt(R())*1.6,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;
+  if(!FLY_T.has(tile(x|0,y|0))||!walk(x,y))continue;FLY.push({q,x,y,hx:x,hy:y,z:14,z0:10+R()*16,a:R()*TAU,sp:.45+R()*.5,ph:R()*TAU,sd:R()*100,bl:R()*3,on:0,b:0})}
+ for(const f of FLY){/* flying: heading turns smoothly (noise), drawn back toward its spot when it strays past 4 tiles; height rises and dips */
+  const t=now*.6+f.sd,dx=f.hx-f.x,dy=f.hy-f.y,dh=Math.hypot(dx,dy);f.a+=(vn(t,f.sd)-.5)*3.2*dt*2;
+  if(dh>1.8){const want=Math.atan2(dy,dx),da=((want-f.a)%TAU+3*PI)%TAU-PI;f.a+=da*Math.min(1,dt*1.5)}
+  f.x+=Math.cos(f.a)*f.sp*dt;f.y+=Math.sin(f.a)*f.sp*dt;f.z=f.z0+Math.sin(now*1.3+f.ph)*6+(vn(f.sd,t*.7)-.5)*10;
+  f.bl-=dt;if(f.bl<=0){f.on^=1;f.bl=f.on?.6+R()*.8:.8+R()*1.6}f.b+=((f.on?1:0)-f.b)*Math.min(1,dt*7)}
+ FLY=FLY.filter(f=>FLYP.includes(f.q)&&FLY_T.has(tile(f.hx|0,f.hy|0)))}
+/* meteor showers: now and then (a night in ten, from the third) a shower comes down over the area round where you are
+   when it starts (centred there, about 30 tiles across; it stays put if you walk off). For two or three minutes 6-10 small
+   meteors land in it, each from off the screen along the shower's direction (one direction in the world: across the
+   view as it was when the shower began), lighting the ground as it falls; then a flash, a ring of dust, sparks and
+   smoke. At most 1-2 per shower leave meteorite iron in a hot scorched hole; the rest leave a scorched patch that smokes,
+   then fades; in water a splash. Between them, two or three times as many thin streaks high up burn out before landing.
+   All drawn in the 3D scene with real depth (15: the meteor pixels and lighting()). In co-op one shower for everyone at once, over each
+   player (or group): see mtrSend below */
+/* how hot a fallen meteorite or crater still is (H: seconds it stays hot): from when it landed (t0), which never changes,
+   so nothing about it has to be sent to the others in co-op; a t0 ahead of the clock (a save from before a reload) is cold */
+const MCS=new WeakMap();/* each meteorite's sizzle timer, kept off the thing itself (so it isn't saved or sent) */
+const mHeat=(p,H)=>{const a=now-p.t0;return p.t0==null||!(a>=0)?0:Math.max(0,H-a)};
+const MSH={on:0,t:0,L:0,dir:0,tn:1,areas:[],imp:[],sk:[],iron:0,cap:0,night:-1,fl:[]},MSC_L=150;let METS=[],MTP=[],MSC=[];
+/* co-op: the host has the showers (single-player: you are the host). It sends one when it begins (msh) and every landing
+   meteor as it starts to fall (mtl: where it lands, its line, how long it takes), so everyone sees the same ones come down in
+   the same places at the same moment; only the host makes the craters and the iron, which reach the others as world things.
+   Each player's own small streaks are made on their own page, on the shower's line and slope. Areas: one round each player
+   (or each group of players standing together) as it begins; they stay put */
+function mtrSend(m){if(typeof NET!=='undefined'&&NET.role==='host')for(const w of NET.conns)if(w.rp)w.send(m)}
+const mtrHost=()=>typeof NET==='undefined'||!NET.role||NET.role==='host';
+function mtrBegin(m){try{for(const k of['meteor','meteor_hit','meteor_cool'])sBuf(NS(k))}catch(e){}/* loaded now, so the first impact isn't dropped while it downloads */
+ MSH.on=1;MSH.t=0;MSH.L=m.L;MSH.dir=m.dir;MSH.tn=m.tn;MSH.areas=m.areas.map(a=>({x:a[0],y:a[1]}));MSH.night=dayN;
+ /* when: spread over the shower, bunched towards its middle */
+ const at=u=>MSH.L*(.06+.88*(.5-Math.cos(PI*u)*.5)),nA=MSH.areas.length;MSH.at=at;
+ MSH.sk=[];const m2=Math.round((6+R()*4)*(2+R()));for(let i=0;i<m2;i++)MSH.sk.push(at(R()));MSH.sk.sort((a,b)=>a-b);
+ toast('Stars are falling from the sky...')}
+function mtrStart(Lo){if(!mtrHost())return;const ar=[];for(const q of PL.length?PL:[P])if(q&&q.alive!==false&&q.x!=null&&!ar.some(a=>Math.hypot(a[0]-q.x,a[1]-q.y)<20))ar.push([Math.round(q.x*10)/10,Math.round(q.y*10)/10]);
+ const bx=R3&&R3.b?R3.b[0]:0,bz=R3&&R3.b?R3.b[2]:1,m={t:'msh',L:Lo||120+R()*60,tn:Math.tan((45+R()*5)*PI/180)/* one slope for the whole shower: everything in it comes from the same point in the sky */,
+  dir:Math.atan2(bx,-bz)+(R()<.5?0:PI)+(R()-.5)*.7,areas:ar};
+ mtrBegin(m);mtrSend(m);MSH.iron=0;MSH.cap=1+(R()<.5?1:0);/* the whole shower's iron, however many areas */
+ MSH.imp=[];for(let a=0;a<ar.length;a++){const n=6+Math.floor(R()*5);for(let i=0;i<n;i++)MSH.imp.push({t:MSH.at((i+.2+.6*R())/n),ai:a})}MSH.imp.sort((a,b)=>a.t-b.t)}
+/* a guest: the host's shower beginning */
+function mtrJoin(m){mtrBegin(m);MSH.imp=[]}
+/* where one lands: in its area, not on top of anyone; water is fine (a splash); land must be open ground clear of things and
+   nothing anyone has built */
+function mtrSpot(A){for(let t=0;t<40;t++){const a=R()*TAU,d=Math.sqrt(R())*26,x=A.x+Math.cos(a)*d,y=A.y+Math.sin(a)*d;if(x<3||y<3||x>N-3||y>N-3||(PL.length?PL:[P]).some(q=>q&&Math.hypot(x-q.x,y-q.y)<2.5))continue;
+  if(!land(x,y)&&!fordAt(x,y))return{x,y,w:1};
+  if(walk(x,y)&&!props.some(q=>Math.abs(q.x-x)<1.6&&Math.abs(q.y-y)<1.6&&(q.k!=='tree'||Math.hypot(q.x-x,q.y-y)<1.6))&&!props.some(q=>(NAMES['k'+q.k]||q.k==='lean'||q.k==='raft'||q.k==='farm')&&Math.hypot(q.x-x,q.y-y)<3.5))/* nothing you have built is ever hit */return{x,y,w:0}}return null}
+/* the host sends one down: its line (a little either side of the shower's), how far back and how high it starts, and the
+   time it takes, the same on every page */
+function mtrLand(imp){const m={t:'mtl',x:Math.round(imp.x*100)/100,y:Math.round(imp.y*100)/100,w:imp.w?1:0,d:MSH.dir+(R()-.5)*.3,D0:12+R()*5,Tf:2.1+R()*.6};m.Z0=m.D0*MSH.tn*(TU/HU)*(.96+R()*.08);
+ mtrSend(m);mtrFall(m,0)}
+/* one coming down, on any page: high up, back along its line (on the shower's slope), pushed further back until its start
+   is off this page's screen, landing Tf seconds from now wherever it started; heights (za) absolute px. rem: the host's
+   meteor seen on a guest's page (the host makes what it leaves behind) */
+function mtrFall(m,rem){const imp={x:m.x,y:m.y,w:m.w,rem},dx=Math.cos(m.d),dy=Math.sin(m.d),g=gz(imp.x,imp.y),D0=m.D0,Z0=m.Z0,T=m.Tf;let f=1;
+ if(pbW&&typeof prj==='function')for(;f<4;f+=.25){const q=prj(imp.x-dx*D0*f,imp.y-dy*D0*f,g+Z0*f);if(q[0]<-30||q[1]<-30||q[0]>pbW+30||q[1]>pbH+30)break}
+ const D=D0*f,z0=Z0*f;METS.push({x:imp.x-dx*D,y:imp.y-dy*D,za:g+z0,z0,vx:dx*D/T,vy:dy*D/T,vz:-z0/T,big:1,imp,tz:g});
+ nSndAt('meteor',imp.x,imp.y,60,.9)/* its whoosh, swelling to the landing */}
+/* a small one that burns up: high over an area of the shower, on its line and slope, gone before it gets low; k: its size.
+   Mostly over you while you are in an area, so you see them */
+function mtrStreak(){const d=MSH.dir+(R()-.5)*.35,dx=Math.cos(d),dy=Math.sin(d),a=R()*TAU,A0=MSH.areas||[],near=A0.find(A=>Math.hypot(P.x-A.x,P.y-A.y)<18),nr=near&&R()<.6,A=near||A0[Math.floor(R()*A0.length)]||{x:P.x,y:P.y},
+  r=Math.sqrt(R())*(nr?9:30),cx=(nr?P.x:A.x)+Math.cos(a)*r,cy=(nr?P.y:A.y)+Math.sin(a)*r,g=gz(cx,cy),zs=g+150+R()*110,l=.45+R()*.45,vz=-(zs-(g+30+R()*40))/l,sp=-vz/(MSH.tn*(TU/HU)*(.96+R()*.08));/* the shower's slope too; burnt out well above the ground */
+ METS.push({x:cx-dx*sp*l*.5,y:cy-dy*sp*l*.5,za:zs,vx:dx*sp,vy:dy*sp,vz,l,L:l,k:.4+.5*R()})}
+/* the landing on land as seen and heard: a flash, a ring of dust thrown out low and fast, dust and sparks up, smoke, a jolt if
+   you are close (also played when a fresh crater comes in from another player's shower in co-op) */
+function mtrBoom(x,y){const dd=Math.hypot(x-P.x,y-P.y);
+ for(let i=0;i<36;i++){const a=i/36*TAU+R()*.1,v=3+R()*1.5;parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:8+R()*14,g:40,l:.45+R()*.25,col:R()<.5?'#9a8a74':'#c4b49c',s:R()<.4?2:1,pt:1})}
+ for(let i=0;i<22;i++){const a=R()*TAU,v=.5+R()*2;parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:60+R()*80,g:170,l:.7+R()*.5,col:R()<.5?'#8a7a66':'#b4a48e',s:R()<.3?2:1,pt:1})}
+ for(let i=0;i<20;i++){const a=R()*TAU,v=1+R()*2.8;MTP.push({x,y,za:gz(x,y)+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:50+R()*100,g:150,l:.45+R()*.45,L:.9,s:1,sp:1})}
+ for(let i=0;i<6;i++)puff(x+(R()-.5)*1,y+(R()-.5)*1,'smoke',3);
+ MSH.fl.push({x,y,l:1,L:1,r:270});if(dd<12)shake=Math.max(shake,.15+.35*(1-dd/12));nSndAt('meteor_hit',x,y,45,1);}
+function mtrHit(m){const s=m.imp,x=s.x,y=s.y,dd=Math.hypot(x-P.x,y-P.y);
+ if(s.w||!walk(x,y)){/* water: a splash, rings and a puff of steam; nothing to find */
+  /* a tall column of water thrown straight up, a crown of drops thrown outwards, a cloud of steam, rings spreading out */
+  for(let i=0;i<90;i++){const a=R()*TAU,v=R()*.55,u=R();parts.push({x:x+(R()-.5)*.35,y:y+(R()-.5)*.35,z:1+u*6,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:130+u*150,g:240,l:1.4+R()*.7,gl:.5+R()*.4,col:R()<.6?'#f2fdff':'#b4e6f2',s:R()<.7?2:1,pt:1})}
+  for(let i=0;i<64;i++){const a=i/64*TAU+R()*.1,v=1.6+R()*1.8;parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:60+R()*70,g:230,l:.7+R()*.5,gl:.25+R()*.2,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.35?2:1,pt:1})}
+  for(let i=0;i<14;i++)parts.push({x:x+(R()-.5)*1.4,y:y+(R()-.5)*1.2,z:4+R()*10,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:16+R()*14,g:0,l:2.2+R(),L:3,pf:'steam',pt:1});
+  if(typeof WAKES!=='undefined')for(const[w,g,l]of[[3,56,2.4],[1,36,2],[0,20,1.5]])WAKES.push({x,y,a:0,t:WT,w,q:.4,g,l,sd:R(),k:1});/* rings spreading at different speeds: one inside another */
+  MSH.fl.push({x,y,l:1.3,L:1.3,r:210,lin:1});if(dd<12)shake=Math.max(shake,.1+.25*(1-dd/12));nSndAt('meteor_hit',x,y,45,.8);nSndAt('meteor_cool',x,y,25,.6)/* and the hiss of the steam */;return}
+ mtrBoom(x,y);if(s.rem)return;/* the host's meteor: the crater and any iron come from the host */
+
+ /* iron: at most this shower's 1-2, given out over its landings (likelier the more are left to give and the fewer landings remain) */
+ addProp({k:'crat',x,y,ang:R()*TAU,t0:now,dn:dayN,sd:R()*1e3|0,sh:0,rg:0,ph:0});/* the crater: hot for a minute or so, gone the day after next */
+ const left=MSH.cap-MSH.iron;if(left>0&&(R()<left/Math.max(1,MSH.imp.length+1)||!MSH.imp.length)){MSH.iron++;addProp({k:'mtr',x,y,ang:R()*TAU,t0:now,sh:0,rg:0,ph:0})}
+ else MSC.push({x,y,l:MSC_L})}
+function meteorTick(dt){if(state!=='play'||!P)return;
+ if(dark()>.6&&MSH.night!==dayN&&mtrHost()){MSH.night=dayN;if(dayN>=3&&R()<.1)mtrStart()}
+ if(MSH.on){MSH.t+=dt;while(MSH.imp.length&&MSH.imp[0].t<=MSH.t){const e=MSH.imp.shift(),A=MSH.areas[e.ai];const s=A&&mtrSpot(A);if(s)mtrLand(s)}while(MSH.sk.length&&MSH.sk[0]<=MSH.t){MSH.sk.shift();mtrStreak()}if(!MSH.imp.length&&!MSH.sk.length&&!METS.some(m=>m.big))MSH.on=0}
+ for(const m of METS){const ox=m.x,oy=m.y,oz=m.za;m.x+=m.vx*dt;m.y+=m.vy*dt;m.za+=m.vz*dt;if(m.big){if(m.za<m.tz)m.za=m.tz}else m.l-=dt;
+  /* the trail: points every pixel or so back along this step (MTP: newest white, then yellow, orange, red as they fade);
+     a falling one's is thicker and lasts longer the lower it comes */
+  const lo=m.big?1-Math.max(0,Math.min(1,(m.za-m.tz)/m.z0)):0,n=Math.max(1,Math.min(120,Math.ceil(Math.hypot((m.x-ox)*16,(m.y-oy)*16,m.za-oz)/1.1)));
+  for(let i=0;i<n;i++){const f=(i+1)/n,l=(m.big?.75+.35*lo:.3+.25*m.k)*(.3+R()*.7);MTP.push({x:ox+(m.x-ox)*f,y:oy+(m.y-oy)*f,za:m.big?Math.max(oz+(m.za-oz)*f,m.tz+1):oz+(m.za-oz)*f,l,L:l,s:m.big?3+Math.round(2*lo):m.k>.7?2:1})}
+  /* sparks breaking off the head, drifting down and winking out */
+  if(R()<dt*(m.big?70:18))MTP.push({x:m.x,y:m.y,za:m.za,vx:(R()-.5)*1.4,vy:(R()-.5)*1.4,vz:-15-R()*35,g:0,l:.35+R()*.5,L:.85,s:1,sp:1});
+  if(m.big&&m.za<=m.tz){m.done=1;mtrHit(m)}
+  /* a small one burning out: a last puff of sparks */
+  if(!m.big&&m.l<=0){m.done=1;for(let i=0;i<5+8*m.k;i++)MTP.push({x:m.x,y:m.y,za:m.za,vx:(R()-.5)*1.6+m.vx*.12,vy:(R()-.5)*1.6+m.vy*.12,vz:-10-R()*30,g:0,l:.3+R()*.5,L:.8,s:1,sp:1})}}
+ METS=METS.filter(m=>!m.done);
+ /* fallen ones cool over a couple of minutes: smoke and embers, and the sizzle when you are near */
+ for(const p of MTRS){const ht=mHeat(p,150);if(ht>0&&Math.abs(p.x-P.x)+Math.abs(p.y-P.y)<60){const h=Math.min(1,ht/90);
+  if(Math.hypot(p.x-P.x,p.y-P.y)<14){const cs=(MCS.get(p)||0)-dt;MCS.set(p,cs<=0?7.6:cs);if(cs<=0){nSndAt('meteor_cool',p.x,p.y,14,.4+.6*Math.min(1,ht/60))}}
+  if(R()<dt*(.8+1.8*h))puff(p.x+(R()-.5)*.3,p.y+(R()-.5)*.3,'smoke',4);if(R()<dt*5*h)parts.push({x:p.x+(R()-.5)*.4,y:p.y+(R()-.5)*.4,z:3,vx:(R()-.5)*.3,vy:(R()-.5)*.3,vz:14+R()*14,g:-6,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}}
+ for(const c of CRATS)if(dayN>c.dn+1)c.gone=1;if(CRATS.some(c=>c.gone))for(const c of CRATS.filter(c=>c.gone))delProp(c);
+ /* scorched patches with nothing in them: smoke for the first half minute, then fade away */
+ for(const c of MSC){c.l-=dt;if(c.l>MSC_L-30&&Math.abs(c.x-P.x)+Math.abs(c.y-P.y)<60&&R()<dt*1.6)puff(c.x+(R()-.5)*.4,c.y+(R()-.5)*.4,'smoke',3)}if(MSC.length)MSC=MSC.filter(c=>c.l>0);
+ for(const f of MSH.fl)f.l-=dt;MSH.fl=MSH.fl.filter(f=>f.l>0);
+ for(const q of MTP){q.l-=dt;if(q.sp){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vz-=(q.g||0)*dt;q.za+=q.vz*dt}}if(MTP.length)MTP=MTP.filter(q=>q.l>0)}
 function puff(x,y,kind,z=1){parts.push({x:x+(R()-.5)*.15,y:y+(R()-.5)*.15,z,vx:(R()-.5)*.3,vy:(R()-.5)*.3,vz:kind==='smoke'?10:3,g:0,l:kind==='smoke'?1.4:.5,L:kind==='smoke'?1.4:.5,pf:kind,pt:1})}
 /* floating words. A new one starts at the usual height and any others
    near the same spot are pushed up so no two lines overlap (7 px text, 2 px apart): the newest is always at the bottom */

@@ -136,7 +136,7 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
  P=mkP();
- FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
+ FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
  spawnGroup('compy',2);spawnGroup('compy',3);spawnGroup('compy',2);spawnGroup('compy',2);spawnGroup('trike',2);spawnGroup('trike',1);spawnGroup('trike',2);spawnGroup('para',4);spawnGroup('para',3);spawnGroup('pachy',2);spawnGroup('pachy',1);spawnGroup('stego',2);/* no spinosaurus at the start: it arrives on day 3 (BACK) */

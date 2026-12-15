@@ -145,6 +145,8 @@ function netGuestMsg(m){NET.hseen=performance.now();
   NET.wparts=null;NET.jt=0;NET.hostName=(save.hnm||'').replace(/'s world$/,'');netStatus("Building your friend's island…");netEnter(save);return}
  if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;if(m.sc)NET.succ=m.sc;if(m.hp)NET.hostPid=m.hp;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m);netGObjs(m);if(m.ev)for(const e of m.ev)netSndPlay(e)}
  else if(m.t==='w'&&NET.role==='guest')netWApply(m);
+ else if(m.t==='msh'&&NET.role==='guest')mtrJoin(m);/* the host's meteor shower beginning */
+ else if(m.t==='mtl'&&NET.role==='guest')mtrFall(m,1);/* one of its meteors starting to fall */
  else if(m.t==='band')netBandSet(m);
  else if(m.t==='boff')netOffered(m.from,m.nm);
  else if(m.t==='pvph'&&NET.role==='guest')netTakeHit(m.dmg,m.fx,m.fy,m.from);

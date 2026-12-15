@@ -103,6 +103,8 @@ mat('arcR',['#4a4a40','#605e52','#787466','#908a7a'],'#14130f');
 mat('arcB',['#7a7a64','#9a9880','#b8b49a','#d2ccb2'],'#1e1c14');
 /* knapped flint for blades: tan-grey */
 mat('flint',['#4e463e','#6e6458','#8e8476','#ada292','#c8beae'],'#1a1612');
+/* meteorite iron: dark, faintly blue-grey metal, with rusty patches */
+mat('miron',['#17181d','#24262d','#363941','#4c505a','#6c717c'],'#08080b');mat('mrust',['#3a1f12','#56301c','#744426','#935a32'],'#120804');
 /* babies: the same skins, paler and softer (mixed toward a warm cream) */
 {const mix=(h,t,a)=>{const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=p(h),B=p(t);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*a).toString(16).padStart(2,'0')).join('')};
  for(const[n,a]of[['tri',.3],['triS',.3],['triB',.3],['para',.28],['paraS',.25],['paraB',.25],['stego',.32],['stegoB',.3],['fril',.3],['crest',.3],['splate',.3],['prh',.3],['prhS',.3],['prhB',.3],['prhF',.3]]){const[r,o]=MATH[n];mat(n+'J',r.map(c=>mix(c,'#efe2c0',a)),o)}}
