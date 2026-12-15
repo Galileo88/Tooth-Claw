@@ -12,7 +12,7 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
 /* (also the size a tree works out from where it stands, and the few seconds' progress toward the next berry,
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
-const SV_PT=new Set(['_i','ta','lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','bt','ct','ft2']),
+const SV_PT=new Set(['_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','bt','ct','ft2']),
  SV_PP=new Set(['wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
@@ -37,7 +37,7 @@ function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new 
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
 function svDinos(){const L=dinos.filter(d=>!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
- const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy)}
+ const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy)}
   if(d.baby){o.b=1;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
   return o});return{out,ix}}
@@ -48,12 +48,13 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(s.fly){Object.assign(e,{st:'soar',cruise:q?110+R()*25:54+R()*20,cx:x,cy:y,wx:x,wy:y,cr:q?9+R()*5:3.5+R()*3,ca:R()*TAU,cw:(R()<.5?-1:1)*(q?.22:.55+R()*.3),cd:q?20+R()*20:25+R()*25});
   if(o.f)for(const k in o.f)if(o.f[k]!=null)e[k]=o.f[k];e.alt=e.alt??e.cruise;e.wx=e.cx;e.wy=e.cy;if(q)e.wt=0;else e.flap=0}
  if(o.b){e.baby=true;e.age=o.age;babySet(e);e.hp=o.hp}
+ if(o.il)e.isl=1;
  if(o.ap){e.apex=1;e.bsz=o.bz||1.2;if(o.k==='quetz'){e.hx=o.hx;e.hy=o.hy}}
  if(o.bu&&o.k==='aurochs'&&!o.b){bullSet(e);e.hp=o.hp}
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Object.assign({},P.inv);
- return{v:SV_V,seed:WSEED,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
+ return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
@@ -65,13 +66,13 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
   if(d0['=']){const cur=svPick(p,SV_PT),del=[];d={};for(const k in d0)if(k!=='='&&!svSame(d0[k],cur[k]))d[k]=d0[k];for(const k in cur)if(!(k in d0))del.push(k);if(del.length)d['-']=del}
   const mv='x'in d||'y'in d;if(mv)delProp(p);
-  for(const k in d)if(k!=='-')p[k]=d[k];for(const k of d['-']||[])delete p[k];if(mv)addProp(p)}
+  for(const k in d)if(k!=='-'&&!SV_PT.has(k))p[k]=d[k];for(const k of d['-']||[])delete p[k];if(mv)addProp(p)}
  /* a tree or palm cut down before the save has long since fallen and its trunk faded: its fall was timed by the page's
     clock, which starts again with each load, so the saved time would land in the future and replay the fall backwards
     (the trunk swinging about over the stump) until it regrew. Mark the fall as over, so only the stump shows */
  for(const p of props)if(p.fT){p.fT=now-(FALL_T+LIE_T+FADE_T)-1;p.fL=1}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
- for(const a of pr.add||[]){const o=Object.assign({},a);if('t0'in o)o.t0=now-1e3;addProp(o)}
+ for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
  const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
  Object.assign(P.inv,sp.inv||{});if(sp.slots)P.slots=Array.from({length:8},(_,i)=>sp.slots[i]??null);if(sp.bag)P.bag=Array.from({length:16},(_,i)=>sp.bag[i]??null);
  P.wake=0;P.alive=true;P.dying=0;P.hurt=0;P.atk=0;P.grab=0;

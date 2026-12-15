@@ -20,7 +20,7 @@ function frozenZone(x,y){let bq=-1,bd=1e9;for(let q=0;q<ISL.length;q++){const s=
 /* the game's clock in days, always rising (for the rex and spinosaurus return timers) */
 function gameDays(){return dayN+clk/CYCLE}
 /* land creatures never spawn up on the cliffs (plateau tops or their ramps); they can still walk up later */
-const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
+const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
 /* ---------- babies ----------
    Some parasaurolophus, triceratops and stegosaurus herds have young. A baby is the same species with d.baby set, an
    age (0 newborn .. 1 grown) and its mother (d.mom). It gets its own copy of the species numbers (d.sp), scaled to its
@@ -115,7 +115,7 @@ const HGAP=WPAR[2],SGAP=HGAP*.55;
 function roomFor(x,y,gap){for(const d of dinos)if(!d.dead&&!d.dying&&!d.baby&&!d.sp.fly&&!d.sp.aq&&Math.abs(d.x-x)<gap&&Math.abs(d.y-y)<gap&&Math.hypot(d.x-x,d.y-y)<gap)return false;return true}
 function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||15)*SPF/15;const gap=s.fly||s.aq?0:HERB[k]?HGAP:SGAP;
  /* a maximum of each kind round the player */
- {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame)c++;const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(c>=cp)return false;n=Math.min(n,cp-c)}
+ {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame)c++;const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
  for(let t=0;t<(at?1:120);t++){const a=R()*TAU,d=far+R()*(SPN-far),x=at?at[0]:P.x+Math.cos(a)*d,y=at?at[1]:P.y+Math.sin(a)*d;
   if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
   for(let m=0;m<n;m++){const sa=m/n*TAU+R(),sr=m?s.r*2.6+.8:0;let ax=x+Math.cos(sa)*sr,ay=y+Math.sin(sa)*sr;if(!canSpawn(s,ax,ay)){ax=x+(R()-.5)*3;ay=y+(R()-.5)*3;if(!canSpawn(s,ax,ay)){ax=x;ay=y}}
@@ -130,8 +130,8 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
 function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
-function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();reseed(WSEED);
- EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();EDGE_DEEP=true;
+function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):1;reseed(WSEED);
+ EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();apxGen();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
@@ -271,7 +271,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  else if(d.k==='rex'&&pl&&!WPEACE()&&d.hun<HUNGRY&&!(d.guard>0)&&!(d.prov>0)&&!(d.terrCd>0)&&d.st!=='chase'&&dist<TERR_W&&land(P.x,P.y)){
   if(dist<TERR_C){d.guard=2.4;d.terrCd=9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.35)}
   else{d.st='stand';tg=Math.atan2(dy,dx);if(!(d.warnT>0)){d.warnT=6;d.call=.9;if(vox(d,'R',40)<0)sfxAt('roar',d.x,d.y,40);shake=Math.max(shake,.2)}}}
- else{const ag=s.aggro*(dark()>.5?1.4:1)*WAW(),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r),
+ else{const ag=s.aggro*(dark()>.5?1.4:1)*WAW(),gd=d.guard>0,want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||gd||dist<CLOSE+d.r)||(d.k==='compy'&&d.mad>0)/* a compy pack whose egg you took comes after you while it's angry */,
   hunt=pl&&!WPEACE()&&(d.bored<=0||dist<2||gd)&&(s.carn?want&&(d.st==='chase'||gd?dist<ag*1.8:dist<ag):d.mad>0&&!lvlGap(d,P))&&!(d.k==='terrorbird'&&underTrees(P.x,P.y));/* the terror bird: as fast as your sprint, so trees, water or a vine are the way out: under trees it gives up */
   if(hunt){if(d.st!=='chase'){d.st='chase';for(const o of dinos)if(o.g===d.g&&!o.goal)o.st='chase';
     if(d.k==='rex'&&rexRoar<=0){rexRoar=25;if(vox(d,'R',90,{vol:1.2,max:6})<0)sfx('roar');shake=.8;}}
@@ -369,9 +369,9 @@ const TERR_W=8,TERR_C=5,HUNGRY=.45,CLOSE=2.5,CARC_T=480,BONE_T=720,ACT=WPAR[3];
 const HUN={rex:{r:.005,b:.13,m:1,ft:2.2},raptor:{r:.003,b:.2,m:.7,ft:1.6},saber:{r:.0026,b:.18,m:.8,ft:1.7},imperobator:{r:.003,b:.2,m:.7,ft:1.6},terrorbird:{r:.003,b:.2,m:.7,ft:1.5},compy:{r:.004,b:.3,m:.25,ft:1.1},
  ptero:{r:.0035,b:.3,m:.35,ft:1.4},krono:{r:.0022,b:.12,m:1,ft:2},spino:{r:.0024,b:.12,m:1,ft:2},elasmo:{r:.003,b:.2,m:.6,ft:1.8}};
 /* the Food chain tab: prey each hunter will go after (fish are handled by the sea code) */
-const DIET={rex:{trike:1,raptor:1,compy:1,para:1,pachy:1,stego:1},raptor:{compy:1,trike:1,para:1,pachy:1,santuccimeryx:1,terrorbird:1},compy:{santuccimeryx:1},saber:{mammoth:1,aurochs:1,pachyrhino:1,compy:1},imperobator:{aurochs:1,compy:1},terrorbird:{santuccimeryx:1,compy:1,para:1,raptor:1},ptero:{compy:1},krono:{elasmo:1},spino:{compy:1}};
+const DIET={rex:{trike:1,raptor:1,compy:1,para:1,pachy:1,stego:1},raptor:{compy:1,trike:1,para:1,pachy:1,santuccimeryx:1,terrorbird:1},compy:{santuccimeryx:1},saber:{mammoth:1,aurochs:1,pachyrhino:1,compy:1},imperobator:{aurochs:1,compy:1},terrorbird:{santuccimeryx:1,compy:1,para:1,raptor:1},ptero:{compy:1},krono:{elasmo:1,leeds:1},spino:{compy:1}};
 /* the ones that also go for the player (when hungry, provoked, or you walk right up to them) */
-const PCHASE={raptor:1,rex:1,saber:1,imperobator:1,terrorbird:1,ptero:1,krono:1,spino:1};
+const PCHASE={raptor:1,rex:1,saber:1,imperobator:1,terrorbird:1,ptero:1,krono:1,spino:1,elasmo:1};
 /* pecking order at a carcass and who counts as "bigger" */
 const RANK={quetz:2,compy:0,ptero:1,elasmo:1,raptor:2,saber:2,imperobator:2.2,terrorbird:2.4,para:2,pachy:2,trike:3,stego:3,mammoth:3,aurochs:3,pachyrhino:3,archelon:3,santuccimeryx:1,rex:4,spino:3.5,krono:4,bronto:5};
 /* land dinosaurs that will swim, and how far from shore (tiles) */
@@ -379,7 +379,7 @@ const SWIM={spino:3.5,bronto:3,mammoth:2.5,aurochs:1.6,pachyrhino:1.2,santuccime
 const dSwimOk=(e,x,y)=>{const r=SWIM[e.k];if(!r||land(x,y)||x<2||y<2||x>N-2||y>N-2)return false;const i=Math.floor(x),j=Math.floor(y);if(!(NEAR&&NEAR[j*N+i]))return false;return -SDw(x,y)<r};
 const HERB={trike:1,mammoth:1,aurochs:1,pachyrhino:1,santuccimeryx:1,bronto:1,para:1,pachy:1,stego:1},BIG={rex:1,krono:1,spino:1};
 /* most of each kind alive at once round the player */
-const CAP={quetz:1,compy:14,trike:9,para:12,pachy:8,stego:6,spino:2,bronto:5,ptero:3,elasmo:4,krono:2,mammoth:8,aurochs:10,pachyrhino:10,santuccimeryx:10,saber:3,imperobator:4,terrorbird:2,raptor:9,rex:1};
+const CAP={quetz:1,compy:14,trike:9,para:12,pachy:8,stego:6,spino:2,bronto:5,ptero:3,elasmo:4,leeds:1,krono:2,mammoth:8,aurochs:10,pachyrhino:10,santuccimeryx:10,saber:3,imperobator:4,terrorbird:2,raptor:9,rex:1};
 let carcs=[],schools=[],flocks=[];
 /* spacing by world size: SPF/SPN the nearest and farthest a new group appears, DESP where creatures far from you are
    removed, GM how many more groups are kept round you (over a bigger ring, so fewer per area: they're spread out) */
@@ -527,7 +527,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  /* danger first */
  let th=null,td=1e9;
  for(const o of dinos){if(o===d||!live(o)||o.sp.aq||o.sp.fly)continue;const q=near2(o,d);if(q<9&&q<td&&threat(d,o,q)){td=q;th=o}}
- if(k==='compy'&&pl&&dist<3.4&&dist<td){th=P;td=dist}
+ if(k==='compy'&&pl&&dist<3.4&&dist<td&&!(d.mad>0)){th=P;td=dist}/* (not while angry: then it comes for you) */
  if(k==='santuccimeryx'&&pl&&dist<(P.run?9:6)&&dist<td){th=P;td=dist}
  if(th){const tt=th===P?null:th;
   if(k==='para'){paraAlarm(d,tt);return}
@@ -680,7 +680,7 @@ function updArch(d,dt){const s=d.sp,A=d.ar;d.hurt-=dt;d.bite=Math.max(0,d.bite-d
  if(A.st==='sea'){/* cruising: from one stretch of open water to another, never across land */
   if(A.wx==null||Math.hypot(A.wx-d.x,A.wy-d.y)<1.5||A.t>40){A.t=0;A.wx=null;for(let k=0;k<20;k++){const a=d.ang+(R()-.5)*2.6,r=8+R()*10,wx=d.x+Math.cos(a)*r,wy=d.y+Math.sin(a)*r;let ok=archDeep(wx,wy);for(let m=1;m<6&&ok;m++)ok=archDeep(d.x+(wx-d.x)*m/6,d.y+(wy-d.y)*m/6);if(ok){A.wx=wx;A.wy=wy;break}}if(A.wx==null){A.wx=d.x-Math.cos(d.ang)*6;A.wy=d.y-Math.sin(d.ang)*6}}
   tx=A.wx;ty=A.wy;sp=s.spd*.6;
-  A.bt=(A.bt??(10+R()*20))-dt;if(A.bt<=0){A.up=!A.up;A.bt=A.up?4+R()*3:20+R()*20;if(A.up)for(let i=0;i<4;i++)wake(d)}skT=A.up?0:6}
+  A.bt=(A.bt??(10+R()*20))-dt;if(A.bt<=0){A.up=!A.up;A.bt=A.up?4+R()*3:20+R()*20;if(A.up)for(let i=0;i<4;i++)wake(d)}skT=A.up?0:ARCH_SK}
  else if(A.st==='app'){/* heading for the water off the beach it'll come up */tx=A.ox;ty=A.oy;sp=s.spd;skT=4;if(Math.hypot(tx-d.x,ty-d.y)<1.5||A.t>70){A.st='in';A.t=0}}
  else if(A.st==='in'){tx=A.tx;ty=A.ty;sp=land(d.x,d.y)?s.wsp:s.spd;if(Math.hypot(tx-d.x,ty-d.y)<.5||A.t>90){A.st='dig';A.t=0;vox(d,'C',30)}}
  else if(A.st==='dig'){/* digging the nest with the back flippers, sand flying */d.wind=0;if(R()<dt*3)puff(d.x-Math.cos(d.ang)*d.r,d.y-Math.sin(d.ang)*d.r,'dust');if(R()<dt*.7)archSnd(d,'dig');if(A.t>7){A.st='lay';A.t=0}}
@@ -698,6 +698,9 @@ function updArch(d,dt){const s=d.sp,A=d.ar;d.hurt-=dt;d.bite=Math.max(0,d.bite-d
  if(d.mv)d.wp+=Math.max(mvd,dt*.25)/s.cyc;else d.it+=dt;if(A.st==='dig'||A.st==='lay')d.mv=false;
  /* sound: the drag of the flippers once per heave on land (the heave is one turn of wp) */
  {const b=Math.floor(d.wp);if(d.mv&&land(d.x,d.y)&&d.wpS!=null&&b!==d.wpS)archSnd(d,'mv');d.wpS=b}}
+/* how far below the surface an archelon cruises between breaths (px): deep enough that its shell stays under and doesn't
+   foam the whole time (it was 6; dg196) */
+let ARCH_SK=10;
 function bite(d,o){if(!live(o)||lvlGap(d,o))return;let dmg=d.sp.dmg;const riv=RIVAL[d.k]===o.k&&d.rivF===o;if(RIVAL[d.k]===o.k){dmg=rivalHit(d,o,dmg);if(dmg<0)return}
  /* a plant-eater can drive off one of the big hunters but not kill it */
  if(!d.sp.carn&&(BIG[o.k]||o.k==='saber'))dmg=Math.min(dmg,o.hp-o.sp.hp*.4);/* the sabertooth too: its prey drives it off hurt rather than killing it, so a lone cat wears a mammoth down over several attacks */

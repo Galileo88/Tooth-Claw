@@ -71,7 +71,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  /* raptors: by day a pack or two hunting the tall grass (when there's tall grass about); at night more of them, anywhere */
  const tallBy=ringTall()>RING_M*.012,wr=night?Math.min(gL(4),1+dayN):tallBy?Math.min(2,gL(1.6)):0;
  if(gs.compy.size<gL(4))spawnGroup('compy',2+(R()<.5));if(gs.spino.size<gL(1)&&gameDays()>=BACK.spino&&spawnGroup('spino',1,18)){apexMaybe(dinos[dinos.length-1],'spino');bossBack('spino')}
- if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
+ if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(!gs.leeds.size&&R()<.12)spawnGroup('leeds',1,18);if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
  if(gs.saber.size<gL(2))spawnGroup('saber',1,16);
  /* a terror bird stalks the plains and badlands */if(gs.terrorbird.size<gL(1))spawnGroup('terrorbird',1,18);
  /* now and then on a night by the shore, a giant sea turtle comes up the beach to lay its eggs */if(night&&R()<.02)archSpawn();
@@ -87,7 +87,8 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  if(gameDays()>=BACK.rex&&!gs.rex.size&&spawnGroup('rex',1,20)){apexMaybe(dinos[dinos.length-1],'rex');bossBack('rex')}
  /* a rex that somehow ended up in the frozen island's zone (an old save) leaves once you're away from it */
  for(const d of dinos)if(NOCOLD[d.k]&&!d.dying&&!d.dead&&frozenZone(d.x,d.y)&&Math.hypot(d.x-P.x,d.y-P.y)>16){d.dead=true;anyDead=true}
- if(gs.raptor.size>wr)for(const d of dinos)if(d.k==='raptor'&&!d.dying&&d.st!=='chase'&&Math.hypot(d.x-P.x,d.y-P.y)>13){d.dead=true;anyDead=true}}
+ apxManage();
+ if(gs.raptor.size>wr)for(const d of dinos)if(d.k==='raptor'&&!d.isl&&!d.dying&&d.st!=='chase'&&Math.hypot(d.x-P.x,d.y-P.y)>13){d.dead=true;anyDead=true}}
 /* back after its 3-6 days away: the T-rex or spinosaurus announces itself with a roar from far off */
 function bossBack(k){if(!(BACK[k]>0))return;BACK[k]=0;const d=dinos.filter(o=>o.k===k&&live(o)).pop();if(!d)return;
  /* heard from wherever it is, but quietly: the range is set so it comes in at about half loudness */const q=P?Math.hypot(d.x-P.x,d.y-P.y):30;if(vox(d,'R',Math.max(45,q*1.5),{vol:1.4,max:6})<0)sfx('roarFar')/* the roar alone, no message */}
@@ -209,7 +210,7 @@ function mtrBegin(m){try{for(const k of['meteor','meteor_hit','meteor_cool'])sBu
 function mtrStart(Lo){if(!mtrHost())return;const ar=[];for(const q of PL.length?PL:[P])if(q&&q.alive!==false&&q.x!=null&&!ar.some(a=>Math.hypot(a[0]-q.x,a[1]-q.y)<20))ar.push([Math.round(q.x*10)/10,Math.round(q.y*10)/10]);
  const bx=R3&&R3.b?R3.b[0]:0,bz=R3&&R3.b?R3.b[2]:1,m={t:'msh',L:Lo||120+R()*60,tn:Math.tan((45+R()*5)*PI/180)/* one slope for the whole shower: everything in it comes from the same point in the sky */,
   dir:Math.atan2(bx,-bz)+(R()<.5?0:PI)+(R()-.5)*.7,areas:ar};
- mtrBegin(m);mtrSend(m);MSH.iron=0;MSH.cap=1+(R()<.5?1:0);/* the whole shower's iron, however many areas */
+ mtrBegin(m);mtrSend(m);MSH.iron=0;apxBury();MSH.cap=1+(R()<.5?1:0);/* the whole shower's iron, however many areas */
  MSH.imp=[];for(let a=0;a<ar.length;a++){const n=6+Math.floor(R()*5);for(let i=0;i<n;i++)MSH.imp.push({t:MSH.at((i+.2+.6*R())/n),ai:a})}MSH.imp.sort((a,b)=>a.t-b.t)}
 /* a guest: the host's shower beginning */
 function mtrJoin(m){mtrBegin(m);MSH.imp=[]}
@@ -256,6 +257,9 @@ function mtrHit(m){const s=m.imp,x=s.x,y=s.y,dd=Math.hypot(x-P.x,y-P.y);
  addProp({k:'crat',x,y,ang:R()*TAU,t0:now,dn:dayN,sd:R()*1e3|0,sh:0,rg:0,ph:0});/* the crater: hot for a minute or so, gone the day after next */
  const left=MSH.cap-MSH.iron;if(left>0&&(R()<left/Math.max(1,MSH.imp.length+1)||!MSH.imp.length)){MSH.iron++;addProp({k:'mtr',x,y,ang:R()*TAU,t0:now,sh:0,rg:0,ph:0})}
  else MSC.push({x,y,l:MSC_L})}
+/* lying down to sleep skips the night's shower (user, dg199): one under way ends (nothing more falls), and none starts
+   later that night or at dawn */
+function mtrSleep(){MSH.night=dayN;if(!MSH.on)return;MSH.imp=[];MSH.sk=[];METS=METS.filter(m=>!m.big);logEv('meteor shower skipped by sleep')}
 function meteorTick(dt){if(state!=='play'||!P)return;
  if(dark()>.6&&MSH.night!==dayN&&mtrHost()){MSH.night=dayN;if(dayN>=3&&R()<.1)mtrStart()}
  if(MSH.on){MSH.t+=dt;while(MSH.imp.length&&MSH.imp[0].t<=MSH.t){const e=MSH.imp.shift(),A=MSH.areas[e.ai];const s=A&&mtrSpot(A);if(s)mtrLand(s)}while(MSH.sk.length&&MSH.sk[0]<=MSH.t){MSH.sk.shift();mtrStreak()}if(!MSH.imp.length&&!MSH.sk.length&&!METS.some(m=>m.big))MSH.on=0}

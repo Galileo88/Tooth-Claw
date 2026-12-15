@@ -167,7 +167,7 @@ function shadow(x,y,hpx,rx,col=[.031,.094,.059],a=.36){a*=SUN.ok?Math.max(0,1-(S
    two arms spread sideways as it ages, so together they draw a V that follows the real path, breaking up and dithering
    away, with churned foam down the middle once the body has passed. Still things send out faint broken ripples.
    b: bow ahead of centre, w: half-width where the arms start, l: life (s), r/q/g: ripple start radius, squash, growth (px) */
-let WT=0;const WAKES=[],WKS={elasmo:{b:16,w:4,l:2.3,r:11,q:.72,g:14},krono:{b:27,w:6,l:2.5,r:15,q:.72,g:16},raft:{b:18,w:12,l:2.2,r:19,q:.82,g:12},swim:{b:5,w:2,l:1.3,r:4,q:.85,g:8}};
+let WT=0;const WAKES=[],WKS={leeds:{b:30,w:6,l:2.7,r:17,q:.72,g:17},elasmo:{b:16,w:4,l:2.3,r:11,q:.72,g:14},krono:{b:27,w:6,l:2.5,r:15,q:.72,g:16},raft:{b:18,w:12,l:2.2,r:19,q:.82,g:12},swim:{b:5,w:2,l:1.3,r:4,q:.85,g:8}};
 function wakeSrc(o,kind,ang){const c=WKS[kind],s=o.wk||(o.wk={x:o.x,y:o.y,t:WT,mt:-9,rt:WT+R()}),d=Math.hypot(o.x-s.x,o.y-s.y);
  if(d>2.5||WT<s.t){s.x=o.x;s.y=o.y;s.t=WT;s.mt=WT;return}
  if(d>=.14){const v=Math.min(4,Math.max(.5,d/Math.max(.02,WT-s.t))),h=c.b/TU;
@@ -203,7 +203,7 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[LOOK==='woman'?1:0],a=T[
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){/* your own figure goes in the player layer, nudged by the camera's fraction of a pixel so it never
  wobbles as it follows you; another player (co-op) is drawn with the world instead, on its pixel grid like a creature:
- in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.bknife?'bknife':P.knife?'knife':'fist'):P.grab>0||P.eat>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
+ in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.grab>0||P.eat>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
@@ -317,6 +317,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'bundle':pushM(MD.bundle,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),4);break;
  case'basket':pushM(MD.basket,Math.round((p.lid||0)*3),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),5);break;
  case'hole':if(MD.hole)pushM(MD.hole,p.sand?1:0,-1,0,W,p.v*.5);break;
+ case'imnd':if(MD.imnd){scorch(p.x,p.y,.55);pushM(MD.imnd,Math.max(0,Math.min(2,3-(p.hp|0))),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
  case'nbox':if(MD.nbox){const a=p.ang||0;pushM(MD.nbox,0,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);
   if(MD.egg){const c=Math.cos(a),s=Math.sin(a),at=(u,v,y)=>[W[0]+u*c-v*s,W[1]+y,W[2]+u*s+v*c];
    if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}

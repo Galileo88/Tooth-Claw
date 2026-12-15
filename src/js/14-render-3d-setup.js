@@ -357,7 +357,7 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
   ivec2 tc=ivec2(int(vT.x)+min(int(th/TAU*vT.z),int(vT.z)-1),int(vT.y)+min(int(ph/PI*vT.w),int(vT.w)-1));vec4 a=texelFetch(tAt,tc,0);
   int mo=int(a.r*255.+.5);if(mo>0)mat=float(mo-1);DI=(a.g*255.-128.)/100.;}
  /* an apex animal: every colour swapped through its row of the table */
- {int sw=(fl>>12)&3;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
+ {int sw=(fl>>12)&7;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
  /* in the sea: foam where the surface cuts the model, its edge lapping with world position and time; parts below the
     surface stay visible as a dim silhouette, drawn just in front of the water (keeping their own order) so a flipper
     dipping under doesn't blink in and out */

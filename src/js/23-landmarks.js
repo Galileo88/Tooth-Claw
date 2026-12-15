@@ -252,6 +252,9 @@ LATE.push(()=>{MD.lmskel=model([d=>skelM(d)]);MD.lmtusk=model([0,1,2].map(v=>d=>
 /* ---------- the pools: carved into the land in genMap (before its shores are worked out), so each is shaped and shored
    like a lake. LMQ marks every tile of a pool and the ground round it (40 spring, 80 tar), for the ground shader
    (the colour of the water and of its shore), the map and play ---------- */
+/* LMV: landmark layout version. 1 (dg199): the landmark plan never puts a landmark on Apex Island (lmNoGo); the extra
+   lookouts (lmMoreLooks) still may. 0: a world saved before, which keeps its old layout so its save still lines up */
+let LMV=1;const lmNoGo=(x,y)=>LMV>0&&crtZone(x,y);
 let LMPOOL=[],LMQ=null;const POOLC={spring:40,tar:80},POOLR={spring:2.7,tar:3.4};
 const lmq=(x,y)=>{if(!LMQ)return 0;const i=Math.floor(x),j=Math.floor(y);return i<0||j<0||i>=N||j>=N?0:LMQ[j*N+i]};
 const tarAt=(x,y)=>lmq(x,y)===80&&!land(x,y),springAt=(x,y)=>lmq(x,y)===40&&!land(x,y);
@@ -260,7 +263,7 @@ function lmPools(){LMPOOL=[];LMQ=new Uint8Array(N*N);const PR=mkR((WSEED^0x51ab3
   for(const q of isl){if(at)break;const s=ISL[q],cx=s.x*N,cy=s.y*N,RR=s.r*N*1.2;
    for(const strict of[true,false]){if(at)break;for(let n=0;n<5000;n++){const a=PR()*TAU,d=Math.sqrt(PR())*RR,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;
     if(x<12||y<12||x>N-12||y>N-12)continue;const b=T[Math.floor(y)*N+Math.floor(x)];if(!b||b===1||(strict&&!bio.includes(b)))continue;
-    if(islOf(x,y)!==q||Math.hypot(x-START[0],y-START[1])<D||LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<D))continue;
+    if(islOf(x,y)!==q||lmNoGo(x,y)||Math.hypot(x-START[0],y-START[1])<D||LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<D))continue;
     /* dry land all round, well clear of the sea, beaches and any lake */
     let ok=true;const W=Math.ceil(R0+(t==='spring'?9:6));for(let v=-W;v<=W&&ok;v++)for(let u=-W;u<=W;u++){if(u*u+v*v>W*W)continue;const k=(Math.floor(y)+v)*N+Math.floor(x)+u;if(!T[k]||T[k]===1){ok=false;break}}
     if(ok){at=[x,y];break}}}}
@@ -306,12 +309,12 @@ function lmGround(LR,q,bio,rx,ry,far){const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*
  for(const strict of[true,false]){let best=null,bn=1e9,found=0;
   for(let t=0;t<8000&&found<14;t++){const a=LR()*TAU,d=Math.sqrt(LR())*R0,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5,an=LR()*TAU;
    if(x<8||y<8||x>N-8||y>N-8)continue;const b=tile(Math.floor(x),Math.floor(y));if(!b||(strict&&bio&&!bio.includes(b)))continue;
-   if(islOf(x,y)!==q||!far(x,y))continue;const n=lmFit(x,y,rx,ry,an);if(n<0)continue;found++;if(n<bn){bn=n;best=[x,y,an]}}
+   if(islOf(x,y)!==q||lmNoGo(x,y)||!far(x,y))continue;const n=lmFit(x,y,rx,ry,an);if(n<0)continue;found++;if(n<bn){bn=n;best=[x,y,an]}}
   if(best)return best}return null}
 function lmHigh(LR,q,far,rook,bio){if(!PHG)return null;const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*1.25,r=rook?1.9:1.5,C=[];let top=-1;
  const st=Math.max(1,Math.floor(N/450));
  for(let j=Math.max(6,Math.floor(cy-R0));j<Math.min(N-6,cy+R0);j+=st)for(let i=Math.max(6,Math.floor(cx-R0));i<Math.min(N-6,cx+R0);i+=st){const x=i+.5,y=j+.5;
-  if(!walk(x,y)||islOf(x,y)!==q)continue;const h=gz(x,y);if(h<CTH-6)continue;
+  if(!walk(x,y)||islOf(x,y)!==q||lmNoGo(x,y))continue;const h=gz(x,y);if(h<CTH-6)continue;
   if(rook){let e=0;for(let a=0;a<12&&!e;a++)for(const f of[2.4,3.2,4])if(gz(x+Math.cos(a*PI/6)*f,y+Math.sin(a*PI/6)*f)<h-20){e=1;break}if(!e)continue}
   C.push([x,y,h,tile(i,j)]);if(h>top)top=h}
  for(const pass of[0,1,2]){const L=C.filter(c=>c[2]>=(pass<2?top-4:CTH-6)&&(!bio||pass>0||bio.includes(c[3])));
@@ -353,7 +356,7 @@ function lmMoreLooks(LR,far,name){const R=Math.round(46*Math.pow(WSC,.7)),c=Math
    S.sort((a,b)=>b[2]-a[2]);for(const t of S.slice(0,60)){if(!far(t[0],t[1]))continue;const an=LR()*TAU;if(lmFit(t[0],t[1],1.5,1.5,an)>=0){at=[t[0],t[1],an];break}}
    if(at)break;bad.add(j*G+i)}
   if(!at)break;lmClear(at[0],at[1],2.4,2.4,at[2],true);cover(at[0],at[1],R);
-  const L={id:LMS.length,t:'look',x:at[0],y:at[1],isl:islOf(at[0],at[1]),nm:name('look'),ang:at[2]};LMS.push(L);lmBuild(L,LR)}}
+  const L={id:LMS.length,t:'look',x:at[0],y:at[1],isl:LMV&&crtZone(at[0],at[1])?4:islOf(at[0],at[1]),nm:name('look'),ang:at[2]};LMS.push(L);lmBuild(L,LR)}}
 function lmBuild(L,LR){const base={lm:L.id,x:L.x,y:L.y,ang:L.ang},blk=(p,pts,r)=>{for(const[x,z]of pts){const w=lmPt(p,x,z);addProp({k:'lmblk',x:w[0],y:w[1],r})}},add=o=>{const p=addProp(Object.assign({},base,o));LMP.push(p);return p};
  if(L.t==='skel'){const p=add({k:'lmskel',vis:300});blk(p,SKELB,.5)}
  else if(L.t==='tusk'){const off=[[-2.4,-1.3],[1.9,1.7],[2.2,-2.6]],c=Math.cos(L.ang),s=Math.sin(L.ang);
@@ -450,16 +453,17 @@ function poolDino(d,dt){const o=d.pool;o.t+=dt;
 function rookTick(p){if(dayN>=(p.egD|0)+2){p.egD=dayN;p.eg=p.eg.map((e,i)=>Math.min(ROOKE[i],e+1))}
  const d=Math.hypot(P.x-p.x,P.y-p.y);if(d>70)return;
  if(now>(ROOKT.get(p)||0)){ROOKT.set(p,now+60);
-  if(!P.apexK&&!dinos.some(o=>o.apex&&live(o))&&d>14){for(const o of dinos)if(o.k==='quetz'&&!o.apex&&Math.hypot(o.x-P.x,o.y-P.y)>40)o.dead=true;
+  if(!p.nq&&!P.apexK&&!dinos.some(o=>o.apex&&o.k==='quetz'&&live(o))&&d>14){for(const o of dinos)if(o.k==='quetz'&&!o.apex&&Math.hypot(o.x-P.x,o.y-P.y)>40)o.dead=true;
    const k0=dinos.length;if(spawnGroup('quetz',1,0,[p.x,p.y])&&dinos.length>k0){const q=dinos[dinos.length-1];q.apex=1;q.bsz=1.3;q.hp=q.sp.hp*2.6;q.hx=p.x;q.hy=p.y;q.cx=p.x;q.cy=p.y;q.hun=.8}}
-  let n=0;for(const o of dinos)if(o.k==='ptero'&&o.hx!=null&&live(o))n++;
-  if(n<3&&d>12){const k0=dinos.length;spawnGroup('ptero',3-n,0,[p.x+(R()-.5)*3,p.y+(R()-.5)*3]);for(let i=k0;i<dinos.length;i++){dinos[i].hx=p.x;dinos[i].hy=p.y}}}
+  let n=0;for(const o of dinos)if(o.k==='ptero'&&o.hx!=null&&live(o)&&Math.hypot(o.hx-p.x,o.hy-p.y)<1)n++;
+  /* (Apex Island's egg sites keep their own pterodactyls, whatever others are about: 29-apex-island) */
+  if(n<3&&d>12){const k0=dinos.length;if(p.nq)ISLSP=1;try{spawnGroup('ptero',3-n,0,[p.x+(R()-.5)*3,p.y+(R()-.5)*3])}finally{ISLSP=0}for(let i=k0;i<dinos.length;i++){dinos[i].hx=p.x;dinos[i].hy=p.y}}}
  for(const o of dinos){if(o.hx==null||!live(o))continue;const h=Math.hypot(o.x-o.hx,o.y-o.hy),pd=Math.hypot(P.x-o.hx,P.y-o.hy);
   if(o.k==='ptero'){if(pd<14&&P.alive)o.prov=12;if(h>16&&o.st==='soar'){o.cx=o.hx;o.cy=o.hy}}
   else if(o.apex){if(pd<24&&P.alive&&dark()<.4){o.hun=1;if(o.cd>2)o.cd=2}if(h>30&&o.st==='soar'&&o.fm==='th'){o.fm='gl';o.gx=o.hx;o.gy=o.hy;o.fmT=45}}}}
 /* is x,y at a rookery (pterosaurs choose to land there) */
 const rookAt=(x,y)=>ROOKS.length>0&&ROOKS.some(p=>Math.hypot(p.x-x,p.y-y)<7);
-function rookAngry(p){let n=0;for(const o of dinos)if((o.k==='ptero'||o.apex)&&live(o)&&Math.hypot(o.x-p.x,o.y-p.y)<40){o.prov=12;if(o.apex){o.hun=1;o.cd=0}if(n++<2)vox(o,'R',50)}}
+function rookAngry(p){let n=0;for(const o of dinos)if((o.k==='ptero'||o.apex&&o.k==='quetz')&&live(o)&&Math.hypot(o.x-p.x,o.y-p.y)<40){o.prov=12;if(o.apex){o.hun=1;o.cd=0}if(n++<2)vox(o,'R',50)}}
 
 /* ---------- the lookout: climbing its vine (vineCheck, climbStep) brings you up onto its cap, where you stand looking
    out (P.perch) until you step back to the vine to climb down ---------- */
@@ -468,7 +472,7 @@ function perchStep(dt,ix,iy,moving){const v=P.perch;P.x=v.tx;P.y=v.ty;P.jz=v.h1-
  if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1;wx/=q;wy/=q;turn(P,Math.atan2(wy,wx),dt,10);
   /* toward the vine's side: over the lip and down */if(wx*v.nx+wy*v.ny>.6){P.perch=null;P.climb={v,h:v.h1-1}}}}
 function lookOut(p){if(!lmLooked(p.lm))(P.lmR||(P.lmR=[])).push(p.lm);fogReveal(p.x,p.y,Math.round(46*Math.pow(WSC,.7)));const L=LMS[p.lm];if(L)lmFound(L);
- toast('From up here you can see far across '+ISLN[islOf(p.x,p.y)]);nSnd('open_close_map',.5);DID().look=1;if(typeof featCheck==='function')featCheck();
+ toast('From up here you can see far across '+ISLN[L?L.isl:islOf(p.x,p.y)]);nSnd('open_close_map',.5);DID().look=1;if(typeof featCheck==='function')featCheck();
  if(P.map)setTimeout(()=>{if(state==='play')openMap()},1200)}
 
 /* ---------- the Use button at a landmark (iTarget): only the rookery's eggs ---------- */
@@ -504,33 +508,33 @@ function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v
 
 /* ---------- apex animals: the great quetzalcoatlus of the Screaming Rocks, and one apex T-rex and one apex
    spinosaurus per world (from day 5, a T-rex or spinosaurus that turns up may be the apex). Bigger, much tougher, and
-   in their own colours: the object shader swaps each part's colour through a small table (TX.sw, a row per animal),
+   in their own colours (dark, with green-grey for what was once red: the user found red unrealistic): the object shader swaps each part's colour through a small table (TX.sw, a row per animal),
    patterns included, so no second model is needed. Once killed (by you or anything else) an apex is gone for good:
    P.apexK (quetzalcoatlus), P.apexR (T-rex), P.apexS (spinosaurus) ---------- */
 mat('qtzA',['#2a2624','#3c3632','#504842','#665c54','#7c7068'],'#120e0c');
-mat('qtzSA',['#3a0a0a','#5a0e0e','#7c1414','#9e1c18','#c02a22'],'#1a0404');
+mat('qtzSA',['#4a5446','#5e6a58','#74806c','#8a9682','#a0ac96'],'#141812');
 mat('qtzBA',['#8a8478','#b4ae9e','#d8d2c2','#efeadc','#fdfbf4'],'#2a2620');
 mat('qtzwA',['#120e0e','#1c1616','#282020','#362c2a','#463936'],'#080606');
 mat('qtzbA',['#8a8478','#b4ae9e','#d8d2c2','#efeadc'],'#2a2620');
-mat('qtzUA',['#2a1e1c','#3a2a26','#4c3732','#5e4640','#70564e'],'#100a08');
-mat('rexA',['#141414','#1e1d1c','#2a2826','#383431','#48423d'],'#080808');
-mat('rexSA',['#2a0806','#3e0c08','#561410','#6e1c14','#86261a'],'#100302');
+mat('qtzUA',['#1c201c','#272c26','#333931','#40473d','#4d554a'],'#0a0c0a');
+mat('rexA',['#1a1e1a','#252b25','#323a31','#414b3f','#525d4f'],'#070807');
+mat('rexSA',['#080908','#0e100e','#141714','#1b1f1b','#232823'],'#030403');
 mat('rexBA',['#5e5a54','#7e7870','#a09890','#bcb4aa','#d4ccc0'],'#1a1816');
 mat('spinoA',['#101218','#181b24','#232733','#303545','#3e4458'],'#06070a');
 mat('spinoSA',['#08090c','#0e1014','#14171d','#1c2028','#252a34'],'#040506');
 mat('spinoBA',['#6a675e','#8e8a7c','#b0ab9a','#ccc7b4'],'#1a1914');
-/* the apex spinosaurus's sail is turned about: near black, banded and blotched in blood red */
+/* the apex spinosaurus's sail: near black all over, its bands and blotches the same dark (the red read as blood) */
 mat('spsailA',['#0c0a0c','#141014','#1e161c','#2a1e26','#382832'],'#060406');
-mat('spsailDA',['#4a0610','#6e0c1a','#921424','#b41e2e','#d42c3a'],'#140206');
-const APXS={quetz:1,rex:2,spino:3},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
- {spino:'spinoA',spinoS:'spinoSA',spinoB:'spinoBA',spsail:'spsailA',spsailD:'spsailDA'}];
+mat('spsailDA',['#1a201a','#252d24','#313a30','#3e483c','#4b5649'],'#080a08');
+const APXS={quetz:1,rex:2,spino:3,raptor:4,terrorbird:5,saber:6},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
+ {spino:'spinoA',spinoS:'spinoSA',spinoB:'spinoBA',spsail:'spsailA',spsailD:'spsailA'}];
 const apexF=d=>d.apex&&APXS[d.k]?APXS[d.k]<<12:0;
-function apexTex(){const W=MAT.length,nm=[];for(const k in MI)nm[MI[k]]=k;const D=new Uint8Array(W*3*4);
- for(let s=0;s<3;s++)for(let m=0;m<W;m++){const t=APXM[s][nm[m]]!=null?MI[APXM[s][nm[m]]]:m,o=(s*W+m)*4;D[o]=t&255;D[o+1]=t>>8;D[o+3]=255}
- return mkTex(W,3,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,D)}
+function apexTex(){const W=MAT.length,nm=[];for(const k in MI)nm[MI[k]]=k;const D=new Uint8Array(W*APXM.length*4);
+ for(let s=0;s<APXM.length;s++)for(let m=0;m<W;m++){const t=APXM[s][nm[m]]!=null?MI[APXM[s][nm[m]]]:m,o=(s*W+m)*4;D[o]=t&255;D[o+1]=t>>8;D[o+3]=255}
+ return mkTex(W,APXM.length,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,D)}
 function apexBind(){if(!TX.sw){TX.sw=apexTex();gl.useProgram(PG.obj.p);if(PG.obj.u.tSw)gl.uniform1i(PG.obj.u.tSw,12)}gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,TX.sw)}
 /* a T-rex or spinosaurus just spawned: from day 5 it may be this world's apex, if that one still lives */
-function apexMaybe(d,k){if(!d||d.k!==k||dayN<5)return;const dead=k==='rex'?P.apexR:P.apexS;if(dead||dinos.some(o=>o.apex&&o.k===k&&live(o))||R()>.35)return;
+function apexMaybe(d,k){if(!d||d.k!==k||dayN<5)return;const dead=k==='rex'?P.apexR:P.apexS;if(dead||dinos.some(o=>o.apex&&!o.isl&&o.k===k&&live(o))||R()>.35)return;
  d.apex=1;d.bsz=k==='rex'?1.22:1.2;d.hp=d.sp.hp*2.2;logEv('apex '+k+' appeared');if(Math.hypot(d.x-P.x,d.y-P.y)<60)toast('A great roar: something huge is hunting')}
 /* an apex killed, by anything: gone for good in this world */
-function apexDied(d){if(!d.apex)return;if(d.k==='quetz')P.apexK=1;else if(d.k==='rex')P.apexR=1;else if(d.k==='spino')P.apexS=1}
+function apexDied(d){if(!d.apex)return;if(d.isl){apxDied(d);return}if(d.k==='quetz')P.apexK=1;else if(d.k==='rex')P.apexR=1;else if(d.k==='spino')P.apexS=1}

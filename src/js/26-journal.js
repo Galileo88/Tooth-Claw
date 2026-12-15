@@ -25,12 +25,16 @@ const JRE=[];
  ['santuccimeryx','Santuccimeryx','A small, shy deer. It runs away fast.'],
  ['quetz','Quetzalcoatlus','A huge flying reptile. It walks on the ground looking for small animals to eat.'],
  ['ptero','Pterodactyl','Small flying reptiles that nest on high rocks. They dive at you if you go near their eggs.'],
- ['elasmo','Elasmosaurus','A sea reptile with a very long neck. It leaves you alone unless you bother it.'],
+ ['elasmo','Elasmosaurus','A sea reptile with a very long neck. It hunts swimmers and rafts in deep water, and fights back when a kronosaurus comes for it.'],
  ['krono','Kronosaurus','A huge hunter of the sea. Be careful in deep water!'],
+ ['leeds','Leedsichthys','The biggest fish in the sea. It swims slowly with its huge mouth open, sieving tiny things from the water. It is harmless.'],
  ['archelon','Archelon',"A giant sea turtle. It is slow and won't hurt you."]].forEach(([k,n,d])=>JRE.push({id:'c:'+k,g:'cre',k,n,d,src:{md:k}}));
-[['rex','Apex T-rex','The oldest and biggest T-rex. It is dark and covered in scars. There is only one.'],
- ['spino','Apex spinosaurus','The biggest spinosaurus, with a black and red sail. There is only one.'],
- ['quetz','Great quetzalcoatlus','The giant flying reptile that rules the Screaming Rocks. Its crest is blood red.']].forEach(([k,n,d])=>JRE.push({id:'ca:'+k,g:'cre',k,n,d,apex:1,src:{md:k,apex:1}}));
+[['rex','Apex T-rex','The oldest and biggest T-rexes, dark and covered in scars. One roams the main island; a pair rules Apex Island.'],
+ ['spino','Apex spinosaurus','The biggest spinosaurus, with a near-black sail. One roams the main island; another hunts the lagoon of Apex Island.'],
+ ['raptor','Apex raptor','Big, near-black raptors with dark green-grey stripes. A pack hunts Apex Island.'],
+ ['terrorbird','Apex terror bird','A huge black terror bird with a dark green-grey crest. It stalks Apex Island.'],
+ ['saber','Apex saber-tooth','A big smoky-black saber-tooth cat with dark green-grey stripes. It hunts Apex Island.'],
+ ['quetz','Great quetzalcoatlus','The giant flying reptile that rules the Screaming Rocks. Its crest is a dark green-grey.']].forEach(([k,n,d])=>JRE.push({id:'ca:'+k,g:'cre',k,n,d,apex:1,src:{md:k,apex:1}}));
 /* plants */
 [['tree','Broadleaf tree','Chop it for logs. When it falls, you also get sticks and tree seeds.',['tree'],'log,wood,tseed'],
  ['pine','Pine','A tall tree that stays green all year. Chop it for logs.',['pine'],'log,wood,tseed'],
@@ -57,11 +61,14 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
 [['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
- ['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
+ ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
  ['bseed','Plant it to grow a berry bush.'],['wseed','Plant it in dug-up ground to grow wheat.'],['tseed','Plant it to grow a tree.']]
  .forEach(([k,d,b])=>JRE.push({id:'m:'+k,g:'mat',k,n:b?'Boulder':NAMES[k],d,gives:b?'stone':'',src:b?{md:'rock'}:{ico:k}}));
 /* tools and weapons: learned when you first own one */
 [['club','A heavy stick. Your first weapon. It knocks animals back.'],['bclub','A big bone on a handle. It hits harder than the wooden club.'],
+ ['iclub','A lump of iron on a handle. The hardest-hitting club.'],['iknife','A blade of sky iron. Skins animals and lasts longest.'],
+ ['iaxe','An iron axe. Chops trees fastest.'],['ipick','An iron pick. Breaks rocks fastest.'],['ispear','An iron point. The hardest-hitting weapon of all.'],
+ ['iarrow','Iron-tipped arrows. They hit hardest, and your bow uses them first.'],
  ['knife','A sharp stone. Use it to skin animals for leather or fur.'],['bknife','A sharp bone blade. Skins animals and lasts longer.'],
  ['axe','Chops trees for logs, twice as fast as your hands.'],['baxe','A bone axe. Chops trees and hits harder than the stone axe.'],
  ['pick','Breaks big rocks for stone, twice as fast.'],['bpick','A bone pick. Breaks rocks and hits harder.'],
@@ -76,7 +83,8 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
 /* things you wear: learned when you first own one (in your pack or worn) */
 [['skull','A big skull worn on your head. Animals hurt you a bit less.'],['larmor','Leather armour. Animals hurt you a quarter less.'],
  ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['fcoat','A warm fur coat. You get cold much more slowly.'],
- ['pouch','A leather pouch on your belt. It gives you 4 more slots.']]
+ ['pouch','A leather pouch on your belt. It gives you 4 more slots.'],
+ ['ihelm','An iron cap. Animals hurt you a quarter less.'],['iarmor','Leather armour under an iron breastplate. Animals do only a third of their damage.']]
  .forEach(([k,d])=>JRE.push({id:'g:'+k,g:'gear',k,n:NAMES[k],d,src:{ico:k}}));
 /* things you build: learned the first time you place one (the raft when you make it) */
 [['fire','Light, warmth and cooking. Hunters stay away from it.'],['bench','A work table. Stand at it to make better things.'],
@@ -96,7 +104,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk']]
  .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k].what,d,src:m?{md:m}:{pool:1}}));
 /* how each one treats you, as the game plays it (PCHASE hunters, herd animals that defend themselves, the timid) */
-const JTEMP={compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
+const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
  quetz:'Leaves you alone unless you attack it',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
@@ -131,7 +139,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
  for(const id of(P.lmF||[])){const L=LMS.find(l=>l.id===id);if(L)jrSee('l:'+L.t)}
  for(const k in P.inv)if(P.inv[k]>0){if(JRI['f:'+k])jrSee('f:'+k);else if(JRI['m:'+k])jrSee('m:'+k);else if(JRI['t:'+k])jrSee('t:'+k)}
  for(const k in TOOLS)if(P[k]>0)jrSee('t:'+k);if(P.flask)jrSee('t:flask');if(P.raftMade)jrSee('b:raft');if(P.map)jrSee('t:map');
- for(const k of['skull','larmor','barmor','fcoat','pouch'])if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k)}
+ for(const k of['skull','larmor','barmor','fcoat','pouch','ihelm','iarmor'])if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k)}
 
 /* ---------- the pictures ---------- */
 const JRA={};
@@ -310,6 +318,8 @@ const JPIC=(()=>{const T={};
   cut(()=>{l([[36,30],[40,58],[69,70],[98,58],[102,30]],3.4);e(69,72,6,6)});e(69,72,3.2,3.2);cut(()=>{for(let k=0;k<6;k++){const u=k/5;l([[36+u*3,74+u*12],[38+u*3,76+u*12]],1.4);l([[102-u*3,74+u*12],[100-u*3,76+u*12]],1.4)}})});
  D('f_heal',({c,l,e,cut})=>{c([[28,58],[46,40],[92,38],[112,54],[100,74],[60,78],[34,72]]);cut(()=>{l([[40,58],[100,52]],1.6);l([[70,40],[72,76]],1.6)});for(const[x,y]of[[50,30],[64,26],[80,28]])e(x,y,5,5);l([[70,30],[72,14]],2);l([[72,18],[84,10]],2)});
  D('m_rock',({p,cut,l})=>{p([[26,90],[32,62],[50,44],[78,38],[102,50],[112,72],[108,90]]);cut(()=>{l([[60,46],[66,62],[60,76]],1.8);l([[66,62],[86,66]],1.6);l([[92,52],[96,70]],1.6)})});
+ /* the iron things: drawn like their bone ones */
+ for(const[a,b]of[['t_iclub','t_bclub'],['t_iknife','t_bknife'],['t_iaxe','t_baxe'],['t_ipick','t_bpick'],['t_ispear','t_bspear'],['t_iarrow','t_barrow'],['g_iarmor','g_barmor'],['g_ihelm','g_skull']])if(T[b])T[a]=T[b];
  return T})();
 /* the shape to paint: 1 = full pigment, 2 = a thin wash. Hand-drawn paintings (JPIC) for creatures, the big plants and
    places; icons and sprites painted as their outline and dark lines with a wash inside, so round things don't read as
@@ -371,7 +381,7 @@ function jrPage(e){if(!e)return'';
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
-  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
+  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
   const hide=Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone=Math.max(1,Math.min(5,Math.round(s.meat*.4))),fur=FURRY[e.k];
   rows+=`<div class="jr"><b>Danger</b>${BAR(dng,'Danger')}<span>${tmp}</span></div><div class="jr"><b>Strength</b>${BAR(str,'Strength')}<span>${hp>=80?'Very hard to beat':hp>=40?'Tough':hp>=15?'Takes a few hits':'Easy to beat'}</span></div>`;
   rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, ${fur?'fur':'leather'} ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}

@@ -542,15 +542,17 @@ function coatIcon(){const cp=pc=>[null,(hsh3(pc[0]*1.4|0,pc[1]*1.4|0,pc[2]*1.4|0
 function armIcon(lv){const lp=pc=>[null,(Math.abs(((pc[1]*.9)%1+1)%1-.5)<.07?-.22:0)+(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.12];
  E([0,4.4,0],[3.3,4.3,1.5],ID,'armL',1,lp);E([0,.6,0],[3.1,.6,1.35],ID,'belt',1);
  for(let i=0;i<4;i++)E([0,2.4+i*1.5,1.45],[.3,.25,.25],ID,'cord',2);
- for(const s of[-1,1])E([s*3.3,7.7,0],lv>1?[2,1.15,1.6]:[1.75,1,1.45],Rz(-s*.35),lv>1?'bone':'armL',3);
- if(lv>1){seg([0,7,1.6],[0,1.8,1.55],.42,'bone',4);
+ for(const s of[-1,1])E([s*3.3,7.7,0],lv>1?[2,1.15,1.6]:[1.75,1,1.45],Rz(-s*.35),lv>2?'ihmr':lv>1?'skullB':'armL',3);
+ if(lv>2){E([0,4.6,.9],[3.1,3.6,1.1],ID,'ihmr',4,pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.16]);for(const x of[-2,0,2])for(const y of[7,2.2])ball([x,y,2],.3,'miron',4)}
+ else if(lv>1){seg([0,7,1.6],[0,1.8,1.55],.42,'skullB',4);
   for(let i=0;i<3;i++){const y=5.9-i*1.7,w=2.9-i*.15;for(const s of[-1,1]){const pts=[];for(let j=0;j<=4;j++){const th=.12+j*.36;pts.push([s*w*Math.sin(th),y+.6*(1-Math.cos(th)),1.55*Math.cos(th)+.15])}
-   chain(pts,[.3,.34,.34,.32,.26],'bone',4)}}}}
+   chain(pts,[.3,.34,.34,.32,.26],'skullB',4)}}}}
 /* bow icon: just the bow, a tall curved stave, a light beige string from tip to tip (set a little in front of
    the stave so it shows its whole length) and a wrapped grip */
 function bowM(z){const A=[-5.4,-5.4,0],B=[5.4,5.4,0],n=[.71,-.71,0],pts=[];for(let i=0;i<=10;i++){const t=i/10,o=Math.sin(PI*t)*4.8;pts.push([A[0]+(B[0]-A[0])*t+n[0]*o,A[1]+(B[1]-A[1])*t+n[1]*o,0])}
   chain(pts,[.35,.5,.65,.78,.86,.9,.86,.78,.65,.5,.35],'woodE',1);seg([A[0],A[1],z],[B[0],B[1],z],.6,'string',2);E(pts[5],[1.3,1.3,1.1],Rz(.785),'band',3)}
 /* a bone tool's icon: its stone one with the head or point in bone */
+const ironIc=f=>()=>{const b0=PR.length;f();for(let i=b0;i<PR.length;i++)if(PR[i].m==='blade'||PR[i].m==='stone'||PR[i].m==='flint'||PR[i].m==='bone')PR[i].m='ihmr'};
 const boneIc=f=>()=>{const b0=PR.length;f();for(let i=b0;i<PR.length;i++)if(PR[i].m==='blade'||PR[i].m==='stone'||PR[i].m==='flint')PR[i].m='bone'};
 /* a carved wooden bowl, its broth near the rim, one chunk (meat or fish) showing and a few herbs */
 function brothBowl(liq,chunk,dec){E([0,2.4,0],[5.4,2.6,5.4],ID,'wood',1);E([0,1.1,0],[3.2,1.1,3.2],ID,'wood',1);
@@ -616,6 +618,8 @@ const ICONM={
   for(const y of[2.2,6])seg([-4.7,y,.8],[4.7,y+.15,.8],.45,'woodE',6);seg([-3.6,2.2,.9],[3.6,6,.9],.4,'woodE',7);for(const y of[2.2,6])for(const x of[-3.8,0,3.8])E([x,y,1.1],[.45,.55,.3],ID,'cord',8)},
  pick:()=>{seg([-3.5,-4,0],[3,6,0],.8,'wood',1);chain([[-.6,7.6,0],[1.4,7.2,0],[3.3,6.2,0],[5,4.6,0],[6.2,2.6,0]],[.25,.7,.95,.7,.25],'blade',2)},
  spear:()=>{seg([-5,-6,0],[3.4,5.4,0],.7,'wood',1);chain([[3.4,5.4,0],[4.8,7.3,0],[6.3,9.4,0]],[1.5,.9,.15],'blade',2)},
+ ispear:()=>ICONM.spear&&ironIc(ICONM.spear)(),iaxe:()=>ironIc(ICONM.axe)(),ipick:()=>ironIc(ICONM.pick)(),iknife:()=>ironIc(ICONM.bknife)(),iarrow:()=>ironIc(ICONM.barrow)(),
+ iclub:()=>{const d=nrm([1,1,0]),at=t=>scl(d,t);seg(at(-7),at(1),.85,'wood',1);for(const t of[-3.2,-2.2])E(at(t),[.3,1.05,1.05],cols(d,[-d[1],d[0],0],[0,0,1]),'cord',2);E(at(3.2),[3,2.4,2.4],cols(d,[-d[1],d[0],0],[0,0,1]),'ihmr',3);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])ball(add(at(3.2),[(-d[1]*a)*2.3,(d[0]*a)*2.3,b*2.2]),.85,'ihmr',3);ball(at(6.3),1,'ihmr',3)},
  bspear:()=>ICONM.spear&&boneIc(ICONM.spear)(),baxe:()=>boneIc(ICONM.axe)(),bpick:()=>boneIc(ICONM.pick)(),
  /* stone mallet: a round stone lashed across a short handle */
  mallet:()=>{seg([-4,-5,0],[2.6,4.4,0],.8,'wood',1);E([3.4,5.6,0],[3.2,2.3,2.3],Rz(-.62),'stone',2);E([2.6,4.6,0],[1,1,1],ID,'cord',3)},
@@ -657,7 +661,8 @@ const ICONM={
   for(const z of[-1,0,1])E([5.4,2.1,z*.9],[.4,.7,.35],ID,'bone',2);E([-3.6,6.6,0],[1.4,.7,.7],Rz(.6),'bone',3)},
  /* leather pouch: a round leather bag with a darker fold-over flap, a toggle and a belt loop */
  pouch:()=>{E([0,3.6,0],[3.4,3.2,2],ID,'leather',1);E([0,5.6,.7],[3.2,1.5,1.4],ID,'armL',2);E([0,4.6,2.1],[.6,.6,.4],ID,'bone',3);seg([-2,7,0],[2,7,0],.45,'cord',3)},
- larmor:()=>armIcon(1),barmor:()=>armIcon(2),
+ larmor:()=>armIcon(1),barmor:()=>armIcon(2),iarmor:()=>armIcon(3),
+ ihelm:()=>{const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.14];E([0,3.6,0],[4.3,3.1,4.3],ID,'ihmr',1,ip);E([0,6.1,0],[2.3,2.2,2.3],ID,'ihmr',1,ip);ball([0,8.3,0],.5,'ihmr',2);/* a pointed iron war helm */chain([[0,3.2,4.4],[0,6.6,2.4],[0,8.4,0],[0,6.6,-2.4],[0,3.2,-4.4]],[.45,.5,.5,.5,.45],'miron',2);E([0,1.3,0],[4.6,.6,4.6],ID,'miron',2);E([0,.1,4.45],[.5,1.6,.45],ID,'ihmr',3);for(const s of[-1,1])E([s*4.1,-.6,1.4],[.45,2,1.6],ID,'ihmr',2,ip)},
  flask:()=>{E([0,3.6,0],[3.5,3.7,2.6],ID,'leather',1,(pc)=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.14]);seg([.2,6.8,0],[.7,8.6,0],.95,'leather',2);ball([.8,9.1,0],.85,'wood',3);
   chain([[-2.8,6,0],[-3.6,8.6,0],[-1.4,10.4,0],[.6,9.6,0]],[.3,.3,.3,.3],'cord',4)},
  fur:()=>furIcon(),raft:()=>{const T=Rx(-.9);for(let i=0;i<4;i++){const y=(i-1.5)*2.4;seg(mv(T,[-6,y,0]),mv(T,[6,y,0]),1.15,'wood',1+i,barkPat);E(mv(T,[6.2,y,0]),[.45,1.05,1.05],T,'woodE',5)}

@@ -58,7 +58,8 @@ const SP={
  bronto:{hp:130,spd:2.4,wsp:.85,dmg:30,aggro:0,reach:1.8,r:1.35,meat:12,wind:.85,cool:1.7,cyc:.74,rcyc:1.23,sh:38,kb:.02,hz:70,tr:1.8,home:[2],open:1},
  quetz:{hp:30,spd:5,wsp:1.4,dmg:14,aggro:0,reach:3.4,r:1,meat:4,cool:1.4,carn:1,fly:1,sh:34,kb:.1,hz:64,tr:2},
  ptero:{hp:6,spd:6.2,wsp:4.2,dmg:8,aggro:11,reach:.6,r:.35,meat:1,cool:1,carn:1,fly:1,sh:5,kb:0,hz:8,tr:2.6},
- elasmo:{hp:40,spd:2.4,wsp:1.2,dmg:16,aggro:0,reach:2.4,r:1.1,meat:6,wind:.45,cool:1.4,aq:1,cyc:1.4,rcyc:1.4,sh:22,kb:.05,hz:36,tr:2.2},
+ leeds:{hp:160,spd:1.7,wsp:.9,dmg:0,aggro:0,reach:2,r:1.9,meat:16,wind:.5,cool:2,aq:1,cyc:2.4,rcyc:2.4,sh:44,kb:.004,hz:30,tr:.7},/* Leedsichthys: a giant filter-feeding fish, harmless (30-leedsichthys) */
+ elasmo:{hp:40,spd:2.4,wsp:1.2,dmg:16,aggro:7,carn:1,/* hunts swimmers and rafts, fights off a kronosaurus (dg196) */reach:2.4,r:1.1,meat:6,wind:.45,cool:1.4,aq:1,cyc:1.4,rcyc:1.4,sh:22,kb:.05,hz:36,tr:2.2},
  krono:{hp:100,spd:3.2,wsp:1.4,dmg:26,aggro:10,reach:2.1,r:1.5,meat:10,wind:.55,cool:1.6,carn:1,aq:1,cyc:1.7,rcyc:1.7,sh:32,kb:.03,hz:22,tr:2.6},
  mammoth:{hp:70,spd:2.7,wsp:.8,dmg:22,aggro:0,reach:1.3,r:.8,meat:6,wind:.45,cool:1.4,cyc:.44,rcyc:.88,sh:20,kb:.06,hz:34,tr:2.6,bio:[9,10,11]},
  pachyrhino:{hp:45,spd:3,wsp:.75,dmg:20,aggro:0,reach:1.2,r:.6,meat:6,wind:.4,cool:1.3,cyc:.47,rcyc:1.1,sh:16,kb:.12,hz:22,tr:3.6,bio:[9,10,11]},
@@ -71,7 +72,7 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={wood:'Sticks',log:'Logs',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron'};
+const NAMES={wood:'Sticks',log:'Logs',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,broth:14,fbroth:12};
@@ -81,9 +82,15 @@ const REC=[
  {id:'bclub',g:'tools',n:'Bone club',bone:1,d:'A heavy thigh bone lashed to a handle. Hits harder than the wooden club and dazes for longer.',c:{wood:2,bone:3,cord:1},once:1},
  {id:'bknife',g:'tools',n:'Bone knife',bone:1,d:'A long blade ground from bone. Hits harder than the stone knife and lasts longer. Skins like any knife.',c:{bone:2,cord:1},once:1},
  {id:'barrow',g:'tools',n:'Bone arrows',bone:1,d:'Four bone-tipped arrows. They hit much harder than flint arrows and your bow uses them first.',c:{wood:2,bone:2,fiber:1},out:4},
+ {id:'iclub',g:'tools',n:'Iron mace',iron:1,d:'A lump of meteorite iron on a handle. The hardest-hitting club: it dazes for longest and lasts longest.',c:{miron:3,wood:2,cord:1},once:1},
+ {id:'iknife',g:'tools',n:'Iron knife',iron:1,d:'A long blade of meteorite iron. The best knife: hits hardest and lasts longest. Skins like any knife.',c:{miron:2,cord:1},once:1},
+ {id:'iarrow',g:'tools',n:'Iron arrows',iron:1,d:'Four iron-tipped arrows. They hit hardest of all, and your bow uses them first.',c:{miron:1,wood:2,fiber:1},out:4},
  {id:'spear',g:'tools',n:'Spear',d:'Longer reach, big damage.',c:{wood:4,stone:3},once:1},
  {id:'axe',g:'tools',st:'hand',n:'Stone axe',d:'Chop trees for logs, twice as fast.',c:{wood:3,stone:2},once:1},
  {id:'pick',g:'tools',n:'Stone pick',d:'Break rocks for stone, twice as fast.',c:{wood:3,stone:3},once:1},
+ {id:'ispear',g:'tools',n:'Iron spear',iron:1,d:'A meteorite iron point on a long shaft. The hardest-hitting weapon there is, and it lasts longest.',c:{miron:3,wood:4,cord:1},once:1},
+ {id:'iaxe',g:'tools',n:'Iron axe',iron:1,d:'A meteorite iron blade. Chops trees fastest of all and lasts longest.',c:{miron:3,wood:3,cord:1},once:1},
+ {id:'ipick',g:'tools',n:'Iron pick',iron:1,d:'A meteorite iron pick. Breaks rock fastest of all and lasts longest.',c:{miron:3,wood:3,cord:1},once:1},
  {id:'bspear',g:'tools',n:'Bone spear',bone:1,d:'A bone point on a long shaft. Hits much harder than the spear and lasts longer.',c:{wood:4,bone:3,cord:1},once:1},
  {id:'baxe',g:'tools',n:'Bone axe',bone:1,d:'A heavy bone blade. Chops trees faster than the stone axe and lasts longer.',c:{wood:3,bone:3,cord:1},once:1},
  {id:'bpick',g:'tools',n:'Bone pick',bone:1,d:'A bone pick. Breaks rock faster than the stone pick and lasts longer.',c:{wood:3,bone:3,cord:1},once:1},
@@ -126,7 +133,9 @@ const REC=[
  {id:'skull',g:'supplies',n:'Skull helmet',bone:1,d:'A big skull worn as a helmet. Creature attacks do 15% less damage, on top of any armour. Worn on the head.',c:{bone:3,leather:1,cord:1},once:1},
  {id:'pouch',g:'supplies',n:'Leather pouch',d:'A leather pouch worn on the belt. Adds a row of 4 slots to your inventory.',c:{leather:3,cord:2},once:1},
  {id:'larmor',g:'supplies',n:'Leather armour',d:'A stitched leather jerkin with shoulder pads, bracers and shin wraps. Creature attacks do a quarter less damage. Worn on the body.',c:{leather:4,cord:2},once:1},
- {id:'barmor',g:'supplies',n:'Bone armour',bone:1,d:'Leather armour plated with bone. Creature attacks do half damage. Worn on the body.',c:{larmor:1,bone:5,cord:2},once:1},
+ {id:'iarmor',g:'supplies',n:'Iron armour',iron:1,d:'Leather armour under a breastplate of meteorite iron. Creature attacks do only about a third of their damage. Worn on the body.',c:{leather:4,miron:5,cord:2},once:1},
+ {id:'ihelm',g:'supplies',n:'Iron helmet',iron:1,d:'A cap of meteorite iron. Creature attacks do 25% less damage, on top of any armour. Worn on the head.',c:{miron:3,leather:1},once:1},
+ {id:'barmor',g:'supplies',n:'Bone armour',bone:1,d:'Leather armour plated with bone. Creature attacks do half damage. Worn on the body.',c:{leather:4,bone:5,cord:2},once:1},
  {id:'flask',g:'supplies',n:'Waterskin',d:'Fill it at fresh water for three drinks on the go.',c:{leather:2,cord:1},once:1},
  {id:'torch',g:'supplies',st:'hand',n:'Torch',d:'Light to carry at night, or plant in the ground. Burns for a few minutes; hunters keep their distance.',c:{wood:1,fiber:2}},
  {id:'cord',g:'supplies',st:'hand',n:'Cordage',d:'Plant fibre twisted into a cord, for lashing and bowstrings.',c:{fiber:2}},
@@ -150,6 +159,7 @@ const JOBS=[
  ()=>{MD.pknife=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'knife',d)))},
  ()=>{MD.pbclub=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'bclub',d)))},
  ()=>{MD.pbknife=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'bknife',d)))},
+ ...['iclub','iknife','ispear','iaxe','ipick'].map(t=>()=>{MD['p'+t]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,t,d)))}),
  ()=>{MD.pbow=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'bow',d)))},
  ...['bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle'].map(t=>()=>{MD['p'+t]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,t,d)))}),
  ()=>{MD.ptorch=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'torch',d)))},
@@ -208,6 +218,10 @@ const JOBS=[
    ['kcairn',[".......ooo......", "......oHlo......", ".....ooooo......", "....ommHHlo.....", "....olllldo.....", ".....oooooo.....", "....ommmHHloo...", "...oHHHHHlldo...", "....ollllddoo...", "....oooooooo....", "..oommmmHHlloo..", ".oHHmmmHHHllldo.", ".oHHHHHHHlllddo.", ".olllllllldddso.", "..oodddddddsoo..", "....oooooooo...."],{o:"#221e1a",H:"#ccc6b8",l:"#a49e92",m:"#ece8dc",d:"#7c776d",s:"#5a564e"}],
    ['kfwp',["................", "P..............p", "P..............p", "P..............p", "P.bb..bb..bb..bb", "PbrRbbrRbbrRbbrR", "PbRcbbRcbbRcbbRc", "P.bb..bb..bb..bb", "P...bb..bb..bb.p", "P..brRbbrRbbrRbp", "P..bRcbbRcbbRcbp", "P...bb..bb..bb.p", "P.bb..bb..bb..bb", "PbrRbbrRbbrRbbrR", "PbRcbbRcbbRcbbRc", "P.bb..bb..bb..bb"],{o:"#2a160c","p":"#6a4426","P":"#8a5c34","b":"#5a3a20","r":"#e8c890","R":"#c8a060","c":"#9a6a3a","d":"#6e4626"}]]){
    const cc=mkC(16,16),x=cc.getContext('2d');G.forEach((r,y)=>[...r].forEach((c,i)=>{if(C[c]){x.fillStyle=C[c];x.fillRect(i,y,1,1)}}));ICO[k]={u:cc.toDataURL(),w:16,h:16}}
+  /* the iron helmet's icon, drawn by hand (user, dg198): a rounded iron dome, lit from the top left, with a dark rim band */
+  {const G=["...aaaa...", "..abbcda..", ".abbecfea.", "abbbcfecca", "abbbeeccda", "aeeecccdda", "gchhiijjkg", "glmmmmmmng", ".goooooog.", "..gggggg.."],
+   C={a:'#0c0e12',b:'#aeb8c6',c:'#5d6675',d:'#414957',e:'#818b9b',f:'#454952',g:'#08080b',h:'#373d46',i:'#575e6b',j:'#2c323b',k:'#3a404d',l:'#6c717c',m:'#23272f',n:'#4c505a',o:'#1b1d20'},cc=mkC(10,10),x=cc.getContext('2d');
+   G.forEach((r,y)=>[...r].forEach((c,i)=>{if(C[c]){x.fillStyle=C[c];x.fillRect(i,y,1,1)}}));ICO.ihelm={u:cc.toDataURL(),w:10,h:10}}
   SPR.flame=[flameFrames(1.15),flameFrames(.85),flameFrames(.55)];SPR.glow=glowSpr(17);SPR.tuft=[0,1,2].map(v=>tuftFrames(v,['#2e5e2e','#4f9a44','#8ccf62']));SPR.jtuft=[0,1].map(v=>tuftFrames(v+5,['#173621','#2c6a34','#4f8a44']));
   SPR.fern=[0,1].map(v=>fernFrames(v));SPR.tall=[0,1,2,3].map(tallFrames);SPR.cattail=[0,1,2,3].map(cattailFrames);SPR.cattailW=SPR.cattail.map(fs=>fs.map(c=>wetFade(c,7,'#46b8c4')));SPR.lily=[0,1,2,3,4,5,6,7].map(lilyFrames);SPR.reed=[0,1,2,3].map(reedFrames);SPR.dry=[0,1].map(v=>tuftFrames(v+9,['#6e4e24','#a07a3a','#d0aa62']));SPR.ftuft=[0,1].map(v=>tuftFrames(v+12,['#6a7466','#9aa498','#d6dee0']));
   SPR.pebble=[0,1,2].map(v=>[pebbleSpr(v,0)]);SPR.pebbleB=[0,1,2].map(v=>[pebbleSpr(v,1)]);SPR.drift=[0,1,2].map(v=>[driftSpr(v)]);SPR.vent=ventFrames();SPR.furI=bake([()=>furM()],[0]);SPR.flower=['#fff6d8','#ffd84a','#ff8fb1','#9ad0ff'].map(flowerSpr);SPR.dust=puffFrames('#e8d8b0');SPR.smoke=puffFrames('#a4a8a6');SPR.vsmoke=smokeLFrames();SPR.steam=smokeLFrames(['#c4ced2','#ffffff','#e6eef0']);
@@ -218,14 +232,14 @@ const JOBS=[
 /* baked in the background after Play is available: things that live away from the starting area */
 /* the player in armour: those models are built only once you own armour, one at a time (the one in your hand first) so
    play never stalls; until each is ready the unarmoured one is drawn */
-const PTOOLS=['fist','axe','spear','pick','club','knife','bclub','bknife','bow','torch','bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle'],armQ=[];let armOn=0;
-/* what the player wears, as a model-name suffix: A1/A2 for leather/bone armour, C for the fur coat */
-const gearK=()=>(P&&P.armor?'A'+P.armor:'')+(P&&P.coat?'C':'')+(P&&P.helm?'H':'');
+const PTOOLS=['fist','axe','spear','pick','club','knife','bclub','bknife','bow','torch','bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle','iclub','iknife','ispear','iaxe','ipick'],armQ=[];let armOn=0;
+/* what the player wears, as a model-name suffix: A1/A2/A3 for leather/bone/iron armour, C for the fur coat, H/H2 for the skull/iron helmet */
+const gearK=()=>(P&&P.armor?'A'+P.armor:'')+(P&&P.coat?'C':'')+(P&&P.helm?(P.helm>1?'H2':'H'):'');
 function armBuild(first){const g=gearK();if(!g||typeof PF==='undefined')return;
  const ks=PTOOLS.map(t=>'p'+t+g);if(first&&ks.includes(first+g))ks.unshift(first+g);
  for(const k of ks)if(!MD[k]&&!armQ.includes(k))armQ.push(k);
  if(armOn||!armQ.length)return;armOn=1;
- const step=()=>{const k=armQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H?)$/.exec(k);logEv('baking '+k);MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]?1:0)))}
+ const step=()=>{const k=armQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H2?)?$/.exec(k);logEv('baking '+k);MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]==='H2'?2:m[4]?1:0)))}
   if(armQ.length)setTimeout(step,80);else armOn=0};setTimeout(step,0)}
 const LATE=[
  ()=>{MD.mtr=model([()=>meteorM(.85)]);MD.crat=model([()=>craterM()])},

@@ -1,7 +1,16 @@
 ------ the sea: hunger, fish first ---------- */
 function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
- if(k==='elasmo'){let th=null,td=8;for(const o of dinos)if(o.k==='krono'&&live(o)){const q=near2(o,d);if(q<td){td=q;th=o}}if(th){setG(d,'flee',th,3);return}}
+ /* a Leedsichthys only cruises, sieving the sea as it goes (hurt, it swims off: d.scared, from damageDino) */
+ if(k==='leeds')return;
+ /* an elasmosaurus keeps clear of a kronosaurus going by, but one that comes for it (hunting it, or that bit it in the
+    last few seconds) it turns and fights, biting back, until it is badly hurt; then it flees */
+ if(k==='elasmo'){let th=null,td=8;for(const o of dinos)if(o.k==='krono'&&live(o)){const q=near2(o,d);if(q<td){td=q;th=o}}
+  if(th){const atk=(th.goal==='prey'&&th.tgt===d)||(d.hitBy===th&&now-(d.hitT||-99)<6);
+   if(atk&&d.hp>d.sp.hp*.3){if(!(G==='prey'&&d.tgt===th))setG(d,'prey',th,8);return}
+   setG(d,'flee',th,3);return}}
  if(G==='flee')return;
+ /* a hungry hunter (or one you swim right up to) leaves the fish or the trap for you */
+ if(PCHASE[k]&&pl&&!WPEACE()&&dist<d.sp.aggro&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r)&&(G==='fish'||G==='trap')){setG(d,null);return}
  if(G==='feed'){const c=d.tgt;if(c&&c.meat>.05&&!c.fade&&d.hun>.04)return;setG(d,null)}
  if(G==='prey'){if(live(d.tgt)&&near2(d,d.tgt)<16)return;setG(d,null)}
  if(G==='fish'){if(d.tgt.f.length&&d.hun>.05)return;setG(d,null)}
@@ -16,7 +25,7 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  let bs=null,bd=k==='krono'?14:12;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd){bd=q;bs=sc}}
  if(bs){setG(d,'fish',bs,12);return}
  /* a kronosaurus only goes for an elasmosaurus when it is very hungry */
- if(k==='krono'&&d.hun>.92)for(const o of dinos)if(o.k==='elasmo'&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
+ if(k==='krono'&&d.hun>.92)for(const o of dinos)if((o.k==='elasmo'||o.k==='leeds')&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
@@ -183,7 +192,7 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  /* a fish trap: swim in close (as close as the water lets it) and snap it up, catch and all */
  else if(G==='trap'&&o&&TRAPS.includes(o)){const q=Math.hypot(o.x-d.x,o.y-d.y);d.st='hunt';tg=Math.atan2(o.y-d.y,o.x-d.x);
   if(q<s.reach+d.r+1.3){if(d.cd<=0){d.bite=.35;d.cd=s.cool;wreckTrap(d,o);setG(d,null);d.gu=10}}else{gx=o.x;gy=o.y;sp=s.spd*.7}}
- else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
+ else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&s.dmg>0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
   if(hunt){if(d.st!=='chase'){d.st='chase';d.chT=0;if(d.k==='krono'&&!kronoSeen){kronoSeen=1;nSndAt('ocean_dino_bite',d.x,d.y,24,.6)}}
    if(dist<rch){d.chT=0;if(d.cd<=0)d.wind=s.wind;tg=Math.atan2(dy,dx)}else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
   else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
@@ -260,7 +269,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
  turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
  d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
  d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
-function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
+function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
  /* a hit flinch for every creature: it rocks away from the blow, head snapping back most, for about a quarter
     second (drawn in 15). Harder for a hit that's big next to its health; the biggest animals barely move for a small
     one. Your own heavy hits also freeze the action for a moment (HITSTOP) so they land */
@@ -293,18 +302,18 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;/* nothing of 
    for(let m=0;m<(d.sp.fur||0);m++)drops.push({drop:1,k:'fur',x:d.x+(R()-.5)*d.r*2,y:d.y+(R()-.5)*d.r*2,b:R()*7})}
   if(byP)P.kills++;
   /* a dead T-rex or spinosaurus (killed by you or anything else) stays gone for 3 to 6 days: your reward */
-  if(d.k==='rex'||d.k==='spino')BACK[d.k]=gameDays()+3+R()*3;
+  if((d.k==='rex'||d.k==='spino')&&!d.isl)BACK[d.k]=gameDays()+3+R()*3;
   if(d.k==='rex'){toast('T-rex down');shake=.5}else if(d.k==='spino'&&byP)toast('Spinosaurus down')}}
 
 /* armour cuts creature damage only: leather by a quarter, bone by half */
-const ARMK=[1,.75,.5];
+const ARMK=[1,.75,.5,.35];
 /* armour wears a point with every creature hit it takes: leather lasts 40 hits, bone 80, then it breaks and
    comes off. A warning when it's nearly worn through */
 /* each creature hit wears a point off the armour you have on and off the skull helmet (their DUR is in hits) */
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*(P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}P.hp-=d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1);/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){if(P.remote){if(NET.role==='host')netHurt(P,a,cause);return}/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */P.hp-=a;P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
 function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;

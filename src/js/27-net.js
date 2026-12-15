@@ -36,7 +36,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','bknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
+const NRS=['dn','pnm','jv','x','y','ang','atk','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -246,8 +246,8 @@ function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host
 /* a friend of the other look (man or woman): their models are built when first needed, one at a time */
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
- const step=()=>{const k=LKQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H?)~(man|woman)$/.exec(k);
-   if(m){HLOOK=m[5];try{MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]?1:0)))}finally{HLOOK=null}}}
+ const step=()=>{const k=LKQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H2?)?~(man|woman)$/.exec(k);
+   if(m){HLOOK=m[5];try{MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]==='H2'?2:m[4]?1:0)))}finally{HLOOK=null}}}
   if(LKQ.length)setTimeout(step,60);else lkOn=0};setTimeout(step,0)}
 
 /* ================= the world, shared (step 3b) =================
@@ -397,7 +397,7 @@ function netPvp(p,dmg){const m={t:'pvp',to:p.pid,dmg:Math.round(dmg*10)/10,fx:nr
 function netPvpRoute(from,m){if(sameBand(from,m.to)||!WSET.pvp)return;if(m.to===NPID){netTakeHit(m.dmg,m.fx,m.fy,from);return}
  const w=NET.conns.find(c=>c.pid===m.to);if(w)w.send({t:'pvph',dmg:m.dmg,fx:m.fx,fy:m.fy,from})}
 /* struck by another player: as a creature's blow (armour counts), pushed away from them */
-function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return}if(P.iv>0||!P.alive)return;P.hp-=dmg*ARMK[P.armor|0]*(P.helm?.85:1);try{armWear()}catch(e){}
+function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return}if(P.iv>0||!P.alive)return;P.hp-=dmg*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1);try{armWear()}catch(e){}
  P.iv=.3;P.hurt=.3;flash=1;shake=Math.max(shake,.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(`Killed by ${netName(from)}.`)}
 /* the Co-op screen's part: your name, your band, offers */

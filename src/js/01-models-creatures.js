@@ -287,6 +287,8 @@ function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.
    and red-orange toward the rim; a thick S-curved neck; a long skull with a hump and crest over the eyes, a narrow
    reddish snout that dips behind a bulb of teeth at the tip, and teeth all along the jaws; long arms with big hooked
    claws; a long tapering tail. Walks one foot at a time; its "attack" frames are a fast snap, down and forward */
+/* limbs take the body's pattern without the belly colour: their undersides face down too, and read as pale patches */
+const noBelly=(P0,b)=>(pc,nc)=>{const r=P0(pc,nc);return r&&r[0]===b?[null,r[1]]:r};
 const spinoPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]*.6),Math.floor(pc[1]*.6),Math.floor(pc[2]*.6))-.5)*.1;
  if(nc[1]<-.3)return['spinoB',sp];
  if(nc[1]>.2&&vn3(pc[0]*.22,pc[1]*.22,pc[2]*.22)>.58)return['spinoS',sp];return[null,sp]};
@@ -294,7 +296,7 @@ const spinoPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]*.6),Math.floor(pc[1]*.6
 const sailPat=(yb,h)=>(pc)=>{const u=(pc[1]-yb)/h,sp=(hsh3(Math.floor(pc[0]*.5),Math.floor(pc[1]*.5),0)-.5)*.06,
   blot=vn3(pc[0]*.2,pc[1]*.28,3)>.68,band=Math.abs(((pc[0]*.36)%1+1)%1-.5)<.05;
  if(u<.22)return[blot?'spinoS':'spino',sp+.2];return[blot||band?'spsailD':null,sp+.24+(u>.8?.06:0)]};
-function spinoM(an,f,nf,dec){const k=2.1,q=f/nf,hipH=12.4*k,st=5*k,lift=2.8*k,base=PR.length,sk='spino',pat=spinoPat;
+function spinoM(an,f,nf,dec){const k=2.1,q=f/nf,hipH=12.4*k,st=5*k,lift=2.8*k,base=PR.length,sk='spino',pat=spinoPat,lpat=noBelly(spinoPat,'spinoB');
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.55)return[st*(.5-ph/.55),0];const s=(ph-.55)/.45;return[-st/2+st*sm(s),lift*Math.sin(PI*s)]};
  let fl=[1.4*k,0],fr=[-1.4*k,0],bob=0,hx=0,hy=0,hd=0,jaw=.05,br=1,ts=0,tA=0,armS=0,roll=0;
  if(an==='walk'){fl=ft(q);fr=ft(q+.5);bob=.6*k*Math.cos(q*4*PI);ts=q*TAU;tA=2*k;hy=-.4*k*Math.cos(q*4*PI);armS=Math.sin(q*TAU)*.3}
@@ -338,12 +340,12 @@ function spinoM(an,f,nf,dec){const k=2.1,q=f/nf,hipH=12.4*k,st=5*k,lift=2.8*k,ba
    E([x,yb+h*.5,0],[w*.95,h*.5+.25*k,.34*k],ID,'spsail',9,sailPat(yb,h))}}
  /* hind legs: long, the thigh heavy, standing on three big toes */
  const DL0=dec.length;for(const s of[-1,1]){const z=2.8*k*s,F=s<0?fl:fr,H=[-.8*k,y0-.4*k,z],T=[F[0]+1.4*k,F[1],z],A=[F[0]-1.1*k,F[1]+3.3*k,z],K=ik2(H,A,6.4*k,6.6*k,1),pid=s<0?5:6;
-  seg(H,K,2.8*k,sk,pid,pat);seg(K,A,1.45*k,sk,pid,pat);seg(A,T,1.05*k,sk,pid,pat);
+  seg(H,K,2.8*k,sk,pid,lpat);seg(K,A,1.45*k,sk,pid,lpat);seg(A,T,1.05*k,sk,pid,lpat);
   E([T[0]+.4*k,T[1]+.55*k,z],[1.9*k,.75*k,1.3*k],ID,sk,pid);for(const c of[-.5,0,.5])dec.push({p:[T[0]+2.3*k,T[1]+.35*k,z+c*k],c:'#e8dcc0',b:1.2})}const DL1=dec.length;
  /* arms: long and strong, hanging forward, with big hooked claws */
  for(const s of[-1,1]){const sh=[9*k+lx,y0-1.2*k,2.6*k*s],sw=armS+(an==='idle'?.12*Math.sin(q*TAU*2):0),
   el=add(sh,[.6*k+sw*s*k,-2.9*k,.5*k*s]),hd2=add(el,[2.4*k,-.9*k,.1*k*s]),pid=s<0?7:8;
-  seg(sh,el,1.1*k,sk,pid,pat);seg(el,hd2,.82*k,sk,pid,pat);ball(hd2,.75*k,sk,pid);
+  seg(sh,el,1.1*k,sk,pid,lpat);seg(el,hd2,.82*k,sk,pid,lpat);ball(hd2,.75*k,sk,pid);
   for(const c of[-.4,.1,.5]){const b=add(hd2,[.3*k,-.2*k,c*k*s]);chain([b,add(b,[.9*k,-.5*k,0]),add(b,[1.1*k,-1.5*k,0])],[.3*k,.2*k,.05*k],'horn',pid)}}
  if(an==='eat'&&EAT_P)eatTip(base,dec,DL0,DL1,Rz(-EAT_P),[-.8*k,y0-.4*k,0],Rz(EAT_P));
  if(roll)xform(base,dec,Rx(roll),y0,y0+(4.2*k-y0)*Math.min(1,roll/1.5))}
@@ -480,7 +482,7 @@ const braPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]*.7),Math.floor(pc[1]*.7),
 const braTail=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08;if(nc[1]<-.4)return['braB',sp];
  if(nc[1]>-.15&&Math.sin(pc[0]*.55+vn3(pc[0]*.2,pc[1]*.2,pc[2]*.2)*2.5)>.35)return['braS',sp];return[null,sp]};
 /* J: a young one (1 newborn, .5 youngster): a bigger head, a shorter neck and tail, shorter legs */
-function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',pat=braPat;
+function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',pat=braPat,lpat=noBelly(braPat,'braB');
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.2*k,0],[-.6*k,0],[.6*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,pitch=0,nz=0;
  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.35*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.6*k;hx=.5*k*Math.sin(q*TAU);hy=.4*k*Math.cos(q*4*PI);nz=.6*k*Math.sin(q*TAU)}
@@ -501,13 +503,13 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
    kn=[x+ff[0]*.42+(fr?-.2:.9)*k,top*(fr?.5:.52)+ff[1]*.6,z*1.03],up=sub(kn,hip),lo=sub(ank,kn),Lu=len(up);
   /* the shoulder / thigh: a broad, flat muscle sunk into the flank, in the body's own group so no cap shows */
   const mr=fr?[3.9*k,4.1*k,2.9*k]:[4.8*k,4.6*k,3.1*k];
-  E(add(hip,[fr?.2*k:-.2*k,-.2*k,-s*.6*k]),mr,fr?SR:m3(SR,Rz(-.35)),sk,1,pat);
+  E(add(hip,[fr?.2*k:-.2*k,-.2*k,-s*.6*k]),mr,fr?SR:m3(SR,Rz(-.35)),sk,1,lpat);
   const ur=fr?[3.1,2.15]:[3.3,2.05];
-  for(let j=0;j<3;j++){const t=(j+.5)/3,c=add(hip,scl(up,.15+t*.85)),r=(ur[0]+(ur[1]-ur[0])*t)*k;E(c,[Lu*.26+r*.5,r,r*.85],fr3(up,[1,0,0]),sk,pid,pat)}
+  for(let j=0;j<3;j++){const t=(j+.5)/3,c=add(hip,scl(up,.15+t*.85)),r=(ur[0]+(ur[1]-ur[0])*t)*k;E(c,[Lu*.26+r*.5,r,r*.85],fr3(up,[1,0,0]),sk,pid,lpat)}
   const lr=fr?[1.9,1.7,1.95]:[2.05,1.85,2.1];
-  for(let j=0;j<3;j++){const t=j/2,c=add(kn,scl(lo,.12+t*.8)),r=lr[j]*k;E(c,[len(lo)*.24+r*.55,r,r*.92],fr3(lo,[1,0,0]),sk,pid,pat)}
+  for(let j=0;j<3;j++){const t=j/2,c=add(kn,scl(lo,.12+t*.8)),r=lr[j]*k;E(c,[len(lo)*.24+r*.55,r,r*.92],fr3(lo,[1,0,0]),sk,pid,lpat)}
   /* feet: round, elephant-like columns on a fleshy pad, the hind ones a little broader; short claws at the front */
-  const fw=fr?1:1.12;E(add(fp,[.25*k,.9*k,s*.1*k]),[2.3*k*fw,1*k,2.1*k*fw],Ry(-s*.1),sk,pid,pat);E(add(fp,[.05*k,1.8*k,0]),[2*k*fw,1.1*k,1.95*k*fw],ID,sk,pid,pat);
+  const fw=fr?1:1.12;E(add(fp,[.25*k,.9*k,s*.1*k]),[2.3*k*fw,1*k,2.1*k*fw],Ry(-s*.1),sk,pid,lpat);E(add(fp,[.05*k,1.8*k,0]),[2*k*fw,1.1*k,1.95*k*fw],ID,sk,pid,lpat);
   for(const c of[-1,0,1])dec.push({p:add(fp,[2.4*k*fw,.45*k,c*.85*k*fw]),c:'#d6ccb0',c2:'#a89c80',b:1.6})};
  const base0=PR.length;leg(2);leg(3);const base=PR.length,d0=dec.length;
  /* body: rounded hips, a deep barrel with the belly hanging low, a tall chest at the shoulders */
@@ -748,7 +750,7 @@ ATK.knife={lean:[-.04,-.08,.08,.2,.18,.1,.04,0],cr:[.4,.5,.7,1.1,1.05,.8,.55,.35
  aR:[-.2,-.4,.7,1.35,1.3,.9,.4,.15],bR:[1.75,1.95,1,.2,.25,.7,1.2,1.25],abR:[.12,.14,.1,.06,.06,.08,.1,.12],
  aL:[.35,.4,.2,-.1,-.12,0,.15,.25],bL:[.6,.65,.55,.45,.45,.5,.55,.6],abL:[.22,.24,.22,.26,.26,.22,.2,.2],
  fx:[1.6,1.5,2.4,3.2,3.2,2.8,2.2,1.7],bx:[-1.7,-1.9,-2,-2.3,-2.3,-2.1,-1.9,-1.6],hp:[0,-.1,.1,.3,.25,.15,.05,0]};
-ATK.bknife=ATK.knife;
+ATK.bknife=ATK.knife;ATK.iknife=ATK.knife;
 
 const DIE=[ /* lean, bob, arms (a,b,abduct), feet back x/y, head pitch, fall */
  {lean:-.32,bob:-.3,aL:.75,bL:.6,aR:.75,bR:.6,ab:.7,f:[[1.2,0],[-1.6,0]],hp:-1,fall:0},
@@ -766,7 +768,7 @@ const RISE=[
  {lean:.72,bob:-5.4,aL:-.32,bL:.35,aR:-.28,bR:.35,ab:.3,f:[[.8,0],[-.6,0]],hp:.25},
  {lean:.2,bob:-1.6,aL:.02,bL:.3,aR:.04,bR:.3,ab:.14,f:[[1.2,0],[-1,0]],hp:.05}];
 /* tool families: each bone tool works and poses like the stone or wooden one it upgrades */
-const FAM={baxe:'axe',bpick:'pick',bspear:'spear',bbow:'bow'},fam=id=>FAM[id]||id;
+const FAM={baxe:'axe',bpick:'pick',bspear:'spear',bbow:'bow',iaxe:'axe',ipick:'pick',ispear:'spear'},fam=id=>FAM[id]||id;
 function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f/nf,base=PR.length,g=HG[an];
  let feet=[{x:.8,y:0,p:0},{x:-.8,y:0,p:0}],bob=0,lean=0,aL=.12,aR=.12,bL=.3,bR=.3,abL=.08,abR=.08,fall=0,br=0,thr=null,tw=0,ptw=0,hz=0,hp=0,hy=0,fz=1.6,flat=0,kneel=0,hup=0;
  if(g){const foot=ph=>{ph=((ph%1)+1)%1;if(ph<g.sf){const s=ph/g.sf;return{x:g.st*(.5-s),y:0,p:s<.18?.32*(1-s/.18):s>.7?-.55*(s-.7)/.3:0}}
@@ -776,7 +778,7 @@ function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f
   aL=-g.arm*c;aR=g.arm*c;bL=g.elb+g.elbF*Math.max(0,aL)/g.arm;bR=g.elb+g.elbF*Math.max(0,aR)/g.arm;abL=abR=.1}
  else if(an==='idle'){br=Math.sin(q*TAU);const w=Math.sin(q*TAU-1.1);feet=[{x:1.1,y:0,p:0},{x:-.7,y:0,p:-.05}];fz=1.85;
   hz=.55*w;bob=-.25-.12*Math.abs(w);aL=.1+br*.05;aR=.1-br*.03;bL=.3+br*.06;bR=.32;abL=abR=.12+br*.04;hy=.22*Math.sin(q*TAU-2);hp=.12*br;ptw=.06*w;tw=-.04*w}
- else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','mallet','sickle','torch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
+ else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
   feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=K.abL?v('abL'):.18;abR=K.abR?v('abR'):wk==='pick'?.05:.1;
   if(wk==='spear')thr=1}
  /* pick-up: a hip hinge, not a squat. Step in, bend the front knee a little (back heel lifts), fold forward from the hips,
@@ -827,7 +829,7 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   /* bare legs and feet */
   seg(H,K,1.5,'skin',pid);seg(K,A,1.22,'skin',pid);E(add(A,mv(BR,[.8,-.95,0])),[1.85,.75,1.1],BR,'skin',pid);
   /* armour: leather wraps round the shins; bone armour adds a knee cap */
-  if(arm){seg(add(K,scl(sub(A,K),.22)),add(K,scl(sub(A,K),.78)),1.42,'armL',pid);if(arm>1)ball(add(K,[.75,0,0]),1.25,'bone',pid)}}
+  if(arm){seg(add(K,scl(sub(A,K),.22)),add(K,scl(sub(A,K),.78)),1.42,'armL',pid);if(arm>1)ball(add(K,[.75,0,0]),1.25,arm>2?'ihmr':'skullB',pid)}}
  /* an early human: a fur wrap at the hips (a longer hide one for the woman), a hide tunic tied with a cord, a hide bundle
     and a rolled fur on the back, bare arms, shaggy hair: a beard for the man, long hair down the back for the woman */
  const W8=(HLOOK||LOOK)==='woman';/* HLOOK: a co-op friend's look, while their models are built (27) */
@@ -848,10 +850,22 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   for(let i=0;i<4;i++)E(up([cw+.05,14.2+i*1.15+y0,0]),[.22,.2,.5],TR,'cord',1);
   /* bone armour: a rib cage worn over the jerkin, a breastbone down the middle of the chest, ending where the ribs end, and three pairs of ribs curving round
      each side to the back, sloping down toward the front like real ribs */
-  if(arm>1){const c0=up([.15,15.9+y0+br*.06,0]),at=v=>add(c0,mv(TR,v));seg(at([cw+.5,2.55,0]),at([cw*.97+.5,-1.15,0]),.38,'bone',1);ball(at([cw*.97+.45,-1.35,0]),.42,'bone',1);
-   for(let i=0;i<3;i++){const dy=1.75-i*1.55,k=Math.sqrt(Math.max(.2,1-(dy/3.4)**2)),rr=.27;
-    for(const sd of[-1,1]){const pts=[];for(let j=0;j<=4;j++){const th=.3+j*.33;pts.push(at([(cw*Math.cos(th)*k+.2)*1.04,dy+.55*(1-Math.cos(th))-.2,sd*(cz*Math.sin(th)*k+.12)*1.04]))}
-     chain(pts,[rr*.9,rr,rr,rr*.95,rr*.8],'bone',1)}}}}
+  /* iron armour: overlapping bands of hammered meteorite iron round the chest over the jerkin, each band's lower edge
+     dark, a plain plate down the middle of the chest with a row of rivets, and the top band riding up as a collar */
+  if(arm>2){const c0=up([.15,15.9+y0+br*.06,0]),at=v=>add(c0,mv(TR,v)),iT=[TR[0],TR[3],TR[6],TR[1],TR[4],TR[7],TR[2],TR[5],TR[8]],
+    band=pc=>{const l=mv(iT,sub(pc,c0)),n=(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.14,rs=null;
+     if(Math.abs(l[2])<.75&&l[0]>0)return[rs,n+.08];/* the middle plate */
+     const f=((l[1]+3.2)/1.45%1+1)%1;return f<.22?['miron',0]:[rs,n+(f>.7?.1:0)]};/* dark lower edge of each band, lit top */
+   E(add(c0,mv(TR,[.2,.15,0])),[cw+.3,3.15+br*.1,cz+.28],TR,'ihmr',1,band);
+   for(const y of[2,.6,-.8,-2.2])ball(at([cw+.5,y,0]),.27,'miron',1)}
+  /* bone armour, in the skull helmet's aged bone (skullB): one ribcage wrapped round the chest over the jerkin, solid
+     bone with the gaps between the ribs cut dark, a breastbone down the front and a collar of bone across the top. One
+     piece, so at this size it reads as a ribcage and not as loose pale bits */
+  else if(arm>1){const c0=up([.15,15.9+y0+br*.06,0]),iT=[TR[0],TR[3],TR[6],TR[1],TR[4],TR[7],TR[2],TR[5],TR[8]],
+    rib=pc=>{const l=mv(iT,sub(pc,c0)),y=l[1],n=(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.28;
+     if(y>2.05||(Math.abs(l[2])<.55&&l[0]>0))return[null,n];/* the collar and the breastbone */
+     const f=((y+3.1)/1.7%1+1)%1;return f<.5?['belt',.05]:[null,n-(f<.62?.14:0)]};/* dark gaps between the ribs */
+   E(add(c0,mv(TR,[.2,.05,0])),[cw+.28,3.05+br*.1,cz+.25],TR,'skullB',1,rib)}}
  if(!coat)E(up([-2.8*Math.cos(tw),15.6+y0,2.8*Math.sin(tw)]),[1.55,2.7,2.3],TR,'hideD',2);/* the coat's cape covers the back bundle */
  /* the man's pale fur collar sits high and wide on the shoulders, so it shows past the head from above */
  if(!W8)E(up([-.4,19.7+y0,0]),[2.9,1.35,4.8],TR,'furL',1,pc=>[null,(hsh3(pc[0]*1.8|0,pc[1]*1.8|0,pc[2]*1.8|0)-.5)*.35]);
@@ -861,18 +875,18 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
  const HR=4,hc=add(up([.5-lean*2.2,22.5+y0+br*.15,0]),[hp,-Math.abs(hp)*.25+hup,0]),HY=Ry(-hy),at=v=>add(hc,mv(HY,v));ball(hc,HR,'skin',3);
  ball(at([HR*.96,-.45,0]),.72,'skin',3);
  for(const s of[-1,1]){E(at([HR*.83,.3,1.5*s]),[.75,1,.62],HY,'eye',3);E(at([HR*.8,1.55,1.55*s]),[.6,W8?.32:.45,W8?.95:1.15],HY,'hair',3)}
- const hpat=pc=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.3];
+ const hpat=pc=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.3],hk=helm?.82:1;/* under a helmet the hair is pressed flat, so it can't show through */
  if(W8){
   /* long hair: a cap, a fall down the back to the shoulder blades, locks either side of the face; an ochre band */
-  E(at([-1.25,1.05,0]),[3.85,3.75,4.35],HY,'hair',3,hpat);
+  E(at([-1.25,1.05,0]),[3.85*hk,3.75*hk,4.35*hk],HY,'hair',3,hpat);
   E(at([-2.9,-3.9,0]),[1.9,4.4,3.2],HY,'hair',3,hpat);
   for(const s of[-1,1])E(at([.6,-2.3,3.05*s]),[1.3,3.1,.95],HY,'hair',3,hpat);
   /* two braids down over the front of the shoulders, each tied off with a red-ochre band */
   for(const s of[-1,1]){const t0=up([1.2,19.6+y0,2.35*s]),t1=up([1.75,14.6+y0,2.05*s]);seg(t0,t1,.62,'hair',2);ball(t1,.68,'ochre',2)}}
  else{
   /* a shaggy mane that sticks out in tufts, and a full beard */
-  E(at([-1.35,1.05,0]),[3.9,3.9,4.5],HY,'hair',3,hpat);
-  for(const[x,y,z]of[[-1.2,3.7,1.6],[-2.9,2.8,-1.9],[.6,4,-1],[-3.6,.4,2.6],[-3.2,-.6,-2.9]])ball(at([x,y,z]),1.15,'hair',3,hpat);
+  E(at([-1.35,1.05,0]),[3.9*hk,3.9*hk,4.5*hk],HY,'hair',3,hpat);
+  if(!helm)for(const[x,y,z]of[[-1.2,3.7,1.6],[-2.9,2.8,-1.9],[.6,4,-1],[-3.6,.4,2.6],[-3.2,-.6,-2.9]])ball(at([x,y,z]),1.15,'hair',3,hpat);
   E(at([2.35,-2.35,0]),[1.85,2.1,2.85],HY,'hair',3,hpat);
   /* sideburns: a band of hair down each cheek from the hair above the ear to the side of the beard, its points
      on the skull's surface (radius HR) so it stands out from the face */
@@ -883,10 +897,29 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   E(up([-2.5,13.6+y0,0]),[1.45,6.4,W8?3.6:4.4],TR,'furL',2,cp);E(up([-.5,19+y0,0]),[3.3,1.9,W8?4.3:5.2],TR,'furL',1,cp)}
  /* bone armour's skull helmet: the dome of a big skull over the head, its snout jutting out over the brow with
     a row of teeth along the edge, two dark eye sockets on top and a short horn at the back */
- if(helm){E(at([-.5,1.9,0]),[4.35,3.2,4.75],HY,'bone',3);E(at([3,2.85,0]),[2.6,1.35,2.45],HY,'bone',3);
-  for(const s of[-1,1]){E(at([1.7,4.1,1.75*s]),[.85,.6,.75],HY,'belt',3);E(at([4.3,2.1,1.4*s]),[.45,.45,.45],HY,'bone',3)}
-  for(const z of[-.8,0,.8])E(at([5.1,1.6,z]),[.35,.55,.3],HY,'bone',3);
-  E(at([-3.6,3.4,0]),[1.6,.8,.8],m3(HY,Rz(.7)),'bone',3)}
+ /* iron helmet (user's icon, dg199): a round dome of hammered meteorite iron down over the hair to the brow, lit from
+    above, with a dark rim band round its edge */
+ if(helm===2){const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.12];
+  E(at([-.6,2.35,0]),[4.35,3.25,4.65],HY,'ihmr',3,ip);/* the dome */
+  E(at([-.5,1.45,0]),[4.6,.62,4.9],HY,'miron',3)}/* the rim band */
+ /* the skull helmet: a big predator's skull worn as a hood. The cranium caps the head; the upper jaw juts out over the
+    brow, a dark mouth line under it with a row of teeth hanging down over the forehead; big dark eye sockets on the
+    sides with a bony brow over each, the window-hole in front of each eye that dinosaur skulls have, nostrils at the tip,
+    a ridge down the middle, and the lower jaw bones running down each cheek beside the beard, teeth up. Aged bone
+    (skullB), shaded and mottled, so the dark holes read against it */
+ else if(helm){const bp=pc=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.32],K='skullB';
+  E(at([-.7,2.35,0]),[4.4,3.05,4.7],HY,K,3,bp);/* cranium */
+  E(at([-2.75,1,0]),[2.45,2.8,4.35],HY,K,3,bp);/* the back of the skull, down over the back of the head */
+  E(at([3.2,2.75,0]),[3.1,1.5,2.5],HY,K,3,bp);E(at([5.7,2.35,0]),[1.6,1.1,1.65],HY,K,3,bp);/* the snout and its tip */
+  E(at([4.3,1.35,0]),[2.55,.5,2.3],HY,'eye',3);/* the dark line of the mouth under the snout */
+  seg(at([6.6,2.9,0]),at([-1,5.45,0]),.55,K,3);seg(at([-1,5.45,0]),at([-4.3,2.4,0]),.55,K,3);/* the ridge, over the top and down the back */
+  for(const s of[-1,1]){
+   E(at([2.2,3.55,3.25*s]),[1.15,1.25,.7],m3(HY,Ry(.75*s)),'eye',3);/* eye sockets above the root of the snout, turned forward like a T-rex's */seg(at([3.4,4.7,2.15*s]),at([1.2,4.95,3.15*s]),.5,K,3);/* brow over each */
+   E(at([4.25,2.65,2.35*s]),[.8,.5,.35],HY,'eye',3);/* the window in front of the eye */
+   E(at([6.95,2.6,.65*s]),[.38,.38,.3],HY,'eye',3);/* nostrils */
+   for(let i=0;i<4;i++){const x=6.2-i*1.05;E(at([x,.7,(1.55+i*.2)*s]),[.3,.7,.3],HY,'bone',3)}/* upper teeth hanging down */
+   seg(at([-.9,1.1,4*s]),at([2.3,-2.7,3.05*s]),.5,K,3);ball(at([2.4,-2.85,2.95*s]),.55,K,3);/* the lower jaw bone down the cheek */
+   for(let i=0;i<2;i++)E(at([1.5+i*.75,-1.6-i*.9,3.5*s]),[.2,.42,.2],HY,'bone',3)}/* its teeth */}
  const rowing=thr&&thr.row!=null,SHs=[];
  for(const s of[-1,1]){const i=s<0?0:1,a=s>0?aR:aL,b=s>0?bR:bL,ab=s>0?abR:abL,sw=W8?2.9:3.7,sh=up([.2+Math.sin(tw)*sw*s,18.3+y0+br*.12,sw*s*Math.cos(tw)]),ca=Math.cos(ab),sa=Math.sin(ab),
   el=add(sh,[Math.sin(a+lean)*4.1*ca,-Math.cos(a+lean)*4.1*ca,(.25+4.1*sa)*s]),ha=a+b+lean,hd=add(el,[Math.sin(ha)*3.8*ca,-Math.cos(ha)*3.8*ca,(-.2*(b>1?1:0)+3.8*sa*.6)*s]),pid=s<0?7:8;
@@ -894,7 +927,11 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   seg(sh,el,W8?1:1.25,'skin',pid);seg(el,hd,W8?.88:1.05,'skin',pid);ball(hd,1.25,'skin',pid);
   /* armour: a pad over each shoulder (bone plates for bone armour) and a leather bracer on each forearm */
   /* the coat goes over the armour: its fur mantle and sleeves hide the shoulder pads */
-  if(arm&&!coat)E(add(sh,[0,.55,.25*s]),arm>1?[2.1,1.05,1.75]:[1.85,.95,1.6],m3(TR,Rx(-.35*s)),arm>1?'bone':'armL',pid);
+  if(arm&&!coat){E(add(sh,[0,.55,.25*s]),arm>1?[2.1,1.05,1.75]:[1.85,.95,1.6],m3(TR,Rx(-.35*s)),arm>2?'ihmr':arm>1?'skullB':'armL',pid);
+   /* bone armour: a ridge along each shoulder plate, so it reads as a big shoulder blade */
+   if(arm===2)seg(add(sh,mv(TR,[-1.3,1.25,.55*s])),add(sh,mv(TR,[1.4,1.2,.75*s])),.42,'skullB',pid);
+   /* iron armour: a second plate overlapping below the shoulder plate, and a dark rim */
+   if(arm>2){E(add(sh,[0,-.65,.75*s]),[1.95,.85,1.35],m3(TR,Rx(-.6*s)),'ihmr',pid);E(add(sh,[0,.15,.55*s]),[2.2,.4,1.85],m3(TR,Rx(-.35*s)),'miron',pid)}}
   if(arm){
    seg(add(el,scl(sub(hd,el),.3)),add(el,scl(sub(hd,el),.82)),W8?1.08:1.25,'armL',pid)}
   if(coat)seg(sh,add(sh,scl(sub(el,sh),.85)),W8?1.4:1.6,'furL',pid);
@@ -921,8 +958,8 @@ function rowArms(shR,shL,q){const p=q*TAU,PL=27;
  for(const[sh,T,out,pid]of[[shL,G,-1,7],[shR,Rh,1,8]]){const[el,hd]=reach2(sh,T,out);seg(sh,el,1.12,'skin',pid);seg(el,hd,.95,'skin',pid);ball(hd,1.05,'skin',pid)}
  seg(sub(G,scl(u,1.6)),sub(bc,scl(u,1.6)),.45,'wood',9);E(bc,[2.6,.45,1.5],fr3(u,[0,0,1]),'wood',9,null,1)}
 function tool(wk,hd,ang,thr){if(wk==='fist')return;const dir=[Math.sin(ang),-Math.cos(ang),0];
- /* bone tools: drawn as their stone/wooden one with the head, point or limb tips in bone */
- if(FAM[wk]){const b0=PR.length;tool(FAM[wk],hd,ang,thr);for(let i=b0;i<PR.length;i++)if(PR[i].m==='blade'||PR[i].m==='stone'||PR[i].m==='flint')PR[i].m='bone';
+ /* bone and iron tools: drawn as their stone/wooden one with the head, point or limb tips in bone or meteorite iron */
+ if(FAM[wk]){const b0=PR.length,mt=wk[0]==='i'?'ihmr':'bone';tool(FAM[wk],hd,ang,thr);for(let i=b0;i<PR.length;i++)if(PR[i].m==='blade'||PR[i].m==='stone'||PR[i].m==='flint')PR[i].m=mt;
   if(wk==='bbow'){const up=nrm([.12,1,0]);for(const s of[-1,1])E(add(hd,scl(up,s*6.6)),[.6,1.6,.6],ID,'bone',9)}return}
  /* stone mallet: a heavy round stone lashed across a short handle */
  if(wk==='mallet'){const e=add(hd,scl(dir,5.6)),perp=[-dir[1],dir[0],0];seg(sub(hd,scl(dir,1.2)),e,.5,'wood',9);E(e,[1.9,1.5,1.5],cols(perp,dir,[0,0,1]),'stone',9);seg(sub(e,scl(dir,1)),add(e,scl(dir,.2)),.62,'cord',9);return}
@@ -956,6 +993,13 @@ function tool(wk,hd,ang,thr){if(wk==='fist')return;const dir=[Math.sin(ang),-Mat
  /* bone knife: a long pale blade with a curved back and a point, the grip bound with sinew */
  if(wk==='bknife'){seg(sub(hd,scl(dir,1.6)),add(hd,scl(dir,1.2)),.55,'fiber',9);const R=fr3(dir,[0,0,1]);
   for(let i=0;i<7;i++){const t=i/7;E(add(hd,scl(dir,1.8+t*5)),[.55,.8*Math.sqrt(1-t*t*.9)+.06,.18],R,'bone',9)}return}
+ /* iron mace: a cord-bound wooden grip and a heavy lump of meteorite iron for a head, knobbed all round */
+ if(wk==='iclub'){seg(sub(hd,scl(dir,1.4)),add(hd,scl(dir,4.6)),.55,'wood',9);seg(add(hd,scl(dir,.8)),add(hd,scl(dir,2)),.66,'cord',9);
+  E(add(hd,scl(dir,6.4)),[2,1.55,1.55],fr3(dir,[0,0,1]),'ihmr',9);for(const o of[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[.7,0,.7],[-.7,0,-.7]])ball(add(add(hd,scl(dir,6.4+o[1])),[o[0]*1.5,0,o[2]*1.4]),.62,'ihmr',9);
+  ball(add(hd,scl(dir,8.3)),.7,'ihmr',9);return}
+ /* iron knife: a leather-bound grip and a long, straight dark blade */
+ if(wk==='iknife'){seg(sub(hd,scl(dir,1.6)),add(hd,scl(dir,1.1)),.55,'woodE',9);seg(add(hd,scl(dir,.7)),add(hd,scl(dir,1.5)),.66,'leather',9);const R=fr3(dir,[0,0,1]);
+  for(let i=0;i<7;i++){const t=i/7;E(add(hd,scl(dir,1.8+t*5.4)),[.55,.85*(1-t*t)+.1,.16],R,'ihmr',9)}return}
  if(wk==='axe'){const e=add(hd,scl(dir,6.2)),perp=[-dir[1],dir[0],0];seg(sub(hd,scl(dir,1.2)),e,.5,'wood',9);
   E(add(sub(e,scl(dir,.9)),scl(perp,1.2)),[2,1.35,.5],cols(perp,dir,[0,0,1]),'blade',9,null,1);return}
  const sd=thr?nrm([1,-.1,0]):nrm([.28,1,0]);seg(sub(hd,scl(sd,7.5)),add(hd,scl(sd,9.5)),.45,'wood',9);

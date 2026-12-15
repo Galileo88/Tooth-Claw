@@ -53,9 +53,12 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
  g.setTransform(Z,0,0,Z,ox,oy);g.drawImage(mapHideImg(),0,0);if(state!=='title'){g.globalCompositeOperation='destination-out';g.drawImage(fogImg(),0,0);g.globalCompositeOperation='source-over'}g.setTransform(1,0,0,1,0,0);if(state!=='title')mapBorder(g,ox,oy,Z,F);
  const at=(x,y)=>[ox+x*Z,oy+y*Z],dot=(x,y,r,col,ol)=>{const[X,Y]=at(x,y);r=Math.round(r*F*.8);if(ol){g.fillStyle=ol;g.fillRect(Math.round(X-r-2),Math.round(Y-r-2),2*r+4,2*r+4)}g.fillStyle=col;g.fillRect(Math.round(X-r),Math.round(Y-r),2*r,2*r)};
  for(const f of fires)dot(f.x,f.y,3,f.fuel>0?'#ffb43a':'#666','#10261c');
- const DC={rex:'#ff3b2f',spino:'#ff3b2f',krono:'#ff3b2f',raptor:'#ff9a3a',saber:'#ff9a3a',terrorbird:'#ff9a3a',imperobator:'#ff9a3a',ptero:'#ff8fc8',trike:'#cfe3da',archelon:'#7a9a8a',santuccimeryx:'#c49a62',pachyrhino:'#a8aaa0',bronto:'#d8c08a',mammoth:'#c08050',aurochs:'#9a5a34',elasmo:'#9ad8ff',compy:'#e9f29a'};
- for(const d of dinos)if(d.tame&&!d.dead&&!d.dying)dot(d.x,d.y,3,'#7ee08a','#10261c');
- for(const d of dinos)if(!d.tame&&!d.dead&&!d.dying&&Math.hypot(d.x-P.x,d.y-P.y)<30&&seenAt(d.x,d.y)&&!(d.k==='raptor'&&inTall(d.x,d.y)))dot(d.x,d.y,d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?4:3,DC[d.k],'#10261c');
+ /* creatures: two colours only. Red: a hunter (any carnivore but the compy). Green: a plant eater, red while it is after a player (chasing,
+    angry or provoked) and green again once that passes. Your tame compys in pale blue */
+ const isPl=t=>!!t&&(t===P||PL.includes(t)),angry=d=>d.mad>0||d.prov>0||(d.st==='chase'&&(!d.tgt||isPl(d.tgt))),
+  DCOL=d=>(d.sp.carn&&d.k!=='compy')||angry(d)?'#ff3b2f':'#5fd068';/* compys run from you: green, red while their pack is after you for an egg */
+ for(const d of dinos)if(d.tame&&!d.dead&&!d.dying)dot(d.x,d.y,3,'#9fd8ff','#10261c');
+ for(const d of dinos)if(!d.tame&&!d.dead&&!d.dying&&Math.hypot(d.x-P.x,d.y-P.y)<30&&seenAt(d.x,d.y)&&!(d.k==='raptor'&&inTall(d.x,d.y)))dot(d.x,d.y,d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'||d.apex?4:3,DCOL(d),'#10261c');
  if(props)for(const rp of RAFTS)dot(rp.x,rp.y,4,'#d0a060','#10261c');
  /* where your things are: an X */
  if(props)for(const p of props)if(p.k==='bundle'){const[X,Y]=at(p.x,p.y),r=Math.round(6*F);g.lineCap='square';
@@ -119,12 +122,15 @@ const DID=()=>P.did||(P.did={}),madeOr=id=>!!((P.made&&P.made[id])||owns(id)||P.
 const UNL={club:()=>1,knife:()=>1,cord:S=>S.fiber,torch:S=>S.fiber,fire:S=>S.log,bench:S=>S.log,axe:S=>S.log,lean:S=>S.log&&S.fiber,
  spear:(S,D)=>D.bench,pick:(S,D)=>D.bench,seat:(S,D)=>D.fire,basket:(S,D)=>D.full,bow:()=>P.kills>0,arrow:()=>P.kills>0,
  sickle:(S,D)=>(D.berries|0)>=5,hoe:S=>S.bseed||S.wseed,shovel:S=>S.tseed,/* not coconuts: you start with one */fwp:(S,D)=>D.fireOut,
- spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick),mallet:(S,D)=>D.wallHit,
+ spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick||P.ipick),mallet:(S,D)=>D.wallHit,
  dry:S=>S.raw,cairn:(S,D)=>D.map2,nbox:S=>S.egg,trap:S=>S.fish,rack:S=>S.fur,raft:()=>dayN>=4,
  bclub:S=>S.bone&&madeOr('club'),bknife:S=>S.bone&&madeOr('knife'),bspear:S=>S.bone&&madeOr('spear'),baxe:S=>S.bone&&madeOr('axe'),
  bpick:S=>S.bone&&madeOr('pick'),bbow:S=>S.bone&&madeOr('bow'),barrow:S=>S.bone&&(madeOr('bbow')||madeOr('arrow')),bmeal:(S,D)=>S.bone&&D.plant,
  skull:(S,D)=>D.skull,pouch:(S,D)=>S.leather&&D.full,flask:(S,D)=>S.leather&&D.drink,rain:(S,D)=>S.leather&&D.rain,tent:(S,D)=>S.leather&&D.slept,
- fcoat:(S,D)=>S.fur||D.cold};
+ fcoat:(S,D)=>S.fur||D.cold,
+ /* iron: once you have held meteorite iron, each after its bone one (armour after bone armour, the helmet after the skull) */
+ iclub:S=>S.miron&&madeOr('bclub'),iknife:S=>S.miron&&madeOr('bknife'),ispear:S=>S.miron&&madeOr('bspear'),iaxe:S=>S.miron&&madeOr('baxe'),ipick:S=>S.miron&&madeOr('bpick'),
+ iarrow:S=>S.miron&&(madeOr('barrow')||madeOr('bbow')),iarmor:S=>S.miron&&(madeOr('barmor')||(P.worn&&P.worn.body==='barmor')),ihelm:S=>S.miron&&(madeOr('skull')||(P.worn&&P.worn.head==='skull'))};
 const recNew=r=>{const S=P.seen||{},u=UNL[r.id];return u?!!u(S,DID()):Object.keys(r.c).every(k=>S[k])};
 const recShown=r=>!!(P.known&&P.known[r.id])||recNew(r);
 function discover(){if(!P)return;const S=P.seen||(P.seen={}),K=P.known||(P.known={});for(const k in P.inv)if(P.inv[k]>0)S[k]=1;if((P.flaskW|0)>0)S.water=1;
@@ -222,7 +228,7 @@ function craft1(id,more){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!ha
  for(const[k,v]of Object.entries(r.c))if(k==='water'){P.flaskW=Math.max(0,(P.flaskW|0)-v);hudC.hb=null}else P.inv[k]-=v;
  /* campfire food goes on the fire (f.ck, a queue of recipe ids) and cooks there, a piece at a time */
  if(stOf(r)==='fire'){const f=CFIRE||nearFire(P.x,P.y,2.4,1);(f.ck=f.ck||[]).push(id);hbSync();return true}
- /* things you wear go into the inventory; put them on from there. Bone armour is made from leather armour */
+ /* things you wear go into the inventory; put them on from there (each armour is its own recipe: leather plus bone or iron, dg200) */
  if(WEAR[id]){const had=owns(id);P.inv[id]=(P.inv[id]|0)+1;P.dur=P.dur||{};if(!had)delete P.dur[id];if(r.c.larmor&&!owns('larmor'))delete P.dur.larmor;P.seen[id]=1;hbSync();updInv();toast(r.n+' made: put it on from your inventory');return true}
  {const out=id==='fire'||id==='lean'||id==='tent'||id==='basket'||id==='rack'||id==='trap'||id==='dry'||id==='seat'||id==='cairn'||id==='nbox'||id==='fwp'||id==='rain'||id==='bench'||WALL[id]?'k'+id:id;hbSync();if(room(out)<(r.out||1)){for(const[k,v]of Object.entries(r.c))P.inv[k]+=v;hbSync();return'room'}}
  if(id==='fire'||id==='lean'||id==='tent'||id==='basket'||id==='rack'||id==='trap'||id==='dry'||id==='seat'||id==='cairn'||id==='nbox'||id==='fwp'||id==='rain'||id==='bench'||WALL[id]){P.inv['k'+id]++;P.kitSel='k'+id;return true}
@@ -424,7 +430,7 @@ function renderBag(){hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class
    turns; the arrows under it, a drag across it or the right stick turn it an eighth at a time */
 let portI=0,PORT=null;
 function drawPort(){const cv=$('mPort');if(!cv||!P)return;const tool=P.tool&&PTOOLS.includes(P.tool)?P.tool:'fist',key=tool+'|'+gearK();
- if(!PORT||PORT.key!==key){try{const b=bake([d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm?1:0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
+ if(!PORT||PORT.key!==key){try{const b=bake([d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
  const{img,fw,fh}=PORT;if(cv.width!==fw||cv.height!==fh){cv.width=fw;cv.height=fh}const g=cv.getContext('2d');g.clearRect(0,0,fw,fh);g.drawImage(img,0,portI*fh,fw,fh,0,0,fw,fh)}
 function portTurn(d){portI=((portI+d)%8+8)%8;uiSnd('click');drawPort()}
 /* cairns: each one has a name, asked for when it's set down and changed by tapping it; named cairns show on
@@ -539,7 +545,8 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='pet'){nameCompy(t.d);return}
  if(t.k==='lmegg'){lmUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
- if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}
+ if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
+ if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}
  if(t.k==='grass'){const d=t.d;grab(()=>{if(grassCut(d))return;if(room('fiber')<1){packFull();return}d.cutT=now;give('fiber',1);if(d.k==='tall')jrSee('p:tall');gatherSnd({k:'bush'});burst(d.x,d.y,'#8a9a3a',5,4)},d);return}
  if(t.k==='carc'){const c=t.c,job=carcJob(c);
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
@@ -548,8 +555,8 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
   grab(()=>{if(room(c.fur>0?'fur':'raw')<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=1){c.meat-=1;c.jolt=.2;give('raw',1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
- if((chop&&!(P.axe||P.baxe))||(bp.k==='rock'&&!(P.pick||P.bpick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}
- if(chop||bp.k==='rock'||WALL[bp.k]){const tl=bp.k==='rock'||bp.k==='stonew'&&(P.pick||P.bpick)?(P.bpick?'bpick':'pick'):P.baxe?'baxe':P.axe?'axe':'fist';setTool(tl);P.cd=TW[tl][2];P.atk=.3;swingSnd(tl);gather(bp,chop);wear(tl);return}
+ if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}
+ if(chop||bp.k==='rock'||WALL[bp.k]){const tl=bp.k==='rock'||bp.k==='stonew'&&(P.pick||P.bpick||P.ipick)?(P.ipick?'ipick':P.bpick?'bpick':'pick'):P.iaxe?'iaxe':P.baxe?'baxe':P.axe?'axe':'fist';setTool(tl);P.cd=TW[tl][2];P.atk=.3;swingSnd(tl);gather(bp,chop);wear(tl);return}
  if(bp.k==='palm'&&bp.co>0){shakePalm(bp);return}
  if(bp.k==='bush'||bp.k==='palm'||bp.k==='fire'||bp.k==='torch'){grab(()=>gather(bp),bp);return}
  gather(bp)}

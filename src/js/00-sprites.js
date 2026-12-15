@@ -104,6 +104,7 @@ mat('arcB',['#7a7a64','#9a9880','#b8b49a','#d2ccb2'],'#1e1c14');
 /* knapped flint for blades: tan-grey */
 mat('flint',['#4e463e','#6e6458','#8e8476','#ada292','#c8beae'],'#1a1612');
 /* meteorite iron: dark, faintly blue-grey metal, with rusty patches */
+mat('ihmr',['#2c313b','#414957','#5d6675','#818b9b','#aeb8c6'],'#0c0e12');/* hammered iron: worked meteorite iron, grey-blue with a bright edge */
 mat('miron',['#17181d','#24262d','#363941','#4c505a','#6c717c'],'#08080b');mat('mrust',['#3a1f12','#56301c','#744426','#935a32'],'#120804');
 /* babies: the same skins, paler and softer (mixed toward a warm cream) */
 {const mix=(h,t,a)=>{const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=p(h),B=p(t);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*a).toString(16).padStart(2,'0')).join('')};
@@ -145,7 +146,7 @@ mat('berry',['#4a0a18','#86142a','#c8223a','#ff5a5e'],'#2a050c');
 mat('coco',['#24140c','#3e2414','#5a361c','#7a4c28'],'#140a05');
 mat('raw',['#4e1420','#862a36','#c24a52','#ec8282','#ffb8b0'],'#260a10');
 mat('cook',['#2e140a','#582a12','#86461e','#b06a30','#d08f4a'],'#170a04');
-mat('bone',['#e2ddd0','#eeeae0','#f8f6ef','#ffffff'],'#6a6252');
+mat('bone',['#e2ddd0','#eeeae0','#f8f6ef','#ffffff'],'#6a6252');mat('skullB',['#6a5e48','#94866a','#bcae8e','#dcd2b4','#f2ecd8'],'#2e2619');/* old bone: the skull helmet, darker and shaded so its holes read */
 mat('ash',['#1e1a1a','#332e2e','#4a4444','#625a58'],'#0e0c0c');
 mat('blade',['#3a3c44','#5e626c','#8c919a','#c0c4c8','#eef0f2'],'#16161c');
 mat('bro',['#2a2620','#3e382e','#585040','#776c56','#968a6e'],'#14110c');

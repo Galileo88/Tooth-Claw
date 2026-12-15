@@ -68,9 +68,9 @@ function featKill(d){const w=FTW||P.tool||'fist',k=d.k;featAdd('kills');feat('fi
  if(k==='compy'&&(w==='fist'||w==='hand'))feat('bare_hands');
  if(k==='raptor'&&/knife/.test(w))feat('knife_raptor');
  if(k==='ptero'&&/bow/.test(w))feat('sky_shot');
- if(d.apex)feat(k==='rex'?'apex_rex':k==='spino'?'apex_spino':'apex');
+ if(d.apex&&(k==='rex'||k==='spino'||k==='quetz'))feat(k==='rex'?'apex_rex':k==='spino'?'apex_spino':'apex');
  const M={rex:'rex',spino:'spino',mammoth:'mammoth',saber:'saber',bronto:'bronto',terrorbird:'terror',krono:'krono'};if(M[k])feat(M[k])}
-const BONET=['bclub','bknife','bspear','baxe','bpick','bbow'],TOOLT=['club','knife','spear','axe','pick','bow','mallet','sickle','hoe','shovel',...BONET],MEALS=['meat','cfish','cegg','flatbread','broth','fbroth'];
+const BONET=['bclub','bknife','bspear','baxe','bpick','bbow'],IRONT=['iclub','iknife','ispear','iaxe','ipick'],TOOLT=['club','knife','spear','axe','pick','bow','mallet','sickle','hoe','shovel',...BONET,...IRONT],MEALS=['meat','cfish','cegg','flatbread','broth','fbroth'];
 let ftT=0,ftSlow=0,ftIce=0,ftIceN=-1;
 function featTick(dt){if(!ftLive())return;
  /* the T-rex: it has to have been after you for a few seconds, then lose you while you live */
