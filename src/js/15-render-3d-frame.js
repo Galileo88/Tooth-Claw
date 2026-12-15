@@ -207,7 +207,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
- if(P.riding&&P.alive&&mset('raft')){const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;pushM(mset('raft'),0,-1,0,rem?snapW(wpt(rx,ry,gz(rx,ry))):wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
+ if(P.riding&&P.alive&&mset('raft')){const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;/* rowing, the raft moves with you, so it goes in your layer; walking about on the deck it stays put, so it goes with the world on its pixel grid (in your layer it shimmered as you moved, dg211) */if(rem||!P.row){const tp=R3.toP;R3.toP=0;pushM(mset('raft'),0,-1,0,snapW(wpt(rx,ry,gz(rx,ry))),ra,128);R3.toP=tp}else pushM(mset('raft'),0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
  else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
  if(P.riding&&P.alive){W=[W0[0],W0[1]+4*HU,W0[2]]}
  const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
@@ -231,7 +231,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=128;if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
  pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl);R3.toP=0;return W}
-function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF:d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
+function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
  W=snapW(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;
  if(d.k==='quetz'){const gr=d.alt<.5&&(d.st==='stalk'||d.st==='forage'||d.st==='roost');
@@ -266,9 +266,12 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
- SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):null;const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
+ /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
+ if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
+  else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}}const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
  dbgList(d,L0);
- if((d.sp.aq||wet)&&!(d.dying>1.1))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
+ if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
  if(!d.sp.aq&&!wet){if(d.sp.fly&&d.alt>=.5&&!d.dying)shadowWing(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?Math.max(24,44-d.alt/7):Math.max(8,15-d.alt/10),d.ang,d.k==='quetz'?.3:.26);
   else shadow(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?d.sp.sh:d.sp.fly?Math.max(2,6-d.alt/14):d.sp.sh*(d.dying?1.2:1))}}

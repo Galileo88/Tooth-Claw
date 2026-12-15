@@ -716,7 +716,7 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if((c.meat<=.05&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if((c.meat<.5&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
   if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
@@ -733,7 +733,7 @@ function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const
 function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.floor(c.fade*14)%2))return;
  /* a sea body that's finished (stripped, or eaten): its skeleton stays at the surface a moment, then sinks out of sight
     over about four seconds, slowly at first (no blinking, no jump; dg207). Bones that sink can't be taken */
- if(c.aq&&(c.fade||(c.meat<=.05&&!(c.hide>0)))){if(!MD.bones)return;const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+s*s*1.6)*(c.sp.hz||20)*(c.bsz||1);
+ if(c.aq&&(c.fade||(c.meat<.5&&!(c.hide>0)))){if(!MD.bones)return;/* finished: less than half a portion left, no hide (dg209) */const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+s*s*1.6)*(c.sp.hz||20)*(c.bsz||1);
   SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,h)),c.ang,128);SCL=1;return}
  if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
  const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;

@@ -50,7 +50,32 @@ function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.len
    (tiles from its middle: [ahead, behind, half its thickness], measured off the models), not a circle round its middle,
    so you can strike the head or tail and not only the middle. Anything else: its circle (d.r) as before */
 const BODY={krono:[2.6,2.1,.6],elasmo:[1.75,1.55,.45],leeds:[2.3,2.8,.7]};
-function bodyGap(d,x,y){const b=BODY[d.k];if(!b)return Math.hypot(d.x-x,d.y-y)-d.r;const s=d.bsz||1,c=Math.cos(d.ang),n=Math.sin(d.ang),dx=x-d.x,dy=y-d.y,u=Math.max(-b[1]*s,Math.min(b[0]*s,dx*c+dy*n));return Math.hypot(dx-c*u,dy-n*u)-b[2]*s}
+function bodyGap(d,x,y){const g=Math.hypot(d.x-x,d.y-y)-d.r,b=BODY[d.k];if(!b)return g;const s=d.bsz||1,c=Math.cos(d.ang),n=Math.sin(d.ang),dx=x-d.x,dy=y-d.y,u=Math.max(-b[1]*s,Math.min(b[0]*s,dx*c+dy*n));return Math.min(g,Math.hypot(dx-c*u,dy-n*u)-b[2]*s)}/* the nearer of its old circle and the head-to-tail line: never shorter reach than before (dg209) */
+/* ---------- under the water (dg210) ----------
+   d.dep: 0 at the surface (as they always swam) to 1 cruising deep (D below, in the model's own units); drawn lower and
+   darker through the water, with no wake. A kronosaurus or elasmosaurus holds its breath (air, seconds) and comes up to
+   breathe and rest at the surface for a while, eats fish from below, and rises to the surface to strike: your blows and
+   arrows only reach one at the surface (dep < .15), and it can only bite you there. Fleeing, it dives. A Leedsichthys
+   cruises fully under and rises just under the surface to sieve a school. d.pch: nose up rising, down diving; d.nk:
+   the elasmosaurus's neck stretched out ahead underwater (its 'dive' frames). Map dots stay as they are. */
+const SUBM={krono:{D:28,air:50},elasmo:{D:26,air:38},leeds:{D:22,air:0}};const SURF=.15,atSurf=d=>!(d.dep>(d.k==='leeds'?.8:SURF));/* a Leedsichthys never breaks the surface: it can be reached while it's up feeding, just under it (dg211) */
+function seaDepth(d,dt,dist,pl){const S=SUBM[d.k];if(!S)return;if(d.dep==null)d.dep=d.k==='leeds'?1:.7;if(d.air==null)d.air=1;
+ const G=d.goal,o=d.tgt;let td;
+ if(d.k==='leeds')td=d.scared>0?1:G==='fish'&&o&&o.f&&o.f.length&&Math.hypot(o.x-d.x,o.y-d.y)<d.r+4.5?.74:1;/* always fully under: feeding it comes up only until its tail tip is just below the surface (dg211) */
+ else{const near=(x,y,r)=>Math.hypot(x-d.x,y-d.y)<r;
+  if(d.wind>0||d.bite>0)td=d.wo?(d.wo.dep||0):d.wf?.45:0;
+  else if(d.scared>0||G==='flee')td=1;
+  else if(d.st==='chase')td=dist<d.sp.reach+d.r+P.r+3.5?0:.6;/* stalks you from below, rises to strike */
+  else if(G==='prey'&&live(o))td=near(o.x,o.y,d.r+o.r+4)?(o.dep||0):.6;
+  else if(G==='feed'&&o)td=near(o.x,o.y,d.r+(o.r||1)+3)?0:.55;/* a floating body: up to it */
+  else if(G==='fish')td=.45;/* eats a school from below */
+  else{if(d.surf>0){d.surf-=dt;td=0}else{if(d.air<.12){d.surf=8+R()*12;td=0}else td=d.wdp??(d.wdp=.55+R()*.45)}
+   if((d.wdT=(d.wdT||0)-dt)<=0){d.wdT=12+R()*16;d.wdp=.55+R()*.45;if(R()<.25&&d.air>.5)d.surf=6+R()*10}}/* now and then it just cruises at the surface */
+  if(d.air<=0&&td>0)td=0}/* out of air: up, whatever it's doing */
+ const p0=d.dep,r=td>d.dep?.32:.45;d.dep+=Math.max(-r*dt,Math.min(r*dt,td-d.dep));
+ if(S.air)d.air=d.dep>.3?Math.max(0,d.air-dt/S.air):Math.min(1,d.air+dt/5);
+ const vd=dt>0?(d.dep-p0)/dt:0,pt=Math.max(-.42,Math.min(.42,-vd*S.D/22));d.pch=(d.pch||0)+(pt-(d.pch||0))*Math.min(1,dt*3);
+ if(d.k==='elasmo'){const nt=d.dep>.22&&!(d.wind>0||d.bite>0)?1:0;d.nk=(d.nk||0)+Math.max(-dt*1.2,Math.min(dt*1.2,nt-(d.nk||0)))}}
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
@@ -220,7 +245,7 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
   if(q<s.reach+d.r+1.3){if(d.cd<=0){d.bite=.35;d.cd=s.cool;wreckTrap(d,o);setG(d,null);d.gu=10}}else{gx=o.x;gy=o.y;sp=s.spd*.7}}
  else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&s.dmg>0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
   if(hunt){if(d.st!=='chase'){d.st='chase';d.chT=0;if(d.k==='krono'&&!kronoSeen){kronoSeen=1;nSndAt('ocean_dino_bite',d.x,d.y,24,.6)}}
-   if(dist<rch){d.chT=0;if(d.cd<=0)d.wind=s.wind;tg=Math.atan2(dy,dx)}else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
+   if(dist<rch){d.chT=0;if(d.cd<=0&&atSurf(d))d.wind=s.wind;tg=Math.atan2(dy,dx)}/* it bites you only once it has risen to the surface (dg210) */else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
   else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
  if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
@@ -235,8 +260,9 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  if(sp){const want=Math.atan2(gy-d.y,gx-d.x);let ok=false;
   for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){const a=want+o*d.side,nx=d.x+Math.cos(a)*sp*dt,ny=d.y+Math.sin(a)*sp*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny;tg=a;ok=true;break}}
   if(!ok){d.wt=0;d.side=-d.side}}
+ seaDepth(d,dt,dist,pl);
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*.2;d.run=false;if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
- if(d.mv){d.wp+=mvd/s.cyc;if(R()<dt*7)wake(d)}else d.it+=dt;
+ if(d.mv){d.wp+=mvd/s.cyc;if(R()<dt*7&&!(d.dep>.12))wake(d)}else d.it+=dt;
  if(tg!==null)turn(d,tg,dt,s.tr)}
 /* ---------- pterodactyls: soar in circles, dive at you (or a compy) in daylight, circle down over a kill ---------- */
 /* tree crowns, for things that fly: the crown height (in flight-altitude units) of the tallest tree or palm within r tiles */

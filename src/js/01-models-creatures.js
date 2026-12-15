@@ -622,6 +622,8 @@ const unflip=(p,sink,roll=PI)=>{const M=Rx(-roll);return(pc,nc)=>p(mv(M,[pc[0],p
 const elaPat=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1;if(nc[1]<-.3)return['elaB',sp];if(nc[1]>0&&vn3(pc[0]*.45,pc[1]*.45,pc[2]*.45)>.63)return['elaS',sp];return[null,sp]};
 function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,sink=0,roll=0,jaw=.05,ep=elaPat;
  if(an==='swim'){bob=.35*k*Math.sin(q*TAU*2);sw=.22*Math.sin(q*TAU);ts=q*TAU;tA=2*k;hy=.5*k*Math.sin(q*TAU*2+1)}
+ /* underwater (dg210): the same stroke with the neck stretched straight out ahead of the body, the head leading */
+ else if(an==='dive'){bob=.2*k*Math.sin(q*TAU*2);sw=.12*Math.sin(q*TAU);ts=q*TAU;tA=2.2*k;hx=6.4*k;hy=-14.6*k+.35*k*Math.sin(q*TAU*2+1)}
  else if(an==='idle'){bob=.25*k*Math.sin(q*TAU);sw=.4*Math.sin(q*TAU);hy=.7*k*Math.sin(q*TAU*2);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-2,5.5,4.5,1][f]*k;hy=[2.5,-7,-6,-1.5][f]*k;jaw=[.5,1,.15,.3][f];ts=f;tA=k}
  else{sink=[.26,1.6,2.6,18][f]*k;roll=[.1,.55,1,1][f]*PI;jaw=.4;ep=unflip(elaPat,sink,roll);const nl=[.3,.8,1,1][f];hx=6.6*k*nl;hy=-16.6*k*nl}/* dead: the neck swings forward to lie flat along the surface as it rolls, instead of hanging straight down under the upturned body (dg208) *//* dying: rolls over (frames 0-1) to float belly up (2); 3: sunk (dg204d) *//* dead: belly up, afloat (frame 0), then sinking (dg204) */

@@ -257,7 +257,7 @@ const LATE=[
  ()=>{MD.fwp=model([0,1,2,3,4].map(st=>()=>fwpM(st)))},
  ()=>{MD.trap=model([0,1].map(st=>()=>trapM(st)))},
  ()=>{MD.rack=model([0,1,2].map(st=>()=>rackM(st)))},
- ()=>{SPR.elasmo=MD.elasmo=model(FRA.map(([a,f,n])=>d=>elasM(a,f,n,d)),{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}})},
+ ()=>{SPR.elasmo=MD.elasmo=model([...FRA,...FRS([['dive',8]])].map(([a,f,n])=>d=>elasM(a,f,n,d)),/* frames 20-27: 'dive', neck ahead (FA.dive) */{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{MD.fish=model([0,1,2,3].map(f=>()=>fishM(f)))},
  ()=>{MD.bird=model(BRF.map(([a,f,n])=>d=>birdM(0,a,f,n,d)),{blur:1,sg:{2:1,3:1},cg:{2:1,3:1}});MD.bird2=model(BRF.map(([a,f,n])=>d=>birdM(1,a,f,n,d)),{blur:1,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{SPR.krono=MD.krono=model(FRA.map(([a,f,n])=>d=>kronoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},
