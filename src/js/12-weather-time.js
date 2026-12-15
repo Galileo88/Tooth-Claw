@@ -71,7 +71,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  /* raptors: by day a pack or two hunting the tall grass (when there's tall grass about); at night more of them, anywhere */
  const tallBy=ringTall()>RING_M*.012,wr=night?Math.min(gL(4),1+dayN):tallBy?Math.min(2,gL(1.6)):0;
  if(gs.compy.size<gL(4))spawnGroup('compy',2+(R()<.5));if(gs.spino.size<gL(1)&&gameDays()>=BACK.spino&&spawnGroup('spino',1,18)){apexMaybe(dinos[dinos.length-1],'spino');bossBack('spino')}
- if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(!gs.leeds.size&&R()<.12)spawnGroup('leeds',1,18);if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
+ if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(!gs.leeds.size)leedsArrive();if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
  if(gs.saber.size<gL(2))spawnGroup('saber',1,16);
  /* a terror bird stalks the plains and badlands */if(gs.terrorbird.size<gL(1))spawnGroup('terrorbird',1,18);
  /* now and then on a night by the shore, a giant sea turtle comes up the beach to lay its eggs */if(night&&R()<.02)archSpawn();

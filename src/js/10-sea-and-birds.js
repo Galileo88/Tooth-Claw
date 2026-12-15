@@ -1,7 +1,10 @@
 ------ the sea: hunger, fish first ---------- */
 function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
- /* a Leedsichthys only cruises, sieving the sea as it goes (hurt, it swims off: d.scared, from damageDino) */
- if(k==='leeds')return;
+ /* a Leedsichthys lives on the schools of fish (dg203): hungry, it makes for the nearest school it can reach and
+    cruises through it mouth open (updSwim, leedsFeed); fed, it cruises on until it's hungry again. It never hunts
+    anything else (hurt, it swims off: d.scared, from damageDino) */
+ if(k==='leeds'){if(G==='fish'){if(d.tgt&&d.tgt.f.length&&schools.includes(d.tgt)&&d.hun>.05)return;setG(d,null)}
+  if(d.hun<.3||d.gu>0)return;const sc=leedsSchool(d);if(sc)setG(d,'fish',sc,40);return}
  /* an elasmosaurus keeps clear of a kronosaurus going by, but one that comes for it (hunting it, or that bit it in the
     last few seconds) it turns and fights, biting back, until it is badly hurt; then it flees */
  if(k==='elasmo'){let th=null,td=8;for(const o of dinos)if(o.k==='krono'&&live(o)){const q=near2(o,d);if(q<td){td=q;th=o}}
@@ -26,6 +29,23 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  if(bs){setG(d,'fish',bs,12);return}
  /* a kronosaurus only goes for an elasmosaurus when it is very hungry */
  if(k==='krono'&&d.hun>.92)for(const o of dinos)if((o.k==='elasmo'||o.k==='leeds')&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
+/* ---------- the Leedsichthys and the fish (dg203) ----------
+   A school it can reach: some spot within 3 tiles of it has room for the great fish (the schools keep near the coasts) */
+function leedsSpot(sc,r){for(const q of[0,1.5,3])for(let a=0;a<(q?8:1);a++){const x=sc.x+Math.cos(a*PI/4)*q,y=sc.y+Math.sin(a*PI/4)*q;if(swimOk(x,y,r))return[x,y]}return null}
+function leedsSchool(d,R0=30){let b=null,bd=R0;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&leedsSpot(sc,d.r)){bd=q;b=sc}}return b}
+/* swim through the school: head for the fish (or as near as there's room), mouth first; every fish that comes within
+   the gape is swallowed, one at a time, with a little splash. Fish don't flee it (updFish), it's too slow to bother */
+function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+Math.sin(d.ang)*d.r*1.2;d.st='wander';
+ if((d.ft-=dt)<=0){let b=-1,bd=1.7;sc.f.forEach((f,i)=>{const q=Math.hypot(f.x-mx,f.y-my);if(q<bd){bd=q;b=i}});
+  if(b>=0){sc.f.splice(b,1);d.hun=Math.max(0,d.hun-HUN.leeds.b);d.ft=.7;burst(mx,my,'#cfe8ee',4,2,.8)}}
+ /* aim a little past the middle of the school, so it cruises through rather than stopping on it */
+ const p=swimOk(sc.x,sc.y,d.r)?[sc.x,sc.y]:leedsSpot(sc,d.r)||[sc.x,sc.y],ax=p[0]-d.x,ay=p[1]-d.y,q=Math.hypot(ax,ay)||1;
+ const gx=q<2?d.x+Math.cos(d.ang)*3:p[0]+ax/q*2,gy=q<2?d.y+Math.sin(d.ang)*3:p[1]+ay/q*2;return[gx,gy,q<4?s.wsp:s.spd*.8]}
+/* where one turns up: never just anywhere. Each check (manage, every few seconds) with none about, it comes in from the
+   open water beside a school it can reach, out of sight of you, and makes for the fish */
+function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.length)continue;const pd=Math.hypot(sc.x-P.x,sc.y-P.y);if(pd<far||pd>SPN)continue;
+  for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far)continue;
+   if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc,L.r))setG(L,'fish',sc,40);return true}}}return false}
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
@@ -65,7 +85,7 @@ function raftPull(sc,dt){if(!P.riding||!P.alive)return false;const rx=P.rx??P.x,
  if(q<1.8)return false;if((sc.rp=(sc.rp||0)-dt)>0)return true;sc.rp=4+R()*4;
  const a=Math.atan2(sc.y-ry,sc.x-rx)+(R()-.5)*1.2,r=1.6+R()*.8,x=rx+Math.cos(a)*r,y=ry+Math.sin(a)*r;if(fishOk(x,y)){sc.tx=x;sc.ty=y;return true}return false}
 function updFish(dt){for(const sc of schools){
-  let th=null,td=4.5;for(const d of dinos)if(d.sp.aq&&live(d)){const q=Math.hypot(d.x-sc.x,d.y-sc.y);if(q<td){td=q;th=d}}
+  let th=null,td=4.5;for(const d of dinos)if(d.sp.aq&&live(d)&&d.k!=='leeds'){const q=Math.hypot(d.x-sc.x,d.y-sc.y);if(q<td){td=q;th=d}}
   let sp=.8;if(th){sp=2.4;sc.tx=sc.x+(sc.x-th.x)/td*4;sc.ty=sc.y+(sc.y-th.y)/td*4;sc.wt=1}
   else if(sc.scare>0){sc.scare-=dt;sp=2.4}
   else if(raftPull(sc,dt)){}
@@ -183,6 +203,7 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  else if(d.bite>0);
  else if(G==='flee'&&live(o)){gx=d.x+(d.x-o.x)*2;gy=d.y+(d.y-o.y)*2;sp=s.spd;d.st='flee'}
  /* fish: swim at the nearest one and lunge when the jaws can reach */
+ else if(G==='fish'&&d.k==='leeds'&&o&&o.f.length)[gx,gy,sp]=leedsFeed(d,o,dt);
  else if(G==='fish'&&o&&o.f.length){const f=nearFish(o,d.x,d.y),q=Math.hypot(f.x-d.x,f.y-d.y);d.st='hunt';
   if(q<s.reach+d.r*.9){if(d.cd<=0){d.wind=s.wind*.8;d.wf=o}tg=Math.atan2(f.y-d.y,f.x-d.x)}else{gx=f.x;gy=f.y;sp=s.spd*.85}}
  else if(G==='prey'&&live(o)){const q=near2(o,d);d.st='hunt';if(q<s.reach+d.r+o.r){if(d.cd<=0){d.wind=s.wind;d.wo=o}tg=Math.atan2(o.y-d.y,o.x-d.x)}else{gx=o.x;gy=o.y;sp=s.spd}}

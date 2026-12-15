@@ -4832,7 +4832,7 @@ function callsTick(dt){callCd-=dt;if(state!=='play'||callCd>0)return;const seen=
    minutes. r: hunger gained a second; b: hunger a mouthful takes off; m: meat a mouthful takes; ft: seconds a mouthful */
 const TERR_W=8,TERR_C=5,HUNGRY=.45,CLOSE=2.5,CARC_T=480,BONE_T=720,ACT=WPAR[3];
 const HUN={rex:{r:.005,b:.13,m:1,ft:2.2},raptor:{r:.003,b:.2,m:.7,ft:1.6},saber:{r:.0026,b:.18,m:.8,ft:1.7},imperobator:{r:.003,b:.2,m:.7,ft:1.6},terrorbird:{r:.003,b:.2,m:.7,ft:1.5},compy:{r:.004,b:.3,m:.25,ft:1.1},
- ptero:{r:.0035,b:.3,m:.35,ft:1.4},krono:{r:.0022,b:.12,m:1,ft:2},spino:{r:.0024,b:.12,m:1,ft:2},elasmo:{r:.003,b:.2,m:.6,ft:1.8}};
+ ptero:{r:.0035,b:.3,m:.35,ft:1.4},krono:{r:.0022,b:.12,m:1,ft:2},spino:{r:.0024,b:.12,m:1,ft:2},elasmo:{r:.003,b:.2,m:.6,ft:1.8},leeds:{r:.004,b:.1,m:0,ft:0}};/* leeds: fish only, swallowed whole (10 leedsFeed) */
 /* the Food chain tab: prey each hunter will go after (fish are handled by the sea code) */
 const DIET={rex:{trike:1,raptor:1,compy:1,para:1,pachy:1,stego:1},raptor:{compy:1,trike:1,para:1,pachy:1,santuccimeryx:1,terrorbird:1},compy:{santuccimeryx:1},saber:{mammoth:1,aurochs:1,pachyrhino:1,compy:1},imperobator:{aurochs:1,compy:1},terrorbird:{santuccimeryx:1,compy:1,para:1,raptor:1},ptero:{compy:1},krono:{elasmo:1,leeds:1},spino:{compy:1}};
 /* the ones that also go for the player (when hungry, provoked, or you walk right up to them) */
@@ -5353,8 +5353,11 @@ const flyH=(d,g)=>{const w=Math.min(1,(d.alt||0)/30),lift=CLS.length?(d.k==='que
 function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
 /* ---------- the sea: hunger, fish first ---------- */
 function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
- /* a Leedsichthys only cruises, sieving the sea as it goes (hurt, it swims off: d.scared, from damageDino) */
- if(k==='leeds')return;
+ /* a Leedsichthys lives on the schools of fish (dg203): hungry, it makes for the nearest school it can reach and
+    cruises through it mouth open (updSwim, leedsFeed); fed, it cruises on until it's hungry again. It never hunts
+    anything else (hurt, it swims off: d.scared, from damageDino) */
+ if(k==='leeds'){if(G==='fish'){if(d.tgt&&d.tgt.f.length&&schools.includes(d.tgt)&&d.hun>.05)return;setG(d,null)}
+  if(d.hun<.3||d.gu>0)return;const sc=leedsSchool(d);if(sc)setG(d,'fish',sc,40);return}
  /* an elasmosaurus keeps clear of a kronosaurus going by, but one that comes for it (hunting it, or that bit it in the
     last few seconds) it turns and fights, biting back, until it is badly hurt; then it flees */
  if(k==='elasmo'){let th=null,td=8;for(const o of dinos)if(o.k==='krono'&&live(o)){const q=near2(o,d);if(q<td){td=q;th=o}}
@@ -5379,6 +5382,23 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  if(bs){setG(d,'fish',bs,12);return}
  /* a kronosaurus only goes for an elasmosaurus when it is very hungry */
  if(k==='krono'&&d.hun>.92)for(const o of dinos)if((o.k==='elasmo'||o.k==='leeds')&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
+/* ---------- the Leedsichthys and the fish (dg203) ----------
+   A school it can reach: some spot within 3 tiles of it has room for the great fish (the schools keep near the coasts) */
+function leedsSpot(sc,r){for(const q of[0,1.5,3])for(let a=0;a<(q?8:1);a++){const x=sc.x+Math.cos(a*PI/4)*q,y=sc.y+Math.sin(a*PI/4)*q;if(swimOk(x,y,r))return[x,y]}return null}
+function leedsSchool(d,R0=30){let b=null,bd=R0;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&leedsSpot(sc,d.r)){bd=q;b=sc}}return b}
+/* swim through the school: head for the fish (or as near as there's room), mouth first; every fish that comes within
+   the gape is swallowed, one at a time, with a little splash. Fish don't flee it (updFish), it's too slow to bother */
+function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+Math.sin(d.ang)*d.r*1.2;d.st='wander';
+ if((d.ft-=dt)<=0){let b=-1,bd=1.7;sc.f.forEach((f,i)=>{const q=Math.hypot(f.x-mx,f.y-my);if(q<bd){bd=q;b=i}});
+  if(b>=0){sc.f.splice(b,1);d.hun=Math.max(0,d.hun-HUN.leeds.b);d.ft=.7;burst(mx,my,'#cfe8ee',4,2,.8)}}
+ /* aim a little past the middle of the school, so it cruises through rather than stopping on it */
+ const p=swimOk(sc.x,sc.y,d.r)?[sc.x,sc.y]:leedsSpot(sc,d.r)||[sc.x,sc.y],ax=p[0]-d.x,ay=p[1]-d.y,q=Math.hypot(ax,ay)||1;
+ const gx=q<2?d.x+Math.cos(d.ang)*3:p[0]+ax/q*2,gy=q<2?d.y+Math.sin(d.ang)*3:p[1]+ay/q*2;return[gx,gy,q<4?s.wsp:s.spd*.8]}
+/* where one turns up: never just anywhere. Each check (manage, every few seconds) with none about, it comes in from the
+   open water beside a school it can reach, out of sight of you, and makes for the fish */
+function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.length)continue;const pd=Math.hypot(sc.x-P.x,sc.y-P.y);if(pd<far||pd>SPN)continue;
+  for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far)continue;
+   if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc,L.r))setG(L,'fish',sc,40);return true}}}return false}
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
@@ -5418,7 +5438,7 @@ function raftPull(sc,dt){if(!P.riding||!P.alive)return false;const rx=P.rx??P.x,
  if(q<1.8)return false;if((sc.rp=(sc.rp||0)-dt)>0)return true;sc.rp=4+R()*4;
  const a=Math.atan2(sc.y-ry,sc.x-rx)+(R()-.5)*1.2,r=1.6+R()*.8,x=rx+Math.cos(a)*r,y=ry+Math.sin(a)*r;if(fishOk(x,y)){sc.tx=x;sc.ty=y;return true}return false}
 function updFish(dt){for(const sc of schools){
-  let th=null,td=4.5;for(const d of dinos)if(d.sp.aq&&live(d)){const q=Math.hypot(d.x-sc.x,d.y-sc.y);if(q<td){td=q;th=d}}
+  let th=null,td=4.5;for(const d of dinos)if(d.sp.aq&&live(d)&&d.k!=='leeds'){const q=Math.hypot(d.x-sc.x,d.y-sc.y);if(q<td){td=q;th=d}}
   let sp=.8;if(th){sp=2.4;sc.tx=sc.x+(sc.x-th.x)/td*4;sc.ty=sc.y+(sc.y-th.y)/td*4;sc.wt=1}
   else if(sc.scare>0){sc.scare-=dt;sp=2.4}
   else if(raftPull(sc,dt)){}
@@ -5536,6 +5556,7 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  else if(d.bite>0);
  else if(G==='flee'&&live(o)){gx=d.x+(d.x-o.x)*2;gy=d.y+(d.y-o.y)*2;sp=s.spd;d.st='flee'}
  /* fish: swim at the nearest one and lunge when the jaws can reach */
+ else if(G==='fish'&&d.k==='leeds'&&o&&o.f.length)[gx,gy,sp]=leedsFeed(d,o,dt);
  else if(G==='fish'&&o&&o.f.length){const f=nearFish(o,d.x,d.y),q=Math.hypot(f.x-d.x,f.y-d.y);d.st='hunt';
   if(q<s.reach+d.r*.9){if(d.cd<=0){d.wind=s.wind*.8;d.wf=o}tg=Math.atan2(f.y-d.y,f.x-d.x)}else{gx=f.x;gy=f.y;sp=s.spd*.85}}
  else if(G==='prey'&&live(o)){const q=near2(o,d);d.st='hunt';if(q<s.reach+d.r+o.r){if(d.cd<=0){d.wind=s.wind;d.wo=o}tg=Math.atan2(o.y-d.y,o.x-d.x)}else{gx=o.x;gy=o.y;sp=s.spd}}
@@ -6313,7 +6334,7 @@ function manage(){const night=dark()>.5,gs={};for(const k in SP)gs[k]=new Set;
  /* raptors: by day a pack or two hunting the tall grass (when there's tall grass about); at night more of them, anywhere */
  const tallBy=ringTall()>RING_M*.012,wr=night?Math.min(gL(4),1+dayN):tallBy?Math.min(2,gL(1.6)):0;
  if(gs.compy.size<gL(4))spawnGroup('compy',2+(R()<.5));if(gs.spino.size<gL(1)&&gameDays()>=BACK.spino&&spawnGroup('spino',1,18)){apexMaybe(dinos[dinos.length-1],'spino');bossBack('spino')}
- if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(!gs.leeds.size&&R()<.12)spawnGroup('leeds',1,18);if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
+ if(gs.ptero.size<gA(2))spawnGroup('ptero',1,14);if(!gs.quetz.size&&dayN+time>.12&&R()<.25)spawnGroup('quetz',1,26);if(gs.elasmo.size<gA(3))spawnGroup('elasmo',1,12);if(!gs.leeds.size)leedsArrive();if(gs.krono.size<gA(2))spawnGroup('krono',1,14);
  if(gs.saber.size<gL(2))spawnGroup('saber',1,16);
  /* a terror bird stalks the plains and badlands */if(gs.terrorbird.size<gL(1))spawnGroup('terrorbird',1,18);
  /* now and then on a night by the shore, a giant sea turtle comes up the beach to lay its eggs */if(night&&R()<.02)archSpawn();
@@ -9293,8 +9314,9 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
 /* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
 let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);Object.assign(o,L);const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
-const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']]],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']]],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
- ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']]],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
+/* world settings: one a row on New Game and in Options (dg201b); the 4th element marks a row that spans every column */
+const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
+ ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
 function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
@@ -9318,8 +9340,8 @@ function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move a stack between bag and hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move a stack between bag and hotbar'],['D-pad down / hold B','Drop what you hold'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move to bag / hotbar'],['D-pad down / hold B','Drop what you hold'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
  tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Turn the view'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
@@ -10397,7 +10419,7 @@ const JRE=[];
  ['ptero','Pterodactyl','Small flying reptiles that nest on high rocks. They dive at you if you go near their eggs.'],
  ['elasmo','Elasmosaurus','A sea reptile with a very long neck. It hunts swimmers and rafts in deep water, and fights back when a kronosaurus comes for it.'],
  ['krono','Kronosaurus','A huge hunter of the sea. Be careful in deep water!'],
- ['leeds','Leedsichthys','The biggest fish in the sea. It swims slowly with its huge mouth open, sieving tiny things from the water. It is harmless.'],
+ ['leeds','Leedsichthys','The biggest fish in the sea. It follows the schools of fish and cruises through them with its huge mouth open, swallowing them whole. It is harmless.'],
  ['archelon','Archelon',"A giant sea turtle. It is slow and won't hurt you."]].forEach(([k,n,d])=>JRE.push({id:'c:'+k,g:'cre',k,n,d,src:{md:k}}));
 [['rex','Apex T-rex','The oldest and biggest T-rexes, dark and covered in scars. One roams the main island; a pair rules Apex Island.'],
  ['spino','Apex spinosaurus','The biggest spinosaurus, with a near-black sail. One roams the main island; another hunts the lagoon of Apex Island.'],
@@ -11977,7 +11999,9 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 #options [data-op][hidden]{display:none!important}
 /* Options: every tab the same size (it scrolls inside), the Player tab in ordinary-sized text */
 #options .mpanel{width:760px!important}
-#options [data-op]{height:min(300px,calc(100dvh - 170px));overflow-y:auto;scrollbar-width:none;margin:0}
+/* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
+   outline isn't cut off (dg202) */
+#options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
 #options [data-op=ctl]{display:flex;flex-direction:column;gap:8px}#options [data-op=ctl] #ctlRows{flex:1;min-height:0;overflow-y:auto}
 #optPl{display:flex;flex-direction:column;gap:6px}#optPl .lbl{margin:4px 0 0}#optPl .msub{font-size:16px;color:#d9cfb8}
 #optPl .cocodein{font-size:22px!important;letter-spacing:2px!important;padding:5px}#optPl .mb{height:40px;font-size:18px}
@@ -11992,8 +12016,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 #options #ctlRows .row{height:auto;min-height:0}
 #options #ctlRows .row span:last-child{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .seg:disabled{opacity:.55;cursor:default}
-/* World settings (New Game and Options, Game): small choices two a row, wide ones (size, difficulty...) a whole row */
-#newgame .mopts{grid-template-columns:max-content 1fr max-content 1fr}
+/* World settings (New Game and Options, Game): one setting a row in both, so none get lost beside another (dg201b) */
 #newgame .mopts>div:not(.wsw):not(.wsr) .segs,.mopts .wsr.full .segs{grid-column:2/-1}
 .mopts .wsw,.mopts .wsr{display:contents}
 #newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
@@ -12009,6 +12032,12 @@ body.pad #coPCcopy{display:none}
 #options [data-op=pl]::before,#options [data-op=pl]::after{content:'';flex:1 1 0}/* equal spacers above and below: centred, and from the top when it doesn't fit */
 #options [data-op=snd],#options [data-op=game]{align-content:safe center}
 #options [data-op=pl] .cost:empty{display:none}
+
+/* Options, Controls (dg202): every key the same width, its action beside it in at most two lines that fit the row */
+#ctlRows{--kw:178px}#ctlRows .key{width:var(--kw);min-width:0!important;padding:0 4px;white-space:nowrap;font-size:16px}
+#options #ctlRows .row span:last-child{font-size:18px;line-height:17px}
+@media(max-height:620px){#ctlRows{--kw:150px}#ctlRows .key{font-size:14px}#options #ctlRows .row span:last-child{font-size:16px;line-height:15px}}
+@media(max-height:460px) and (orientation:landscape){#ctlRows{--kw:128px}#ctlRows .key{font-size:12px}#options #ctlRows .row span:last-child{font-size:13px;line-height:12px}}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and

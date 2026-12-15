@@ -367,7 +367,7 @@ function callsTick(dt){callCd-=dt;if(state!=='play'||callCd>0)return;const seen=
    minutes. r: hunger gained a second; b: hunger a mouthful takes off; m: meat a mouthful takes; ft: seconds a mouthful */
 const TERR_W=8,TERR_C=5,HUNGRY=.45,CLOSE=2.5,CARC_T=480,BONE_T=720,ACT=WPAR[3];
 const HUN={rex:{r:.005,b:.13,m:1,ft:2.2},raptor:{r:.003,b:.2,m:.7,ft:1.6},saber:{r:.0026,b:.18,m:.8,ft:1.7},imperobator:{r:.003,b:.2,m:.7,ft:1.6},terrorbird:{r:.003,b:.2,m:.7,ft:1.5},compy:{r:.004,b:.3,m:.25,ft:1.1},
- ptero:{r:.0035,b:.3,m:.35,ft:1.4},krono:{r:.0022,b:.12,m:1,ft:2},spino:{r:.0024,b:.12,m:1,ft:2},elasmo:{r:.003,b:.2,m:.6,ft:1.8}};
+ ptero:{r:.0035,b:.3,m:.35,ft:1.4},krono:{r:.0022,b:.12,m:1,ft:2},spino:{r:.0024,b:.12,m:1,ft:2},elasmo:{r:.003,b:.2,m:.6,ft:1.8},leeds:{r:.004,b:.1,m:0,ft:0}};/* leeds: fish only, swallowed whole (10 leedsFeed) */
 /* the Food chain tab: prey each hunter will go after (fish are handled by the sea code) */
 const DIET={rex:{trike:1,raptor:1,compy:1,para:1,pachy:1,stego:1},raptor:{compy:1,trike:1,para:1,pachy:1,santuccimeryx:1,terrorbird:1},compy:{santuccimeryx:1},saber:{mammoth:1,aurochs:1,pachyrhino:1,compy:1},imperobator:{aurochs:1,compy:1},terrorbird:{santuccimeryx:1,compy:1,para:1,raptor:1},ptero:{compy:1},krono:{elasmo:1,leeds:1},spino:{compy:1}};
 /* the ones that also go for the player (when hungry, provoked, or you walk right up to them) */

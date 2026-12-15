@@ -27,7 +27,7 @@ const JRE=[];
  ['ptero','Pterodactyl','Small flying reptiles that nest on high rocks. They dive at you if you go near their eggs.'],
  ['elasmo','Elasmosaurus','A sea reptile with a very long neck. It hunts swimmers and rafts in deep water, and fights back when a kronosaurus comes for it.'],
  ['krono','Kronosaurus','A huge hunter of the sea. Be careful in deep water!'],
- ['leeds','Leedsichthys','The biggest fish in the sea. It swims slowly with its huge mouth open, sieving tiny things from the water. It is harmless.'],
+ ['leeds','Leedsichthys','The biggest fish in the sea. It follows the schools of fish and cruises through them with its huge mouth open, swallowing them whole. It is harmless.'],
  ['archelon','Archelon',"A giant sea turtle. It is slow and won't hurt you."]].forEach(([k,n,d])=>JRE.push({id:'c:'+k,g:'cre',k,n,d,src:{md:k}}));
 [['rex','Apex T-rex','The oldest and biggest T-rexes, dark and covered in scars. One roams the main island; a pair rules Apex Island.'],
  ['spino','Apex spinosaurus','The biggest spinosaurus, with a near-black sail. One roams the main island; another hunts the lagoon of Apex Island.'],

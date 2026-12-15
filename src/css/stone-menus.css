@@ -127,7 +127,9 @@
 #options [data-op][hidden]{display:none!important}
 /* Options: every tab the same size (it scrolls inside), the Player tab in ordinary-sized text */
 #options .mpanel{width:760px!important}
-#options [data-op]{height:min(300px,calc(100dvh - 170px));overflow-y:auto;scrollbar-width:none;margin:0}
+/* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
+   outline isn't cut off (dg202) */
+#options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
 #options [data-op=ctl]{display:flex;flex-direction:column;gap:8px}#options [data-op=ctl] #ctlRows{flex:1;min-height:0;overflow-y:auto}
 #optPl{display:flex;flex-direction:column;gap:6px}#optPl .lbl{margin:4px 0 0}#optPl .msub{font-size:16px;color:#d9cfb8}
 #optPl .cocodein{font-size:22px!important;letter-spacing:2px!important;padding:5px}#optPl .mb{height:40px;font-size:18px}
@@ -142,8 +144,7 @@
 #options #ctlRows .row{height:auto;min-height:0}
 #options #ctlRows .row span:last-child{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .seg:disabled{opacity:.55;cursor:default}
-/* World settings (New Game and Options, Game): small choices two a row, wide ones (size, difficulty...) a whole row */
-#newgame .mopts{grid-template-columns:max-content 1fr max-content 1fr}
+/* World settings (New Game and Options, Game): one setting a row in both, so none get lost beside another (dg201b) */
 #newgame .mopts>div:not(.wsw):not(.wsr) .segs,.mopts .wsr.full .segs{grid-column:2/-1}
 .mopts .wsw,.mopts .wsr{display:contents}
 #newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
@@ -159,3 +160,9 @@ body.pad #coPCcopy{display:none}
 #options [data-op=pl]::before,#options [data-op=pl]::after{content:'';flex:1 1 0}/* equal spacers above and below: centred, and from the top when it doesn't fit */
 #options [data-op=snd],#options [data-op=game]{align-content:safe center}
 #options [data-op=pl] .cost:empty{display:none}
+
+/* Options, Controls (dg202): every key the same width, its action beside it in at most two lines that fit the row */
+#ctlRows{--kw:178px}#ctlRows .key{width:var(--kw);min-width:0!important;padding:0 4px;white-space:nowrap;font-size:16px}
+#options #ctlRows .row span:last-child{font-size:18px;line-height:17px}
+@media(max-height:620px){#ctlRows{--kw:150px}#ctlRows .key{font-size:14px}#options #ctlRows .row span:last-child{font-size:16px;line-height:15px}}
+@media(max-height:460px) and (orientation:landscape){#ctlRows{--kw:128px}#ctlRows .key{font-size:12px}#options #ctlRows .row span:last-child{font-size:13px;line-height:12px}}
