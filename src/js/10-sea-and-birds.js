@@ -58,7 +58,7 @@ function bodyGap(d,x,y){const g=Math.hypot(d.x-x,d.y-y)-d.r,b=BODY[d.k];if(!b)re
    arrows only reach one at the surface (dep < .15), and it can only bite you there. Fleeing, it dives. A Leedsichthys
    cruises fully under and rises just under the surface to sieve a school. d.pch: nose up rising, down diving; d.nk:
    the elasmosaurus's neck stretched out ahead underwater (its 'dive' frames). Map dots stay as they are. */
-const SUBM={krono:{D:28,air:50},elasmo:{D:26,air:38},leeds:{D:22,air:0}};const SURF=.15,atSurf=d=>!(d.dep>(d.k==='leeds'?.8:SURF));/* a Leedsichthys never breaks the surface: it can be reached while it's up feeding, just under it (dg211) */
+const SUBM={krono:{D:22,air:50},elasmo:{D:20,air:38},leeds:{D:22,air:0}};const SURF=.15,atSurf=d=>!(d.dep>(d.k==='leeds'?.8:SURF));/* a Leedsichthys never breaks the surface: it can be reached while it's up feeding, just under it (dg211) */
 function seaDepth(d,dt,dist,pl){const S=SUBM[d.k];if(!S)return;if(d.dep==null)d.dep=d.k==='leeds'?1:.7;if(d.air==null)d.air=1;
  const G=d.goal,o=d.tgt;let td;
  if(d.k==='leeds')td=d.scared>0?1:G==='fish'&&o&&o.f&&o.f.length&&Math.hypot(o.x-d.x,o.y-d.y)<d.r+4.5?.74:1;/* always fully under: feeding it comes up only until its tail tip is just below the surface (dg211) */

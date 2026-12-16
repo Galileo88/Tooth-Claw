@@ -363,7 +363,7 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
     dipping under doesn't blink in and out */
  float und=0.;if(((fl>>7)&1)==1){float wy=vWy.x+dot(vWy.yzw,u),h=wy-uSeaY;vec3 Wp=transpose(mat3(uV))*(vec3(vXY,z)-uV[3].xyz);
   float wob=sin(Wp.x*.83+uNow*4.1)*sin(Wp.z*.71-uNow*3.3);bool fo=h<.55+.5*wob&&h>-.5-.3*wob;if(fo){mat=uFoamM;DI=.22;}
-  if(h<0.){if(!fo)und=1.+floor(clamp(-h/8.,0.,1.)*7.+.5);float zs=z+(uSeaY-wy)/uBy;z=zs+.3+(z-zs)*.005;}}
+  if(h<0.){if(!fo)und=1.+floor(clamp(-h/28.,0.,1.)*14.+.5);/* 15 steps over 28 units (was 7 over 8: anything deeper than 8 went one flat tint, dg212) */float zs=z+(uSeaY-wy)/uBy;z=zs+.3+(z-zs)*.0015;/* .005: parts more than ~60 below the surface went behind it and were cut off in a straight line (a deep kronosaurus showed only its top half, dg212) */}}
  vec4 cl=uP*vec4(vXY,z,1.);gl_FragDepth=cl.z*.5+.5;
  o0=vec4(n,-z);o1=vec4(10.+mat+1000.*float(((fl>>3)&3)+4*((fl>>5)&3)),vM.y,vM.z,DI+2.+8.*float((fl>>1)&3)+32.*und);}`;
 /* pixel billboards: grass, flowers, flames - snapped to whole pixels, depth of their base */
@@ -433,14 +433,14 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
    /* a dot painted on a model blinks and fades with it, instead of leaving a see-through hole */
    if(b.x>2.5&&bm>=0){col=tintc(col,bm/1000);al=FA[(bm/1000)>>2];}
    if(b.x>.5&&uLay==0)col*=mix(vec3(1.),uShC,max(shadowAt(p,a.w,vec3(0.,1.,0.)),cloudAt(p,a.w)*.8)*uShS);}}
- else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.);bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/7.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
+ else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.);bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/14.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
   if(br>0){vec3 s=vec3(0.);for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){if(abs(dx)>br||abs(dy)>br)continue;ivec2 q=p+ivec2(dx,dy);vec4 qb=g1(q);
     if(qb.x<9.5||qb.z!=b.z)continue;vec4 qa=g0(q);if(abs(qa.w-a.w)>3.)continue;s+=qa.xyz;}n=normalize(s);}
   float sh=und?0.:max(m==${MI.volcR}?0.:shadowAt(p,a.w,transpose(mat3(uVc))*n),cloudAt(p,a.w)*.8)*uShS;/* the volcano's rock takes no cast sun shadow (its own coarse self-shadow cut hard dark shapes across it): only its facing and the clouds */
   float I=${AMB3}+(1.-${AMB3})*max(0.,dot(n,uLv))*(1.-sh*.78)+DI;vec4 oT=texelFetch(tMat,ivec2(7,m),0);int nr=int(oT.a*255.+.5);
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=m==${MI.volcR}?texelFetch(tMat,ivec2(max(lv-2,0),m),0).rgb*.8:oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;/* the volcano's outlines follow its shading: two shades darker than the face, so lighter in the sun, still darker than the darkest shadow */if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
-  else col=mix(col,uSea*(1.-.42*ud),.58*(.1+.9*ud));/* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
+  else col=mix(col,uSea*(1.-.35*ud),.62*(.15+.85*ud));/* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
  oc=vec4(col,al);od=vec4(dd,0.,0.,1.);}`;
