@@ -1,4 +1,4 @@
-/* Terra Saura service worker: makes the game installable and playable offline.
+/* Terrasaura service worker: makes the game installable and playable offline.
    build.py copies this file next to the built page as sw.js, filling in VERSION (a hash of every file the game loads)
    and ASSETS (their paths). A new VERSION is a new cache, and the old one is deleted, so an update never mixes files.
 

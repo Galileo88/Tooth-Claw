@@ -14,7 +14,7 @@ function hitchCheck(gapMs,workMs){if(!(gapMs>40)||HID||!ready){HID=document.hidd
  const ln=`${((performance.now()-T0)/1000).toFixed(1).padStart(7)}s  pause ${gapMs.toFixed(0).padStart(4)} ms  game code ${workMs.toFixed(1)}  outside ${Math.max(0,gapMs-workMs).toFixed(1)}  [${state}${state==='play'&&P&&P.wake>0?' waking':''}]  ${top||'-'}`;
  const tn=performance.now(),ev=EVL.filter(e=>tn-e[0]<gapMs+3000).map(e=>e[1]+' '+((tn-e[0])/1000).toFixed(1)+'s ago').join('; ');
  HLOG.push(ln+(ev?'  after: '+ev:''));HCNT++;if(HLOG.length>HLOG_MAX)HLOG.shift();for(const k in SEC)SEC[k]=0}
-function saveLog(){const env=`Terra Saura hitch log\nworld ${WSIZE} ${N}x${N} · ${LOOK} · screen ${innerWidth}x${innerHeight} @${devicePixelRatio} · ${navigator.userAgent}\n`+
+function saveLog(){const env=`Terrasaura hitch log\nworld ${WSIZE} ${N}x${N} · ${LOOK} · screen ${innerWidth}x${innerHeight} @${devicePixelRatio} · ${navigator.userAgent}\n`+
   `GPU: ${(()=>{try{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'unknown'}catch(_){return 'unknown'}})()}\n`+
   `pauses logged: ${HCNT} in ${((performance.now()-T0)/1000).toFixed(0)} s\n\n`;
  const blob=new Blob([env+HLOG.join('\n')+'\n'],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dino-isle-log.txt';document.body.appendChild(a);a.click();
@@ -62,7 +62,7 @@ function logFrame(vw0,vh0){if(!P)return;const rows=[];
 function logInc(why,vw0,vh0){LOGR.inc.push({why:`${why} (t${now.toFixed(2)} day${dayN} time${time.toFixed(2)})`,frames:LOGR.ring.slice(-120)});if(LOGR.inc.length>6)LOGR.inc.shift();
  try{localStorage.setItem('tcDbgLog',logText())}catch(e){}}
 function logText(){let gi='';try{const x=gl&&gl.getExtension('WEBGL_debug_renderer_info');gi=gl?`${x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)} maxTex${gl.getParameter(gl.MAX_TEXTURE_SIZE)} glErr${gl.getError()}`:'no webgl2'}catch(e){gi='gl info failed'}
- const head=`TERRA SAURA DEBUG LOG ${new Date().toISOString()}\n${navigator.userAgent}\nscreen ${innerWidth}x${innerHeight} dpr${DPR} S${S} buffer ${pbW}x${pbH} 3D:${R3.ok} ${gi}\nworld ${WSIZE} seed${WSEED} day${dayN} animals${dinos.length}\n`;
+ const head=`TERRASAURA DEBUG LOG ${new Date().toISOString()}\n${navigator.userAgent}\nscreen ${innerWidth}x${innerHeight} dpr${DPR} S${S} buffer ${pbW}x${pbH} 3D:${R3.ok} ${gi}\nworld ${WSIZE} seed${WSEED} day${dayN} animals${dinos.length}\n`;
  const er=LOGR.err.length?`ERRORS:\n${LOGR.err.join('\n')}\n`:'no script errors\n';
  const inc=LOGR.inc.map((x,i)=>`=== EVENT ${i+1}: ${x.why}\n${x.frames.join('\n')}`).join('\n');
  return head+er+(inc||'no events recorded yet\n')+`\n=== LAST FRAMES\n${LOGR.ring.slice(-60).join('\n')}`}

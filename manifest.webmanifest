@@ -1,6 +1,6 @@
 {
-  "name": "Terra Saura",
-  "short_name": "Terra Saura",
+  "name": "Terrasaura",
+  "short_name": "Terrasaura",
   "description": "A 3D pixel-art dinosaur survival game. Eat or be eaten.",
   "start_url": "./",
   "scope": "./",

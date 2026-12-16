@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Terra Saura</title><meta name="claude:search" content="A 3D pixel-art dinosaur survival game. Explore an island of beaches, jungles, swamps, badlands and snowfields, hunt or hide from roaming dinosaurs and herds, and survive by eating, drinking and fighting. Blocky voxel-style graphics with real creature roars and area ambience; similar to survival sandbox games.">
+<title>Terrasaura</title><meta name="claude:search" content="A 3D pixel-art dinosaur survival game. Explore an island of beaches, jungles, swamps, badlands and snowfields, hunt or hide from roaming dinosaurs and herds, and survive by eating, drinking and fighting. Blocky voxel-style graphics with real creature roars and area ambience; similar to survival sandbox games.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><meta name="theme-color" content="#120a06">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Terra Saura">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Terrasaura">
 <style>
 /* VOICE: tense but playful jungle adventure, like a lost 16-bit cartridge
    IDEA: a living pixel diorama of a lost island, seen from above like a toy box
@@ -56,9 +56,9 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 </style>
 </head>
 <body class="title">
-<div id="boot"><div id="bootArt"><img src="img/splash_terrasaura.webp" alt=""></div><div id="bootPress"></div><img id="bootMark" src="img/studio_mark.webp" alt="SuperBusy Studios"><div id="bootCopy">&copy; 2026 SuperBusy Studios. All rights reserved.</div><video id="logoVid" src="video/superbusy_logo.mp4" playsinline webkit-playsinline preload="auto"></video><div id="bootLoadArt"><img src="img/loading_terrasaura.webp" alt="Terra Saura"></div><div id="bootLoad"><div class="lb"><i id="bootBar"></i></div><div id="bootTip"></div></div></div>
+<div id="boot"><div id="bootArt"><img src="img/splash_terrasaura.webp" alt=""></div><div id="bootPress"></div><img id="bootMark" src="img/studio_mark.webp" alt="SuperBusy Studios"><div id="bootCopy">&copy; 2026 SuperBusy Studios. All rights reserved.</div><video id="logoVid" src="video/superbusy_logo.mp4" playsinline webkit-playsinline preload="auto"></video><div id="bootLoadArt"><img src="img/loading_terrasaura.webp" alt="Terrasaura"></div><div id="bootLoad"><div class="lb"><i id="bootBar"></i></div><div id="bootTip"></div></div></div>
 <canvas id="gl" aria-hidden="true"></canvas>
-<canvas id="cv" aria-label="Terra Saura game world"></canvas>
+<canvas id="cv" aria-label="Terrasaura game world"></canvas>
 <div id="hurt"></div><div id="perf" class="ui pn" aria-live="off"></div><div id="wakefade"></div><div id="rot" role="alert"><canvas id="rotIc" width="16" height="16"></canvas>Turn your phone sideways</div><canvas id="frost" width="160" height="90" aria-hidden="true"></canvas>
 
 <style>
@@ -605,7 +605,7 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
   <div class="tablet mpanel mtitle">
     <canvas id="caveArt" aria-hidden="true"></canvas>
     <canvas id="trex" width="1" height="1" aria-hidden="true"></canvas>
-    <h1 class="mlogo"><img src="img/New_title.webp" alt="Terra Saura" width="512" height="322"></h1>
+    <h1 class="mlogo"><img src="img/New_title.webp" alt="Terrasaura" width="512" height="322"></h1>
     <p class="tag">Eat or be eaten</p>
     <div class="mmid">
         <nav class="mnav" aria-label="Main menu">
@@ -2894,7 +2894,7 @@ function maskIcon(rows,col,hi,lo){const h=rows.length,w=rows[0].length,W=w+2,H=h
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x-1,Y=y-1;if(on(X,Y))D[y*W+x]=C32(!on(X,Y-1)||!on(X-1,Y)?hi:!on(X,Y+1)||!on(X+1,Y)?lo:col);
   else if(on(X-1,Y)||on(X+1,Y)||on(X,Y-1)||on(X,Y+1))D[y*W+x]=C32('#120c08')}})}
 
-/* ===== Terra Saura: game ===== */
+/* ===== Terrasaura: game ===== */
 const $=id=>document.getElementById(id);
 /* one random source for everything. It can be restarted from a seed: each world is built from its own seed (WSEED), so
    the same seed always builds the same island, and a save only has to keep the seed plus what has changed since */
@@ -9125,7 +9125,7 @@ function hitchCheck(gapMs,workMs){if(!(gapMs>40)||HID||!ready){HID=document.hidd
  const ln=`${((performance.now()-T0)/1000).toFixed(1).padStart(7)}s  pause ${gapMs.toFixed(0).padStart(4)} ms  game code ${workMs.toFixed(1)}  outside ${Math.max(0,gapMs-workMs).toFixed(1)}  [${state}${state==='play'&&P&&P.wake>0?' waking':''}]  ${top||'-'}`;
  const tn=performance.now(),ev=EVL.filter(e=>tn-e[0]<gapMs+3000).map(e=>e[1]+' '+((tn-e[0])/1000).toFixed(1)+'s ago').join('; ');
  HLOG.push(ln+(ev?'  after: '+ev:''));HCNT++;if(HLOG.length>HLOG_MAX)HLOG.shift();for(const k in SEC)SEC[k]=0}
-function saveLog(){const env=`Terra Saura hitch log\nworld ${WSIZE} ${N}x${N} · ${LOOK} · screen ${innerWidth}x${innerHeight} @${devicePixelRatio} · ${navigator.userAgent}\n`+
+function saveLog(){const env=`Terrasaura hitch log\nworld ${WSIZE} ${N}x${N} · ${LOOK} · screen ${innerWidth}x${innerHeight} @${devicePixelRatio} · ${navigator.userAgent}\n`+
   `GPU: ${(()=>{try{const e=gl.getExtension('WEBGL_debug_renderer_info');return e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'unknown'}catch(_){return 'unknown'}})()}\n`+
   `pauses logged: ${HCNT} in ${((performance.now()-T0)/1000).toFixed(0)} s\n\n`;
  const blob=new Blob([env+HLOG.join('\n')+'\n'],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dino-isle-log.txt';document.body.appendChild(a);a.click();
@@ -9173,7 +9173,7 @@ function logFrame(vw0,vh0){if(!P)return;const rows=[];
 function logInc(why,vw0,vh0){LOGR.inc.push({why:`${why} (t${now.toFixed(2)} day${dayN} time${time.toFixed(2)})`,frames:LOGR.ring.slice(-120)});if(LOGR.inc.length>6)LOGR.inc.shift();
  try{localStorage.setItem('tcDbgLog',logText())}catch(e){}}
 function logText(){let gi='';try{const x=gl&&gl.getExtension('WEBGL_debug_renderer_info');gi=gl?`${x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)} maxTex${gl.getParameter(gl.MAX_TEXTURE_SIZE)} glErr${gl.getError()}`:'no webgl2'}catch(e){gi='gl info failed'}
- const head=`TERRA SAURA DEBUG LOG ${new Date().toISOString()}\n${navigator.userAgent}\nscreen ${innerWidth}x${innerHeight} dpr${DPR} S${S} buffer ${pbW}x${pbH} 3D:${R3.ok} ${gi}\nworld ${WSIZE} seed${WSEED} day${dayN} animals${dinos.length}\n`;
+ const head=`TERRASAURA DEBUG LOG ${new Date().toISOString()}\n${navigator.userAgent}\nscreen ${innerWidth}x${innerHeight} dpr${DPR} S${S} buffer ${pbW}x${pbH} 3D:${R3.ok} ${gi}\nworld ${WSIZE} seed${WSEED} day${dayN} animals${dinos.length}\n`;
  const er=LOGR.err.length?`ERRORS:\n${LOGR.err.join('\n')}\n`:'no script errors\n';
  const inc=LOGR.inc.map((x,i)=>`=== EVENT ${i+1}: ${x.why}\n${x.frames.join('\n')}`).join('\n');
  return head+er+(inc||'no events recorded yet\n')+`\n=== LAST FRAMES\n${LOGR.ring.slice(-60).join('\n')}`}
@@ -12279,7 +12279,7 @@ body.pad #coPCcopy{display:none}
 <style id="ochre-panels">
 /* the painted logo is the title: cream letters outlined in charcoal under a red-ochre sun */
 .mtitle h1.mlogo{margin:0;line-height:0;font-size:0}
-.mtitle h1.mlogo img{display:block;height:calc(var(--tw) * .25);/* (Terra Saura: a stone plaque, about 3:2, so taller than the old wide wordmark) */width:auto;max-width:calc(var(--tw) - 100px);object-fit:contain;filter:drop-shadow(0 3px 0 rgba(20,14,10,.55))}
+.mtitle h1.mlogo img{display:block;height:calc(var(--tw) * .25);/* (Terrasaura: a stone plaque, about 3:2, so taller than the old wide wordmark) */width:auto;max-width:calc(var(--tw) - 100px);object-fit:contain;filter:drop-shadow(0 3px 0 rgba(20,14,10,.55))}
 .mtitle .tag{margin-top:2px}
 @media(max-height:460px) and (orientation:landscape){#title .mtitle{padding-bottom:16px}#title .mtitle .mnav{gap:4px}#title .mtitle .mb{height:30px}.mtitle h1.mlogo img{height:calc(var(--tw) * .2);filter:drop-shadow(0 2px 0 rgba(20,14,10,.55))}}
 </style>
