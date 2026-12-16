@@ -1,6 +1,7 @@
 
 .ov{position:fixed;inset:0;z-index:6;display:none;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 .ov.on{display:flex}
+#title{overflow:hidden;touch-action:none}#title .mtitle{max-height:none!important;overflow:visible!important;flex-shrink:0}/* the title menu never scrolls (its panel used to cap its height and scroll its contents): it's scaled to fit instead (fitTitle, 20; dg223) */
 #title{align-items:flex-end;background:linear-gradient(to top,rgba(6,18,14,.96),rgba(6,18,14,.6) 50%,rgba(6,18,14,0) 82%)}
 .card{max-width:580px}
 #trex{display:block;height:auto;margin:0 0 4px -12px;max-width:80vw}

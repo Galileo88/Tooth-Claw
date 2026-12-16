@@ -42,6 +42,14 @@ function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PI
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
 addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
+/* the title menu never scrolls (dg223): if its panel is taller (or wider) than what the screen actually shows (Safari's
+   bars included: visualViewport), it's scaled down to fit, centred */
+function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelector('.mtitle');if(!c||!t.classList.contains('on'))return;
+ c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(1,H/r.height,W/r.width);
+ if(s<.999){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0}
+for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
+setInterval(fitTitle,1500);
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
