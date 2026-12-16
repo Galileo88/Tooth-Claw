@@ -38,9 +38,18 @@ mat('trbKA',['#6a6250','#8e846c','#b2a88a','#d0c6a6','#e6dec0'],'#221e16');
 mat('trbLA',['#1e1612','#2c201a','#3c2c22','#4c382c','#5c4636'],'#0a0706');
 mat('catA',['#1e221f','#2a302b','#384038','#475046','#566055','#66705f'],'#080a08');
 mat('catSA',['#080908','#0e100e','#141714','#1b1f1b','#232823'],'#030403');
+/* the lagoon's apex kronosaurus and elasmosaurus (dg224): near-black backs with the isle's dark green-grey, pale grey bellies */
+mat('kroA',['#0b0f12','#12181d','#1b232a','#263038','#323e46','#404e56'],'#040608');
+mat('kroSA',['#080b0e','#0d1216','#141a20','#1d252c','#27313a'],'#040608');
+mat('kroBA',['#3e463f','#58625a','#747e74','#8e988c'],'#0a0c0a');
+mat('elaA',['#0c1210','#151e1a','#202b25','#2c3a32','#3a4a40'],'#050806');
+mat('elaSA',['#080c0a','#0e1411','#151e19','#1e2a23','#28362e'],'#050806');
+mat('elaBA',['#464c42','#62685c','#80867a','#9ca294'],'#0c0e0b');
 APXM.push({rap:'rapA',rapS:'rapSA',rapB:'rapBA'},
  {trb:'trbA',trbD:'trbDA',trbN:'trbNA',trbS:'trbSA',trbW:'trbWA',trbR:'trbRA',trbK:'trbKA',trbL:'trbLA'},
- {cat:'catA',catS:'catSA'});
+ {cat:'catA',catS:'catSA'},
+ {kro:'kroA',kroS:'kroSA',kroB:'kroBA'},
+ {ela:'elaA',elaS:'elaSA',elaB:'elaBA'});
 
 /* ---- models ---- */
 /* an iron boulder: a lump of dark meteorite iron, pitted, with rust in its hollows and bright metal where it's been
@@ -102,7 +111,10 @@ const spaced2=(x,y)=>MNDS().every(q=>Math.hypot(q.x-x,q.y-y)>CRT.Rn*.12)&&(PL.le
 /* kind, how many in the group, apex (bsz: drawn bigger; hp: times its kind's), shore: lives by the lagoon */
 const APX=[{k:'raptor',n:()=>3,ap:1,bz:1.25,hk:2.2},{k:'rex',n:()=>2,ap:1,bz:1.22,hk:2.2},{k:'terrorbird',n:()=>1,ap:1,bz:1.3,hk:2.2},
  {k:'saber',n:()=>1,ap:1,bz:1.3,hk:2.2},{k:'spino',n:()=>1,ap:1,bz:1.2,hk:2.2,shore:1},
- {k:'para',n:()=>3+(R()*3|0)},{k:'stego',n:()=>1+(R()<.5?1:0)},{k:'trike',n:()=>1+(R()<.5?1:0)}];
+ {k:'para',n:()=>3+(R()*3|0)},{k:'stego',n:()=>1+(R()<.5?1:0)},{k:'trike',n:()=>1+(R()<.5?1:0)},
+ /* the crater lagoon's own (dg224): an apex kronosaurus and a pair of apex elasmosaurs, born in it and never leaving it
+    (swimOkD, 09); added last, so older saves' come-back days (P.apxT) still line up */
+ {k:'krono',n:()=>1,ap:1,bz:1.3,hk:2.2,sea:1},{k:'elasmo',n:()=>2,ap:1,bz:1.25,hk:2.2,sea:1}];
 /* P.apxT: when each apex kind may come back after it was wiped out (game days; a flat list, in APX order) */
 function apxDied(d){const i=APX.findIndex(a=>a.k===d.k);if(i<0)return;if(dinos.some(o=>o!==d&&o.isl&&o.k===d.k&&live(o)))return;
  const T=P.apxT||(P.apxT=APX.map(()=>0));T[i]=gameDays()+3+R()*2;logEv('apex island '+d.k+' wiped out; back on day '+T[i].toFixed(1))}
@@ -110,8 +122,8 @@ function apxDied(d){const i=APX.findIndex(a=>a.k===d.k);if(i<0)return;if(dinos.s
 function apxManage(){if(!CRT||!P||!SPR.rex)return;if(Math.hypot(P.x-CRT.x,P.y-CRT.y)>CRT.Rn*1.12+SPN)return;apxStray();
  APX.forEach((a,i)=>{if(dinos.some(d=>d.isl&&d.k===a.k&&!d.dead&&!d.dying))return;if(a.ap&&gameDays()<((P.apxT||[])[i]||0))return;if(R()<.5)return;apxSpawn(a)})}
 function apxSpawn(a){const C=CRT,s=SP[a.k],far=16*SPF/15;
- for(let t=0;t<80;t++){const an=R()*TAU,d=(a.shore?.42+R()*.14:.46+R()*.66)*C.Rn,x=C.x+Math.cos(an)*d,y=C.y+Math.sin(an)*d,pd=nearPD(x,y);
-  if(pd<far||pd>SPN||!crtZone(x,y))continue;
+ for(let t=0;t<80;t++){const an=R()*TAU,d=(a.sea?R()*.42:a.shore?.42+R()*.14:.46+R()*.66)*C.Rn,x=C.x+Math.cos(an)*d,y=C.y+Math.sin(an)*d,pd=nearPD(x,y);
+  if(pd<far||pd>SPN||!crtZone(x,y)||(a.sea&&!inLagoon(x,y)))continue;
   ISLSP=1;let ok=false;const k0=dinos.length;try{ok=spawnGroup(a.k,a.n(),0,[x,y])}finally{ISLSP=0}if(!ok)continue;
   for(let i=k0;i<dinos.length;i++){const e=dinos[i];e.isl=1;if(a.ap&&!e.baby){e.apex=1;e.bsz=a.bz;e.hp=s.hp*a.hk}}
   logEv('apex island: '+a.k+' x'+(dinos.length-k0));return true}

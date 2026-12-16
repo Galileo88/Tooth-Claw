@@ -218,7 +218,7 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
    b.wp+=dt*(fk.st==='flee'?4.6:3.2)}}
  if(flocks.some(fk=>nearPD(fk.x,fk.y)>DESP+4))flocks=flocks.filter(fk=>nearPD(fk.x,fk.y)<=DESP+4)}
-function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOk(tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
+function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOkD(d,tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
 function wake(d){const a=d.ang+PI+(R()-.5)*1.2,r=d.r*(.9+R()*.8);parts.push({x:d.x+Math.cos(a)*r,y:d.y+Math.sin(a)*r,z:0,vx:0,vy:0,vz:0,g:0,l:.45+R()*.4,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.3?2:1,pt:1})}
 function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d.bored=(d.bored||0)-dt;d.bite=Math.max(0,d.bite-dt);
  if(d.dying){d.dying+=dt;if(R()<dt*8)wake(d);if(d.dying>1.6){d.dead=true;anyDead=true}return}
@@ -227,16 +227,18 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  if(s.carn){const f=nearFire(d.x,d.y,3.8)||heldTorchNear(d.x,d.y,2.6);if(f){d.scared=1.5;d.fx=f.x;d.fy=f.y}}
  foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
  if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,1);d.wind-=dt;d.wLast=Math.max(0,d.wind);const q=d.wo,f=d.wf&&nearFish(d.wf,d.x,d.y);tg=q?Math.atan2(q.y-d.y,q.x-d.x):f?Math.atan2(f.y-d.y,f.x-d.x):Math.atan2(dy,dx);
+  /* it strikes on the move, like the land hunters (Tavis: they stopped to attack; dg224): still swimming at what it's going for */
+  if(d.k!=='leeds'){const T=q||f||(pl?P:null);if(T){gx=T.x;gy=T.y;sp=s.spd*.8}}
   if(d.wind<=0){d.bite=.35;burst(d.x+Math.cos(d.ang)*d.r*1.5,d.y+Math.sin(d.ang)*d.r*1.5,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',d.x,d.y,16,.8);
-   if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.5)bite(d,q)}else if(d.wf){gulp(d,d.wf);d.wf=null}else if(pl&&dist<rch+.25)hitPlayer(d);d.cd=s.cool}}
+   if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.5)bite(d,q)}else if(d.wf){gulp(d,d.wf);d.wf=null}else if(pl&&dist<rch+.6&&Math.abs(angD(Math.atan2(dy,dx),d.ang))<1.3)hitPlayer(d);d.cd=s.cool;if(d.k!=='leeds'&&!q&&!d.wf)d.pass=.6+R()*.5}}
  else if(d.scared>0){gx=d.x+(d.x-d.fx);gy=d.y+(d.y-d.fy);sp=s.wsp*1.6;d.st='wander'}
  else if(d.bite>0);
  else if(G==='flee'&&live(o)){gx=d.x+(d.x-o.x)*2;gy=d.y+(d.y-o.y)*2;sp=s.spd;d.st='flee'}
  /* fish: swim at the nearest one and lunge when the jaws can reach */
  else if(G==='fish'&&d.k==='leeds'&&o&&o.f.length)[gx,gy,sp]=leedsFeed(d,o,dt);
  else if(G==='fish'&&o&&o.f.length){const f=nearFish(o,d.x,d.y),q=Math.hypot(f.x-d.x,f.y-d.y);d.st='hunt';
-  if(q<s.reach+d.r*.9){if(d.cd<=0){d.wind=s.wind*.8;d.wf=o}tg=Math.atan2(f.y-d.y,f.x-d.x)}else{gx=f.x;gy=f.y;sp=s.spd*.85}}
- else if(G==='prey'&&live(o)){const q=near2(o,d);d.st='hunt';if(q<s.reach+d.r+o.r){if(d.cd<=0){d.wind=s.wind;d.wo=o}tg=Math.atan2(o.y-d.y,o.x-d.x)}else{gx=o.x;gy=o.y;sp=s.spd}}
+  if(q<s.reach+d.r*.9&&d.cd<=0){d.wind=s.wind*.8;d.wf=o}gx=f.x;gy=f.y;sp=s.spd*(q<s.reach+d.r?.6:.85)}
+ else if(G==='prey'&&live(o)){const q=near2(o,d);d.st='hunt';if(q<s.reach+d.r+o.r&&d.cd<=0&&Math.abs(angD(Math.atan2(o.y-d.y,o.x-d.x),d.ang))<1.1){d.wind=s.wind;d.wo=o}gx=o.x;gy=o.y;sp=s.spd*(q<s.reach+d.r+o.r?.8:1)}
  else if(G==='feed'&&o&&o.meat>.05&&!o.fade){const q=near2(o,d);d.st='feed';
   if(q>o.r+d.r*.6+.4){gx=o.x;gy=o.y;sp=s.wsp*1.3}
   else{tg=Math.atan2(o.y-d.y,o.x-d.x);if((d.ft-=dt)<=0){const h=HUN[d.k];d.ft=h.ft*(.8+R()*.4);d.bite=.35;o.meat-=h.m;d.hun=Math.max(0,d.hun-h.b);wake(d);o.jolt=.25;burst(o.x,o.y,'#b0262e',5,2,.8)}}}/* each mouthful jerks the body and clouds the water red */
@@ -245,21 +247,38 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
   if(q<s.reach+d.r+1.3){if(d.cd<=0){d.bite=.35;d.cd=s.cool;wreckTrap(d,o);setG(d,null);d.gu=10}}else{gx=o.x;gy=o.y;sp=s.spd*.7}}
  else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&s.dmg>0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
   if(hunt){if(d.st!=='chase'){d.st='chase';d.chT=0;if(d.k==='krono'&&!kronoSeen){kronoSeen=1;nSndAt('ocean_dino_bite',d.x,d.y,24,.6)}}
-   if(dist<rch){d.chT=0;if(d.cd<=0&&atSurf(d)&&!(d.nk>.3))d.wind=s.wind;tg=Math.atan2(dy,dx)}/* an elasmosaurus strikes once its neck is up (dg215) *//* it bites you only once it has risen to the surface (dg210) */else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
-  else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
+   /* it keeps swimming at you all through the strike (it starts the lunge a little before it's in reach, while you're in
+      front of it), so a miss carries it on past and it sweeps round for another pass (dg224) */
+   const lead=s.spd*s.wind*.5;gx=P.x;gy=P.y;sp=s.spd*(dist<rch+lead?.8:1);
+   /* a pass: close by with you off to its side (inside the circle it can turn in), or just after a strike, it runs on
+      straight out for a moment and then swings round wide for another go, rather than circling you tight */
+   if(d.pass>0){d.pass-=dt;gx=d.x+Math.cos(d.ang)*6;gy=d.y+Math.sin(d.ang)*6;sp=s.spd}
+   else if(dist<rch+1.5&&Math.abs(angD(Math.atan2(dy,dx),d.ang))>1.3)d.pass=.9+R()*.7;
+   else if(dist<rch+lead){d.chT=0;if(d.cd<=0&&atSurf(d)&&!(d.nk>.3)&&Math.abs(angD(Math.atan2(dy,dx),d.ang))<1)d.wind=s.wind}/* an elasmosaurus strikes once its neck is up (dg215) *//* it bites you only once it has risen to the surface (dg210) */else if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}
+  else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;const q=Math.hypot(gx-d.x,gy-d.y);
+   /* (a kronosaurus or an elasmosaurus cruises on to the next spot rather than pulling up at each one) */
+   if(q<d.r+1&&d.k!=='leeds'){pickSwim(d);gx=d.tx;gy=d.ty}if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
  if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
     go (around anything in the way, looking a body length ahead) and slowing in a tight turn, so it sweeps round in an
     arc instead of sliding sideways or spinning on the spot like the smaller swimmers */
   const want=Math.atan2(gy-d.y,gx-d.x),la=d.r+2;let a0=null;
-  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOk(d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
+  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOkD(d,d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
   if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
   turn(d,a0,dt,s.tr);const df=Math.abs(((a0-d.ang)%TAU+TAU*1.5)%TAU-PI),v=sp*Math.max(.35,Math.cos(Math.min(df,1.35)));
-  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
+  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOkD(d,nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
   sp=0;tg=null}
- if(sp){const want=Math.atan2(gy-d.y,gx-d.x);let ok=false;
-  for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){const a=want+o*d.side,nx=d.x+Math.cos(a)*sp*dt,ny=d.y+Math.sin(a)*sp*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny;tg=a;ok=true;break}}
-  if(!ok){d.wt=0;d.side=-d.side}}
+ /* a kronosaurus or an elasmosaurus (dg224; Tavis: they stopped and turned on the spot): like the great fish it swims
+    forward along the way it faces, turning toward where it wants to go along an arc about its own size (never tighter
+    than about 1.6 body radii at speed), easing off a little in a tight turn rather than stopping, and speeding up and
+    slowing down gradually (d.cvel). Looking ahead (further the faster it goes), it bears off round anything in the way */
+ if(d.k!=='leeds'&&(sp||tg!==null||d.cvel>.05)){const v0=d.cvel||0,Rt=d.r*1.6*(d.bsz||1),want=sp?Math.atan2(gy-d.y,gx-d.x):tg!==null?tg:d.ang,la=d.r+1.2+v0*.5;let a0=null;
+  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3,3]){const a=want+o*d.side;if(swimOkD(d,d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
+  if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
+  const df=Math.abs(angD(a0,d.ang)),vt=sp*Math.max(.45,Math.cos(Math.min(df,1.3)));d.cvel=v0+Math.max(-2.2*dt,Math.min(1.6*dt,vt-v0));
+  turn(d,a0,dt,Math.min(s.tr,Math.max(.55,(d.cvel+.3)/Rt)));
+  const nx=d.x+Math.cos(d.ang)*d.cvel*dt,ny=d.y+Math.sin(d.ang)*d.cvel*dt;if(swimOkD(d,nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0;d.cvel*=.5}
+  tg=null;sp=0}
  seaDepth(d,dt,dist,pl);
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*.2;d.run=false;if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
  if(d.mv){d.wp+=mvd/s.cyc;if(R()<dt*7&&!(d.dep>.12))wake(d)}else d.it+=dt;

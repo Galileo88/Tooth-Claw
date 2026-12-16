@@ -7,11 +7,17 @@
 /* vines: walk into one from its foot to climb up it, or off the edge where it hangs to climb down. Pushing toward the
    rock climbs, away from it goes down, no push hangs there (no stamina either way while hanging). Climbing up costs
    stamina (a double face twice as much as a single); run out, or press Jump, and you let go and fall */
+/* a vine on the tall back face of a double cliff, with a lower wall standing a little in front of it (a lip between the two):
+   how far out from the vine's face line the rock reaches at height h (tiles; 0 above the lower wall's top). The climber
+   hangs that far out (plus .3), so below the lip they're on the lower wall and step in over the lip on the way up (they
+   were held at the back face, on top of the lip: grabbing the vine put them on the ledge, half way up; dg224) */
+function vReach(v,h){if(v.spire||v.h1-v.h0<CTH*1.5)return 0;if(!v.rch){v.rch=[];for(let s=.12;s<=1.6;s+=.02)v.rch.push([s,cliffH(v.x+v.nx*s,v.y+v.ny*s)])}
+ let m=0;for(const[s,ch]of v.rch)if(ch>=h+.5&&s>m)m=s;return m}
 function vineCheck(ix,iy){if(!VINES.length&&!SVINES.length)return false;let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1;wx/=q;wy/=q;const h=cliffH(P.x,P.y);
- for(const v of SVINES.length?VINES.concat(SVINES):VINES){const dx=P.x-v.x,dy=P.y-v.y;if(dx*dx+dy*dy>1.6)continue;const sd=dx*v.nx+dy*v.ny,tt=Math.abs(-dx*v.ny+dy*v.nx),al=wx*v.nx+wy*v.ny;if(tt>.45)continue;
-  if(sd>0&&sd<.9&&al<-.6&&Math.abs(h-v.h0)<6&&P.sta>0&&!P.ex){P.climb={v,h:v.h0+1};return true}
+ for(const v of SVINES.length?VINES.concat(SVINES):VINES){const dx=P.x-v.x,dy=P.y-v.y;if(dx*dx+dy*dy>3.2)continue;const sd=dx*v.nx+dy*v.ny,tt=Math.abs(-dx*v.ny+dy*v.nx),al=wx*v.nx+wy*v.ny;if(tt>.45)continue;
+  const r0=vReach(v,v.h0+1);if(sd>r0&&sd<r0+.9&&al<-.6&&Math.abs(h-v.h0)<6&&P.sta>0&&!P.ex){P.climb={v,h:v.h0+1,s:r0};return true}
   /* from the top: anywhere you can get to within 1.1 tiles of the lip (the edge stops you short of it in places) */
-  if(sd<.02&&sd>-1.1&&al>.6&&Math.abs(h-v.h1)<6){P.climb={v,h:v.h1-1};return true}}return false}
+  if(sd<.02&&sd>-1.1&&al>.6&&Math.abs(h-v.h1)<6){P.climb={v,h:v.h1-1,s:0};return true}}return false}
 function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  /* over the top: a short walk in off the lip, on rails (nothing to steer, no letting go), ending on open ground */
  if(C.off){const o=C.off;o.t=Math.min(o.T,o.t+dt);const u=o.t/o.T;jumpQ=false;P.x=o.x0+(o.x1-o.x0)*u;P.y=o.y0+(o.y1-o.y0)*u;P.wp+=dt*2.2/gaitTiles(HG.walk);
@@ -19,7 +25,11 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  if(jumpQ){jumpQ=false;vineLetGo(.45);return}
  let dir=0;if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1,al=(wx*v.nx+wy*v.ny)/q;dir=al<-.3?1:al>.3?-1:0}
  if(dir){C.h+=dir*(dir>0?30:42)*dt;P.sta-=dt*(dir>0?16:6);P.wp+=dt*2.4;if(P.sta<=0){P.sta=0;P.ex=true;vineLetGo(.3);return}}
- P.x=v.x+v.nx*.3;P.y=v.y+v.ny*.3;P.ang=Math.atan2(-v.ny,-v.nx);
+ /* out in front of whatever rock is at this height (vReach), moving in or out to it at a climbing pace; never lower than
+    the rock under the hands (coming down onto the lip you stand on it while stepping out over its edge) */
+ const tg=vReach(v,C.h),s0=C.s??tg;C.s=s0+Math.max(-dt*1.6,Math.min(dt*1.6,tg-s0));
+ P.x=v.x+v.nx*(.3+C.s);P.y=v.y+v.ny*(.3+C.s);P.ang=Math.atan2(-v.ny,-v.nx);
+ if(tg>C.s+.005){const fl=cliffH(P.x,P.y)-.6;if(C.h<fl)C.h=fl}
  if(C.h>=v.h1&&v.spire){perchOn(v);return}
  if(C.h>=v.h1){P.jv=0;/* still out over the foot this frame: keep the height of the top (zeroing it drew you a level down
    for a frame, a flicker, before the walk in began) */P.jz=Math.max(0,v.h1-gz(P.x,P.y));
@@ -31,9 +41,9 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
   const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
   for(let d=.25;d<=1.8;d+=.05){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(run(d)){C.h=v.h1;C.off={x0:P.x,y0:P.y,x1:x,y1:y,t:0,T:Math.max(.18,Math.hypot(x-P.x,y-P.y)/2.2)};return}}
   P.climb=null;P.jz=0;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
- if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;for(const d of[.5,.65,.85]){const x=v.x+v.nx*d,y=v.y+v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
+ if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;const r0=vReach(v,v.h0+1);for(const d of[.5,.65,.85]){const x=v.x+v.nx*(d+r0),y=v.y+v.ny*(d+r0);if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  P.jz=Math.max(.01,C.h-gz(P.x,P.y));P.jv=dir>0?.5:dir<0?-.5:0}
-function vineLetGo(push){const C=P.climb,v=C.v;P.climb=null;let x1=v.x+v.nx*(.3+push),y1=v.y+v.ny*(.3+push);if(!pStand(x1,y1)){x1=v.x+v.nx*.6;y1=v.y+v.ny*.6}
+function vineLetGo(push){const C=P.climb,v=C.v,r=C.s||0;P.climb=null;let x1=v.x+v.nx*(.3+r+push),y1=v.y+v.ny*(.3+r+push);if(!pStand(x1,y1)){x1=v.x+v.nx*(.6+r);y1=v.y+v.ny*(.6+r)}
  const w=!land(x1,y1),h1=w?Math.min(v.h0,gz(x1,y1)):cliffH(x1,y1),drop=Math.max(0,C.h-h1);if(drop<1){P.jz=0;P.x=x1;P.y=y1;return}
  P.fall={x0:P.x,y0:P.y,x1,y1,h0:C.h,h1,t:0,T:Math.sqrt(2*drop/JUMP_G),w,v0:0}}
 function dropStart(){if(AC&&!dropStart.pre){dropStart.pre=1;sBuf(NS(lookK('falling')))}/* the yell is loaded on the first jump, ready by the first fall */
@@ -57,14 +67,44 @@ function dropStep(dt){const F=P.fall;F.t+=dt;if(!F.yd&&F.h0-F.h1>=CTH*1.5&&F.t>=
  if(F.w||!land(P.x,P.y)){burst(P.x,P.y,'#d8f4ff',12,10,1,1);return}
  puff(P.x,P.y,'dust');nSnd(lookK('land'),.8);const lv=Math.round((F.h0-F.h1-6)/CTH);
  if(lv>=1){flash=1;shake=Math.max(shake,lv>=2?.7:.45);rumble(lv>=2?1:.7,.5,lv>=2?320:220);pHurtSnd();P.hurt=.3;burst(P.x,P.y,'#e03a3a',lv>=2?12:8,14,1,1);hurtP(lv>=2?50:25,'fall')}}
-/* how far a creature keeps from unwalkable cliff ground: its body radius and a little more, so it neither hangs over
-   an edge on top nor pokes into the rock at a foot. One already closer may still move away from the edge */
-function cliffClear(e,x,y){if(!CDG||!e.dino||e.sp.fly)return true;const need=Math.min(1.1,e.r+.12),c=gridAt(CDG,x,y);
- if(c<need){const c0=gridAt(CDG,e.x,e.y);if(!(c0<need&&c>c0+1e-5))return false}
- /* and its head, which reaches out in front of the body (Tavis: heads poked into walls): the spot about where the head
-    is must be off the cliff band too, unless this step takes the head further from it */
- const hr=headR(e);if(hr>0){const ca=Math.cos(e.ang),sa=Math.sin(e.ang),h1=gridAt(CDG,x+ca*hr,y+sa*hr);if(h1<.08){const h0=gridAt(CDG,e.x+ca*hr,e.y+sa*hr);if(!(h1>h0+1e-5))return false}}
- return true}
+/* how far a creature keeps from cliffs: its whole body, not just its middle (Tavis: heads, tails and halves of bodies
+   went into the rock, or hung over a lip). The body is the model's own footprint (its first frame, scaled to the animal):
+   points along its length from tail to nose, about every half tile so no cliff band (at least that wide) slips between
+   two, and one each side of the middle. Each must be off the band (CDG: distance to ground that can't be stood on) by a
+   margin, and at the height the animal stands at (a point past the band on a top above, or out over a drop, fails).
+   bodyClr: the worst point's margin (<0: something is in the rock or over the edge). dg224 */
+const FPC={};function fpOf(e){const k=(e.mdk||e.k)+'|'+(e.bsz||1);if(FPC[k]!==undefined)return FPC[k];const md=MD[e.mdk||e.k]||MD[e.k];
+ if(!md||!md.ex)return null;/* (models come in as the game loads: none yet, look again next time) */
+ const sc=(e.bsz||1)/TU,F=md.ex[1]*sc,B=-md.ex[0]*sc,W=md.ex[3]*sc,pts=[],n=Math.max(2,Math.ceil((F+B)*.9/.45));
+ for(let i=0;i<=n;i++){const t=-B*.9+(F+B)*.9*i/n;if(Math.abs(t)<.2)continue;const end=Math.min(Math.abs(t)/(t>0?F:B),1);pts.push([t,0,end>.8?.03:.1])}
+ if(W>.25)pts.push([0,W*.7,.06],[0,-W*.7,.06]);return FPC[k]={F,B,W,pts}}
+/* (when something is in the way, how much: the shortfalls added up, a whole one for each point at another height, so
+   backing a head out of the rock bit by bit counts as better each step and the animal can work itself free) */
+function bodyClr(e,x,y,a){const f=fpOf(e),c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return c0;const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=c0,bad=c0<0?-c0:0;
+ for(const[t,l,nd]of f.pts){const px=x+ca*t-sa*l,py=y+sa*t+ca*l,c=gridAt(CDG,px,py)-nd;if(c<m)m=c;if(c<0)bad-=c;
+  if(Math.abs(cliffH(px,py)-h)>12&&land(px,py))bad+=1+Math.max(0,c)}/* (past the band: the further past, the worse) */
+ return bad>0?-bad:m}
+const bodyCk=e=>CDG&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
+function cliffClear(e,x,y){if(!bodyCk(e))return true;
+ /* never a step that changes level (a shove by a boulder, a knock-back: across a thin band onto the top, a pop) */
+ const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
+ const q=Math.hypot(x-e.x,y-e.y);if(q>.3)for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false}
+ const c=bodyClr(e,x,y,e.ang);if(c>=0)return true;
+ /* one already too close may still move to where it's less so */
+ return c>bodyClr(e,e.x,e.y,e.ang)+1e-5}
+/* turning near a cliff: a turn that would swing the head or tail into the rock is held, and the animal backs off a little
+   (the way that frees it most) so it can come round */
+function turnClr(e,a0,dt){if(!bodyCk(e)||!land(e.x,e.y))return true;const c=bodyClr(e,e.x,e.y,e.ang);if(c>=0)return true;const c0=bodyClr(e,e.x,e.y,a0);if(c>c0-1e-5)return true;
+ const st=Math.min(.12,1.2*dt);let bx=0,by=0,bc=c;for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(!canStand(x,y,e.r))continue;const v=bodyClr(e,x,y,e.ang);if(v>bc){bc=v;bx=x;by=y}}
+ if(bc>=0||bc>c0){e.x=bx;e.y=by;return true}
+ const nb=[];for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(canStand(x,y,e.r)){const v=bodyClr(e,x,y,a0);if(v>c0+1e-5)nb.push([v,x,y])}}
+ if(nb.length){nb.sort((p,q)=>q[0]-p[0]);e.x=nb[0][1];e.y=nb[0][2]}return false}
+/* a creature standing with part of itself in the rock (one from an older save, or squeezed in somehow) eases itself free
+   even while it stands still: a small step or a small turn, whichever frees it most, four times a second */
+function unwedge(d){const c=bodyClr(d,d.x,d.y,d.ang);if(c>=0)return;let b=null,bc=c;
+ for(let i=0;i<8;i++){const a=i*PI/4,x=d.x+Math.cos(a)*.1,y=d.y+Math.sin(a)*.1;if(!canStand(x,y,d.r)||Math.abs(cliffH(x,y)-cliffH(d.x,d.y))>8)continue;const v=bodyClr(d,x,y,d.ang);if(v>bc){bc=v;b=[x,y,d.ang]}}
+ for(const da of[-.25,.25]){const v=bodyClr(d,d.x,d.y,d.ang+da);if(v>bc){bc=v;b=[d.x,d.y,d.ang+da]}}
+ if(b){d.x=b[0];d.y=b[1];d.ang=b[2]}}
 /* how far in front of a creature's middle its head reaches (tiles): from the model's furthest part, cached per kind */
 const HEADR={};function headR(e){const k=e.mdk||e.k;if(HEADR[k]!=null)return HEADR[k];const md=MD[k]||MD[e.k];if(!md||!md.rad)return 0;return HEADR[k]=Math.max(0,Math.min(2.2,md.rad/TU*.8*(e.bsz||1)))}
 function canStand(x,y,r){const m=Math.min(r,.35);return walk(x,y)&&walk(x+m,y)&&walk(x-m,y)&&walk(x,y+m)&&walk(x,y-m)}
@@ -81,7 +121,7 @@ function pStand(x,y,href){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x
  if(P.riding||!CDG||!pOkN(x,y))return false;const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);if(h==null||(href!=null&&Math.abs(h-href)>6))return false;
  return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
 const STEPOVER={rex:1,bronto:1,spino:1,stego:1,mammoth:1};
-function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),
+function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y)&&cliffClear(e,x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),/* (a wader at the shore still keeps clear of cliffs: this way round it had none, and could be shoved up onto a top) */
   /* the rex and raptors never set foot (or fin) in the frozen island's zone; one already there can walk out */
   cs1=NOCOLD[e.k]&&!frozenZone(e.x,e.y)?(x,y)=>cs0(x,y)&&!frozenZone(x,y):cs0,
   /* Apex Island's own animals stay on it, and the land animals of elsewhere stay off it (29-apex-island) */
@@ -113,7 +153,7 @@ function leanStep(p,dt){p.lp=(p.lp||0)-dt;const on=p.lp>0,tx=on?p.ltx:0,ty=on?p.
 function turn(e,tg,dt,rate){/* a heading that isn't a number would make the model vanish: ignore a bad target, and repair a bad heading
    (logged once, so a debug log shows where it came from) */
  if(!Number.isFinite(tg)){if(e.dino&&!e.nanT){e.nanT=1;try{logInc(`bad target heading ${e.k} ${e.st}/${e.goal||'-'}`,pbW,pbH)}catch(_){}}return}if(!Number.isFinite(e.ang)){if(e.dino&&!e.nanL){e.nanL=1;try{logInc(`bad heading ${e.k} ${e.st}/${e.goal||'-'}`,pbW,pbH)}catch(_){}}e.ang=tg;return}
- const d=((tg-e.ang+PI)%TAU+TAU)%TAU-PI,m=rate*dt;e.ang+=Math.max(-m,Math.min(m,d))}
+ const d=((tg-e.ang+PI)%TAU+TAU)%TAU-PI,m=rate*dt,a0=e.ang;e.ang+=Math.max(-m,Math.min(m,d));if(e.dino&&d&&!turnClr(e,a0,dt))e.ang=a0}
 const dirOf=a=>((Math.round(a/(PI/4))%8)+8)%8;
 
 /* ---------- navigation: flow fields toward the player ---------- */

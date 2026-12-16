@@ -4115,11 +4115,17 @@ function driftGen(){const DR=mkR((WSEED^0x2d7f19)|0),sea=k=>!T[k]&&(!SEAO||SEAO[
 /* vines: walk into one from its foot to climb up it, or off the edge where it hangs to climb down. Pushing toward the
    rock climbs, away from it goes down, no push hangs there (no stamina either way while hanging). Climbing up costs
    stamina (a double face twice as much as a single); run out, or press Jump, and you let go and fall */
+/* a vine on the tall back face of a double cliff, with a lower wall standing a little in front of it (a lip between the two):
+   how far out from the vine's face line the rock reaches at height h (tiles; 0 above the lower wall's top). The climber
+   hangs that far out (plus .3), so below the lip they're on the lower wall and step in over the lip on the way up (they
+   were held at the back face, on top of the lip: grabbing the vine put them on the ledge, half way up; dg224) */
+function vReach(v,h){if(v.spire||v.h1-v.h0<CTH*1.5)return 0;if(!v.rch){v.rch=[];for(let s=.12;s<=1.6;s+=.02)v.rch.push([s,cliffH(v.x+v.nx*s,v.y+v.ny*s)])}
+ let m=0;for(const[s,ch]of v.rch)if(ch>=h+.5&&s>m)m=s;return m}
 function vineCheck(ix,iy){if(!VINES.length&&!SVINES.length)return false;let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1;wx/=q;wy/=q;const h=cliffH(P.x,P.y);
- for(const v of SVINES.length?VINES.concat(SVINES):VINES){const dx=P.x-v.x,dy=P.y-v.y;if(dx*dx+dy*dy>1.6)continue;const sd=dx*v.nx+dy*v.ny,tt=Math.abs(-dx*v.ny+dy*v.nx),al=wx*v.nx+wy*v.ny;if(tt>.45)continue;
-  if(sd>0&&sd<.9&&al<-.6&&Math.abs(h-v.h0)<6&&P.sta>0&&!P.ex){P.climb={v,h:v.h0+1};return true}
+ for(const v of SVINES.length?VINES.concat(SVINES):VINES){const dx=P.x-v.x,dy=P.y-v.y;if(dx*dx+dy*dy>3.2)continue;const sd=dx*v.nx+dy*v.ny,tt=Math.abs(-dx*v.ny+dy*v.nx),al=wx*v.nx+wy*v.ny;if(tt>.45)continue;
+  const r0=vReach(v,v.h0+1);if(sd>r0&&sd<r0+.9&&al<-.6&&Math.abs(h-v.h0)<6&&P.sta>0&&!P.ex){P.climb={v,h:v.h0+1,s:r0};return true}
   /* from the top: anywhere you can get to within 1.1 tiles of the lip (the edge stops you short of it in places) */
-  if(sd<.02&&sd>-1.1&&al>.6&&Math.abs(h-v.h1)<6){P.climb={v,h:v.h1-1};return true}}return false}
+  if(sd<.02&&sd>-1.1&&al>.6&&Math.abs(h-v.h1)<6){P.climb={v,h:v.h1-1,s:0};return true}}return false}
 function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  /* over the top: a short walk in off the lip, on rails (nothing to steer, no letting go), ending on open ground */
  if(C.off){const o=C.off;o.t=Math.min(o.T,o.t+dt);const u=o.t/o.T;jumpQ=false;P.x=o.x0+(o.x1-o.x0)*u;P.y=o.y0+(o.y1-o.y0)*u;P.wp+=dt*2.2/gaitTiles(HG.walk);
@@ -4127,7 +4133,11 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
  if(jumpQ){jumpQ=false;vineLetGo(.45);return}
  let dir=0;if(moving){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy)||1,al=(wx*v.nx+wy*v.ny)/q;dir=al<-.3?1:al>.3?-1:0}
  if(dir){C.h+=dir*(dir>0?30:42)*dt;P.sta-=dt*(dir>0?16:6);P.wp+=dt*2.4;if(P.sta<=0){P.sta=0;P.ex=true;vineLetGo(.3);return}}
- P.x=v.x+v.nx*.3;P.y=v.y+v.ny*.3;P.ang=Math.atan2(-v.ny,-v.nx);
+ /* out in front of whatever rock is at this height (vReach), moving in or out to it at a climbing pace; never lower than
+    the rock under the hands (coming down onto the lip you stand on it while stepping out over its edge) */
+ const tg=vReach(v,C.h),s0=C.s??tg;C.s=s0+Math.max(-dt*1.6,Math.min(dt*1.6,tg-s0));
+ P.x=v.x+v.nx*(.3+C.s);P.y=v.y+v.ny*(.3+C.s);P.ang=Math.atan2(-v.ny,-v.nx);
+ if(tg>C.s+.005){const fl=cliffH(P.x,P.y)-.6;if(C.h<fl)C.h=fl}
  if(C.h>=v.h1&&v.spire){perchOn(v);return}
  if(C.h>=v.h1){P.jv=0;/* still out over the foot this frame: keep the height of the top (zeroing it drew you a level down
    for a frame, a flicker, before the walk in began) */P.jz=Math.max(0,v.h1-gz(P.x,P.y));
@@ -4139,9 +4149,9 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
   const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
   for(let d=.25;d<=1.8;d+=.05){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(run(d)){C.h=v.h1;C.off={x0:P.x,y0:P.y,x1:x,y1:y,t:0,T:Math.max(.18,Math.hypot(x-P.x,y-P.y)/2.2)};return}}
   P.climb=null;P.jz=0;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
- if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;for(const d of[.5,.65,.85]){const x=v.x+v.nx*d,y=v.y+v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
+ if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;const r0=vReach(v,v.h0+1);for(const d of[.5,.65,.85]){const x=v.x+v.nx*(d+r0),y=v.y+v.ny*(d+r0);if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  P.jz=Math.max(.01,C.h-gz(P.x,P.y));P.jv=dir>0?.5:dir<0?-.5:0}
-function vineLetGo(push){const C=P.climb,v=C.v;P.climb=null;let x1=v.x+v.nx*(.3+push),y1=v.y+v.ny*(.3+push);if(!pStand(x1,y1)){x1=v.x+v.nx*.6;y1=v.y+v.ny*.6}
+function vineLetGo(push){const C=P.climb,v=C.v,r=C.s||0;P.climb=null;let x1=v.x+v.nx*(.3+r+push),y1=v.y+v.ny*(.3+r+push);if(!pStand(x1,y1)){x1=v.x+v.nx*(.6+r);y1=v.y+v.ny*(.6+r)}
  const w=!land(x1,y1),h1=w?Math.min(v.h0,gz(x1,y1)):cliffH(x1,y1),drop=Math.max(0,C.h-h1);if(drop<1){P.jz=0;P.x=x1;P.y=y1;return}
  P.fall={x0:P.x,y0:P.y,x1,y1,h0:C.h,h1,t:0,T:Math.sqrt(2*drop/JUMP_G),w,v0:0}}
 function dropStart(){if(AC&&!dropStart.pre){dropStart.pre=1;sBuf(NS(lookK('falling')))}/* the yell is loaded on the first jump, ready by the first fall */
@@ -4165,14 +4175,44 @@ function dropStep(dt){const F=P.fall;F.t+=dt;if(!F.yd&&F.h0-F.h1>=CTH*1.5&&F.t>=
  if(F.w||!land(P.x,P.y)){burst(P.x,P.y,'#d8f4ff',12,10,1,1);return}
  puff(P.x,P.y,'dust');nSnd(lookK('land'),.8);const lv=Math.round((F.h0-F.h1-6)/CTH);
  if(lv>=1){flash=1;shake=Math.max(shake,lv>=2?.7:.45);rumble(lv>=2?1:.7,.5,lv>=2?320:220);pHurtSnd();P.hurt=.3;burst(P.x,P.y,'#e03a3a',lv>=2?12:8,14,1,1);hurtP(lv>=2?50:25,'fall')}}
-/* how far a creature keeps from unwalkable cliff ground: its body radius and a little more, so it neither hangs over
-   an edge on top nor pokes into the rock at a foot. One already closer may still move away from the edge */
-function cliffClear(e,x,y){if(!CDG||!e.dino||e.sp.fly)return true;const need=Math.min(1.1,e.r+.12),c=gridAt(CDG,x,y);
- if(c<need){const c0=gridAt(CDG,e.x,e.y);if(!(c0<need&&c>c0+1e-5))return false}
- /* and its head, which reaches out in front of the body (Tavis: heads poked into walls): the spot about where the head
-    is must be off the cliff band too, unless this step takes the head further from it */
- const hr=headR(e);if(hr>0){const ca=Math.cos(e.ang),sa=Math.sin(e.ang),h1=gridAt(CDG,x+ca*hr,y+sa*hr);if(h1<.08){const h0=gridAt(CDG,e.x+ca*hr,e.y+sa*hr);if(!(h1>h0+1e-5))return false}}
- return true}
+/* how far a creature keeps from cliffs: its whole body, not just its middle (Tavis: heads, tails and halves of bodies
+   went into the rock, or hung over a lip). The body is the model's own footprint (its first frame, scaled to the animal):
+   points along its length from tail to nose, about every half tile so no cliff band (at least that wide) slips between
+   two, and one each side of the middle. Each must be off the band (CDG: distance to ground that can't be stood on) by a
+   margin, and at the height the animal stands at (a point past the band on a top above, or out over a drop, fails).
+   bodyClr: the worst point's margin (<0: something is in the rock or over the edge). dg224 */
+const FPC={};function fpOf(e){const k=(e.mdk||e.k)+'|'+(e.bsz||1);if(FPC[k]!==undefined)return FPC[k];const md=MD[e.mdk||e.k]||MD[e.k];
+ if(!md||!md.ex)return null;/* (models come in as the game loads: none yet, look again next time) */
+ const sc=(e.bsz||1)/TU,F=md.ex[1]*sc,B=-md.ex[0]*sc,W=md.ex[3]*sc,pts=[],n=Math.max(2,Math.ceil((F+B)*.9/.45));
+ for(let i=0;i<=n;i++){const t=-B*.9+(F+B)*.9*i/n;if(Math.abs(t)<.2)continue;const end=Math.min(Math.abs(t)/(t>0?F:B),1);pts.push([t,0,end>.8?.03:.1])}
+ if(W>.25)pts.push([0,W*.7,.06],[0,-W*.7,.06]);return FPC[k]={F,B,W,pts}}
+/* (when something is in the way, how much: the shortfalls added up, a whole one for each point at another height, so
+   backing a head out of the rock bit by bit counts as better each step and the animal can work itself free) */
+function bodyClr(e,x,y,a){const f=fpOf(e),c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return c0;const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=c0,bad=c0<0?-c0:0;
+ for(const[t,l,nd]of f.pts){const px=x+ca*t-sa*l,py=y+sa*t+ca*l,c=gridAt(CDG,px,py)-nd;if(c<m)m=c;if(c<0)bad-=c;
+  if(Math.abs(cliffH(px,py)-h)>12&&land(px,py))bad+=1+Math.max(0,c)}/* (past the band: the further past, the worse) */
+ return bad>0?-bad:m}
+const bodyCk=e=>CDG&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
+function cliffClear(e,x,y){if(!bodyCk(e))return true;
+ /* never a step that changes level (a shove by a boulder, a knock-back: across a thin band onto the top, a pop) */
+ const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
+ const q=Math.hypot(x-e.x,y-e.y);if(q>.3)for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false}
+ const c=bodyClr(e,x,y,e.ang);if(c>=0)return true;
+ /* one already too close may still move to where it's less so */
+ return c>bodyClr(e,e.x,e.y,e.ang)+1e-5}
+/* turning near a cliff: a turn that would swing the head or tail into the rock is held, and the animal backs off a little
+   (the way that frees it most) so it can come round */
+function turnClr(e,a0,dt){if(!bodyCk(e)||!land(e.x,e.y))return true;const c=bodyClr(e,e.x,e.y,e.ang);if(c>=0)return true;const c0=bodyClr(e,e.x,e.y,a0);if(c>c0-1e-5)return true;
+ const st=Math.min(.12,1.2*dt);let bx=0,by=0,bc=c;for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(!canStand(x,y,e.r))continue;const v=bodyClr(e,x,y,e.ang);if(v>bc){bc=v;bx=x;by=y}}
+ if(bc>=0||bc>c0){e.x=bx;e.y=by;return true}
+ const nb=[];for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(canStand(x,y,e.r)){const v=bodyClr(e,x,y,a0);if(v>c0+1e-5)nb.push([v,x,y])}}
+ if(nb.length){nb.sort((p,q)=>q[0]-p[0]);e.x=nb[0][1];e.y=nb[0][2]}return false}
+/* a creature standing with part of itself in the rock (one from an older save, or squeezed in somehow) eases itself free
+   even while it stands still: a small step or a small turn, whichever frees it most, four times a second */
+function unwedge(d){const c=bodyClr(d,d.x,d.y,d.ang);if(c>=0)return;let b=null,bc=c;
+ for(let i=0;i<8;i++){const a=i*PI/4,x=d.x+Math.cos(a)*.1,y=d.y+Math.sin(a)*.1;if(!canStand(x,y,d.r)||Math.abs(cliffH(x,y)-cliffH(d.x,d.y))>8)continue;const v=bodyClr(d,x,y,d.ang);if(v>bc){bc=v;b=[x,y,d.ang]}}
+ for(const da of[-.25,.25]){const v=bodyClr(d,d.x,d.y,d.ang+da);if(v>bc){bc=v;b=[d.x,d.y,d.ang+da]}}
+ if(b){d.x=b[0];d.y=b[1];d.ang=b[2]}}
 /* how far in front of a creature's middle its head reaches (tiles): from the model's furthest part, cached per kind */
 const HEADR={};function headR(e){const k=e.mdk||e.k;if(HEADR[k]!=null)return HEADR[k];const md=MD[k]||MD[e.k];if(!md||!md.rad)return 0;return HEADR[k]=Math.max(0,Math.min(2.2,md.rad/TU*.8*(e.bsz||1)))}
 function canStand(x,y,r){const m=Math.min(r,.35);return walk(x,y)&&walk(x+m,y)&&walk(x-m,y)&&walk(x,y+m)&&walk(x,y-m)}
@@ -4189,7 +4229,7 @@ function pStand(x,y,href){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x
  if(P.riding||!CDG||!pOkN(x,y))return false;const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);if(h==null||(href!=null&&Math.abs(h-href)>6))return false;
  return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
 const STEPOVER={rex:1,bronto:1,spino:1,stego:1,mammoth:1};
-function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),
+function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y)&&cliffClear(e,x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),/* (a wader at the shore still keeps clear of cliffs: this way round it had none, and could be shoved up onto a top) */
   /* the rex and raptors never set foot (or fin) in the frozen island's zone; one already there can walk out */
   cs1=NOCOLD[e.k]&&!frozenZone(e.x,e.y)?(x,y)=>cs0(x,y)&&!frozenZone(x,y):cs0,
   /* Apex Island's own animals stay on it, and the land animals of elsewhere stay off it (29-apex-island) */
@@ -4221,7 +4261,7 @@ function leanStep(p,dt){p.lp=(p.lp||0)-dt;const on=p.lp>0,tx=on?p.ltx:0,ty=on?p.
 function turn(e,tg,dt,rate){/* a heading that isn't a number would make the model vanish: ignore a bad target, and repair a bad heading
    (logged once, so a debug log shows where it came from) */
  if(!Number.isFinite(tg)){if(e.dino&&!e.nanT){e.nanT=1;try{logInc(`bad target heading ${e.k} ${e.st}/${e.goal||'-'}`,pbW,pbH)}catch(_){}}return}if(!Number.isFinite(e.ang)){if(e.dino&&!e.nanL){e.nanL=1;try{logInc(`bad heading ${e.k} ${e.st}/${e.goal||'-'}`,pbW,pbH)}catch(_){}}e.ang=tg;return}
- const d=((tg-e.ang+PI)%TAU+TAU)%TAU-PI,m=rate*dt;e.ang+=Math.max(-m,Math.min(m,d))}
+ const d=((tg-e.ang+PI)%TAU+TAU)%TAU-PI,m=rate*dt,a0=e.ang;e.ang+=Math.max(-m,Math.min(m,d));if(e.dino&&d&&!turnClr(e,a0,dt))e.ang=a0}
 const dirOf=a=>((Math.round(a/(PI/4))%8)+8)%8;
 
 /* ---------- navigation: flow fields toward the player ---------- */
@@ -4510,7 +4550,11 @@ const sea=(x,y)=>x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5&&!land(x,y);
 const SWO=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,-.7],[.7,-.7],[-.7,.7]],SWF=[[1,0],[0,1],[.71,.71],[.89,-.45],[-.45,.89]];
 function swimOk(x,y,r){if(!sea(x,y))return false;const m=r+.25;for(const[a,b]of SWO)if(!sea(x+a*m,y+b*m))return false;const f=r+1.5;for(const[a,b]of SWF)if(!sea(x+a*f,y+b*f))return false;return true}
 function swimLine(x0,y0,x1,y1,r){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/.5);for(let i=1;i<=n;i++){const t=i/n;if(!swimOk(x0+(x1-x0)*t,y0+(y1-y0)*t,r))return false}return true}
-function swimStep(e,dx,dy){if(swimOk(e.x+dx,e.y,e.r))e.x+=dx;if(swimOk(e.x,e.y+dy,e.r))e.y+=dy}
+function swimStep(e,dx,dy){if(swimOkD(e,e.x+dx,e.y,e.r))e.x+=dx;if(swimOkD(e,e.x,e.y+dy,e.r))e.y+=dy}
+/* water a sea creature may swim in: Apex Island's own (d.isl) stay in its crater lagoon, and the sea's keep out of it
+   (one already in may swim out); dg224 */
+const inLagoon=(x,y)=>!!CRT&&(x-CRT.x)**2+(y-CRT.y)**2<(CRT.Rn*.52)**2;
+function swimOkD(d,x,y,r){if(!swimOk(x,y,r))return false;if(!CRT)return true;if(d.isl)return inLagoon(x,y);return!inLagoon(x,y)||inLagoon(d.x,d.y)&&Math.hypot(x-CRT.x,y-CRT.y)>Math.hypot(d.x-CRT.x,d.y-CRT.y)}
 const nudge=(e,dx,dy)=>e.sp.fly?0:e.sp.aq?swimStep(e,dx,dy):move(e,dx,dy);
 function shoreSpot(x,y){for(let rr=0;rr<=4.5;rr+=.5)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*TAU)*rr,py=y+Math.sin(a/16*TAU)*rr;if(canStand(px,py,.25))return[px,py]}return null}
 /* big grazers (open:1) need room: plains with few trees, and open ground all round, so they never get boxed in */
@@ -4526,7 +4570,7 @@ function frozenZone(x,y){let bq=-1,bd=1e9;for(let q=0;q<ISL.length;q++){const s=
 /* the game's clock in days, always rising (for the rex and spinosaurus return timers) */
 function gameDays(){return dayN+clk/CYCLE}
 /* land creatures never spawn up on the cliffs (plateau tops or their ramps); they can still walk up later */
-const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
+const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r)&&(ISLSP?inLagoon(x,y):!inLagoon(x,y)):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
 /* ---------- babies ----------
    Some parasaurolophus, triceratops and stegosaurus herds have young. A baby is the same species with d.baby set, an
    age (0 newborn .. 1 grown) and its mother (d.mom). It gets its own copy of the species numbers (d.sp), scaled to its
@@ -4621,7 +4665,7 @@ const HGAP=WPAR[2],SGAP=HGAP*.55;
 function roomFor(x,y,gap){for(const d of dinos)if(!d.dead&&!d.dying&&!d.baby&&!d.sp.fly&&!d.sp.aq&&Math.abs(d.x-x)<gap&&Math.abs(d.y-y)<gap&&Math.hypot(d.x-x,d.y-y)<gap)return false;return true}
 function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||15)*SPF/15;const gap=s.fly||s.aq?0:HERB[k]?HGAP:SGAP;
  /* a maximum of each kind round the player */
- {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame)c++;const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
+ {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame&&!d.isl)c++;/* (Apex Island's own don't count against the rest) */const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
  for(let t=0;t<(at?1:120);t++){const a=R()*TAU,d=far+R()*(SPN-far),x=at?at[0]:P.x+Math.cos(a)*d,y=at?at[1]:P.y+Math.sin(a)*d;
   if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
   for(let m=0;m<n;m++){const sa=m/n*TAU+R(),sr=m?s.r*2.6+.8:0;let ax=x+Math.cos(sa)*sr,ay=y+Math.sin(sa)*sr;if(!canSpawn(s,ax,ay)){ax=x+(R()-.5)*3;ay=y+(R()-.5)*3;if(!canSpawn(s,ax,ay)){ax=x;ay=y}}
@@ -4629,7 +4673,11 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
     hun:!HUN[k]?0:k==='rex'?.65+R()*.3:k==='raptor'&&dark()>.5?.7+R()*.25:.3+R()*.55,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0};
    if(k==='quetz'){e.st='soar';e.cruise=e.alt=110+R()*25;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=9+R()*5;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*.22;e.cd=20+R()*20;e.wt=0;e.hun=.3+R()*.3}
    else if(s.fly){e.st='soar';e.cruise=e.alt=54+R()*20;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=3.5+R()*3;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*(.55+R()*.3);e.flap=0;e.cd=25+R()*25}
+   /* clear of every cliff, nose to tail (turned whichever way fits): nothing spawns with its head in the rock or its
+      body against a face (Tavis: "dinos still spawn on cliffs", Apex Island's too; dg224) */
+   if(bodyCk(e)&&land(e.x,e.y)){let ok=false;for(let i=0;i<8&&!ok;i++){const a=e.ang+i*PI/4;if(bodyClr(e,e.x,e.y,a)>=.15){e.ang=a;ok=true}}if(!ok){if(!m)break;continue}}
    dinos.push(e);if(k==='aurochs'&&!m)bullSet(e)}
+  if(!dinos.some(o=>o.g===g)){if(at)return false;continue}
   {const B=BABY[k],NS=NEST[k];if(NS&&R()<NS.ch){const ad=dinos.filter(o=>o.g===g);addNest(ad[Math.floor(R()*ad.length)])}else if(B&&R()<B.ch){const ad=dinos.filter(o=>o.g===g);for(let i=0,nb=B.n[0]+Math.floor(R()*(B.n[1]-B.n[0]+1));i<nb;i++)addBaby(ad[Math.floor(R()*ad.length)],Math.pow(R(),1.6)*.78)}}
   return true}return false}
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
@@ -4719,7 +4767,8 @@ function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[
  d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
 function avoid(d){let ax=0,ay=0;for(const o of dinos){if(o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq)continue;const dx=d.x-o.x,dy=d.y-o.y,Rr=d.r+o.r+.6;if(Math.abs(dx)>Rr||Math.abs(dy)>Rr)continue;
  const q=Math.hypot(dx,dy);if(q<Rr&&q>1e-3){const w=(1-q/Rr)*1.5*(o.r*o.r/(o.r*o.r+d.r*d.r)*2);ax+=dx/q*w;ay+=dy/q*w}}return spikeAvoid(d,ax,ay)}
-let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
+let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
+ if(live(d)&&bodyCk(d)&&land(d.x,d.y)&&(d.bck=(d.bck||R()*.25)-dt)<=0){d.bck=.25;unwedge(d)}if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
@@ -5617,7 +5666,7 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
    b.wp+=dt*(fk.st==='flee'?4.6:3.2)}}
  if(flocks.some(fk=>nearPD(fk.x,fk.y)>DESP+4))flocks=flocks.filter(fk=>nearPD(fk.x,fk.y)<=DESP+4)}
-function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOk(tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
+function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOkD(d,tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
 function wake(d){const a=d.ang+PI+(R()-.5)*1.2,r=d.r*(.9+R()*.8);parts.push({x:d.x+Math.cos(a)*r,y:d.y+Math.sin(a)*r,z:0,vx:0,vy:0,vz:0,g:0,l:.45+R()*.4,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.3?2:1,pt:1})}
 function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d.bored=(d.bored||0)-dt;d.bite=Math.max(0,d.bite-dt);
  if(d.dying){d.dying+=dt;if(R()<dt*8)wake(d);if(d.dying>1.6){d.dead=true;anyDead=true}return}
@@ -5626,16 +5675,18 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  if(s.carn){const f=nearFire(d.x,d.y,3.8)||heldTorchNear(d.x,d.y,2.6);if(f){d.scared=1.5;d.fx=f.x;d.fy=f.y}}
  foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
  if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,1);d.wind-=dt;d.wLast=Math.max(0,d.wind);const q=d.wo,f=d.wf&&nearFish(d.wf,d.x,d.y);tg=q?Math.atan2(q.y-d.y,q.x-d.x):f?Math.atan2(f.y-d.y,f.x-d.x):Math.atan2(dy,dx);
+  /* it strikes on the move, like the land hunters (Tavis: they stopped to attack; dg224): still swimming at what it's going for */
+  if(d.k!=='leeds'){const T=q||f||(pl?P:null);if(T){gx=T.x;gy=T.y;sp=s.spd*.8}}
   if(d.wind<=0){d.bite=.35;burst(d.x+Math.cos(d.ang)*d.r*1.5,d.y+Math.sin(d.ang)*d.r*1.5,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',d.x,d.y,16,.8);
-   if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.5)bite(d,q)}else if(d.wf){gulp(d,d.wf);d.wf=null}else if(pl&&dist<rch+.25)hitPlayer(d);d.cd=s.cool}}
+   if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.5)bite(d,q)}else if(d.wf){gulp(d,d.wf);d.wf=null}else if(pl&&dist<rch+.6&&Math.abs(angD(Math.atan2(dy,dx),d.ang))<1.3)hitPlayer(d);d.cd=s.cool;if(d.k!=='leeds'&&!q&&!d.wf)d.pass=.6+R()*.5}}
  else if(d.scared>0){gx=d.x+(d.x-d.fx);gy=d.y+(d.y-d.fy);sp=s.wsp*1.6;d.st='wander'}
  else if(d.bite>0);
  else if(G==='flee'&&live(o)){gx=d.x+(d.x-o.x)*2;gy=d.y+(d.y-o.y)*2;sp=s.spd;d.st='flee'}
  /* fish: swim at the nearest one and lunge when the jaws can reach */
  else if(G==='fish'&&d.k==='leeds'&&o&&o.f.length)[gx,gy,sp]=leedsFeed(d,o,dt);
  else if(G==='fish'&&o&&o.f.length){const f=nearFish(o,d.x,d.y),q=Math.hypot(f.x-d.x,f.y-d.y);d.st='hunt';
-  if(q<s.reach+d.r*.9){if(d.cd<=0){d.wind=s.wind*.8;d.wf=o}tg=Math.atan2(f.y-d.y,f.x-d.x)}else{gx=f.x;gy=f.y;sp=s.spd*.85}}
- else if(G==='prey'&&live(o)){const q=near2(o,d);d.st='hunt';if(q<s.reach+d.r+o.r){if(d.cd<=0){d.wind=s.wind;d.wo=o}tg=Math.atan2(o.y-d.y,o.x-d.x)}else{gx=o.x;gy=o.y;sp=s.spd}}
+  if(q<s.reach+d.r*.9&&d.cd<=0){d.wind=s.wind*.8;d.wf=o}gx=f.x;gy=f.y;sp=s.spd*(q<s.reach+d.r?.6:.85)}
+ else if(G==='prey'&&live(o)){const q=near2(o,d);d.st='hunt';if(q<s.reach+d.r+o.r&&d.cd<=0&&Math.abs(angD(Math.atan2(o.y-d.y,o.x-d.x),d.ang))<1.1){d.wind=s.wind;d.wo=o}gx=o.x;gy=o.y;sp=s.spd*(q<s.reach+d.r+o.r?.8:1)}
  else if(G==='feed'&&o&&o.meat>.05&&!o.fade){const q=near2(o,d);d.st='feed';
   if(q>o.r+d.r*.6+.4){gx=o.x;gy=o.y;sp=s.wsp*1.3}
   else{tg=Math.atan2(o.y-d.y,o.x-d.x);if((d.ft-=dt)<=0){const h=HUN[d.k];d.ft=h.ft*(.8+R()*.4);d.bite=.35;o.meat-=h.m;d.hun=Math.max(0,d.hun-h.b);wake(d);o.jolt=.25;burst(o.x,o.y,'#b0262e',5,2,.8)}}}/* each mouthful jerks the body and clouds the water red */
@@ -5644,21 +5695,38 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
   if(q<s.reach+d.r+1.3){if(d.cd<=0){d.bite=.35;d.cd=s.cool;wreckTrap(d,o);setG(d,null);d.gu=10}}else{gx=o.x;gy=o.y;sp=s.spd*.7}}
  else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&s.dmg>0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
   if(hunt){if(d.st!=='chase'){d.st='chase';d.chT=0;if(d.k==='krono'&&!kronoSeen){kronoSeen=1;nSndAt('ocean_dino_bite',d.x,d.y,24,.6)}}
-   if(dist<rch){d.chT=0;if(d.cd<=0&&atSurf(d)&&!(d.nk>.3))d.wind=s.wind;tg=Math.atan2(dy,dx)}/* an elasmosaurus strikes once its neck is up (dg215) *//* it bites you only once it has risen to the surface (dg210) */else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
-  else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
+   /* it keeps swimming at you all through the strike (it starts the lunge a little before it's in reach, while you're in
+      front of it), so a miss carries it on past and it sweeps round for another pass (dg224) */
+   const lead=s.spd*s.wind*.5;gx=P.x;gy=P.y;sp=s.spd*(dist<rch+lead?.8:1);
+   /* a pass: close by with you off to its side (inside the circle it can turn in), or just after a strike, it runs on
+      straight out for a moment and then swings round wide for another go, rather than circling you tight */
+   if(d.pass>0){d.pass-=dt;gx=d.x+Math.cos(d.ang)*6;gy=d.y+Math.sin(d.ang)*6;sp=s.spd}
+   else if(dist<rch+1.5&&Math.abs(angD(Math.atan2(dy,dx),d.ang))>1.3)d.pass=.9+R()*.7;
+   else if(dist<rch+lead){d.chT=0;if(d.cd<=0&&atSurf(d)&&!(d.nk>.3)&&Math.abs(angD(Math.atan2(dy,dx),d.ang))<1)d.wind=s.wind}/* an elasmosaurus strikes once its neck is up (dg215) *//* it bites you only once it has risen to the surface (dg210) */else if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}
+  else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;const q=Math.hypot(gx-d.x,gy-d.y);
+   /* (a kronosaurus or an elasmosaurus cruises on to the next spot rather than pulling up at each one) */
+   if(q<d.r+1&&d.k!=='leeds'){pickSwim(d);gx=d.tx;gy=d.ty}if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
  if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
     go (around anything in the way, looking a body length ahead) and slowing in a tight turn, so it sweeps round in an
     arc instead of sliding sideways or spinning on the spot like the smaller swimmers */
   const want=Math.atan2(gy-d.y,gx-d.x),la=d.r+2;let a0=null;
-  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOk(d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
+  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOkD(d,d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
   if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
   turn(d,a0,dt,s.tr);const df=Math.abs(((a0-d.ang)%TAU+TAU*1.5)%TAU-PI),v=sp*Math.max(.35,Math.cos(Math.min(df,1.35)));
-  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
+  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOkD(d,nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
   sp=0;tg=null}
- if(sp){const want=Math.atan2(gy-d.y,gx-d.x);let ok=false;
-  for(const o of[0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2]){const a=want+o*d.side,nx=d.x+Math.cos(a)*sp*dt,ny=d.y+Math.sin(a)*sp*dt;if(swimOk(nx,ny,d.r)){d.x=nx;d.y=ny;tg=a;ok=true;break}}
-  if(!ok){d.wt=0;d.side=-d.side}}
+ /* a kronosaurus or an elasmosaurus (dg224; Tavis: they stopped and turned on the spot): like the great fish it swims
+    forward along the way it faces, turning toward where it wants to go along an arc about its own size (never tighter
+    than about 1.6 body radii at speed), easing off a little in a tight turn rather than stopping, and speeding up and
+    slowing down gradually (d.cvel). Looking ahead (further the faster it goes), it bears off round anything in the way */
+ if(d.k!=='leeds'&&(sp||tg!==null||d.cvel>.05)){const v0=d.cvel||0,Rt=d.r*1.6*(d.bsz||1),want=sp?Math.atan2(gy-d.y,gx-d.x):tg!==null?tg:d.ang,la=d.r+1.2+v0*.5;let a0=null;
+  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3,3]){const a=want+o*d.side;if(swimOkD(d,d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
+  if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
+  const df=Math.abs(angD(a0,d.ang)),vt=sp*Math.max(.45,Math.cos(Math.min(df,1.3)));d.cvel=v0+Math.max(-2.2*dt,Math.min(1.6*dt,vt-v0));
+  turn(d,a0,dt,Math.min(s.tr,Math.max(.55,(d.cvel+.3)/Rt)));
+  const nx=d.x+Math.cos(d.ang)*d.cvel*dt,ny=d.y+Math.sin(d.ang)*d.cvel*dt;if(swimOkD(d,nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0;d.cvel*=.5}
+  tg=null;sp=0}
  seaDepth(d,dt,dist,pl);
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*.2;d.run=false;if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
  if(d.mv){d.wp+=mvd/s.cyc;if(R()<dt*7&&!(d.dep>.12))wake(d)}else d.it+=dt;
@@ -6744,17 +6812,19 @@ function decN(pr,dec){for(const d of dec){if(d.mk)continue;let bu=1e9,bn=null,bs
   const u0=(R[0]*v0+R[3]*v1+R[6]*v2)/r[0],u1=(R[1]*v0+R[4]*v1+R[7]*v2)/r[1],u2=(R[2]*v0+R[5]*v1+R[8]*v2)/r[2],ul=Math.hypot(u0,u1,u2);
   if(ul<bu){bu=ul;d.pt=p.pt;const g0=u0/r[0],g1=u1/r[1],g2=u2/r[2];bn=[R[0]*g0+R[1]*g1+R[2]*g2,R[3]*g0+R[4]*g1+R[5]*g2,R[6]*g0+R[7]*g1+R[8]*g2];bs=Math.max(0,1-ul)*Math.min(r[0],r[1],r[2])}}
  if(bn){const l=Math.hypot(bn[0],bn[1],bn[2]);if(l>1e-6){d.n=[bn[0]/l,bn[1]/l,bn[2]/l];d.s=bs}}}}
-function model(fns,o={}){const fr=[];let h=0,rad=0;
+function model(fns,o={}){const fr=[];let h=0,rad=0;const ex=[1e9,-1e9,1e9,-1e9];/* ex: the first frame's footprint (x min/max, z min/max, model units) */
  for(const fn of fns){PR=[];const dec=[];fn(dec);const pr=PR;PR=[];decN(pr,dec);const n=pr.length,D=new Float32Array(n*16),sig=sigOf(pr);
   for(let i=0;i<n;i++){const p=pr[i],R=p.R,r=p.r,b=i*16;D[b]=p.c[0];D[b+1]=p.c[1];D[b+2]=p.c[2];
    for(let j=0;j<3;j++)for(let k=0;k<3;k++)D[b+3+j*3+k]=R[k*3+j]*r[j];
    D[b+12]=MI[p.m];D[b+13]=p.pt;D[b+14]=p.fac?1:0;
-   if(!fr.length){h=Math.max(h,p.c[1]+Math.max(r[0],r[1],r[2]));rad=Math.max(rad,Math.hypot(p.c[0],p.c[2])+Math.max(r[0],r[2]))}}
+   if(!fr.length){h=Math.max(h,p.c[1]+Math.max(r[0],r[1],r[2]));rad=Math.max(rad,Math.hypot(p.c[0],p.c[2])+Math.max(r[0],r[2]));
+    const e0=Math.abs(R[0])*r[0]+Math.abs(R[1])*r[1]+Math.abs(R[2])*r[2],e2=Math.abs(R[6])*r[0]+Math.abs(R[7])*r[1]+Math.abs(R[8])*r[2];
+    ex[0]=Math.min(ex[0],p.c[0]-e0);ex[1]=Math.max(ex[1],p.c[0]+e0);ex[2]=Math.min(ex[2],p.c[2]-e2);ex[3]=Math.max(ex[3],p.c[2]+e2)}}
   let sl=null;for(const f of fr)if(f.sig===sig){sl=f.sl;break}
   if(!sl){sl=new Float32Array(n*4);for(let i=0;i<n;i++)if(pr[i].pat)sl.set(sampleSlot(pr[i]),i*4)}
   const trunk=new Uint8Array(n);for(let i=0;i<n;i++)trunk[i]=TRUNKM.has(pr[i].m)?1:0;
   fr.push({n,D,dec,sl,sig,trunk})}
- return{fr,sg:o.sg||{},cg:o.cg||{},blur:o.blur|0,h,rad}}
+ return{fr,sg:o.sg||{},cg:o.cg||{},blur:o.blur|0,h,rad,ex}}
 const mset=k=>MD[k]||MD[FBO[k]];
 
 /* ---------- GL helpers ---------- */
@@ -7060,7 +7130,7 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
   ivec2 tc=ivec2(int(vT.x)+min(int(th/TAU*vT.z),int(vT.z)-1),int(vT.y)+min(int(ph/PI*vT.w),int(vT.w)-1));vec4 a=texelFetch(tAt,tc,0);
   int mo=int(a.r*255.+.5);if(mo>0)mat=float(mo-1);DI=(a.g*255.-128.)/100.;}
  /* an apex animal: every colour swapped through its row of the table */
- {int sw=(fl>>12)&7;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
+ {int sw=(fl>>12)&15;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
  /* in the sea: foam where the surface cuts the model, its edge lapping with world position and time; parts below the
     surface stay visible as a dim silhouette, drawn just in front of the water (keeping their own order) so a flipper
     dipping under doesn't blink in and out */
@@ -9431,11 +9501,13 @@ addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
 /* the title menu never scrolls (dg223): if its panel is taller (or wider) than what the screen actually shows (Safari's
    bars included: visualViewport), it's scaled down to fit, centred */
 function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelector('.mtitle');if(!c||!t.classList.contains('on'))return;
- c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(1,H/r.height,W/r.width);
- if(s<.999){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0}
+ const was=c.style.transform;c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(1,H/r.height,W/r.width);
+ if(s<.999){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0;
+ /* the cave paintings are laid out for the tablet's scale: paint them again when it changes */
+ if(c.style.transform!==was&&window.caveArtQueue)caveArtQueue()}
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
-setInterval(fitTitle,1500);
+setInterval(fitTitle,1500);{const t=document.getElementById('title');if(t)new MutationObserver(()=>setTimeout(fitTitle,0)).observe(t,{attributes:true,attributeFilter:['class']})}
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
@@ -10204,7 +10276,7 @@ mat('spinoBA',['#6a675e','#8e8a7c','#b0ab9a','#ccc7b4'],'#1a1914');
 /* the apex spinosaurus's sail: near black all over, its bands and blotches the same dark (the red read as blood) */
 mat('spsailA',['#0c0a0c','#141014','#1e161c','#2a1e26','#382832'],'#060406');
 mat('spsailDA',['#1a201a','#252d24','#313a30','#3e483c','#4b5649'],'#080a08');
-const APXS={quetz:1,rex:2,spino:3,raptor:4,terrorbird:5,saber:6},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
+const APXS={quetz:1,rex:2,spino:3,raptor:4,terrorbird:5,saber:6,krono:7,elasmo:8},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
  {spino:'spinoA',spinoS:'spinoSA',spinoB:'spinoBA',spsail:'spsailA',spsailD:'spsailA'}];
 const apexF=d=>d.apex&&APXS[d.k]?APXS[d.k]<<12:0;
 function apexTex(){const W=MAT.length,nm=[];for(const k in MI)nm[MI[k]]=k;const D=new Uint8Array(W*APXM.length*4);
@@ -10529,6 +10601,8 @@ const JRE=[];
  ['raptor','Apex raptor','Big, near-black raptors with dark green-grey stripes. A pack hunts Apex Island.'],
  ['terrorbird','Apex terror bird','A huge black terror bird with a dark green-grey crest. It stalks Apex Island.'],
  ['saber','Apex saber-tooth','A big smoky-black saber-tooth cat with dark green-grey stripes. It hunts Apex Island.'],
+ ['krono','Apex kronosaurus','The biggest kronosaurus, near-black with a pale grey belly. It rules the lagoon inside Apex Island\'s crater.'],
+ ['elasmo','Apex elasmosaurus','Big, near-black elasmosaurs with dark green-grey markings. A pair hunts the lagoon inside Apex Island\'s crater.'],
  ['quetz','Great quetzalcoatlus','The giant flying reptile that rules the Screaming Rocks. Its crest is a dark green-grey.']].forEach(([k,n,d])=>JRE.push({id:'ca:'+k,g:'cre',k,n,d,apex:1,src:{md:k,apex:1}}));
 /* plants */
 [['tree','Broadleaf tree','Chop it for logs. When it falls, you also get sticks and tree seeds.',['tree'],'log,wood,tseed'],
@@ -10876,7 +10950,7 @@ function jrPage(e){if(!e)return'';
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
-  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
+  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
   const hide=Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone=Math.max(1,Math.min(5,Math.round(s.meat*.4))),fur=FURRY[e.k];
   rows+=`<div class="jr"><b>Danger</b>${BAR(dng,'Danger')}<span>${tmp}</span></div><div class="jr"><b>Strength</b>${BAR(str,'Strength')}<span>${hp>=80?'Very hard to beat':hp>=40?'Tough':hp>=15?'Takes a few hits':'Easy to beat'}</span></div>`;
   rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, ${fur?'fur':'leather'} ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}
@@ -11763,9 +11837,18 @@ mat('trbKA',['#6a6250','#8e846c','#b2a88a','#d0c6a6','#e6dec0'],'#221e16');
 mat('trbLA',['#1e1612','#2c201a','#3c2c22','#4c382c','#5c4636'],'#0a0706');
 mat('catA',['#1e221f','#2a302b','#384038','#475046','#566055','#66705f'],'#080a08');
 mat('catSA',['#080908','#0e100e','#141714','#1b1f1b','#232823'],'#030403');
+/* the lagoon's apex kronosaurus and elasmosaurus (dg224): near-black backs with the isle's dark green-grey, pale grey bellies */
+mat('kroA',['#0b0f12','#12181d','#1b232a','#263038','#323e46','#404e56'],'#040608');
+mat('kroSA',['#080b0e','#0d1216','#141a20','#1d252c','#27313a'],'#040608');
+mat('kroBA',['#3e463f','#58625a','#747e74','#8e988c'],'#0a0c0a');
+mat('elaA',['#0c1210','#151e1a','#202b25','#2c3a32','#3a4a40'],'#050806');
+mat('elaSA',['#080c0a','#0e1411','#151e19','#1e2a23','#28362e'],'#050806');
+mat('elaBA',['#464c42','#62685c','#80867a','#9ca294'],'#0c0e0b');
 APXM.push({rap:'rapA',rapS:'rapSA',rapB:'rapBA'},
  {trb:'trbA',trbD:'trbDA',trbN:'trbNA',trbS:'trbSA',trbW:'trbWA',trbR:'trbRA',trbK:'trbKA',trbL:'trbLA'},
- {cat:'catA',catS:'catSA'});
+ {cat:'catA',catS:'catSA'},
+ {kro:'kroA',kroS:'kroSA',kroB:'kroBA'},
+ {ela:'elaA',elaS:'elaSA',elaB:'elaBA'});
 
 /* ---- models ---- */
 /* an iron boulder: a lump of dark meteorite iron, pitted, with rust in its hollows and bright metal where it's been
@@ -11827,7 +11910,10 @@ const spaced2=(x,y)=>MNDS().every(q=>Math.hypot(q.x-x,q.y-y)>CRT.Rn*.12)&&(PL.le
 /* kind, how many in the group, apex (bsz: drawn bigger; hp: times its kind's), shore: lives by the lagoon */
 const APX=[{k:'raptor',n:()=>3,ap:1,bz:1.25,hk:2.2},{k:'rex',n:()=>2,ap:1,bz:1.22,hk:2.2},{k:'terrorbird',n:()=>1,ap:1,bz:1.3,hk:2.2},
  {k:'saber',n:()=>1,ap:1,bz:1.3,hk:2.2},{k:'spino',n:()=>1,ap:1,bz:1.2,hk:2.2,shore:1},
- {k:'para',n:()=>3+(R()*3|0)},{k:'stego',n:()=>1+(R()<.5?1:0)},{k:'trike',n:()=>1+(R()<.5?1:0)}];
+ {k:'para',n:()=>3+(R()*3|0)},{k:'stego',n:()=>1+(R()<.5?1:0)},{k:'trike',n:()=>1+(R()<.5?1:0)},
+ /* the crater lagoon's own (dg224): an apex kronosaurus and a pair of apex elasmosaurs, born in it and never leaving it
+    (swimOkD, 09); added last, so older saves' come-back days (P.apxT) still line up */
+ {k:'krono',n:()=>1,ap:1,bz:1.3,hk:2.2,sea:1},{k:'elasmo',n:()=>2,ap:1,bz:1.25,hk:2.2,sea:1}];
 /* P.apxT: when each apex kind may come back after it was wiped out (game days; a flat list, in APX order) */
 function apxDied(d){const i=APX.findIndex(a=>a.k===d.k);if(i<0)return;if(dinos.some(o=>o!==d&&o.isl&&o.k===d.k&&live(o)))return;
  const T=P.apxT||(P.apxT=APX.map(()=>0));T[i]=gameDays()+3+R()*2;logEv('apex island '+d.k+' wiped out; back on day '+T[i].toFixed(1))}
@@ -11835,8 +11921,8 @@ function apxDied(d){const i=APX.findIndex(a=>a.k===d.k);if(i<0)return;if(dinos.s
 function apxManage(){if(!CRT||!P||!SPR.rex)return;if(Math.hypot(P.x-CRT.x,P.y-CRT.y)>CRT.Rn*1.12+SPN)return;apxStray();
  APX.forEach((a,i)=>{if(dinos.some(d=>d.isl&&d.k===a.k&&!d.dead&&!d.dying))return;if(a.ap&&gameDays()<((P.apxT||[])[i]||0))return;if(R()<.5)return;apxSpawn(a)})}
 function apxSpawn(a){const C=CRT,s=SP[a.k],far=16*SPF/15;
- for(let t=0;t<80;t++){const an=R()*TAU,d=(a.shore?.42+R()*.14:.46+R()*.66)*C.Rn,x=C.x+Math.cos(an)*d,y=C.y+Math.sin(an)*d,pd=nearPD(x,y);
-  if(pd<far||pd>SPN||!crtZone(x,y))continue;
+ for(let t=0;t<80;t++){const an=R()*TAU,d=(a.sea?R()*.42:a.shore?.42+R()*.14:.46+R()*.66)*C.Rn,x=C.x+Math.cos(an)*d,y=C.y+Math.sin(an)*d,pd=nearPD(x,y);
+  if(pd<far||pd>SPN||!crtZone(x,y)||(a.sea&&!inLagoon(x,y)))continue;
   ISLSP=1;let ok=false;const k0=dinos.length;try{ok=spawnGroup(a.k,a.n(),0,[x,y])}finally{ISLSP=0}if(!ok)continue;
   for(let i=k0;i<dinos.length;i++){const e=dinos[i];e.isl=1;if(a.ap&&!e.baby){e.apex=1;e.bsz=a.bz;e.hp=s.hp*a.hk}}
   logEv('apex island: '+a.k+' x'+(dinos.length-k0));return true}
@@ -12338,13 +12424,17 @@ body.pad #coPCcopy{display:none}
   if(left)return;
   const W=tab.clientWidth,H=tab.clientHeight;
   if(!W||!H)return;
-  const dpr=window.devicePixelRatio||1;
+  /* the tablet may be drawn scaled down to fit a short screen (fitTitle, 20): measure in its own units (on-screen sizes
+     divided by the scale), and paint at the pixels it really covers, so the art stays crisp and lands where it belongs
+     (measured scaled, it came out small and pushed to one side; dg224) */
+  const T=tab.getBoundingClientRect(),k=tab.offsetWidth?T.width/tab.offsetWidth:1;
+  const dpr=(window.devicePixelRatio||1)*k;
   const bw=Math.round(W*dpr),bh=Math.round(H*dpr);
   if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}
   cx.clearRect(0,0,bw,bh);
-  const T=tab.getBoundingClientRect(),cs=getComputedStyle(tab);
-  const ox=T.left+parseFloat(cs.borderLeftWidth),oy=T.top+parseFloat(cs.borderTopWidth);
-  const rel=el=>{const r=el.getBoundingClientRect();return{l:r.left-ox,r:r.right-ox,t:r.top-oy+tab.scrollTop,b:r.bottom-oy+tab.scrollTop}};
+  const cs=getComputedStyle(tab);
+  const ox=T.left+parseFloat(cs.borderLeftWidth)*k,oy=T.top+parseFloat(cs.borderTopWidth)*k;
+  const rel=el=>{const r=el.getBoundingClientRect();return{l:(r.left-ox)/k,r:(r.right-ox)/k,t:(r.top-oy)/k+tab.scrollTop,b:(r.bottom-oy)/k+tab.scrollTop}};
   const h1=rel(tab.querySelector('h1')),tag=rel(tab.querySelector('.tag')),nav=rel(tab.querySelector('.mnav'));
   const bestEl=document.getElementById('best'),best=bestEl&&bestEl.offsetParent&&bestEl.textContent?rel(bestEl):null;
   const m=Math.max(5,W*.012),g=Math.max(8,W*.02);
@@ -12381,11 +12471,12 @@ body.pad #coPCcopy{display:none}
   for(let y=y0;y<=Math.max(h1.b,nav.t-g);y+=2){
    const Z=mk(y),hp=handPlan(Z),pp=paintPlan(Z),c={Z,hp,pp};
    const wide=Math.min(Z.hl.x1-Z.hl.x0,Z.hr.x1-Z.hr.x0)/hp.w<=hp.s+1e-6;
-   pick=c;if(wide||hp.s>=pp.s)break}
+   pick=c;if(wide||hp.s>=pp.s*1.25)break}
   const Z=pick.Z;
   /* hand stencils: a long or a short frieze, whichever comes out bigger */
   {
-   const o=pick.hp,s=snap(Math.min(o.s,pick.pp.s),dpr);
+   /* (as big as their own gap allows: held to the paintings' size they came out small, with rock to spare; dg224) */
+   const o=pick.hp,s=snap(o.s,dpr);
    if(o.w*s>=40)for(const[k,z]of[[o.a,Z.hl],[o.b,Z.hr]])
     put(IM[k],(z.x0+z.x1-IM[k].width*s)/2,(z.y0+z.y1-IM[k].height*s)/2,s);
   }
@@ -12410,7 +12501,7 @@ body.pad #coPCcopy{display:none}
    }
   }
  }
- addEventListener('resize',queue);
+ addEventListener('resize',queue);window.caveArtQueue=queue;
  if(window.ResizeObserver){const ro=new ResizeObserver(queue);ro.observe(tab);for(const sel of['h1','.tag','.mnav'])ro.observe(tab.querySelector(sel))}
  new MutationObserver(queue).observe(document.getElementById('title'),{attributes:true,attributeFilter:['class']});
  const best=document.getElementById('best');if(best)new MutationObserver(queue).observe(best,{childList:true,characterData:true,subtree:true});

@@ -34,6 +34,8 @@ const JRE=[];
  ['raptor','Apex raptor','Big, near-black raptors with dark green-grey stripes. A pack hunts Apex Island.'],
  ['terrorbird','Apex terror bird','A huge black terror bird with a dark green-grey crest. It stalks Apex Island.'],
  ['saber','Apex saber-tooth','A big smoky-black saber-tooth cat with dark green-grey stripes. It hunts Apex Island.'],
+ ['krono','Apex kronosaurus','The biggest kronosaurus, near-black with a pale grey belly. It rules the lagoon inside Apex Island\'s crater.'],
+ ['elasmo','Apex elasmosaurus','Big, near-black elasmosaurs with dark green-grey markings. A pair hunts the lagoon inside Apex Island\'s crater.'],
  ['quetz','Great quetzalcoatlus','The giant flying reptile that rules the Screaming Rocks. Its crest is a dark green-grey.']].forEach(([k,n,d])=>JRE.push({id:'ca:'+k,g:'cre',k,n,d,apex:1,src:{md:k,apex:1}}));
 /* plants */
 [['tree','Broadleaf tree','Chop it for logs. When it falls, you also get sticks and tree seeds.',['tree'],'log,wood,tseed'],
@@ -381,7 +383,7 @@ function jrPage(e){if(!e)return'';
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
-  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
+  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
   const hide=Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone=Math.max(1,Math.min(5,Math.round(s.meat*.4))),fur=FURRY[e.k];
   rows+=`<div class="jr"><b>Danger</b>${BAR(dng,'Danger')}<span>${tmp}</span></div><div class="jr"><b>Strength</b>${BAR(str,'Strength')}<span>${hp>=80?'Very hard to beat':hp>=40?'Tough':hp>=15?'Takes a few hits':'Easy to beat'}</span></div>`;
   rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, ${fur?'fur':'leather'} ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}

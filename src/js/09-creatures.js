@@ -4,7 +4,11 @@ const sea=(x,y)=>x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5&&!land(x,y);
 const SWO=[[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,-.7],[.7,-.7],[-.7,.7]],SWF=[[1,0],[0,1],[.71,.71],[.89,-.45],[-.45,.89]];
 function swimOk(x,y,r){if(!sea(x,y))return false;const m=r+.25;for(const[a,b]of SWO)if(!sea(x+a*m,y+b*m))return false;const f=r+1.5;for(const[a,b]of SWF)if(!sea(x+a*f,y+b*f))return false;return true}
 function swimLine(x0,y0,x1,y1,r){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/.5);for(let i=1;i<=n;i++){const t=i/n;if(!swimOk(x0+(x1-x0)*t,y0+(y1-y0)*t,r))return false}return true}
-function swimStep(e,dx,dy){if(swimOk(e.x+dx,e.y,e.r))e.x+=dx;if(swimOk(e.x,e.y+dy,e.r))e.y+=dy}
+function swimStep(e,dx,dy){if(swimOkD(e,e.x+dx,e.y,e.r))e.x+=dx;if(swimOkD(e,e.x,e.y+dy,e.r))e.y+=dy}
+/* water a sea creature may swim in: Apex Island's own (d.isl) stay in its crater lagoon, and the sea's keep out of it
+   (one already in may swim out); dg224 */
+const inLagoon=(x,y)=>!!CRT&&(x-CRT.x)**2+(y-CRT.y)**2<(CRT.Rn*.52)**2;
+function swimOkD(d,x,y,r){if(!swimOk(x,y,r))return false;if(!CRT)return true;if(d.isl)return inLagoon(x,y);return!inLagoon(x,y)||inLagoon(d.x,d.y)&&Math.hypot(x-CRT.x,y-CRT.y)>Math.hypot(d.x-CRT.x,d.y-CRT.y)}
 const nudge=(e,dx,dy)=>e.sp.fly?0:e.sp.aq?swimStep(e,dx,dy):move(e,dx,dy);
 function shoreSpot(x,y){for(let rr=0;rr<=4.5;rr+=.5)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*TAU)*rr,py=y+Math.sin(a/16*TAU)*rr;if(canStand(px,py,.25))return[px,py]}return null}
 /* big grazers (open:1) need room: plains with few trees, and open ground all round, so they never get boxed in */
@@ -20,7 +24,7 @@ function frozenZone(x,y){let bq=-1,bd=1e9;for(let q=0;q<ISL.length;q++){const s=
 /* the game's clock in days, always rising (for the rex and spinosaurus return timers) */
 function gameDays(){return dayN+clk/CYCLE}
 /* land creatures never spawn up on the cliffs (plateau tops or their ramps); they can still walk up later */
-const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
+const canSpawn=(s,x,y,first)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s.r)&&(ISLSP?inLagoon(x,y):!inLagoon(x,y)):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
 /* ---------- babies ----------
    Some parasaurolophus, triceratops and stegosaurus herds have young. A baby is the same species with d.baby set, an
    age (0 newborn .. 1 grown) and its mother (d.mom). It gets its own copy of the species numbers (d.sp), scaled to its
@@ -115,7 +119,7 @@ const HGAP=WPAR[2],SGAP=HGAP*.55;
 function roomFor(x,y,gap){for(const d of dinos)if(!d.dead&&!d.dying&&!d.baby&&!d.sp.fly&&!d.sp.aq&&Math.abs(d.x-x)<gap&&Math.abs(d.y-y)<gap&&Math.hypot(d.x-x,d.y-y)<gap)return false;return true}
 function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||15)*SPF/15;const gap=s.fly||s.aq?0:HERB[k]?HGAP:SGAP;
  /* a maximum of each kind round the player */
- {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame)c++;const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
+ {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame&&!d.isl)c++;/* (Apex Island's own don't count against the rest) */const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
  for(let t=0;t<(at?1:120);t++){const a=R()*TAU,d=far+R()*(SPN-far),x=at?at[0]:P.x+Math.cos(a)*d,y=at?at[1]:P.y+Math.sin(a)*d;
   if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
   for(let m=0;m<n;m++){const sa=m/n*TAU+R(),sr=m?s.r*2.6+.8:0;let ax=x+Math.cos(sa)*sr,ay=y+Math.sin(sa)*sr;if(!canSpawn(s,ax,ay)){ax=x+(R()-.5)*3;ay=y+(R()-.5)*3;if(!canSpawn(s,ax,ay)){ax=x;ay=y}}
@@ -123,7 +127,11 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
     hun:!HUN[k]?0:k==='rex'?.65+R()*.3:k==='raptor'&&dark()>.5?.7+R()*.25:.3+R()*.55,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0};
    if(k==='quetz'){e.st='soar';e.cruise=e.alt=110+R()*25;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=9+R()*5;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*.22;e.cd=20+R()*20;e.wt=0;e.hun=.3+R()*.3}
    else if(s.fly){e.st='soar';e.cruise=e.alt=54+R()*20;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=3.5+R()*3;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*(.55+R()*.3);e.flap=0;e.cd=25+R()*25}
+   /* clear of every cliff, nose to tail (turned whichever way fits): nothing spawns with its head in the rock or its
+      body against a face (Tavis: "dinos still spawn on cliffs", Apex Island's too; dg224) */
+   if(bodyCk(e)&&land(e.x,e.y)){let ok=false;for(let i=0;i<8&&!ok;i++){const a=e.ang+i*PI/4;if(bodyClr(e,e.x,e.y,a)>=.15){e.ang=a;ok=true}}if(!ok){if(!m)break;continue}}
    dinos.push(e);if(k==='aurochs'&&!m)bullSet(e)}
+  if(!dinos.some(o=>o.g===g)){if(at)return false;continue}
   {const B=BABY[k],NS=NEST[k];if(NS&&R()<NS.ch){const ad=dinos.filter(o=>o.g===g);addNest(ad[Math.floor(R()*ad.length)])}else if(B&&R()<B.ch){const ad=dinos.filter(o=>o.g===g);for(let i=0,nb=B.n[0]+Math.floor(R()*(B.n[1]-B.n[0]+1));i<nb;i++)addBaby(ad[Math.floor(R()*ad.length)],Math.pow(R(),1.6)*.78)}}
   return true}return false}
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
@@ -213,7 +221,8 @@ function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[
  d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
 function avoid(d){let ax=0,ay=0;for(const o of dinos){if(o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq)continue;const dx=d.x-o.x,dy=d.y-o.y,Rr=d.r+o.r+.6;if(Math.abs(dx)>Rr||Math.abs(dy)>Rr)continue;
  const q=Math.hypot(dx,dy);if(q<Rr&&q>1e-3){const w=(1-q/Rr)*1.5*(o.r*o.r/(o.r*o.r+d.r*d.r)*2);ax+=dx/q*w;ay+=dy/q*w}}return spikeAvoid(d,ax,ay)}
-let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
+let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
+ if(live(d)&&bodyCk(d)&&land(d.x,d.y)&&(d.bck=(d.bck||R()*.25)-dt)<=0){d.bck=.25;unwedge(d)}if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}

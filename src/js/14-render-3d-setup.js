@@ -41,17 +41,19 @@ function decN(pr,dec){for(const d of dec){if(d.mk)continue;let bu=1e9,bn=null,bs
   const u0=(R[0]*v0+R[3]*v1+R[6]*v2)/r[0],u1=(R[1]*v0+R[4]*v1+R[7]*v2)/r[1],u2=(R[2]*v0+R[5]*v1+R[8]*v2)/r[2],ul=Math.hypot(u0,u1,u2);
   if(ul<bu){bu=ul;d.pt=p.pt;const g0=u0/r[0],g1=u1/r[1],g2=u2/r[2];bn=[R[0]*g0+R[1]*g1+R[2]*g2,R[3]*g0+R[4]*g1+R[5]*g2,R[6]*g0+R[7]*g1+R[8]*g2];bs=Math.max(0,1-ul)*Math.min(r[0],r[1],r[2])}}
  if(bn){const l=Math.hypot(bn[0],bn[1],bn[2]);if(l>1e-6){d.n=[bn[0]/l,bn[1]/l,bn[2]/l];d.s=bs}}}}
-function model(fns,o={}){const fr=[];let h=0,rad=0;
+function model(fns,o={}){const fr=[];let h=0,rad=0;const ex=[1e9,-1e9,1e9,-1e9];/* ex: the first frame's footprint (x min/max, z min/max, model units) */
  for(const fn of fns){PR=[];const dec=[];fn(dec);const pr=PR;PR=[];decN(pr,dec);const n=pr.length,D=new Float32Array(n*16),sig=sigOf(pr);
   for(let i=0;i<n;i++){const p=pr[i],R=p.R,r=p.r,b=i*16;D[b]=p.c[0];D[b+1]=p.c[1];D[b+2]=p.c[2];
    for(let j=0;j<3;j++)for(let k=0;k<3;k++)D[b+3+j*3+k]=R[k*3+j]*r[j];
    D[b+12]=MI[p.m];D[b+13]=p.pt;D[b+14]=p.fac?1:0;
-   if(!fr.length){h=Math.max(h,p.c[1]+Math.max(r[0],r[1],r[2]));rad=Math.max(rad,Math.hypot(p.c[0],p.c[2])+Math.max(r[0],r[2]))}}
+   if(!fr.length){h=Math.max(h,p.c[1]+Math.max(r[0],r[1],r[2]));rad=Math.max(rad,Math.hypot(p.c[0],p.c[2])+Math.max(r[0],r[2]));
+    const e0=Math.abs(R[0])*r[0]+Math.abs(R[1])*r[1]+Math.abs(R[2])*r[2],e2=Math.abs(R[6])*r[0]+Math.abs(R[7])*r[1]+Math.abs(R[8])*r[2];
+    ex[0]=Math.min(ex[0],p.c[0]-e0);ex[1]=Math.max(ex[1],p.c[0]+e0);ex[2]=Math.min(ex[2],p.c[2]-e2);ex[3]=Math.max(ex[3],p.c[2]+e2)}}
   let sl=null;for(const f of fr)if(f.sig===sig){sl=f.sl;break}
   if(!sl){sl=new Float32Array(n*4);for(let i=0;i<n;i++)if(pr[i].pat)sl.set(sampleSlot(pr[i]),i*4)}
   const trunk=new Uint8Array(n);for(let i=0;i<n;i++)trunk[i]=TRUNKM.has(pr[i].m)?1:0;
   fr.push({n,D,dec,sl,sig,trunk})}
- return{fr,sg:o.sg||{},cg:o.cg||{},blur:o.blur|0,h,rad}}
+ return{fr,sg:o.sg||{},cg:o.cg||{},blur:o.blur|0,h,rad,ex}}
 const mset=k=>MD[k]||MD[FBO[k]];
 
 /* ---------- GL helpers ---------- */
@@ -357,7 +359,7 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
   ivec2 tc=ivec2(int(vT.x)+min(int(th/TAU*vT.z),int(vT.z)-1),int(vT.y)+min(int(ph/PI*vT.w),int(vT.w)-1));vec4 a=texelFetch(tAt,tc,0);
   int mo=int(a.r*255.+.5);if(mo>0)mat=float(mo-1);DI=(a.g*255.-128.)/100.;}
  /* an apex animal: every colour swapped through its row of the table */
- {int sw=(fl>>12)&7;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
+ {int sw=(fl>>12)&15;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
  /* in the sea: foam where the surface cuts the model, its edge lapping with world position and time; parts below the
     surface stay visible as a dim silhouette, drawn just in front of the water (keeping their own order) so a flipper
     dipping under doesn't blink in and out */

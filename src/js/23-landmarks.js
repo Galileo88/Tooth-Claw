@@ -526,7 +526,7 @@ mat('spinoBA',['#6a675e','#8e8a7c','#b0ab9a','#ccc7b4'],'#1a1914');
 /* the apex spinosaurus's sail: near black all over, its bands and blotches the same dark (the red read as blood) */
 mat('spsailA',['#0c0a0c','#141014','#1e161c','#2a1e26','#382832'],'#060406');
 mat('spsailDA',['#1a201a','#252d24','#313a30','#3e483c','#4b5649'],'#080a08');
-const APXS={quetz:1,rex:2,spino:3,raptor:4,terrorbird:5,saber:6},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
+const APXS={quetz:1,rex:2,spino:3,raptor:4,terrorbird:5,saber:6,krono:7,elasmo:8},APXM=[{qtz:'qtzA',qtzS:'qtzSA',qtzB:'qtzBA',qtzw:'qtzwA',qtzU:'qtzUA',qtzb:'qtzbA'},{rex:'rexA',rexS:'rexSA',rexB:'rexBA'},
  {spino:'spinoA',spinoS:'spinoSA',spinoB:'spinoBA',spsail:'spsailA',spsailD:'spsailA'}];
 const apexF=d=>d.apex&&APXS[d.k]?APXS[d.k]<<12:0;
 function apexTex(){const W=MAT.length,nm=[];for(const k in MI)nm[MI[k]]=k;const D=new Uint8Array(W*APXM.length*4);

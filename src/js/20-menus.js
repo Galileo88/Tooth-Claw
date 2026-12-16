@@ -45,11 +45,13 @@ addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
 /* the title menu never scrolls (dg223): if its panel is taller (or wider) than what the screen actually shows (Safari's
    bars included: visualViewport), it's scaled down to fit, centred */
 function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelector('.mtitle');if(!c||!t.classList.contains('on'))return;
- c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(1,H/r.height,W/r.width);
- if(s<.999){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0}
+ const was=c.style.transform;c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(1,H/r.height,W/r.width);
+ if(s<.999){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0;
+ /* the cave paintings are laid out for the tablet's scale: paint them again when it changes */
+ if(c.style.transform!==was&&window.caveArtQueue)caveArtQueue()}
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
-setInterval(fitTitle,1500);
+setInterval(fitTitle,1500);{const t=document.getElementById('title');if(t)new MutationObserver(()=>setTimeout(fitTitle,0)).observe(t,{attributes:true,attributeFilter:['class']})}
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}

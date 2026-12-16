@@ -18,13 +18,17 @@
   if(left)return;
   const W=tab.clientWidth,H=tab.clientHeight;
   if(!W||!H)return;
-  const dpr=window.devicePixelRatio||1;
+  /* the tablet may be drawn scaled down to fit a short screen (fitTitle, 20): measure in its own units (on-screen sizes
+     divided by the scale), and paint at the pixels it really covers, so the art stays crisp and lands where it belongs
+     (measured scaled, it came out small and pushed to one side; dg224) */
+  const T=tab.getBoundingClientRect(),k=tab.offsetWidth?T.width/tab.offsetWidth:1;
+  const dpr=(window.devicePixelRatio||1)*k;
   const bw=Math.round(W*dpr),bh=Math.round(H*dpr);
   if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}
   cx.clearRect(0,0,bw,bh);
-  const T=tab.getBoundingClientRect(),cs=getComputedStyle(tab);
-  const ox=T.left+parseFloat(cs.borderLeftWidth),oy=T.top+parseFloat(cs.borderTopWidth);
-  const rel=el=>{const r=el.getBoundingClientRect();return{l:r.left-ox,r:r.right-ox,t:r.top-oy+tab.scrollTop,b:r.bottom-oy+tab.scrollTop}};
+  const cs=getComputedStyle(tab);
+  const ox=T.left+parseFloat(cs.borderLeftWidth)*k,oy=T.top+parseFloat(cs.borderTopWidth)*k;
+  const rel=el=>{const r=el.getBoundingClientRect();return{l:(r.left-ox)/k,r:(r.right-ox)/k,t:(r.top-oy)/k+tab.scrollTop,b:(r.bottom-oy)/k+tab.scrollTop}};
   const h1=rel(tab.querySelector('h1')),tag=rel(tab.querySelector('.tag')),nav=rel(tab.querySelector('.mnav'));
   const bestEl=document.getElementById('best'),best=bestEl&&bestEl.offsetParent&&bestEl.textContent?rel(bestEl):null;
   const m=Math.max(5,W*.012),g=Math.max(8,W*.02);
@@ -61,11 +65,12 @@
   for(let y=y0;y<=Math.max(h1.b,nav.t-g);y+=2){
    const Z=mk(y),hp=handPlan(Z),pp=paintPlan(Z),c={Z,hp,pp};
    const wide=Math.min(Z.hl.x1-Z.hl.x0,Z.hr.x1-Z.hr.x0)/hp.w<=hp.s+1e-6;
-   pick=c;if(wide||hp.s>=pp.s)break}
+   pick=c;if(wide||hp.s>=pp.s*1.25)break}
   const Z=pick.Z;
   /* hand stencils: a long or a short frieze, whichever comes out bigger */
   {
-   const o=pick.hp,s=snap(Math.min(o.s,pick.pp.s),dpr);
+   /* (as big as their own gap allows: held to the paintings' size they came out small, with rock to spare; dg224) */
+   const o=pick.hp,s=snap(o.s,dpr);
    if(o.w*s>=40)for(const[k,z]of[[o.a,Z.hl],[o.b,Z.hr]])
     put(IM[k],(z.x0+z.x1-IM[k].width*s)/2,(z.y0+z.y1-IM[k].height*s)/2,s);
   }
@@ -90,7 +95,7 @@
    }
   }
  }
- addEventListener('resize',queue);
+ addEventListener('resize',queue);window.caveArtQueue=queue;
  if(window.ResizeObserver){const ro=new ResizeObserver(queue);ro.observe(tab);for(const sel of['h1','.tag','.mnav'])ro.observe(tab.querySelector(sel))}
  new MutationObserver(queue).observe(document.getElementById('title'),{attributes:true,attributeFilter:['class']});
  const best=document.getElementById('best');if(best)new MutationObserver(queue).observe(best,{childList:true,characterData:true,subtree:true});
