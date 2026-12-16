@@ -72,10 +72,10 @@ function seaDepth(d,dt,dist,pl){const S=SUBM[d.k];if(!S)return;if(d.dep==null)d.
   else{if(d.surf>0){d.surf-=dt;td=0}else{if(d.air<.12){d.surf=8+R()*12;td=0}else td=d.wdp??(d.wdp=.55+R()*.45)}
    if((d.wdT=(d.wdT||0)-dt)<=0){d.wdT=12+R()*16;d.wdp=.55+R()*.45;if(R()<.25&&d.air>.5)d.surf=6+R()*10}}/* now and then it just cruises at the surface */
   if(d.air<=0&&td>0)td=0}/* out of air: up, whatever it's doing */
- const p0=d.dep,r=td>d.dep?.32:.45;d.dep+=Math.max(-r*dt,Math.min(r*dt,td-d.dep));
+ const p0=d.dep,dd=td-d.dep,r=(td>d.dep?.32:.45)*Math.min(1,.2+Math.abs(dd)/.18);d.dep+=Math.sign(dd)*Math.min(Math.abs(dd),r*dt);/* eases into its depth instead of stopping dead (dg214) */
  if(S.air)d.air=d.dep>.3?Math.max(0,d.air-dt/S.air):Math.min(1,d.air+dt/5);
- const vd=dt>0?(d.dep-p0)/dt:0,pt=Math.max(-.42,Math.min(.42,-vd*S.D/22));d.pch=(d.pch||0)+(pt-(d.pch||0))*Math.min(1,dt*3);
- if(d.k==='elasmo'){const nt=d.dep>.22&&!(d.wind>0||d.bite>0)?1:0;d.nk=(d.nk||0)+Math.max(-dt*1.2,Math.min(dt*1.2,nt-(d.nk||0)))}}
+ const vd=dt>0?(d.dep-p0)/dt:0,pt=Math.max(-.42,Math.min(.42,-vd*S.D/22))*Math.min(1,d.dep/.25);d.pch=(d.pch||0)+(pt-(d.pch||0))*Math.min(1,dt*4);/* levels out as it nears the surface, not after (dg214) */
+ if(d.k==='elasmo'){let nt=d.wind>0||d.bite>0?0:Math.max(0,Math.min(1,(d.dep-.06)/.4));nt=nt*nt*(3-2*nt);d.nk=(d.nk||0)+Math.max(-dt*.6,Math.min(dt*.6,nt-(d.nk||0)))}}/* the neck stretches out ahead as it goes down and rises as it comes up, with the depth (dg214) */
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}

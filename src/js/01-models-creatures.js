@@ -633,8 +633,12 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
  for(const s of[-1,1])for(const[fx,fz,L,b0,ph]of[[5,3.6,5.2,.45,0],[-4.5,3.2,4.6,.6,PI]]){const[el,sw,tw]=stroke(an,q,f,q*TAU+ph,ph?1:0);
   flipper([fx*k,-1.4*k+bob,s*fz*k],s,L*k,1.3*k,.55*k,el,b0+sw,tw,sk,7,ep)}
  const sz=i=>sw*k*i,n0=[7*k,.4*k+bob,0],n1=[10.5*k+hx*.15,3.6*k+bob+hy*.15,sz(2)],n2=[12.8*k+hx*.35,8*k+bob+hy*.35,sz(4)],n3=[13.8*k+hx*.65,12.8*k+hy*.65+bob,sz(6)],n4=[15.4*k+hx,16.6*k+hy+bob,sz(7)];
- smooth([n0,n1,n2,n3,n4],[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,ep);
- const hd=add(n4,[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,ep);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,ep);
+ let NK=[n0,n1,n2,n3,n4];
+ /* underwater: the neck runs straight out ahead from the shoulders, sagging a touch and swaying gently (its points
+    were the raised neck's pushed forward and down by different amounts, which kinked it, dg214) */
+ if(an==='dive'){const H=[21.6*k,1.6*k+bob+.3*k*Math.sin(q*TAU*2+1)];NK=[n0];for(let i=1;i<=4;i++){const t=i/4;NK.push([n0[0]+(H[0]-n0[0])*t,n0[1]+(H[1]-n0[1])*t-.5*k*Math.sin(t*PI),sz([2,4,6,7][i-1])])}}
+ smooth(NK,[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,ep);
+ const hd=add(NK[4],[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,ep);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,ep);
  if(jaw>.3){const J=add(hd,[-.6*k,-.6*k,0]),ja=-.15-jaw*.6,jd=[Math.cos(ja),Math.sin(ja),0];E(add(J,scl(jd,2.2*k)),[2.4*k,.5*k,.8*k],fr3(jd,[0,1,0]),sk,4);
   for(let i=0;i<3;i++)for(const s of[-1,1])dec.push({p:add(hd,[(1+i*1.1)*k,-.75*k,s*.6*k]),c:'#f2ecd6',b:1.2})}
  for(const s of[-1,1])dec.push({eye:1,p:add(hd,[.7*k,.55*k,s*1.05*k]),c:'#120c08',b:1.3});
