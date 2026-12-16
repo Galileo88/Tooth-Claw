@@ -77,7 +77,10 @@ const VS_GROUND=`${GL_CAM}in vec3 aP;out vec2 vG;out float vD;out vec3 vW;
 void main(){vec4 w=vec4(aP.x*${TU.toFixed(6)},aP.z,aP.y*${TU.toFixed(6)},1.),v=uV*w;vG=aP.xy;vW=w.xyz;vD=-v.z;gl_Position=uP*v;}`;
 const FS_GROUND=`${GL_LAT}
 uniform sampler2D tTT,tSD,tNT,tVN,tGP,tCH,tFL;uniform float uNow,uAA,uWet,uRain,uWind,uLift;uniform vec2 uWd;uniform int uN;uniform vec3 uR,uU,uF;
-in vec2 vG;in float vD;in vec3 vW;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
+in vec2 vG;in float vD;in vec3 vW;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
+/* the sea surface's marks (whitecaps, wave lines, the swash, foam at the waterline), kept apart as well (premultiplied, o2)
+   so the composite can lay them back over anything under the surface, which would otherwise cover them (dg225) */
+vec3 ovP=vec3(0.);vec3 fm(vec3 col,vec3 c,float k){k=clamp(k,0.,1.);ovP=ovP*(1.-k)+c*k;return mix(col,c,k);}
 const float TAU=6.2831853,SHW_W=2.2,CLF=8.,RSG=.085;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
 float hsh(int x,int y){uint h=uint(x)*374761393u+uint(y)*668265263u;h=(h^(h>>13u))*1274126177u;return float(h^(h>>16u))/4294967296.;}
@@ -266,7 +269,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
    float v=clamp(1.-dS/1.6,0.,1.),vq=floor(v*4.+.5)/4.;col=mix(col,bed*vec3(.6,.94,.92)+vec3(.04,.16,.17),vq*.72);}
   {float rp=vn(vec2(Xw*.13,Yw*.4)+vec2(uNow*.45,uNow*.06))-vn(vec2(Xw*.16,Yw*.48)+vec2(-uNow*.35,uNow*.09)+vec2(13.,5.));
    if(fs>.05)rp=mix(rp,mix(stkAt(g-o0,fdr),stkAt(g-o1,fdr),fw),min(1.,fs*2.));
-   col*=1.+rp*.03;if(rp>.5)col=mix(col,GPc(14,9),.18);}
+   col*=1.+rp*.03;if(rp>.5)col=fm(col,GPc(14,9),.18);}
   bool sea=dS<2.8&&seaAt(g);
   /* caustics: a faint, slowly shifting web of light on the bottom of the shallows */
   if(dS<1.8){vec2 cq=g*2.6;float c1=abs(vn(cq+vec2(uNow*.22,uNow*.13))-vn(cq*1.21+vec2(-uNow*.17,uNow*.2)+vec2(3.,8.)));
@@ -278,21 +281,21 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
    float t3=uNow/3.-vn(g*.06+vec2(7.,3.))*.3,ph=fract(t3),cy=floor(t3);
    for(int k=0;k<3;k++){float u=(float(k)+1.-ph)/3.,pos=-u*3.*.78-.12,a=clamp(1.15-(-pos)/2.6,0.,1.)*smoothstep(1.,.78,u)*smoothstep(0.,.1,u);
     float id=mod(float(k)+cy,61.);float br=vn(vec2(Xw*.035,Yw*.07)+vec2(id*7.3,id*3.1));if(br<.4)continue;
-    col=mix(col,a>.55?GPc(14,8):GPc(14,9),min(1.,a*(1.1+.6*uWind))*(sea?1.:.65)*lineCov(abs(sd-pos),.03+.015*uWind,fsd));}
+    col=fm(col,a>.55?GPc(14,8):GPc(14,9),min(1.,a*(1.1+.6*uWind))*(sea?1.:.65)*lineCov(abs(sd-pos),.03+.015*uWind,fsd));}
    /* the swash: foam running up the sand as one line and sliding back */
-   if(sea){float w=surfW(g);float sf=swashF(w)*(1.+.6*uWind);col=mix(col,GPc(14,8),.95*lineCov(abs(sd-sf),.05,fsd));}}
+   if(sea){float w=surfW(g);float sf=swashF(w)*(1.+.6*uWind);col=fm(col,GPc(14,8),.95*lineCov(abs(sd-sf),.05,fsd));}}
   /* wind: whitecaps form and break up on the open water, drifting downwind */
   if(uWind>.35&&dS>2.2){vec2 wq=g*1.6-uWd*uNow*.5;float wc=vn(wq+vec2(uNow*.21,0.))*.55+vn(wq*2.6+vec2(3.,uNow*.33))*.45,th=1.-.085*smoothstep(.35,1.,uWind);
-   if(wc>th)col=mix(col,GPc(14,9),.6);if(wc>th+.025)col=mix(col,GPc(14,8),.75);}
+   if(wc>th)col=fm(col,GPc(14,9),.6);if(wc>th+.025)col=fm(col,GPc(14,8),.75);}
 
   /* foam along the waterline: solid white on sea beaches, a soft fringe on lakes */
-  if(sea){col=mix(col,GPc(14,8),.9*aaE(sd,-.14,fsd));if(sd>-.24&&sd<-.14&&vn(vec2(Xw*.2,Yw*.4))>.5)col=mix(col,GPc(14,9),.8);}}
+  if(sea){col=fm(col,GPc(14,8),.9*aaE(sd,-.14,fsd));if(sd>-.24&&sd<-.14&&vn(vec2(Xw*.2,Yw*.4))>.5)col=fm(col,GPc(14,9),.8);}}
  if(t4.a==40||t4.a==80){col=poolCol(t4.a,g,sd,col,L);wetK=1.;}
  if(wetK<1.)col=mix(col*wetK,GPc(13,4)*.7,.12);
  /* higher ground reads lighter: each cliff level lifts the ground's colour a step toward a pale warm haze
     (uLift per level, eased up the ramps with the height itself), so a plateau stands apart from the ground below */
  if(sd>0.&&hcl>.5)col=mix(col,vec3(1.,.97,.9),uLift*clamp(hcl/${CTH}.,0.,2.));
- o0=vec4(col,vD);o1=vec4(1.,0.,0.,0.);}`;
+ o0=vec4(col,vD);o1=vec4(1.,0.,0.,0.);o2=vec4(ovP,1.);}`;
 /* flat ground discs: blob shadows and fire glow, blended into the ground colour only */
 /* cliff faces: real geometry; like a model they leave normal (view space), depth, material and part in the G-buffer,
    so the compositing lights, shadows and outlines them like everything else. Streaky, layered rock in the shading */
@@ -332,13 +335,13 @@ void main(){if(uShd>.5){o0=vec4(0.,0.,0.,vD);return;}
  o0=vec4(normalize(vN),vD);o1=vec4(10.+mt,vM.y,vM.y,DI+2.);}`;
 const VS_DISC=`${GL_CAM}in vec2 aQ;in vec4 iS;in vec4 iK;in vec4 iE;out vec2 vQ;flat out vec4 vK;flat out float vIn,vSoft;
 void main(){vQ=aQ;vK=iK;vIn=iE.z;vSoft=iE.w;float c=cos(iE.y),s=sin(iE.y);vec2 l=vec2(aQ.x*iS.w,aQ.y*iS.w*iE.x),w=vec2(l.x*c-l.y*s,l.x*s+l.y*c);gl_Position=uP*uV*vec4(iS.x+w.x,iS.y,iS.z+w.y,1.);}`;
-const FS_DISC=`in vec2 vQ;flat in vec4 vK;flat in float vIn,vSoft;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
+const FS_DISC=`in vec2 vQ;flat in vec4 vK;flat in float vIn,vSoft;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
 /* soft discs fade from a dark middle to nothing at the rim; foam (soft<0) is solid pixels thinned by ordered dither,
    and soft<=-2 also breaks a ring into dashes (phase in the fraction) */
 void main(){float d=dot(vQ,vQ);if(d>1.||d<vIn*vIn)discard;float a=vK.a;
  if(vSoft<0.){if(vSoft<=-1.5&&fract(atan(vQ.y,vQ.x)*2.2282+fract(-vSoft)*3.)<.38)discard;ivec2 p=ivec2(gl_FragCoord.xy);if(a<=B4[(p.x&3)+4*(p.y&3)])discard;a=1.;}
- else if(vSoft>0.){float r=sqrt(d);a*=1.08*(1.-smoothstep(.55,1.,r));}o0=vec4(vK.rgb,a);o1=vec4(0.);}`;
+ else if(vSoft>0.){float r=sqrt(d);a*=1.08*(1.-smoothstep(.55,1.,r));}o0=vec4(vK.rgb,a);o1=vec4(0.);o2=vSoft<0.?vec4(vK.rgb,a):vec4(0.);}`;/* (wake foam also into the surface marks, dg225) */
 /* ellipsoid impostors: a screen quad per primitive, exact ray/ellipsoid hit in view space */
 const VS_OBJ=`${GL_CAM}in vec2 aQ;in vec3 iC,iA0,iA1,iA2;in vec4 iM,iT;
 flat out mat3 vQ;flat out vec3 vC;flat out vec4 vM,vT,vWy;out vec2 vXY;
@@ -384,7 +387,7 @@ void main(){vec4 v=uV*vec4(aP,1.);v.z+=aC.a;float X=floor(v.x+uSz.x*.5)+.5*aS,Y=
 const FS_DEC=`in vec3 vCol;in float vD;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;void main(){o0=vec4(vCol,vD);o1=vec4(3.,0.,0.,0.);}`;
 /* deferred look: toon ramp + dither, soft normals within a creature, outlines on depth/part breaks */
 const VS_FULL=`in vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}`;
-const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
+const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog,tOv;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
 /* sun: uLv = direction to the light in this layer's view space; the shadow map is an orthographic view from the sun
    (axes uLr,uLu,uLb, depth offset uLt, origin uLo, uLk world units per texel); uShS = how strong shadows are now */
 uniform vec3 uCl;uniform mat4 uVc;uniform vec3 uLv,uLr,uLu,uLb,uShC;uniform vec2 uLo;uniform float uLt,uLk,uShS,uSlp;uniform int uShN;
@@ -442,7 +445,8 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
   float I=${AMB3}+(1.-${AMB3})*max(0.,dot(n,uLv))*(1.-sh*.78)+DI;vec4 oT=texelFetch(tMat,ivec2(7,m),0);int nr=int(oT.a*255.+.5);
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=m==${MI.volcR}?texelFetch(tMat,ivec2(max(lv-2,0),m),0).rgb*.8:oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;/* the volcano's outlines follow its shading: two shades darker than the face, so lighter in the sun, still darker than the darkest shadow */if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
-  else{float a=smoothstep(0.,.6,ud);col*=mix(vec3(.86,.96,1.06),vec3(.3,.58,1.05),a);col=mix(col,vec3(.08,.27,.52),.16+.52*smoothstep(.05,1.,ud));}/* under the water: red and green fade first with depth, so it goes blue, then a deep blue haze over it; the creature's shading and markings stay (dg220) *//* under the water: tinted toward the sea and darker the deeper, keeping the creature's own shading and markings (not a flat silhouette; dg216b) *//* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
+  else{float a=smoothstep(0.,.6,ud);col*=mix(vec3(.86,.96,1.06),vec3(.3,.58,1.05),a);col=mix(col,vec3(.08,.27,.52),.16+.52*smoothstep(.05,1.,ud));
+   /* the surface's whitecaps, wave lines, foam and wakes stay on top of it (dg225) */if(uLay==0){vec3 ov=texelFetch(tOv,p,0).rgb;col=col*(1.-max(ov.r,max(ov.g,ov.b)))+ov;}}/* under the water: red and green fade first with depth, so it goes blue, then a deep blue haze over it; the creature's shading and markings stay (dg220) *//* under the water: tinted toward the sea and darker the deeper, keeping the creature's own shading and markings (not a flat silhouette; dg216b) *//* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
  oc=vec4(col,al);od=vec4(dd,0.,0.,1.);}`;
@@ -535,7 +539,8 @@ function r3Resize(){if(!R3.ok)return;glc.width=cv.width;glc.height=cv.height;if(
  const g0=mkTex(pbW,pbH,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),g1=mkTex(pbW,pbH,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),d=gl.createRenderbuffer();
  gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,pbW,pbH);
  let f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,g0,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,g1,0);
- gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.g={f,t:[g0,g1],d};
+ gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);
+ /* (a third target: the sea surface's marks, from the ground and the wakes; dg225) */const g2=mkTex(pbW,pbH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT2,gl.TEXTURE_2D,g2,0);FBO.g={f,t:[g0,g1,g2],d};
  const h0=mkTex(pbW,pbH,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),h1=mkTex(pbW,pbH,gl.RGBA32F,gl.RGBA,gl.FLOAT,null);f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,h0,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,h1,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.g2={f,t:[h0,h1]};
  {const p0=mkTex(pbW,pbH,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),p1=mkTex(pbW,pbH,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),d3=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d3);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,pbW,pbH);

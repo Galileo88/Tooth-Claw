@@ -143,7 +143,7 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
- P=mkP();
+ P=mkP();vineTops();
  FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{

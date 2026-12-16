@@ -258,7 +258,9 @@ function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null
   for(let i=L.length-1;i>0;i--){const j=(rv()*(i+1))|0;[L[i],L[j]]=[L[j],L[i]]}L.sort((a,b)=>a._vq-b._vq);
   VRES=[];const all=[];for(const c of L){if(all.some(v=>Math.hypot(v.x-c.x,v.y-c.y)<4.5))continue;
    const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1),fx=c.x+c.nx*.55,fy=c.y+c.ny*.55,tx=c.x-c.nx*.3,ty=c.y-c.ny*.3;
-   if(!walk(fx,fy)||Math.abs(cliffH(fx,fy)-h0)>4)continue;if(edgeTop(tx,ty)==null&&!(walk(tx,ty)&&Math.abs(cliffH(tx,ty)-h1)<4))continue;
+   /* (the top to step off onto must be at the vine's own top: a lower wall standing right against a taller one, with no
+      ledge between, had a vine to half way that then dropped you on the top of the tall one; dg225) */
+   if(!walk(fx,fy)||Math.abs(cliffH(fx,fy)-h0)>4)continue;{const et=edgeTop(tx,ty);if(!(et!=null&&Math.abs(et-h1)<6)&&!(walk(tx,ty)&&Math.abs(cliffH(tx,ty)-h1)<4))continue}
    const v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1};all.push(v);if(VINES.length<want){VINES.push(v);c.vine=v}else VRES.push(v)}}
  let l1=0,l2=0;for(let k=0;k<n*n;k++){if(PHG[k]>CTH*.5)l1++;if(PHG[k]>CTH*1.5)l2++}logEv(`cliffs: ${RMP.length} ramps, ${CLS.length} wall pieces, ${VINES.length} vines, ${(l1/(n*n)*100).toFixed(1)}% raised, ${(l2/(n*n)*100).toFixed(1)}% two levels`);
  /* kept from here on as 16-bit whole numbers with a scale (half the memory): heights to 1/64 px, distances to 1/2048 tile */

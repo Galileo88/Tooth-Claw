@@ -37,12 +37,19 @@ function climbStep(dt,ix,iy,moving){const C=P.climb,v=C.v;
      where the cliff band reaches deeper than the strip, at bends and where wall pieces meet). So step in off the lip onto
      open ground at the top's own height (the start of a run of it, not a pocket), up to 1.8 tiles back, as a short walk; only where there's none (a narrow ledge)
      land on the strip as before */
-  const open=(x,y)=>{const m=.22;return pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-v.h1)<4};
-  const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
-  for(let d=.25;d<=1.8;d+=.05){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(run(d)){C.h=v.h1;C.off={x0:P.x,y0:P.y,x1:x,y1:y,t:0,T:Math.max(.18,Math.hypot(x-P.x,y-P.y)/2.2)};return}}
-  P.climb=null;P.jz=0;for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
+  const t=vineTop(v);if(t&&t.walk){C.h=v.h1;C.off={x0:P.x,y0:P.y,x1:t.x,y1:t.y,t:0,T:Math.max(.18,Math.hypot(t.x-P.x,t.y-P.y)/2.2)};return}
+  P.climb=null;P.jz=0;if(t){P.x=t.x;P.y=t.y}else for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  if(C.h<=v.h0){P.climb=null;P.jz=0;P.jv=0;const r0=vReach(v,v.h0+1);for(const d of[.5,.65,.85]){const x=v.x+v.nx*(d+r0),y=v.y+v.ny*(d+r0);if(pStand(x,y)){P.x=x;P.y=y;break}}return}
  P.jz=Math.max(.01,C.h-gz(P.x,P.y));P.jv=dir>0?.5:dir<0?-.5:0}
+/* where a vine's climber steps off at the top: the start of a run of open ground at the top's own height, up to 1.8
+   tiles back (walk: a short walk in), or else a spot right at the lip at that height; null if there's nowhere at that
+   height to stand (such a vine is swapped for another when the world is built: vineTops; dg225) */
+function vineTop(v){const open=(x,y)=>{const m=.22;return pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-v.h1)<4};
+ const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
+ for(let d=.25;d<=1.8;d+=.05)if(run(d))return{x:v.x-v.nx*d,y:v.y-v.ny*d,walk:1};
+ for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)&&Math.abs(cliffH(x,y)-v.h1)<6)return{x,y}}return null}
+function vineTops(){if(!VINES.length||P.riding)return;const want=VINES.length,keep=VINES.filter(v=>v.spire||vineTop(v));for(const v of VINES)if(!keep.includes(v))v.c.vine=null;
+ for(const v of VRES){if(keep.length>=want)break;if(vineTop(v)){keep.push(v);v.c.vine=v}}if(keep.length<want)logEv('vines: '+(want-keep.length)+' with no top to step off dropped');VINES=keep;VRES=[]}
 function vineLetGo(push){const C=P.climb,v=C.v,r=C.s||0;P.climb=null;let x1=v.x+v.nx*(.3+r+push),y1=v.y+v.ny*(.3+r+push);if(!pStand(x1,y1)){x1=v.x+v.nx*(.6+r);y1=v.y+v.ny*(.6+r)}
  const w=!land(x1,y1),h1=w?Math.min(v.h0,gz(x1,y1)):cliffH(x1,y1),drop=Math.max(0,C.h-h1);if(drop<1){P.jz=0;P.x=x1;P.y=y1;return}
  P.fall={x0:P.x,y0:P.y,x1,y1,h0:C.h,h1,t:0,T:Math.sqrt(2*drop/JUMP_G),w,v0:0}}
