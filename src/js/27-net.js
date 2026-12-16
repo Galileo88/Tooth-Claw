@@ -36,7 +36,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;

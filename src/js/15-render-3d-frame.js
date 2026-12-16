@@ -217,7 +217,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
   fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
  else if(!P.alive){const k=pick(DTT,P.dying);fa=PO.die+k;if(k<DTT.length-1){fb=fa+1;t=Math.min(1,(P.dying-DTT[k])/(DTT[k+1]-DTT[k]))}}
- else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=PO.act+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
+ else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=(P.atkD&&md.fr.length>PO.actd+7?PO.actd:PO.act)+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
  else if(P.climb&&P.climb.off&&P.alive)[fa,fb,t]=cyc(P.wp*8,8,PO.walk);/* stepping in off the lip at the top */
  else if(P.climb&&P.alive)[fa,fb,t]=cyc(P.climb.h*8/20,8,PO.climb);/* a full cycle (both hands) every 20 px climbed */
  else if(P.eat>0){const q=(1-P.eat/EAT_T)*8,k=Math.min(7,Math.floor(q));fa=PO.eat+k;fb=k<7?fa+1:-1;t=q-k;eatFood(W,k,t)}
@@ -269,7 +269,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
-  else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}}const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+  else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
  dbgList(d,L0);
  if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);

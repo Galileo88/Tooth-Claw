@@ -82,7 +82,9 @@ const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==
 const FISH_R=1.7;
 function fishInReach(){if(!P||!P.alive||P.swim||P.climb||fam(held())!=='spear'||!P[held()])return null;let b=null,bd=FISH_R;
  for(const sc of schools){if(Math.hypot(sc.x-P.x,sc.y-P.y)>FISH_R+2)continue;for(const f of sc.f){const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<bd){bd=q;b={sc,f}}}}return b}
-function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.tool=id;P.cd=.6;P.atk=.3;swingSnd('spear');faceTo(t.f);slash();fishSplash();
+/* a spear is thrust down into the water from the raft, swimming, or standing at the water's edge facing it (dg218) */
+function spearDown(){if(P.riding||P.swim)return true;for(const r of[1,1.8,2.6])if(!land(P.x+Math.cos(P.ang)*r,P.y+Math.sin(P.ang)*r))return true;return false}
+function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.tool=id;P.cd=.6;P.atk=.3;P.atkD=1;swingSnd('spear');faceTo(t.f);slash();fishSplash();
  const sc=t.sc,hit=R()<.5;burst(t.f.x,t.f.y,'#e6fbff',hit?10:6,3,1.2);
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
@@ -100,8 +102,8 @@ function act(){const id=held()||'fist';
  if(id==='shovel'&&P.shovel){shovelAhead();return}
  if(id==='raft'){const c=raftCtx();if(c==='Board'){if(!P.raftLock){packRaft();P.cd=.3}}else if(c){raftAct();P.cd=.3}return}
  if(fam(id)==='spear'&&!fightNow()&&spearFish())return;
- const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;swingSnd(fw);
- let best=null,bd=9;for(const d of dinos){if(d.dead||d.dying||(d.sp.fly&&d.alt>14)||(d.sp.aq&&!atSurf(d)))continue;/* under the water: out of reach (dg210) */const dd=bodyGap(d,P.x,P.y)-P.r;if(dd<w[1]&&dd<bd){bd=dd;best=d}}
+ const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;P.atkD=fam(fw)==='spear'&&spearDown()?1:0;swingSnd(fw);
+ const spr=fam(fw)==='spear';let best=null,bd=9;for(const d of dinos){if(d.dead||d.dying||(d.sp.fly&&d.alt>14)||(d.sp.aq&&!atSurf(d)&&!(spr&&!(d.dep>.8))))continue;/* under the water: out of reach, except to a spear thrust a little way down (dg210, dg218) */const dd=bodyGap(d,P.x,P.y)-P.r;if(dd<w[1]&&dd<bd){bd=dd;best=d}}
  /* co-op: a player not in your band, nearer than any creature, takes the blow (27) */
  {const rv=netRival(w[1],best?bd:9);if(rv){swingSta(w);faceTo({x:rv._x??rv.x,y:rv._y??rv.y});slash();netPvp(rv,w[0]);hitSnd(fw);shake=Math.max(shake,.1);return}}
  if(best){swingSta(w);faceTo(best);slash();damageDino(best,w[0],P.x,P.y,1);hitSnd(fw);shake=Math.max(shake,.1);

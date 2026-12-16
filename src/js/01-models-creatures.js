@@ -26,7 +26,8 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
-const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8],['eat',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});
+const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8],['eat',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});PO.actd=PF.length;/* the spear sets have 8 more: the downward thrust */
+const PFS=[...PF,...FRS([['actd',8]])];
 const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
@@ -636,8 +637,10 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
  let NK=[n0,n1,n2,n3,n4];
  /* underwater: the neck runs straight out ahead from the shoulders, sagging a touch and swaying gently (its points
     were the raised neck's pushed forward and down by different amounts, which kinked it, dg214) */
- if(an==='dive'){const H=[21.6*k,1.6*k+bob+.3*k*Math.sin(q*TAU*2+1)];NK=[n0];for(let i=1;i<=4;i++){const t=i/4;NK.push([n0[0]+(H[0]-n0[0])*t,n0[1]+(H[1]-n0[1])*t-.5*k*Math.sin(t*PI),sz([2,4,6,7][i-1])])}}
- smooth(NK,[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,ep);
+ let NR=[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k];
+ if(an==='dive'){/* the neck's base is lowered to the middle of the body and slimmed, so stretched out ahead it carries the line of the back on instead of standing up above it as a hump (dg217) */
+  const B=[6.6*k,-1*k+bob,0],H=[21.6*k,-.1*k+bob+.3*k*Math.sin(q*TAU*2+1)];NK=[B];for(let i=1;i<=4;i++){const t=i/4;NK.push([B[0]+(H[0]-B[0])*t,B[1]+(H[1]-B[1])*t,sz([2,4,6,7][i-1])])}NR=[3*k,2.3*k,1.85*k,1.6*k,1.4*k]}
+ smooth(NK,NR,18,sk,3,ep);
  const hd=add(NK[4],[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,ep);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,ep);
  if(jaw>.3){const J=add(hd,[-.6*k,-.6*k,0]),ja=-.15-jaw*.6,jd=[Math.cos(ja),Math.sin(ja),0];E(add(J,scl(jd,2.2*k)),[2.4*k,.5*k,.8*k],fr3(jd,[0,1,0]),sk,4);
   for(let i=0;i<3;i++)for(const s of[-1,1])dec.push({p:add(hd,[(1+i*1.1)*k,-.75*k,s*.6*k]),c:'#f2ecd6',b:1.2})}
@@ -749,6 +752,12 @@ const ATK={
  spear:{lean:[-.1,-.16,.14,.34,.32,.2,.06,0],cr:[.5,.7,1.1,1.9,1.8,1.3,.7,.3],tw:[-.45,-.55,.15,.5,.46,.25,.05,-.1],
   aR:[-.15,-.3,1,1.55,1.5,1.15,.6,.3],bR:[1.75,1.9,.55,0,.05,.5,1.1,1.3],aL:[.3,.35,.08,-.22,-.25,-.08,.12,.22],bL:[.55,.6,.5,.4,.4,.5,.55,.55],abL:[.2,.22,.2,.26,.26,.22,.2,.18],
   fx:[1.5,1.3,3,4.2,4.2,3.6,2.6,1.8],bx:[-1.8,-2.1,-2.2,-2.6,-2.6,-2.4,-2,-1.5],hp:[-.2,-.3,.2,.5,.45,.25,.1,0]}};
+/* the spear thrust DOWN (from the raft, swimming, or at the water's edge; dg218): the spear comes up over the shoulder
+   pointing down, then drives down and out into the water as the body leans in over it and the knees bend; the free arm
+   stays low for balance */
+ATK.spearD={lean:[-.05,-.1,.2,.55,.55,.4,.18,.05],cr:[.4,.6,1.2,2.1,2.05,1.5,.8,.4],tw:[-.3,-.4,.1,.35,.32,.18,.04,-.06],
+ aR:[1.5,2.3,2.6,1.25,1.15,1.45,1.6,1.4],bR:[1.4,1.6,1.5,.25,.3,.7,1.1,1.25],aL:[.3,.35,.15,-.1,-.12,0,.15,.25],bL:[.55,.6,.55,.45,.45,.5,.55,.55],abL:[.22,.24,.22,.28,.28,.24,.2,.2],
+ fx:[1.4,1.3,2.4,3.2,3.2,2.8,2.1,1.6],bx:[-1.6,-1.8,-2,-2.2,-2.2,-2,-1.8,-1.5],hp:[-.1,-.15,.25,.55,.5,.3,.12,0]};
 /* the axe and bone axe swing one-handed: the woodcutter's swing
    for the body and the axe arm, with the free arm held off the handle like the club's */
 ATK.axe={...ATK.two,aL:ATK.one.aL,bL:ATK.one.bL,abL:ATK.one.abL};
@@ -790,6 +799,8 @@ function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f
  else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
   feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=K.abL?v('abL'):.18;abR=K.abR?v('abR'):wk==='pick'?.05:.1;
   if(wk==='spear')thr=1}
+ else if(an==='actd'){const K=ATK.spearD,v=k=>K[k][f];/* the downward spear thrust (spear sets only, frames after PF) */
+  feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=v('abL');abR=.1;thr=2}
  /* pick-up: a hip hinge, not a squat. Step in, bend the front knee a little (back heel lifts), fold forward from the hips,
     reach straight down with the right hand while the left rests on the front knee, then rise with the item at the hip */
  /* climbing a vine, facing the rock: hand over hand, one arm reaching high while the other pulls in at the chest, the
@@ -1011,6 +1022,6 @@ function tool(wk,hd,ang,thr){if(wk==='fist')return;const dir=[Math.sin(ang),-Mat
   for(let i=0;i<7;i++){const t=i/7;E(add(hd,scl(dir,1.8+t*5.4)),[.55,.85*(1-t*t)+.1,.16],R,'ihmr',9)}return}
  if(wk==='axe'){const e=add(hd,scl(dir,6.2)),perp=[-dir[1],dir[0],0];seg(sub(hd,scl(dir,1.2)),e,.5,'wood',9);
   E(add(sub(e,scl(dir,.9)),scl(perp,1.2)),[2,1.35,.5],cols(perp,dir,[0,0,1]),'blade',9,null,1);return}
- const sd=thr?nrm([1,-.1,0]):nrm([.28,1,0]);seg(sub(hd,scl(sd,7.5)),add(hd,scl(sd,9.5)),.45,'wood',9);
+ const sd=thr===2?nrm([.5,-1,0]):thr?nrm([1,-.1,0]):nrm([.28,1,0]);/* thr 2: pointing down and forward, the downward thrust */seg(sub(hd,scl(sd,7.5)),add(hd,scl(sd,9.5)),.45,'wood',9);
  chain([add(hd,scl(sd,9.4)),add(hd,scl(sd,11.4)),add(hd,scl(sd,13.4))],[.95,.6,.12],'blade',9)}
 /* ----

@@ -1091,7 +1091,8 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
-const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8],['eat',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});
+const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8],['eat',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});PO.actd=PF.length;/* the spear sets have 8 more: the downward thrust */
+const PFS=[...PF,...FRS([['actd',8]])];
 const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
@@ -1701,8 +1702,10 @@ function elasM(an,f,nf,dec){const k=2,q=f/nf;let bob=0,hx=0,hy=0,sw=0,ts=0,tA=0,
  let NK=[n0,n1,n2,n3,n4];
  /* underwater: the neck runs straight out ahead from the shoulders, sagging a touch and swaying gently (its points
     were the raised neck's pushed forward and down by different amounts, which kinked it, dg214) */
- if(an==='dive'){const H=[21.6*k,1.6*k+bob+.3*k*Math.sin(q*TAU*2+1)];NK=[n0];for(let i=1;i<=4;i++){const t=i/4;NK.push([n0[0]+(H[0]-n0[0])*t,n0[1]+(H[1]-n0[1])*t-.5*k*Math.sin(t*PI),sz([2,4,6,7][i-1])])}}
- smooth(NK,[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k],18,sk,3,ep);
+ let NR=[3.4*k,2.5*k,1.9*k,1.6*k,1.4*k];
+ if(an==='dive'){/* the neck's base is lowered to the middle of the body and slimmed, so stretched out ahead it carries the line of the back on instead of standing up above it as a hump (dg217) */
+  const B=[6.6*k,-1*k+bob,0],H=[21.6*k,-.1*k+bob+.3*k*Math.sin(q*TAU*2+1)];NK=[B];for(let i=1;i<=4;i++){const t=i/4;NK.push([B[0]+(H[0]-B[0])*t,B[1]+(H[1]-B[1])*t,sz([2,4,6,7][i-1])])}NR=[3*k,2.3*k,1.85*k,1.6*k,1.4*k]}
+ smooth(NK,NR,18,sk,3,ep);
  const hd=add(NK[4],[1.9*k,.2*k,0]);E(hd,[2.3*k,1.2*k,1.15*k],ID,sk,4,ep);E(add(hd,[2.1*k,-.35*k,0]),[1.7*k,.7*k,.75*k],ID,sk,4,ep);
  if(jaw>.3){const J=add(hd,[-.6*k,-.6*k,0]),ja=-.15-jaw*.6,jd=[Math.cos(ja),Math.sin(ja),0];E(add(J,scl(jd,2.2*k)),[2.4*k,.5*k,.8*k],fr3(jd,[0,1,0]),sk,4);
   for(let i=0;i<3;i++)for(const s of[-1,1])dec.push({p:add(hd,[(1+i*1.1)*k,-.75*k,s*.6*k]),c:'#f2ecd6',b:1.2})}
@@ -1814,6 +1817,12 @@ const ATK={
  spear:{lean:[-.1,-.16,.14,.34,.32,.2,.06,0],cr:[.5,.7,1.1,1.9,1.8,1.3,.7,.3],tw:[-.45,-.55,.15,.5,.46,.25,.05,-.1],
   aR:[-.15,-.3,1,1.55,1.5,1.15,.6,.3],bR:[1.75,1.9,.55,0,.05,.5,1.1,1.3],aL:[.3,.35,.08,-.22,-.25,-.08,.12,.22],bL:[.55,.6,.5,.4,.4,.5,.55,.55],abL:[.2,.22,.2,.26,.26,.22,.2,.18],
   fx:[1.5,1.3,3,4.2,4.2,3.6,2.6,1.8],bx:[-1.8,-2.1,-2.2,-2.6,-2.6,-2.4,-2,-1.5],hp:[-.2,-.3,.2,.5,.45,.25,.1,0]}};
+/* the spear thrust DOWN (from the raft, swimming, or at the water's edge; dg218): the spear comes up over the shoulder
+   pointing down, then drives down and out into the water as the body leans in over it and the knees bend; the free arm
+   stays low for balance */
+ATK.spearD={lean:[-.05,-.1,.2,.55,.55,.4,.18,.05],cr:[.4,.6,1.2,2.1,2.05,1.5,.8,.4],tw:[-.3,-.4,.1,.35,.32,.18,.04,-.06],
+ aR:[1.5,2.3,2.6,1.25,1.15,1.45,1.6,1.4],bR:[1.4,1.6,1.5,.25,.3,.7,1.1,1.25],aL:[.3,.35,.15,-.1,-.12,0,.15,.25],bL:[.55,.6,.55,.45,.45,.5,.55,.55],abL:[.22,.24,.22,.28,.28,.24,.2,.2],
+ fx:[1.4,1.3,2.4,3.2,3.2,2.8,2.1,1.6],bx:[-1.6,-1.8,-2,-2.2,-2.2,-2,-1.8,-1.5],hp:[-.1,-.15,.25,.55,.5,.3,.12,0]};
 /* the axe and bone axe swing one-handed: the woodcutter's swing
    for the body and the axe arm, with the free arm held off the handle like the club's */
 ATK.axe={...ATK.two,aL:ATK.one.aL,bL:ATK.one.bL,abL:ATK.one.abL};
@@ -1855,6 +1864,8 @@ function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f
  else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
   feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=K.abL?v('abL'):.18;abR=K.abR?v('abR'):wk==='pick'?.05:.1;
   if(wk==='spear')thr=1}
+ else if(an==='actd'){const K=ATK.spearD,v=k=>K[k][f];/* the downward spear thrust (spear sets only, frames after PF) */
+  feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=v('abL');abR=.1;thr=2}
  /* pick-up: a hip hinge, not a squat. Step in, bend the front knee a little (back heel lifts), fold forward from the hips,
     reach straight down with the right hand while the left rests on the front knee, then rise with the item at the hip */
  /* climbing a vine, facing the rock: hand over hand, one arm reaching high while the other pulls in at the chest, the
@@ -2076,7 +2087,7 @@ function tool(wk,hd,ang,thr){if(wk==='fist')return;const dir=[Math.sin(ang),-Mat
   for(let i=0;i<7;i++){const t=i/7;E(add(hd,scl(dir,1.8+t*5.4)),[.55,.85*(1-t*t)+.1,.16],R,'ihmr',9)}return}
  if(wk==='axe'){const e=add(hd,scl(dir,6.2)),perp=[-dir[1],dir[0],0];seg(sub(hd,scl(dir,1.2)),e,.5,'wood',9);
   E(add(sub(e,scl(dir,.9)),scl(perp,1.2)),[2,1.35,.5],cols(perp,dir,[0,0,1]),'blade',9,null,1);return}
- const sd=thr?nrm([1,-.1,0]):nrm([.28,1,0]);seg(sub(hd,scl(sd,7.5)),add(hd,scl(sd,9.5)),.45,'wood',9);
+ const sd=thr===2?nrm([.5,-1,0]):thr?nrm([1,-.1,0]):nrm([.28,1,0]);/* thr 2: pointing down and forward, the downward thrust */seg(sub(hd,scl(sd,7.5)),add(hd,scl(sd,9.5)),.45,'wood',9);
  chain([add(hd,scl(sd,9.4)),add(hd,scl(sd,11.4)),add(hd,scl(sd,13.4))],[.95,.6,.12],'blade',9)}
 /* ---------- props ---------- */
 const leafPat=(pc,nc)=>[null,(vn3(pc[0]*.4+5,pc[1]*.4,pc[2]*.4)-.5)*.75+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1];
@@ -3019,15 +3030,15 @@ const JOBS=[
  ()=>{r3Init()},
  ()=>{MD.pfist=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'fist',d)))},
  ()=>{MD.paxe=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'axe',d)))},
- ()=>{MD.pspear=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'spear',d)))},
+ ()=>{MD.pspear=model(PFS.map(([a,f,n])=>d=>humanM(a,f,n,'spear',d)))},
  ()=>{MD.ppick=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'pick',d)))},
  ()=>{MD.pclub=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'club',d)))},
  ()=>{MD.pknife=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'knife',d)))},
  ()=>{MD.pbclub=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'bclub',d)))},
  ()=>{MD.pbknife=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'bknife',d)))},
- ...['iclub','iknife','ispear','iaxe','ipick'].map(t=>()=>{MD['p'+t]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,t,d)))}),
+ ...['iclub','iknife','ispear','iaxe','ipick'].map(t=>()=>{MD['p'+t]=model((t.endsWith('spear')?PFS:PF).map(([a,f,n])=>d=>humanM(a,f,n,t,d)))}),
  ()=>{MD.pbow=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'bow',d)))},
- ...['bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle'].map(t=>()=>{MD['p'+t]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,t,d)))}),
+ ...['bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle'].map(t=>()=>{MD['p'+t]=model((t.endsWith('spear')?PFS:PF).map(([a,f,n])=>d=>humanM(a,f,n,t,d)))}),
  ()=>{MD.ptorch=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'torch',d)))},
  ()=>{SPR.compy=MD.compy=model(FRC.map(([a,f,n])=>d=>eatBend((a,f,n,d)=>theroM(SPC.compy,a,f,n,d))(a,f,n,d)),{blur:1,sg:{2:1,3:1},cg:{2:1}})},
  ()=>{SPR.raptor=MD.raptor=model(FRC.map(([a,f,n])=>d=>eatBend((a,f,n,d)=>theroM(SPC.raptor,a,f,n,d))(a,f,n,d)),{blur:2,sg:{2:1,3:1},cg:{2:1}})},
@@ -5426,10 +5437,10 @@ function bodyGap(d,x,y){const g=Math.hypot(d.x-x,d.y-y)-d.r,b=BODY[d.k];if(!b)re
    arrows only reach one at the surface (dep < .15), and it can only bite you there. Fleeing, it dives. A Leedsichthys
    cruises fully under and rises just under the surface to sieve a school. d.pch: nose up rising, down diving; d.nk:
    the elasmosaurus's neck stretched out ahead underwater (its 'dive' frames). Map dots stay as they are. */
-const SUBM={krono:{D:22,air:50},elasmo:{D:20,air:38},leeds:{D:22,air:0}};const SURF=.15,atSurf=d=>!(d.dep>(d.k==='leeds'?.8:SURF));/* a Leedsichthys never breaks the surface: it can be reached while it's up feeding, just under it (dg211) */
+const SUBM={krono:{D:22,air:50},elasmo:{D:20,air:38},leeds:{D:22,air:0}};const SURF=.15,atSurf=d=>!(d.dep>SURF);/* (a Leedsichthys never breaks the surface: only a spear thrust down reaches it, while it's up feeding, dg218) */
 function seaDepth(d,dt,dist,pl){const S=SUBM[d.k];if(!S)return;if(d.dep==null)d.dep=d.k==='leeds'?1:.7;if(d.air==null)d.air=1;
  const G=d.goal,o=d.tgt;let td;
- if(d.k==='leeds')td=d.scared>0?1:G==='fish'&&o&&o.f&&o.f.length&&Math.hypot(o.x-d.x,o.y-d.y)<d.r+4.5?.74:1;/* always fully under: feeding it comes up only until its tail tip is just below the surface (dg211) */
+ if(d.k==='leeds')td=d.scared>0?Math.max(.74,d.dep):/* hurt, it startles and swims off at the depth it was at, still within a spear's reach if it was up feeding, instead of diving away (dg219) */G==='fish'&&o&&o.f&&o.f.length&&Math.hypot(o.x-d.x,o.y-d.y)<d.r+4.5?.74:1;/* always fully under: feeding it comes up only until its tail tip is just below the surface (dg211) */
  else{const near=(x,y,r)=>Math.hypot(x-d.x,y-d.y)<r;
   if(d.wind>0||d.bite>0)td=d.wo?(d.wo.dep||0):d.wf?.45:0;
   else if(d.scared>0||G==='flee')td=1;
@@ -5443,7 +5454,7 @@ function seaDepth(d,dt,dist,pl){const S=SUBM[d.k];if(!S)return;if(d.dep==null)d.
  const p0=d.dep,dd=td-d.dep,r=(td>d.dep?.32:.45)*Math.min(1,.2+Math.abs(dd)/.18);d.dep+=Math.sign(dd)*Math.min(Math.abs(dd),r*dt);/* eases into its depth instead of stopping dead (dg214) */
  if(S.air)d.air=d.dep>.3?Math.max(0,d.air-dt/S.air):Math.min(1,d.air+dt/5);
  const vd=dt>0?(d.dep-p0)/dt:0,pt=Math.max(-.42,Math.min(.42,-vd*S.D/22))*Math.min(1,d.dep/.25);d.pch=(d.pch||0)+(pt-(d.pch||0))*Math.min(1,dt*4);/* levels out as it nears the surface, not after (dg214) */
- if(d.k==='elasmo'){let nt=d.wind>0||d.bite>0?0:Math.max(0,Math.min(1,(d.dep-.06)/.4));nt=nt*nt*(3-2*nt);d.nk=(d.nk||0)+Math.max(-dt*.6,Math.min(dt*.6,nt-(d.nk||0)))}}/* the neck stretches out ahead as it goes down and rises as it comes up, with the depth (dg214) */
+ if(d.k==='elasmo'){let nt=d.wind>0||d.bite>0||td<.05?0:Math.max(0,Math.min(1,(d.dep-.06)/.4));/* rising to the surface (to strike, breathe or feed) it lifts its neck on the way up (dg215) */nt=nt*nt*(3-2*nt);d.nk=(d.nk||0)+Math.max(-dt*.6,Math.min(dt*.6,nt-(d.nk||0)))}}/* the neck stretches out ahead as it goes down and rises as it comes up, with the depth (dg214) */
 function wreckTrap(d,t){if(!hasProp(t))return;d.hun=Math.max(0,d.hun-.1*(t.fish|0));delProp(t);
  burst(t.x,t.y,'#cfe8ee',14,6,1.4);burst(t.x,t.y,'#a8875a',8,5);nSndAt('ocean_dino_bite',t.x,t.y,24,.7);
  const nm=d.k==='krono'?'A kronosaurus':'An elasmosaurus';toast(Math.hypot(t.x-P.x,t.y-P.y)<30?nm+' wrecked your fish trap!':'Something wrecked one of your fish traps');logEv(d.k+' wrecked a trap')}
@@ -5613,7 +5624,7 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
   if(q<s.reach+d.r+1.3){if(d.cd<=0){d.bite=.35;d.cd=s.cool;wreckTrap(d,o);setG(d,null);d.gu=10}}else{gx=o.x;gy=o.y;sp=s.spd*.7}}
  else{const want=PCHASE[d.k]&&(d.hun>HUNGRY||d.prov>0||dist<CLOSE+d.r),hunt=pl&&!WPEACE()&&d.bored<=0&&s.dmg>0&&(s.carn?want&&dist<s.aggro*WAW()*(d.st==='chase'?1.6:1):d.mad>0&&dist<12);
   if(hunt){if(d.st!=='chase'){d.st='chase';d.chT=0;if(d.k==='krono'&&!kronoSeen){kronoSeen=1;nSndAt('ocean_dino_bite',d.x,d.y,24,.6)}}
-   if(dist<rch){d.chT=0;if(d.cd<=0&&atSurf(d))d.wind=s.wind;tg=Math.atan2(dy,dx)}/* it bites you only once it has risen to the surface (dg210) */else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
+   if(dist<rch){d.chT=0;if(d.cd<=0&&atSurf(d)&&!(d.nk>.3))d.wind=s.wind;tg=Math.atan2(dy,dx)}/* an elasmosaurus strikes once its neck is up (dg215) *//* it bites you only once it has risen to the surface (dg210) */else{gx=P.x;gy=P.y;sp=s.spd;if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}}
   else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
  if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
@@ -5838,7 +5849,9 @@ const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==
 const FISH_R=1.7;
 function fishInReach(){if(!P||!P.alive||P.swim||P.climb||fam(held())!=='spear'||!P[held()])return null;let b=null,bd=FISH_R;
  for(const sc of schools){if(Math.hypot(sc.x-P.x,sc.y-P.y)>FISH_R+2)continue;for(const f of sc.f){const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<bd){bd=q;b={sc,f}}}}return b}
-function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.tool=id;P.cd=.6;P.atk=.3;swingSnd('spear');faceTo(t.f);slash();fishSplash();
+/* a spear is thrust down into the water from the raft, swimming, or standing at the water's edge facing it (dg218) */
+function spearDown(){if(P.riding||P.swim)return true;for(const r of[1,1.8,2.6])if(!land(P.x+Math.cos(P.ang)*r,P.y+Math.sin(P.ang)*r))return true;return false}
+function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.tool=id;P.cd=.6;P.atk=.3;P.atkD=1;swingSnd('spear');faceTo(t.f);slash();fishSplash();
  const sc=t.sc,hit=R()<.5;burst(t.f.x,t.f.y,'#e6fbff',hit?10:6,3,1.2);
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
@@ -5856,8 +5869,8 @@ function act(){const id=held()||'fist';
  if(id==='shovel'&&P.shovel){shovelAhead();return}
  if(id==='raft'){const c=raftCtx();if(c==='Board'){if(!P.raftLock){packRaft();P.cd=.3}}else if(c){raftAct();P.cd=.3}return}
  if(fam(id)==='spear'&&!fightNow()&&spearFish())return;
- const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;swingSnd(fw);
- let best=null,bd=9;for(const d of dinos){if(d.dead||d.dying||(d.sp.fly&&d.alt>14)||(d.sp.aq&&!atSurf(d)))continue;/* under the water: out of reach (dg210) */const dd=bodyGap(d,P.x,P.y)-P.r;if(dd<w[1]&&dd<bd){bd=dd;best=d}}
+ const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;P.atkD=fam(fw)==='spear'&&spearDown()?1:0;swingSnd(fw);
+ const spr=fam(fw)==='spear';let best=null,bd=9;for(const d of dinos){if(d.dead||d.dying||(d.sp.fly&&d.alt>14)||(d.sp.aq&&!atSurf(d)&&!(spr&&!(d.dep>.8))))continue;/* under the water: out of reach, except to a spear thrust a little way down (dg210, dg218) */const dd=bodyGap(d,P.x,P.y)-P.r;if(dd<w[1]&&dd<bd){bd=dd;best=d}}
  /* co-op: a player not in your band, nearer than any creature, takes the blow (27) */
  {const rv=netRival(w[1],best?bd:9);if(rv){swingSta(w);faceTo({x:rv._x??rv.x,y:rv._y??rv.y});slash();netPvp(rv,w[0]);hitSnd(fw);shake=Math.max(shake,.1);return}}
  if(best){swingSta(w);faceTo(best);slash();damageDino(best,w[0],P.x,P.y,1);hitSnd(fw);shake=Math.max(shake,.1);
@@ -7110,7 +7123,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
   float I=${AMB3}+(1.-${AMB3})*max(0.,dot(n,uLv))*(1.-sh*.78)+DI;vec4 oT=texelFetch(tMat,ivec2(7,m),0);int nr=int(oT.a*255.+.5);
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=m==${MI.volcR}?texelFetch(tMat,ivec2(max(lv-2,0),m),0).rgb*.8:oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;/* the volcano's outlines follow its shading: two shades darker than the face, so lighter in the sun, still darker than the darkest shadow */if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
-  else col=mix(col,uSea*(1.-.35*ud),.62*(.15+.85*ud));/* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
+  else{col=mix(col,uSea*(.8-.3*ud),.5*(.2+.8*ud));col*=1.-.5*smoothstep(.04,.55,ud);}/* under the water: tinted toward the sea and darker the deeper, keeping the creature's own shading and markings (not a flat silhouette; dg216b) *//* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
  oc=vec4(col,al);od=vec4(dd,0.,0.,1.);}`;
@@ -7469,7 +7482,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
   fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
  else if(!P.alive){const k=pick(DTT,P.dying);fa=PO.die+k;if(k<DTT.length-1){fb=fa+1;t=Math.min(1,(P.dying-DTT[k])/(DTT[k+1]-DTT[k]))}}
- else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=PO.act+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
+ else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=(P.atkD&&md.fr.length>PO.actd+7?PO.actd:PO.act)+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
  else if(P.climb&&P.climb.off&&P.alive)[fa,fb,t]=cyc(P.wp*8,8,PO.walk);/* stepping in off the lip at the top */
  else if(P.climb&&P.alive)[fa,fb,t]=cyc(P.climb.h*8/20,8,PO.climb);/* a full cycle (both hands) every 20 px climbed */
  else if(P.eat>0){const q=(1-P.eat/EAT_T)*8,k=Math.min(7,Math.floor(q));fa=PO.eat+k;fb=k<7?fa+1:-1;t=q-k;eatFood(W,k,t)}
@@ -7521,7 +7534,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
-  else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}}const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+  else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
  dbgList(d,L0);
  if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
@@ -10936,7 +10950,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
