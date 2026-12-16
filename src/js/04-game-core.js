@@ -1,4 +1,4 @@
-= Tooth & Claw: game ===== */
+= Terra Saura: game ===== */
 const $=id=>document.getElementById(id);
 /* one random source for everything. It can be restarted from a seed: each world is built from its own seed (WSEED), so
    the same seed always builds the same island, and a save only has to keep the seed plus what has changed since */

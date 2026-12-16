@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Tooth & Claw into its playable page, ready for GitHub Pages.
+"""Build Terra Saura into its playable page, ready for GitHub Pages.
 
 src/index.html is the page itself. Every line of the form
     <!--@include some/file-->

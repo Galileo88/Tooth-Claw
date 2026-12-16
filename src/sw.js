@@ -1,4 +1,4 @@
-/* Tooth & Claw service worker: makes the game installable and playable offline.
+/* Terra Saura service worker: makes the game installable and playable offline.
    build.py copies this file next to the built page as sw.js, filling in VERSION (a hash of every file the game loads)
    and ASSETS (their paths). A new VERSION is a new cache, and the old one is deleted, so an update never mixes files.
 
@@ -13,7 +13,7 @@ const VERSION = '__VERSION__';
 const CACHE = 'tc-' + VERSION;
 const ASSETS = __ASSETS__;
 const CORE = ['index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  'img/splash.webp', 'img/studio_mark.webp', 'video/superbusy_logo.mp4'];
+  'img/splash_terrasaura.webp', 'img/studio_mark.webp', 'video/superbusy_logo.mp4'];
 const KNOWN = new Set(ASSETS);
 const BASE = new URL('./', self.location).href;
 const rel = url => { const u = new URL(url); return u.href.startsWith(BASE) ? decodeURIComponent(u.pathname.slice(new URL(BASE).pathname.length)) : null; };

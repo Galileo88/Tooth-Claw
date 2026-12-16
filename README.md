@@ -1,4 +1,6 @@
-# Tooth & Claw
+# Terra Saura
+
+(Formerly Tooth & Claw: the repository and the address below keep the old name.)
 
 A 3D pixel-art dinosaur survival game by SuperBusy Studios. It runs in the browser and can be added to a phone's
 home screen, where it opens full screen and plays offline.
