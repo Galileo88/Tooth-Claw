@@ -205,7 +205,7 @@ body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
 <div id="mapw" class="ui">
   <canvas id="mm" width="128" height="64" aria-hidden="true"></canvas>
   <button id="bPause" class="sq" aria-label="Pause"><span class="pzi" aria-hidden="true"></span></button>
-  <button id="bTurn" class="sq" aria-label="Turn the view">Turn</button>
+  <button id="bTurn" class="sq" aria-label="Rotate camera">Turn</button>
 </div>
 <div id="toast" class="ui pn" role="status"></div>
 <div id="askPop" class="ui pn" role="alertdialog" aria-labelledby="taQ"><p id="taQ"></p><div class="tarow"><button id="taYes" class="mb sel">Yes</button><button id="taNo" class="mb">No</button></div><div class="tabar"><i></i></div></div>
@@ -9669,9 +9669,9 @@ function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Turn the view'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use what you hold'],['LB / RB','Hotbar slot'],['X (inventory)','Move to bag / hotbar'],['D-pad down / hold B','Drop what you hold'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Turn the view'],['Start','Pause']],
- tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Turn the view'],['Pause button','Pause']]};
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['X (inventory)','Move to bag / hotbar'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['Start','Pause']],
+ tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Rotate camera'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
 function optTab(k){OPT_TAB=k;for(const t of $('optTabs').querySelectorAll('.tab')){const on=t.dataset.otab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
@@ -11958,11 +11958,11 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
 /* the Co-op screen (title): your shared worlds */
 const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
 function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Worlds you've played</p>`;
- for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')}${mine?' (yours)':''} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
+ for(const w of L){const mine=w.own===NPID;/* the name cuts off with … when it's long; size and day always show (dg315) */h+=`<div class="mrow cwr"><button class="mb cwb" data-cw="${esc(w.id)}"><span class="cwn">${esc(w.nm||'A shared world')}</span><span class="cwd">· ${clSz(w.size)}${w.day?' · day '+w.day:''}</span></button>`+
   `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Delete':'Remove'}</button></div>`}return h}
 function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)};
  for(const b of document.querySelectorAll('[data-cwx]'))b.onclick=()=>{const id=b.dataset.cwx,own=!!b.dataset.own;
-  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?'/* just Sure? (Tavis: "'friends lose it' can go away", dg315) */;return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
 /* the owner deletes a world for everyone (not while someone is playing it) */
 async function clDeleteOnline(id){try{const d=await clGet(id);if(d&&d.host&&d.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}}catch(e){netStatus("Couldn't reach the shared worlds.");return}
  clWipe(id);netStatus('');/* no 'Deleted it for everyone' line: the world simply goes from the list (Tavis, dg314) */coopSync()}
@@ -13026,6 +13026,12 @@ body.pad #coPCcopy{display:none}
 #optPl .cotag{width:100%;min-width:0;box-sizing:border-box}#optPl #coName,#optPl .plgrid .cotag{letter-spacing:1px!important}/* a 10-letter name and its _1234 fit, even all Ws (dg238) */
 #optPl .cotag{flex:1;min-width:0;text-align:center;user-select:text;-webkit-user-select:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-height:460px){.ptag{font-size:17px}}
+
+/* Join World / Friends, worlds you've played (dg315): the name shrinks with … so a long name fits; size and day stay whole; the
+   Delete / Remove button keeps one width */
+.cwr{display:flex;gap:8px;align-items:stretch}.cwr .cwb{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:.35em;padding-left:14px;padding-right:14px}
+.cwr .cwn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cwr .cwd{flex:none;white-space:nowrap;opacity:.85}
+.cwr [data-cwx]{flex:none;width:auto;min-width:96px;padding-left:12px;padding-right:12px;white-space:nowrap}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and

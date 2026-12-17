@@ -72,11 +72,11 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
 /* the Co-op screen (title): your shared worlds */
 const clSz=s=>({small:'Small',medium:'Medium',large:'Large',xl:'X-Large',s1:'Small',l1:'Large'})[s]||s;
 function clHTML(){const L=clList();if(!L.length)return'';let h=`<p class="lbl">Worlds you've played</p>`;
- for(const w of L){const mine=w.own===NPID;h+=`<div class="mrow"><button class="mb" style="flex:1" data-cw="${esc(w.id)}">${esc(w.nm||'A shared world')}${mine?' (yours)':''} · ${clSz(w.size)}${w.day?' · day '+w.day:''}</button>`+
+ for(const w of L){const mine=w.own===NPID;/* the name cuts off with … when it's long; size and day always show (dg315) */h+=`<div class="mrow cwr"><button class="mb cwb" data-cw="${esc(w.id)}"><span class="cwn">${esc(w.nm||'A shared world')}</span><span class="cwd">· ${clSz(w.size)}${w.day?' · day '+w.day:''}</span></button>`+
   `<button class="mb" data-cwx="${esc(w.id)}" data-own="${mine?1:''}">${mine?'Delete':'Remove'}</button></div>`}return h}
 function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclick=()=>{b.textContent='Opening…';clOpen(b.dataset.cw)};
  for(const b of document.querySelectorAll('[data-cwx]'))b.onclick=()=>{const id=b.dataset.cwx,own=!!b.dataset.own;
-  if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
+  if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?'/* just Sure? (Tavis: "'friends lose it' can go away", dg315) */;return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
 /* the owner deletes a world for everyone (not while someone is playing it) */
 async function clDeleteOnline(id){try{const d=await clGet(id);if(d&&d.host&&d.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}}catch(e){netStatus("Couldn't reach the shared worlds.");return}
  clWipe(id);netStatus('');/* no 'Deleted it for everyone' line: the world simply goes from the list (Tavis, dg314) */coopSync()}
