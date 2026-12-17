@@ -168,3 +168,15 @@ body.pad #coPCcopy{display:none}
 #options #ctlRows .row span:last-child{font-size:18px;line-height:17px}
 @media(max-height:620px){#ctlRows{--kw:150px;--rh:44px}#ctlRows .key{font-size:14px}#options #ctlRows .row span:last-child{font-size:16px;line-height:15px}}
 @media(max-height:460px) and (orientation:landscape){#ctlRows{--kw:128px;--rh:34px}#ctlRows .key{font-size:12px}#options #ctlRows .row span:last-child{font-size:13px;line-height:12px}}
+
+/* your tag, top right of the Friends screen (tap to copy it); in Options, Player it has its own row (.cotag: dg236) */
+.mpanel h2.hrow{display:flex;align-items:center;gap:12px}
+.ptag{margin:0 0 0 auto;padding:2px 4px;border:0;background:none;font:400 20px/1.2 'Tooth and Claw Carved',sans-serif;color:#cbbd9f;text-shadow:0 2px 0 rgba(20,14,10,.8);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ptag b{font-weight:400;color:#efe6c8}.ptag:empty{display:none}
+#optPl .plgrid{display:grid;grid-template-columns:1fr 1fr auto;column-gap:14px;row-gap:6px;align-items:center}#optPl .plgrid .lbl{margin:4px 0 0}#optPl #coName,#optPl .pcw{position:relative;flex:1;min-width:0;display:flex}#optPl .pcw .cotag{flex:1;padding-left:44px;padding-right:44px}
+#optPl .pceye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:28px;padding:2px 4px;border:0;background:none;color:#cbbd9f;cursor:pointer;-webkit-tap-highlight-color:transparent}#optPl .pceye svg{width:100%;height:100%;display:block}#optPl .pceye:hover,#optPl .pceye:focus-visible{color:#efe6c8}
+#optPl #coTagCopy,#optPl #coPCcopy,#optPl #coPCgo{flex:none;width:110px;padding-left:0;padding-right:0}/* Copy, Copy and Use the same size (dg241) */
+@media(max-height:460px){#optPl #coTagCopy,#optPl #coPCcopy,#optPl #coPCgo{width:88px}}
+#optPl .cotag{width:100%;min-width:0;box-sizing:border-box}#optPl #coName,#optPl .plgrid .cotag{letter-spacing:1px!important}/* a 10-letter name and its _1234 fit, even all Ws (dg238) */
+#optPl .cotag{flex:1;min-width:0;text-align:center;user-select:text;-webkit-user-select:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:460px){.ptag{font-size:17px}}

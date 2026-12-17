@@ -39,7 +39,7 @@
 </section>
 <section id="friends" class="ov menu">
   <div class="tablet mpanel" style="width:560px">
-    <h2>Friends</h2>
+    <h2 class="hrow">Friends<button class="ptag" data-ptag aria-label="Your tag. Tap to copy it."></button></h2>
     <div id="frBody" class="mbody mscroll"></div>
     <p class="msub cost"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
@@ -94,6 +94,7 @@
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
     <button class="mb" data-go="coop">Multiplayer</button>
+    <button class="mb" data-go="friends">Friends</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="quit" style="margin-top:8px">Quit to Main Menu</button>
@@ -150,6 +151,13 @@
     <input id="nmIn" type="text" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Name">
     <div id="nmMode" class="nmm" hidden><button class="sq" data-m="follow">Follow me</button><button class="sq" data-m="stay">Stay home</button><p id="nmHome" class="small"></p></div>
     <div class="nmr"><button id="nmCancel" class="sq">Cancel</button><button id="nmOk" class="sq">OK</button></div>
+  </div>
+</section>
+<section id="tabov" class="ov">
+  <div class="tbw">
+    <div id="tbScene" aria-label="A painted stone: drag to turn it"><div id="tbRot"><canvas id="tbCv" class="tbf" width="146" height="204"></canvas><canvas id="tbCvB" class="tbf tbb" width="146" height="204"></canvas></div></div>
+    <button id="tbClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
+    <button id="tbTurn" class="sq">Turn</button>
   </div>
 </section>
 <section id="craft" class="ov">

@@ -180,9 +180,9 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
   /* the ground under the flock, smoothed (as flyBase does for the big flyers): the highest ground round where the birds
      wheel and just ahead, risen to at most 100 px/s and let down at 25, so a flying bird crossing a cliff edge no longer
      jumps up (or drops) a whole level; on the ground they stand on the ground itself */
-  {let m=gz(fk.x,fk.y);for(const r of[2,4])for(let a=0;a<8;a++){const x=fk.x+Math.cos(a*.7854)*r,y=fk.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
-   {const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;for(const k of[3,6]){const x=fk.x+ax/q*k,y=fk.y+ay/q*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}}
-   fk.gb=fk.gb==null||fk.st==='ground'?m:fk.gb+Math.max(-dt*25,Math.min(dt*100,m-fk.gb))}
+  {let m=gz(fk.x,fk.y);for(const r of[2,4,6])for(let a=0;a<8;a++){const x=fk.x+Math.cos(a*.7854)*r,y=fk.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+   {const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;for(const k of[3,6,9,12]){const x=fk.x+ax/q*k,y=fk.y+ay/q*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}}
+   if(fk.gb==null||fk.st==='ground'){fk.gb=m;fk.gbv=0}else glide(fk,'gb',m,dt,1.8,60,22)/* eased (dg263) */}
   /* the flock's centre: where the birds wheel round when flying */
   const fsp=fk.st==='flee'?6.2:fk.st==='land'?3.2:3.4;
   if(fk.st!=='ground'){const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay);if(q>.05){const m=Math.min(q,fsp*dt);fk.x+=ax/q*m;fk.y+=ay/q*m}}
@@ -212,7 +212,10 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    /* well below the treetops round it (just taken off): rise steeply before heading off */
    if(gzz-b.z>14&&(b.cn>0||fk.cn>0)&&fk.st!=='land')mx=Math.min(mx,1.1);
    const v=Math.hypot(vx,vy);if(v>mx){vx*=mx/v;vy*=mx/v}const k=Math.min(1,dt*(fk.st==='flee'?4:2.6));b.vx+=(vx-b.vx)*k;b.vy+=(vy-b.vy)*k;b.x+=b.vx*dt;b.y+=b.vy*dt;
-   const dz=gzz-b.z,cl=fk.st==='flee'?60:dz>6?60:fk.st==='land'?34:24;b.z+=Math.max(-cl*dt,Math.min(cl*dt,dz));b.z=Math.max(0,b.z);
+   const dz=gzz-b.z,cl=fk.st==='flee'?60:dz>6?60:fk.st==='land'?34:24;if(fk.st==='flee'||fk.st==='land'||b.z<3){b.z+=Math.max(-cl*dt,Math.min(cl*dt,dz));b.zv=0}else glide(b,'z',gzz,dt,2,cl,24);b.z=Math.max(0,b.z);
+   /* each bird's own ground level, eased (dg263): from the ground under it toward the flock's level as it climbs, and back
+      down to the ground as it lands, so taking off below a cliff no longer pops it up a level */
+   {const g0=gz(b.x,b.y),tg=fk.st==='land'?g0:g0+((fk.gb??g0)-g0)*Math.min(1,b.z/12);if(b.gb==null){b.gb=g0;b.gbv=0}glide(b,'gb',tg,dt,fk.st==='land'?3:2,70,fk.st==='land'?80:30)}
    const sv=Math.hypot(b.vx,b.vy);if(sv>.25){const ta=Math.atan2(b.vy,b.vx);let da=((ta-b.a+PI)%TAU+TAU)%TAU-PI;b.a+=da*Math.min(1,dt*6)}
    /* flap when climbing, scared or slow; otherwise glide now and then */
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
@@ -294,7 +297,9 @@ const treeA=p=>p.ts==='dead'?p.ph*2.7:p.ta??(p.ta=hsh3(Math.floor(p.x*71),Math.f
 const treeS=p=>p.sz??(p.sz=.72+.56*(hsh3(Math.floor(p.x*97),Math.floor(p.y*89),7)+hsh3(Math.floor(p.y*61),Math.floor(p.x*53),11))/2);
 function crownH(p){if(p.chH==null){const st=p.k==='palm'?MD.palm:mset(p.ts||'tree'),md=st&&st[p.v%st.length];p.chH=(md&&md.h?md.h/HU:40)*treeS(p)}return p.chH}
 function canopyAt(x,y,r){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
- if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}return h}
+ if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}
+ /* the Tree of Life's crown (31) reaches over 4 tiles out from its trunk */
+ if(LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
 const underTrees=(x,y)=>canopyAt(x,y,1.3)>0;
 function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.max(0,(d.bite||0)-dt);if(d.carry>0)d.carry-=dt;
  if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(20+d.dying*70));if(!d.down){d.x+=Math.cos(d.ang)*dt*1.5;d.y+=Math.sin(d.ang)*dt*1.5}
@@ -345,10 +350,12 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
   if(d.flap<=0&&R()<dt*.25)d.flap=1+R();
   if(pl&&!WPEACE()&&d.cd<=0&&pd<11*WAW()&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
  /* keep over the treetops: look along the heading and clear the tallest crown ahead (climbing harder when far below it) */
- {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
+ {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5,6,7.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
  turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
  d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
- d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
+ /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
+ if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
+ else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
 function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
  /* a hit flinch for every creature: it rocks away from the blow, head snapping back most, for about a quarter
     second (drawn in 15). Harder for a hit that's big next to its health; the biggest animals barely move for a small

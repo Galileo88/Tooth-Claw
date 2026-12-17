@@ -543,7 +543,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
  if(t.k==='pet'){nameCompy(t.d);return}
- if(t.k==='lmegg'){lmUse(t);return}
+ if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
  if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}

@@ -387,7 +387,7 @@ void main(){vec4 v=uV*vec4(aP,1.);v.z+=aC.a;float X=floor(v.x+uSz.x*.5)+.5*aS,Y=
 const FS_DEC=`in vec3 vCol;in float vD;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;void main(){o0=vec4(vCol,vD);o1=vec4(3.,0.,0.,0.);}`;
 /* deferred look: toon ramp + dither, soft normals within a creature, outlines on depth/part breaks */
 const VS_FULL=`in vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}`;
-const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog,tOv;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
+const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog,tOv;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFogG,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
 /* sun: uLv = direction to the light in this layer's view space; the shadow map is an orthographic view from the sun
    (axes uLr,uLu,uLb, depth offset uLt, origin uLo, uLk world units per texel); uShS = how strong shadows are now */
 uniform vec3 uCl;uniform mat4 uVc;uniform vec3 uLv,uLr,uLu,uLb,uShC;uniform vec2 uLo;uniform float uLt,uLk,uShS,uSlp;uniform int uShN;
@@ -417,11 +417,11 @@ float fn(vec2 x){x=mat2(.8,.6,-.6,.8)*x;vec2 i=floor(x),f=x-i,u=f*f*f*(f*(f*6.-1
 float cloudAt(ivec2 p,float dep){if(uCl.z<=0.)return 0.;vec3 v=vec3(vec2(p)+.5-vec2(uSzI)*.5,-dep),W=transpose(mat3(uVc))*(v-uVc[3].xyz);
  vec2 t=W.xz/${(16*Math.SQRT2).toFixed(4)}-uCl.xy;float n=fn(t*.065)*.72+fn(t*.16+vec2(7.,3.))*.28,th=1.-uCl.z,s=smoothstep(th-.02,th+.09,n);
  if(s<=0.||s>=1.)return s;ivec2 L=lat();return clamp(floor(s*3.+D4[(L.x&3)+4*(L.y&3)])/3.,0.,1.);}
-vec3 fogMix(vec3 col,ivec2 p,float dep){if(uFog<=0.)return col;
+vec3 fogMix(vec3 col,ivec2 p,float dep){if(uFog<=0.&&uFogG<=0.)return col;
  vec3 v=vec3(vec2(p)+.5-vec2(uSzI)*.5,-dep),W=transpose(mat3(uVc))*(v-uVc[3].xyz);vec2 t=W.xz/${(16*Math.SQRT2).toFixed(4)};
- float m=texture(tFog,t/uFN).r,n=fn(t*.16+vec2(uNow*.035,uNow*.014))*.62+fn(t*.43+vec2(-uNow*.06,uNow*.03)+vec2(5.,9.))*.38;
- float top=22.+n*22.,h=1.-smoothstep(2.,top,W.y),d=uFog*m*h*mix(.35,1.,smoothstep(.3,.72,n));
- ivec2 L=lat();float a=clamp(floor(min(d,.8)*18.+.5+(D4[(L.x&3)+4*(L.y&3)]-.5)*.5)/18.,0.,.8);return mix(col,uFogC,a);}
+ vec2 mm=texture(tFog,t/uFN).rg;float fr=uFog*mm.r,fg=uFogG*mm.g,m=max(fr,fg),n=fn(t*.16+vec2(uNow*.035,uNow*.014))*.62+fn(t*.43+vec2(-uNow*.06,uNow*.03)+vec2(5.,9.))*.38;
+ float top=22.+n*22.,h=1.-smoothstep(2.,top,W.y),d=m*h*mix(.35,1.,smoothstep(.3,.72,n));
+ ivec2 L=lat();float a=clamp(floor(min(d,.8)*18.+.5+(D4[(L.x&3)+4*(L.y&3)]-.5)*.5)/18.,0.,.8);return mix(col,fg>fr?uFogC*vec3(.8,.87,.82):uFogC,a);}/* the green isle's mist a touch dimmer and greener (dg264) */
 vec4 g0(ivec2 p){return texelFetch(tG0,clamp(p,ivec2(0),uSzI-1),0);}vec4 g1(ivec2 p){return texelFetch(tG1,clamp(p,ivec2(0),uSzI-1),0);}
 vec3 tintc(vec3 c,int t){t&=3;return t==1?vec3(1.):t==2?mix(c,vec3(.4,1.,.46),.7):t==3?mix(c,vec3(1.,.23,.16),.5):c;}
 const ivec2 NB[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
@@ -549,15 +549,18 @@ function r3Resize(){if(!R3.ok)return;glc.width=cv.width;glc.height=cv.height;if(
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,cc,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,cd,0);FBO[k]={f,t:[cc,cd]}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 /* the island: tile data, coast distance field, and a height mesh (2 vertices per tile) */
-function fogMap(){const W8=[.55,.5,.7,.9,1,.85,.12,.2,0,.25,.5,.65],F=new Float32Array(N*N);
+/* (dg264) a second channel: the green isle's forests, where the mist lies all day (uFogG): full in the jungle, lighter
+   over its plains, none on the beach or out at sea */
+function fogMap(){const W8=[.55,.5,.7,.9,1,.85,.12,.2,0,.25,.5,.65],F=new Float32Array(N*N),G=new Float32Array(N*N);
+ if(ISL[3])for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,b=T[k];if((b===3||b===2)&&!(LMQ&&LMQ[k])&&islOf(i+.5,j+.5)===3)G[k]=b===3?1:.6}
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;let w;if(LMQ&&LMQ[k])w=.12;/* no mist lying over the landmark pools and their shores */else if(T[k])w=W8[T[k]]??.5;else if(SEAO&&SEAO[k]){const d=-SDT[k];w=d<5?.75:Math.max(.2,.75-(d-5)*.06)}else w=1;F[k]=w}
- let A=F,B=new Float32Array(N*N);for(let it=0;it<3;it++){for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,n=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;s+=A[y*N+x];n++}B[j*N+i]=s/n}[A,B]=[B,A]}
- const U=new Uint8Array(N*N);for(let k=0;k<N*N;k++)U[k]=Math.round(Math.min(1,A[k])*255);return U}
+ const blur=F0=>{let A=F0,B=new Float32Array(N*N);for(let it=0;it<3;it++){for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,n=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;s+=A[y*N+x];n++}B[j*N+i]=s/n}[A,B]=[B,A]}return A};
+ const A=blur(F),A2=blur(G),U=new Uint8Array(N*N*2);for(let k=0;k<N*N;k++){U[k*2]=Math.round(Math.min(1,A[k])*255);U[k*2+1]=Math.round(Math.min(1,A2[k])*255)}return U}
 function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.error(e)}try{volcMesh()}catch(e){console.error(e)}const tt=new Uint8Array(N*N*4);
  /* which water is open sea (joined to the edge of the map), so surf only rolls in there and lakes stay calm */
  if(!SEAO||SEAO.length!==N*N)seaMask();const OP=SEAO;
  for(let k=0;k<N*N;k++){tt[k*4]=T[k];tt[k*4+1]=MIX[k];tt[k*4+2]=NEAR[k];tt[k*4+3]=OP[k]?255:LMQ?LMQ[k]:0}
- for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.R8,gl.RED,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.R32F,gl.RED,gl.FLOAT,SDT);
+ for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.R32F,gl.RED,gl.FLOAT,SDT);
  /* the ground mesh, in chunks of GCH x GCH tiles at half-tile steps, each built only when it first comes into view
     (and dropped again when it hasn't been seen for a while), so a big world costs no more than what's on screen;
     every full chunk shares one 16-bit index list */

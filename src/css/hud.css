@@ -109,3 +109,15 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrGrid .jg span{font-size:10px}
  #jrPage h3{font-size:22px}#jrPage .jd{font-size:12px;margin-bottom:4px}#jrPage .jr{font-size:11px;padding:3px 0}#jrPage .jr b{width:62px;font-size:14px}#jrPage .jart img,#jrPage .jart.jq{max-width:220px}#mTabs .tab{height:34px;font-size:16px}}
 #mapov #bigmap{position:fixed;inset:0;width:100vw;height:100vh}@supports(height:100dvh){#mapov #bigmap{height:100dvh}}
+
+/* a Yes / No question in game ("Join John's tribe?", "Be friends with Amy?"), in the toast's spot (where "New recipe
+   available" shows); a bar runs down 10 s. A toast while it's up shows just under it (dg244) */
+#askPop{top:26%;left:50%;transform:translateX(-50%);display:none;width:max-content;max-width:min(420px,88vw);padding:10px 14px 8px;text-align:center;z-index:4}
+#askPop.on{display:block}
+#askPop p{margin:0 0 8px;font:400 22px/1.2 'Tooth and Claw Carved',sans-serif;color:#efe6c8}
+#askPop .tarow{display:flex;gap:10px;justify-content:center}
+#askPop .mb{width:110px;height:40px;font-size:19px;pointer-events:auto}
+#askPop .tabar{height:4px;margin-top:8px;background:rgba(0,0,0,.35)}#askPop .tabar i{display:block;height:100%;width:100%;background:#cbbd9f}
+body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
+@media(max-height:520px){#askPop{top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding:6px 10px 6px}#askPop p{font-size:17px;margin-bottom:6px}#askPop .mb{width:84px;height:30px;font-size:15px}}
+@media(max-width:600px){#askPop{top:31%}}

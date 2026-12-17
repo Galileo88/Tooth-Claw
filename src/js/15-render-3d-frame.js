@@ -41,9 +41,9 @@ const FLR={buf:null,sync:null,ids:[],n:0};
 function flyRead(offX,offY){
  if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=new Uint8Array(FLR.n*4);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteSync(FLR.sync);FLR.sync=null;for(let i=0;i<FLR.n;i++){const f=FLR.ids[i];if(f)f.vis=a[i*4]>215&&a[i*4+1]>215&&a[i*4+2]>110&&a[i*4+2]<240?1:0}}
- if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,64*4,gl.STREAM_READ)}
+ if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,96*4,gl.STREAM_READ)}/* (96: the Tree of Life's swarm, dg264) */
  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids=[];let i=0;
- for(const f of FLY){if(i>=64)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
+ for(const f of FLY){if(i>=96)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
   if(cx<0||cy<0||cx>=glc.width||cy>=glc.height)continue;gl.readPixels(cx,cy,1,1,gl.RGBA,gl.UNSIGNED_BYTE,i*4);FLR.ids[i]=f;i++}
  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);FLR.n=i;if(i)FLR.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
 let IB=new Float32Array(20*8192),nI=0,IB2=new Float32Array(20*2048),nI2=0,IB3=new Float32Array(20*1024),nI3=0,DB3=[],DB=[],BBB=[],DSC=[],oid=0;
@@ -296,7 +296,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  /* trees over the window go to the cut layer at full strength; how much shows through is decided per pixel later */
  const fade=(md,f,ang=0)=>md&&PW&&P.alive&&Math.abs(p.x-P.x)+Math.abs(p.y-P.y)<9&&occl(md,f,W,PW,pX,pY,ang)?1024:0;
  switch(p.k){
- case'tree':{if(tcSkip(p))break;const st=mset(p.ts||'tree'),md=st&&st[p.v%st.length];const ra=treeA(p),S=treeS(p);SCL=S;if(p.hp<=0){const sm=p.ts==='dead'&&MD.dstump?MD.dstump[[0,1,0,2,2,0][p.v%6]]:p.ts==='cyp'&&MD.cstump?MD.cstump:MD.stump;pushM(sm,0,-1,0,W,ra);felledM(p,md,0,W,ra);SCL=1;return}if(!st){SCL=1;return}
+ case'tree':{if(tcSkip(p))break;const st=mset(p.ts||'tree'),md=st&&st[p.v%st.length];const ra=treeA(p),S=treeS(p);SCL=S;if(p.hp<=0){const sm=p.ts==='anc'&&MD.astump?MD.astump:p.ts==='dead'&&MD.dstump?MD.dstump[[0,1,0,2,2,0][p.v%6]]:p.ts==='cyp'&&MD.cstump?MD.cstump:MD.stump;pushM(sm,0,-1,0,W,ra);felledM(p,md,0,W,ra);SCL=1;return}if(!st){SCL=1;return}
   {const[a,b,t]=cyc(now*.9+p.ph,4,0);LEAN=LEANW(p,(md.h||40)*S,0);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),17*S);break}
  case'palm':{if(tcSkip(p))break;const st=MD.palm,S=treeS(p),ra=treeA(p);SCL=S;if(p.hp<=0){pushM(MD.stump,1,-1,0,W,ra);if(st)felledM(p,st[p.v%3],0,W,ra);SCL=1;return}if(!st){SCL=1;return}const md=st[p.v%3],co=Math.min(3,p.co)*4;
   {const[a,b,t]=cyc(now*.8+p.ph,4,co);LEAN=LEANW(p,(md.h||40)*S,1);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),11*S);break}
@@ -331,6 +331,8 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
    if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
+ case'tablet':{if(!tabOn(p)||!MD.tablet)break;pushM(MD.tablet,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
+ case'lmlife':{const md=MD.lmlife;if(!md)break;/* the Tree of Life: never goes see-through (dg248); your outline shows through it */pushM(md,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),70)}break;
  case'lmblk':break;
  case'cairn':if(MD.cairn){pushM(MD.cairn,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),10)}break;
  case'seat':if(MD.seat){pushM(MD.seat,0,-1,0,W,(p.ang||0)+PI/2);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
@@ -383,7 +385,7 @@ function render3D(dt){rdt=dt;
     drawn on its own grid that moves with it, so its pixels never re-shuffle, and is placed at its exact spot */
  let fx=XC,fy=YC-12;
  if(shake>0){fx+=Math.round((R()-.5)*shake*9);fy+=Math.round((R()-.5)*shake*9)}
- const lx0=fx-pbW/2,ly0=fy-pbH/2,bx=Math.floor(lx0),by=Math.floor(ly0),offX=Math.round((lx0-bx)*S),offY=Math.round((ly0-by)*S);R3.bx=bx;R3.by=by;
+ const lx0=fx-pbW/2,ly0=fy-pbH/2,bx=Math.floor(lx0),by=Math.floor(ly0),offX=Math.round((lx0-bx)*S),offY=Math.round((ly0-by)*S);R3.bx=bx;R3.by=by;R3.offX=offX;R3.offY=offY;
  const Xc=bx+pbW/2,Yc=by+pbH/2,Dz=dot3(R3.b,camW)+2500,{r,u,b}=R3;
  M4V.set([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,-Xc,Yc,-Dz,1]);M4P.set([2/pbW,0,0,0,0,2/pbH,0,0,0,0,-1/2500,0,0,0,-1,1]);
  const kx=Math.round(XT-lx0)+1,ky=Math.round(YT-ly0)+1,bxP=XT-kx,byP=YT-ky,offPX=Math.round((lx0-bxP)*S),offPY=Math.round((ly0-byP)*S);
@@ -417,7 +419,7 @@ function render3D(dt){rdt=dt;
  /* fish below the surface, whole: dark shapes through the water, no foam */
  if(MD.fish)for(const sc of schools)if(inV(sc.x,sc.y,40))for(const f of sc.f)pushM(MD.fish,(Math.floor(now*9+f.ph)%4+4)%4,-1,0,snapW(wpt(f.x,f.y,-CLIFF-2.6/HU)),f.a,128);
  /* birds: flapping or gliding in the air, standing, pecking or hopping on the ground */
- if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const g0=gz(b.x,b.y),h=b.gr?g0:g0+(Math.max(fk.gb??g0,g0)-g0)*Math.min(1,(b.z||0)/12);/* flying: the flock's smoothed ground (fk.gb), blended to the ground itself as a bird comes down */let fa,fb=-1,t=0;
+ if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const g0=gz(b.x,b.y),h=b.gr?g0:Math.max(b.gb??g0,g0-(b.z||0)+Math.min(b.z||0,3));/* flying: the flock's smoothed ground (fk.gb), blended to the ground itself as a bird comes down */let fa,fb=-1,t=0;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
@@ -497,8 +499,10 @@ function render3D(dt){rdt=dt;
  for(const[src,dst,lay,LB]of[[FBO.g,FBO.c,0,[bx,by]],[FBO.g2,FBO.c2,1,[bx,by]],[FBO.g3,FBO.c3,2,BP]]){gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   const pr=PG.comp;gl.useProgram(pr.p);bindT(pr,'tG0',0,src.t[0]);bindT(pr,'tG1',1,src.t[1]);bindT(pr,'tMat',2,TX.mat);bindT(pr,'tOv',6,FBO.g.t[2]);gl.uniform2i(pr.u.uB,LB[0],LB[1]);gl.uniform1i(pr.u.uH,pbH);gl.uniform2i(pr.u.uSzI,pbW,pbH);
   gl.uniform1i(pr.u.uLay,lay);gl.uniform3fv(pr.u.uSea,hex3('#1c8cc0'));gl.uniform1f(pr.u.uNow,now);
-  {const fa=state==='title'?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
-   gl.uniform3f(pr.u.uFogC,(222+22*warm)/255,(233-6*warm)/255,(238-30*warm)/255);}
+  {const fa=state==='title'?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform1f(pr.u.uFogG,TX.fog&&state!=='title'?.5*(1-.6*WX.wind)*(1-.3*WX.rain):0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
+   /* by night the mist is a dim blue-grey, not the dawn's bright white (the green isle's stays all night: dg264) */
+   const nk=time<.6?0:time<.72?sm((time-.6)/.12):time<.94?1:Math.max(0,1-(time-.94)/.03),fc=[(222+22*warm)/255,(233-6*warm)/255,(238-30*warm)/255],fn=[.17,.21,.29];
+   gl.uniform3f(pr.u.uFogC,fc[0]+(fn[0]-fc[0])*nk,fc[1]+(fn[1]-fc[1])*nk,fc[2]+(fn[2]-fc[2])*nk);}
   {const V=lay===2?M4VP:M4V,L=SUN.L||NOON;gl.uniformMatrix4fv(pr.u.uVc,false,V);gl.uniform3f(pr.u.uLv,dot3(r,L),dot3(u,L),dot3(b,L));
    if(SUN.ok&&FBO.sh){bindT(pr,'tSh',3,FBO.sh.t);gl.uniform3fv(pr.u.uLr,SUN.Lr);gl.uniform3fv(pr.u.uLu,SUN.Lu);gl.uniform3fv(pr.u.uLb,SUN.Lb);gl.uniform2f(pr.u.uLo,SUN.x0,SUN.y0);
     gl.uniform1f(pr.u.uLt,SUN.tz);gl.uniform1f(pr.u.uLk,SUN.k);gl.uniform1i(pr.u.uShN,SMAPN);gl.uniform1f(pr.u.uShS,SUN.st);gl.uniform3f(pr.u.uShC,.62,.66,.84);gl.uniform1f(pr.u.uSlp,Math.min(4,Math.hypot(SUN.Lb[0],SUN.Lb[2])/Math.max(.2,SUN.Lb[1])))}else gl.uniform1f(pr.u.uShS,0)}gl.bindVertexArray(VB.vFull);gl.drawArrays(gl.TRIANGLES,0,3)}

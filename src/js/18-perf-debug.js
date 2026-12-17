@@ -104,8 +104,8 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&state==='pause'))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
- const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);PRF.rnd+=performance.now()-p2;PRF.n++;
+ if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'||state==='tablet'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&(state==='pause'||state==='tablet')))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}

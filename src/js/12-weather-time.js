@@ -170,17 +170,23 @@ function flyTick(dt){const dk=dark();if(state!=='play'||!P||dk<.2){FLY.length=0;
  const want=Math.round(FLY_MAX*Math.min(1,(dk-.2)/.45));
  /* 2-3 patches within about 25 tiles, each on their ground; one left behind is dropped and another found */
  FLYP=FLYP.filter(q=>Math.abs(q.x-P.x)+Math.abs(q.y-P.y)<36);
- for(let t=0;t<4&&FLYP.length<3;t++){const a=R()*TAU,d=6+R()*19,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(x<4||y<4||x>N-4||y>N-4)continue;
+ for(let t=0;t<4&&FLYP.filter(q=>!q.life).length<3;t++){const a=R()*TAU,d=6+R()*19,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(x<4||y<4||x>N-4||y>N-4)continue;
   if(FLY_T.has(tile(x|0,y|0))&&walk(x,y)&&FLYP.every(q=>Math.hypot(q.x-x,q.y-y)>9))FLYP.push({x,y})}
- for(let t=0;t<3&&FLY.length<want&&FLYP.length;t++){const q=FLYP[Math.floor(R()*FLYP.length)];if(FLY.filter(f=>f.q===q).length>=6)continue;
+ /* round the Tree of Life (31): a swarm of its own, many more, spread under its crown and drifting higher (dg264) */
+ if(LIFEP&&Math.abs(LIFEP.x-P.x)+Math.abs(LIFEP.y-P.y)<34){let q=FLYP.find(q=>q.life);if(!q){q={x:LIFEP.x,y:LIFEP.y,life:1};FLYP.push(q)}
+  const wl=Math.round(80*Math.min(1,(dk-.2)/.45));let have=FLY.filter(f=>f.q===q).length;
+  for(let t=0;t<4&&have<wl;t++){const a=R()*TAU,d=3+Math.sqrt(R())*8.5,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;if(!walk(x,y))continue;have++;
+   FLY.push({q,lf:1,x,y,hx:x,hy:y,z:20,z0:10+Math.pow(R(),.7)*150,a:R()*TAU,sp:.3+R()*.45,ph:R()*TAU,sd:R()*100,bl:R()*3,on:0,b:0})}}
+ const PL=FLYP.filter(q=>!q.life);
+ for(let t=0;t<3&&FLY.filter(f=>!f.q.life).length<want&&PL.length;t++){const q=PL[Math.floor(R()*PL.length)];if(FLY.filter(f=>f.q===q).length>=6)continue;
   const a=R()*TAU,d=Math.sqrt(R())*1.6,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;
   if(!FLY_T.has(tile(x|0,y|0))||!walk(x,y))continue;FLY.push({q,x,y,hx:x,hy:y,z:14,z0:10+R()*16,a:R()*TAU,sp:.45+R()*.5,ph:R()*TAU,sd:R()*100,bl:R()*3,on:0,b:0})}
  for(const f of FLY){/* flying: heading turns smoothly (noise), drawn back toward its spot when it strays past 4 tiles; height rises and dips */
   const t=now*.6+f.sd,dx=f.hx-f.x,dy=f.hy-f.y,dh=Math.hypot(dx,dy);f.a+=(vn(t,f.sd)-.5)*3.2*dt*2;
   if(dh>1.8){const want=Math.atan2(dy,dx),da=((want-f.a)%TAU+3*PI)%TAU-PI;f.a+=da*Math.min(1,dt*1.5)}
   f.x+=Math.cos(f.a)*f.sp*dt;f.y+=Math.sin(f.a)*f.sp*dt;f.z=f.z0+Math.sin(now*1.3+f.ph)*6+(vn(f.sd,t*.7)-.5)*10;
-  f.bl-=dt;if(f.bl<=0){f.on^=1;f.bl=f.on?.6+R()*.8:.8+R()*1.6}f.b+=((f.on?1:0)-f.b)*Math.min(1,dt*7)}
- FLY=FLY.filter(f=>FLYP.includes(f.q)&&FLY_T.has(tile(f.hx|0,f.hy|0)))}
+  f.bl-=dt;if(f.bl<=0){f.on^=1;f.bl=f.lf?(f.on?1+R()*1.2:.4+R()*.8):f.on?.6+R()*.8:.8+R()*1.6}/* the Tree of Life's stay lit longer */f.b+=((f.on?1:0)-f.b)*Math.min(1,dt*7)}
+ FLY=FLY.filter(f=>FLYP.includes(f.q)&&(f.q.life||FLY_T.has(tile(f.hx|0,f.hy|0))))}
 /* meteor showers: now and then (a night in ten, from the third) a shower comes down over the area round where you are
    when it starts (centred there, about 30 tiles across; it stays put if you walk off). For two or three minutes 6-10 small
    meteors land in it, each from off the screen along the shower's direction (one direction in the world: across the

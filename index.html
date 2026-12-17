@@ -26,6 +26,10 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .pn{background:var(--panel);border:3px solid var(--edge);box-shadow:inset 0 0 0 2px var(--hi),0 4px 0 rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* names over the other players (Show names: dg237) */
+#nmTags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.nmtag{position:absolute;left:0;top:0;white-space:nowrap;font:400 15px/1 'Tooth and Claw Carved',sans-serif;color:#f3ead2;text-shadow:-1px -1px 0 #1b1611,1px -1px 0 #1b1611,-1px 1px 0 #1b1611,1px 1px 0 #1b1611,0 2px 0 #1b1611;will-change:transform}
+
 /* the splash, studio logo and loading screen (js/22-splash-loading.js): black over everything from the first paint */
 #boot{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
 #boot.out{opacity:0;pointer-events:none}
@@ -59,6 +63,7 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 <div id="boot"><div id="bootArt"><img src="img/splash_terrasaura.webp" alt=""></div><div id="bootPress"></div><img id="bootMark" src="img/studio_mark.webp" alt="SuperBusy Studios"><div id="bootCopy">&copy; 2026 SuperBusy Studios. All rights reserved.</div><video id="logoVid" src="video/superbusy_logo.mp4" playsinline webkit-playsinline preload="auto"></video><div id="bootLoadArt"><img src="img/loading_terrasaura.webp" alt="Terrasaura"></div><div id="bootLoad"><div class="lb"><i id="bootBar"></i></div><div id="bootTip"></div></div></div>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="cv" aria-label="Terrasaura game world"></canvas>
+<div id="nmTags" aria-hidden="true"></div>
 <div id="hurt"></div><div id="perf" class="ui pn" aria-live="off"></div><div id="wakefade"></div><div id="rot" role="alert"><canvas id="rotIc" width="16" height="16"></canvas>Turn your phone sideways</div><canvas id="frost" width="160" height="90" aria-hidden="true"></canvas>
 
 <style>
@@ -172,6 +177,18 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrGrid .jg span{font-size:10px}
  #jrPage h3{font-size:22px}#jrPage .jd{font-size:12px;margin-bottom:4px}#jrPage .jr{font-size:11px;padding:3px 0}#jrPage .jr b{width:62px;font-size:14px}#jrPage .jart img,#jrPage .jart.jq{max-width:220px}#mTabs .tab{height:34px;font-size:16px}}
 #mapov #bigmap{position:fixed;inset:0;width:100vw;height:100vh}@supports(height:100dvh){#mapov #bigmap{height:100dvh}}
+
+/* a Yes / No question in game ("Join John's tribe?", "Be friends with Amy?"), in the toast's spot (where "New recipe
+   available" shows); a bar runs down 10 s. A toast while it's up shows just under it (dg244) */
+#askPop{top:26%;left:50%;transform:translateX(-50%);display:none;width:max-content;max-width:min(420px,88vw);padding:10px 14px 8px;text-align:center;z-index:4}
+#askPop.on{display:block}
+#askPop p{margin:0 0 8px;font:400 22px/1.2 'Tooth and Claw Carved',sans-serif;color:#efe6c8}
+#askPop .tarow{display:flex;gap:10px;justify-content:center}
+#askPop .mb{width:110px;height:40px;font-size:19px;pointer-events:auto}
+#askPop .tabar{height:4px;margin-top:8px;background:rgba(0,0,0,.35)}#askPop .tabar i{display:block;height:100%;width:100%;background:#cbbd9f}
+body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
+@media(max-height:520px){#askPop{top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding:6px 10px 6px}#askPop p{font-size:17px;margin-bottom:6px}#askPop .mb{width:84px;height:30px;font-size:15px}}
+@media(max-width:600px){#askPop{top:31%}}
 </style>
 <div id="hud" class="ui pn">
   <div class="dayl"><canvas id="clock" width="44" height="15" role="img" aria-label="Morning"></canvas></div>
@@ -190,6 +207,7 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
   <button id="bTurn" class="sq" aria-label="Turn the view">Turn</button>
 </div>
 <div id="toast" class="ui pn" role="status"></div>
+<div id="askPop" class="ui pn" role="alertdialog" aria-labelledby="taQ"><p id="taQ"></p><div class="tarow"><button id="taYes" class="mb sel">Yes</button><button id="taNo" class="mb">No</button></div><div class="tabar"><i></i></div></div>
 <div id="lmCard" class="ui" aria-live="polite"><p class="k"></p><h3></h3></div>
 <div id="ftCard" class="ui" aria-live="polite"><img alt=""><div><p class="k">Achievement</p><h3></h3><p class="d"></p></div></div>
 <div id="hbName" class="ui" aria-live="polite"></div>
@@ -600,6 +618,27 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 #holdRing::after{content:'';position:absolute;left:0;right:0;bottom:0;height:100%;background:rgba(214,64,44,.5);transform-origin:bottom;transform:scaleY(0);animation:inherit;animation-name:holdF}
 @keyframes holdF{to{transform:scaleY(1)}}@keyframes holdR{to{outline-color:#ff7a5a}}
 #bag .hs,#hotbar .hs{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+
+/* a painted stone, read (31, dg266): just the stone itself, rough and chipped pixel stone (drawn by tabDraw), over the
+   dimmed world; Turn flips it over */
+#tabov{align-items:center;justify-content:center;background:rgba(6,10,8,.66);z-index:9}
+#tabov .tbw{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}
+/* the stone in 3D (dg269): a front and a back with a stack of edge slices between, so it has real thickness; drag (or
+   the right stick, or the arrow keys) to spin it any way; Turn spins it half round */
+#tbScene{--tw:min(300px,62vw,calc((100vh - 104px)*.716));width:var(--tw);height:calc(var(--tw)*1.397);perspective:1100px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#tbScene:active{cursor:grabbing}
+#tbRot{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+#tbRot>canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
+#tbRot>.tbf{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+#tabov #tbClose{position:absolute;top:0;right:-52px;width:44px;height:44px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}#tabov #tbClose svg{width:18px;height:18px;display:block;pointer-events:none}
+#tbTurn{min-width:140px;height:46px;font-size:19px;padding:0 18px}
+@media(max-height:520px){#tbTurn{height:38px;font-size:16px}#tabov .tbw{gap:6px}}
+#jrPage .jturn{display:block;margin:10px auto 0;min-width:120px;height:42px;font-size:17px}
+#jrPage .jnx{font-style:italic;opacity:.85}
+#jrPage .jsw{display:flex;gap:14px;align-items:flex-start}#jrPage .jstp{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+#jrPage .jstp img{height:min(46vh,260px);aspect-ratio:112/160;width:auto;image-rendering:pixelated;display:block}#jrPage .jstx{flex:1;min-width:0}#jrPage .jstx h3{margin-top:0}
+#jrPage .jstp .jturn{margin:0;min-width:96px;height:38px;font-size:16px}
+#jrGrid .jg img.jsti{object-fit:contain}
 </style>
 <section id="title" class="ov menu on">
   <div class="tablet mpanel mtitle">
@@ -641,7 +680,7 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 </section>
 <section id="friends" class="ov menu">
   <div class="tablet mpanel" style="width:560px">
-    <h2>Friends</h2>
+    <h2 class="hrow">Friends<button class="ptag" data-ptag aria-label="Your tag. Tap to copy it."></button></h2>
     <div id="frBody" class="mbody mscroll"></div>
     <p class="msub cost"></p>
     <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
@@ -696,6 +735,7 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
     <button class="mb" data-go="coop">Multiplayer</button>
+    <button class="mb" data-go="friends">Friends</button>
     <button class="mb" data-go="ach">Achievements</button>
     <button class="mb" data-go="options">Options</button>
     <button class="mb" data-go="quit" style="margin-top:8px">Quit to Main Menu</button>
@@ -752,6 +792,13 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
     <input id="nmIn" type="text" maxlength="18" autocomplete="off" spellcheck="false" aria-label="Name">
     <div id="nmMode" class="nmm" hidden><button class="sq" data-m="follow">Follow me</button><button class="sq" data-m="stay">Stay home</button><p id="nmHome" class="small"></p></div>
     <div class="nmr"><button id="nmCancel" class="sq">Cancel</button><button id="nmOk" class="sq">OK</button></div>
+  </div>
+</section>
+<section id="tabov" class="ov">
+  <div class="tbw">
+    <div id="tbScene" aria-label="A painted stone: drag to turn it"><div id="tbRot"><canvas id="tbCv" class="tbf" width="146" height="204"></canvas><canvas id="tbCvB" class="tbf tbb" width="146" height="204"></canvas></div></div>
+    <button id="tbClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
+    <button id="tbTurn" class="sq">Turn</button>
   </div>
 </section>
 <section id="craft" class="ov">
@@ -2928,7 +2975,7 @@ let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
    the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
    you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
    compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
-const WDEF=()=>({dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0}),WSET=WDEF();
+const WDEF=()=>({dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237) */
 /* dmg: how hard creatures hit you (none: nothing attacks you at all); aw: predators, how far off they notice you and how long they keep after you */
 const DIFK={none:0,low:.6,normal:1,high:1.4},AWK={calm:.75,normal:1,alert:1.3},DAYLEN={short:720,normal:1440,long:2880};
 const WPEACE=()=>WSET.dmg==='none',WAW=()=>AWK[WSET.aw]||1,staInf=()=>!!WSET.inf;
@@ -2967,7 +3014,7 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={wood:'Sticks',log:'Logs',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const NAMES={wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,broth:14,fbroth:12};
@@ -3099,6 +3146,10 @@ const JOBS=[
   for(const[k,G,C]of[
    ['wood',["............o...", "...........o3o..", "..........o32oo.", ".........o32oo3o", "........o32oo32o", ".......o32oo32oo", "......o32oo32oo3", ".....og2oo32oo32", "....o3goo32oo32o", "...o32oog2oo32o.", "..o32oo3goo32o..", ".o32oo32oog2o...", "o32oo32oo3go....", "o2oo32oo32o.....", ".oo32oo32o......", "...oo..oo......."],{o:'#2a160c','2':'#8a5c34','3':'#cc9a60',g:'#7c9634'}],
    ['log',[".oooo.ooooo.....", "oHHHHoHHHHKo....", "oHHHHHHHHKLKo...", "ommmmdmdmLLLo...", "ommmmmDmmrcro...", "odDdddDDdLLLo...", "oddDdDdDdKLKo...", "oDDDDHDDDDKHKo..", ".ooHHHHHHHHKLKo.", "..ommmmmdmmLLLo.", "..ommmmmDmmrcro.", "..oDddddddDLLLo.", "..oDdDddDddKLKo.", "..oDDDDDoDDDKo..", "...ooooo.oooo...", "................"],{o:'#2a160c',H:'#a87444',m:'#7a502e',d:'#5e3c22',D:'#422816',K:'#603e22',L:'#e2be80',r:'#b2864e',c:'#966c3e'}],
+   /* tar sticks (dg265): a stick with a black glob of tar on the end */
+   ['tstick',["..........ooo...", ".........otTTo..", "........otTTTto.", "........ottTtto.", ".......oottttto.", "......o3ottttoo.", ".....o32ootto...", "....o32o.otto...", "...o32o...oo....", "..o32o....ot....", ".o32o......o....", "o32o............", "o2o.............", ".o..............", "................", "................"],{o:'#120c08','2':'#8a5c34','3':'#cc9a60',t:'#16131a',T:'#4a4458'}],
+   /* ancient logs (31): the same logs in the ancient trees' dark red wood */
+   ['alog',[".oooo.ooooo.....", "oHHHHoHHHHKo....", "oHHHHHHHHKLKo...", "ommmmdmdmLLLo...", "ommmmmDmmrcro...", "odDdddDDdLLLo...", "oddDdDdDdKLKo...", "oDDDDHDDDDKHKo..", ".ooHHHHHHHHKLKo.", "..ommmmmdmmLLLo.", "..ommmmmDmmrcro.", "..oDddddddDLLLo.", "..oDdDddDddKLKo.", "..oDDDDDoDDDKo..", "...ooooo.oooo...", "................"],{o:'#1e0e08',H:'#9a5a3a',m:'#6e3a24',d:'#52281a',D:'#381a10',K:'#4e2a18',L:'#d8a070',r:'#a8683e',c:'#8a5030'}],
    /* farming: berry seeds by a berry, wheat seeds by an ear, an acorn for tree seeds, a tied bundle of wheat lying on a diagonal for grain (an upright sheaf looked like a tree) */
    ['bseed',["...........oGggo", ".........oooogo.", "........orRrroo.", "........oRRrrro.", ".......orrrrrrko", ".......orrrrrkko", "........orrrkko.", "......o..orkko..", "..o..ofo..ooo...", ".ofoohffo.......", "ohffoffdo...o...", "offofodofo.ofo..", ".oohffohffohffo.", "..offdoffdoffdo.", "...odo.odo.odo..", "....o...o...o..."],{o:"#2a160c","f":"#a8743c","h":"#e0b070","d":"#6a4422","r":"#c0283a","R":"#ff6a6a","k":"#7a1022","g":"#4f9a44","G":"#8ccf62"}],
    ['wseed',[".............oo.", "............oEeo", "...........oEedo", "...........oEeeo", "...........oeedo", "..........oeEeo.", "..........oEedo.", "......o...oeeeo.", "..o..ofo...oeo..", ".ofoohffo..ooo..", "ohffoffdo.oso...", "offofodofooso...", ".oohffohffoo....", "..offdoffdo.....", "...odo.odo......", "....o...o......."],{o:"#2a160c","f":"#d6a838","h":"#f8e08a","d":"#9a7020","s":"#c49a34","e":"#e0b440","E":"#fbe48a"}],
@@ -3475,6 +3526,9 @@ function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null
    const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1),fx=c.x+c.nx*.55,fy=c.y+c.ny*.55,tx=c.x-c.nx*.3,ty=c.y-c.ny*.3;
    /* (the top to step off onto must be at the vine's own top: a lower wall standing right against a taller one, with no
       ledge between, had a vine to half way that then dropped you on the top of the tall one; dg225) */
+   /* one level only: no double vines (a face two levels high, or a short lip between two): the climb went wrong part way.
+      To get up two levels you find a ramp or another vine (dg244) */
+   if(h1-h0>CTH*1.5)continue;
    if(!walk(fx,fy)||Math.abs(cliffH(fx,fy)-h0)>4)continue;{const et=edgeTop(tx,ty);if(!(et!=null&&Math.abs(et-h1)<6)&&!(walk(tx,ty)&&Math.abs(cliffH(tx,ty)-h1)<4))continue}
    const v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1};all.push(v);if(VINES.length<want){VINES.push(v);c.vine=v}else VRES.push(v)}}
  let l1=0,l2=0;for(let k=0;k<n*n;k++){if(PHG[k]>CTH*.5)l1++;if(PHG[k]>CTH*1.5)l2++}logEv(`cliffs: ${RMP.length} ramps, ${CLS.length} wall pieces, ${VINES.length} vines, ${(l1/(n*n)*100).toFixed(1)}% raised, ${(l2/(n*n)*100).toFixed(1)}% two levels`);
@@ -4080,7 +4134,7 @@ let DS=[],DK=new Int32Array(0);
 function dgLo(k){let a=0,b=DK.length;while(a<b){const m=(a+b)>>1;if(DK[m]<k)a=m+1;else b=m}return a}
 function placeDecor(){const n=decor.length,K=new Int32Array(n),O=new Uint32Array(n);for(let i=0;i<n;i++){const d=decor[i];K[i]=Math.floor(d.y)*N+Math.floor(d.x);O[i]=i}
  O.sort((a,b)=>K[a]-K[b]||a-b);DS=new Array(n);DK=new Int32Array(n);for(let i=0;i<n;i++){DS[i]=decor[O[i]];DK[i]=K[O[i]]}NC.dirty=1}
-const solidR=p=>p.k==='lmblk'?p.r:p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?.36:0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
+const solidR=p=>p.k==='tablet'?(tabOn(p)?.55:0):p.k==='lmblk'?p.r:p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?(p.ts==='anc'?.55:.36):0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
 const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stonew:200},WREF={spike:['log',2],gate:['log',3],logw:['log',2],stonew:['stone',4]},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
 /* the nearest point of a prop's solid shape: a wall is a line along its edge; a lean-to is the ground under its roof
    (a box from the front posts back to where the roof meets the ground); anything else is its centre */
@@ -4248,7 +4302,7 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
   for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
    /* the giants step over boulders instead of getting stuck behind them */
    if(e.dino&&STEPOVER[e.k]&&p.k==='rock')continue;
-   if(e.dino&&e.r>.5&&(p.k==='tree'||p.k==='palm')){if(d<m*.85){bendTree(p,e);if(e.mv&&P&&Math.hypot(e.x-P.x,e.y-P.y)<24)folSnd(e,1)}continue}
+   if(e.dino&&e.r>.5&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')){if(d<m*.85){bendTree(p,e);if(e.mv&&P&&Math.hypot(e.x-P.x,e.y-P.y)<24)folSnd(e,1)}continue}
    if(e.baby&&e.age<.8&&(p.k==='tree'||p.k==='palm'))continue;
    if(e.dino&&e.r>.5&&p.k==='rock'){const m2=sr+e.r*.5;if(d<m2&&d>1e-4){const nx=e.x+ax/d*(m2-d),ny=e.y+ay/d*(m2-d);if(cs(nx,ny)){e.x=nx;e.y=ny}}continue}
    if(d<m&&d>1e-4){const nx=e.x+ax/d*(m-d),ny=e.y+ay/d*(m-d);if(cs(nx,ny)){e.x=nx;e.y=ny}
@@ -4302,7 +4356,7 @@ function dijkstra(D,C,src){const[i0,i1,j0,j1]=NW;D.fill(1e9);const s0=nLoc(src%N
    const nd=d+(u&&v?1.414:1)*cc+wc;if(nd<D[nq]){D[nq]=nd;push(nq,nd)}}}}
 function clearLine(x0,y0,x1,y1,r,big){const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
  for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r))return false;const ti=Math.floor(x),tj=Math.floor(y);
-  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
+  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
 function wadeLine(d,x1,y1){const dx=x1-d.x,dy=y1-d.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));for(let s=1;s<=n;s++){const x=d.x+dx*s/n,y=d.y+dy*s/n;if(!walk(x,y)&&!dSwimOk(d,x,y))return false}return true}
 function steer(d){const D=d.r>.5?NAV.l:NAV.s,dist=Math.hypot(P.x-d.x,P.y-d.y);d.los=false;
  if(dist<7&&clearLine(d.x,d.y,P.x,P.y,d.r>.5?d.r*.6:d.r,d.r>.5)){d.gx=P.x;d.gy=P.y;d.los=true;return}
@@ -4692,7 +4746,7 @@ function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Ma
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
 function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):1;reseed(WSEED);
- EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();apxGen();EDGE_DEEP=true;
+ EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();apxGen();storyGen();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
@@ -5445,13 +5499,17 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    its path (at most 80 px/s) and sinks back gently (25 px/s) after, so a cliff edge passing underneath no longer jerks it
    up or drops it. With cliffs about, airborne flyers also keep a little higher (pteros +30 px, quetz +20). Both blend in
    with height above the ground, so landing, perching and dives still meet the ground itself */
-function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
- for(let k=1;k<=5;k++){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- /* and all round (1.5, 3 and 4.5 tiles): a flyer circling meets cliffs from the side, where looking along its heading
-    missed them, and the drawn height then snapped up a whole level as the edge passed under it */
- for(const r of[1.5,3,4.5])for(let a=0;a<8;a++){const x=d.x+Math.cos(a*.7854)*r,y=d.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- d.gb+=Math.max(-dt*25,Math.min(dt*100,m-d.gb))}
-const flyH=(d,g)=>{const w=Math.min(1,(d.alt||0)/30),lift=CLS.length?(d.k==='quetz'?20:30):0;return g+(Math.max(g,d.gb??g)+lift-g)*w};
+/* (dg263) eased, not stepped: a soft spring (glide) with a long look ahead (12 tiles, about two seconds of flight) and
+   all round (to 6 tiles), so it starts rising early and slowly, eases to a stop, and settles back the same way; and the
+   drawn height no longer snaps up to the ground when the smoothed level lags under it (it only keeps clear of it) */
+function glide(o,k,tg,dt,w,up,dn){const kv=k+'v';let x=o[k],v=o[kv]||0;const n=Math.max(1,Math.ceil(dt/.034)),h=dt/n;
+ for(let i=0;i<n;i++){v+=(w*w*(tg-x)-2*w*v)*h;v=Math.max(-dn,Math.min(up,v));x+=v*h}o[k]=x;o[kv]=v}
+function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;d.gbv=0;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
+ for(let k=1.5;k<=12;k+=1.5){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ /* and all round: a flyer circling meets cliffs from the side, where looking along its heading misses them */
+ for(const r of[2,4,6])for(let a=0;a<8;a++){const x=d.x+Math.cos(a*.7854)*r,y=d.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ glide(d,'gb',m,dt,1.6,55,22)}
+const flyH=(d,g)=>{const a=d.alt||0,w=Math.min(1,a/30),lift=CLS.length?(d.k==='quetz'?20:30):0,b=g+((d.gb??g)+lift-g)*w;return Math.max(b,g-a+Math.min(a,8))};
 function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
 /* ---------- the sea: hunger, fish first ---------- */
 function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
@@ -5635,9 +5693,9 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
   /* the ground under the flock, smoothed (as flyBase does for the big flyers): the highest ground round where the birds
      wheel and just ahead, risen to at most 100 px/s and let down at 25, so a flying bird crossing a cliff edge no longer
      jumps up (or drops) a whole level; on the ground they stand on the ground itself */
-  {let m=gz(fk.x,fk.y);for(const r of[2,4])for(let a=0;a<8;a++){const x=fk.x+Math.cos(a*.7854)*r,y=fk.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
-   {const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;for(const k of[3,6]){const x=fk.x+ax/q*k,y=fk.y+ay/q*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}}
-   fk.gb=fk.gb==null||fk.st==='ground'?m:fk.gb+Math.max(-dt*25,Math.min(dt*100,m-fk.gb))}
+  {let m=gz(fk.x,fk.y);for(const r of[2,4,6])for(let a=0;a<8;a++){const x=fk.x+Math.cos(a*.7854)*r,y=fk.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+   {const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay)||1;for(const k of[3,6,9,12]){const x=fk.x+ax/q*k,y=fk.y+ay/q*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}}
+   if(fk.gb==null||fk.st==='ground'){fk.gb=m;fk.gbv=0}else glide(fk,'gb',m,dt,1.8,60,22)/* eased (dg263) */}
   /* the flock's centre: where the birds wheel round when flying */
   const fsp=fk.st==='flee'?6.2:fk.st==='land'?3.2:3.4;
   if(fk.st!=='ground'){const ax=fk.tx-fk.x,ay=fk.ty-fk.y,q=Math.hypot(ax,ay);if(q>.05){const m=Math.min(q,fsp*dt);fk.x+=ax/q*m;fk.y+=ay/q*m}}
@@ -5667,7 +5725,10 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    /* well below the treetops round it (just taken off): rise steeply before heading off */
    if(gzz-b.z>14&&(b.cn>0||fk.cn>0)&&fk.st!=='land')mx=Math.min(mx,1.1);
    const v=Math.hypot(vx,vy);if(v>mx){vx*=mx/v;vy*=mx/v}const k=Math.min(1,dt*(fk.st==='flee'?4:2.6));b.vx+=(vx-b.vx)*k;b.vy+=(vy-b.vy)*k;b.x+=b.vx*dt;b.y+=b.vy*dt;
-   const dz=gzz-b.z,cl=fk.st==='flee'?60:dz>6?60:fk.st==='land'?34:24;b.z+=Math.max(-cl*dt,Math.min(cl*dt,dz));b.z=Math.max(0,b.z);
+   const dz=gzz-b.z,cl=fk.st==='flee'?60:dz>6?60:fk.st==='land'?34:24;if(fk.st==='flee'||fk.st==='land'||b.z<3){b.z+=Math.max(-cl*dt,Math.min(cl*dt,dz));b.zv=0}else glide(b,'z',gzz,dt,2,cl,24);b.z=Math.max(0,b.z);
+   /* each bird's own ground level, eased (dg263): from the ground under it toward the flock's level as it climbs, and back
+      down to the ground as it lands, so taking off below a cliff no longer pops it up a level */
+   {const g0=gz(b.x,b.y),tg=fk.st==='land'?g0:g0+((fk.gb??g0)-g0)*Math.min(1,b.z/12);if(b.gb==null){b.gb=g0;b.gbv=0}glide(b,'gb',tg,dt,fk.st==='land'?3:2,70,fk.st==='land'?80:30)}
    const sv=Math.hypot(b.vx,b.vy);if(sv>.25){const ta=Math.atan2(b.vy,b.vx);let da=((ta-b.a+PI)%TAU+TAU)%TAU-PI;b.a+=da*Math.min(1,dt*6)}
    /* flap when climbing, scared or slow; otherwise glide now and then */
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
@@ -5749,7 +5810,9 @@ const treeA=p=>p.ts==='dead'?p.ph*2.7:p.ta??(p.ta=hsh3(Math.floor(p.x*71),Math.f
 const treeS=p=>p.sz??(p.sz=.72+.56*(hsh3(Math.floor(p.x*97),Math.floor(p.y*89),7)+hsh3(Math.floor(p.y*61),Math.floor(p.x*53),11))/2);
 function crownH(p){if(p.chH==null){const st=p.k==='palm'?MD.palm:mset(p.ts||'tree'),md=st&&st[p.v%st.length];p.chH=(md&&md.h?md.h/HU:40)*treeS(p)}return p.chH}
 function canopyAt(x,y,r){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
- if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}return h}
+ if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}
+ /* the Tree of Life's crown (31) reaches over 4 tiles out from its trunk */
+ if(LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
 const underTrees=(x,y)=>canopyAt(x,y,1.3)>0;
 function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.max(0,(d.bite||0)-dt);if(d.carry>0)d.carry-=dt;
  if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(20+d.dying*70));if(!d.down){d.x+=Math.cos(d.ang)*dt*1.5;d.y+=Math.sin(d.ang)*dt*1.5}
@@ -5800,10 +5863,12 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
   if(d.flap<=0&&R()<dt*.25)d.flap=1+R();
   if(pl&&!WPEACE()&&d.cd<=0&&pd<11*WAW()&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
  /* keep over the treetops: look along the heading and clear the tallest crown ahead (climbing harder when far below it) */
- {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
+ {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5,6,7.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
  turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
  d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
- d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
+ /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
+ if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
+ else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
 function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
  /* a hit flinch for every creature: it rocks away from the blow, head snapping back most, for about a quarter
     second (drawn in 15). Harder for a hit that's big next to its health; the biggest animals barely move for a small
@@ -5874,7 +5939,7 @@ function wear(id){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};P.dur[id]=durOf(id)
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
 const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','map','ihelm','iarmor'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
- TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',map:'Map',flask:'Waterskin'},MATS=['wood','log','stone','bseed','wseed','tseed','grain','fiber','cord','fur','leather','bone','miron'],KIT={kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,broth:1,fbroth:1};
+ TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',map:'Map',flask:'Waterskin'},MATS=['wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','fur','leather','bone','miron'],KIT={kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,broth:1,fbroth:1};
 /* one-of-a-kind items show no count; the raft stays yours (and in its slot) while it is out on the water */
 /* things you wear: crafted into the inventory, then put on in a worn slot. WEAR says which slot each goes in */
 const WEAR={skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',fcoat:'back',pouch:'belt'},WSLOT=['head','body','back','feet','belt'],WSNAME={head:'Head',body:'Body',back:'Back',feet:'Feet',belt:'Belt'};
@@ -6171,8 +6236,12 @@ let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b'
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
 function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
- {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?'log':p.k==='torch'?'torch':null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
- if(p.k==='tree'){p.hp--;give('log',m);burst(p.x,p.y,'#8a5a2b',6,8);leaves(p.x,p.y,4);if(p.hp<=0){jrSee('p:'+(p.ts||'tree'));give('wood',2+(R()<.5?1:0));give('tseed',1+(R()<.5?1:0));/* felled trees stay stumps now: replant with tree seeds */p.rg=0;leaves(p.x,p.y,10);puff(p.x,p.y,'dust');fell(p)}}
+ {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?'torch':null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
+ /* an ancient tree (31): a log every ANC_HITS blows, and the hard wood wears the axe twice as fast; never grows back */
+ if(p.k==='tree'&&p.ts==='anc'){p.hp--;{const ax=fam(P.tool)==='axe'?P.tool:P.iaxe?'iaxe':P.baxe?'baxe':P.axe?'axe':null;if(ax)wear(ax)}burst(p.x,p.y,'#70422a',6,8);leaves(p.x,p.y,2);if(p.hp%ANC_HITS===0)give('alog',1);
+  if(!P.ancTip){P.ancTip=1;toast('This old tree is very hard. It wears out your axe fast!')}
+  if(p.hp<=0){jrSee('p:anc');give('wood',3);p.rg=0;leaves(p.x,p.y,18);puff(p.x,p.y,'dust');fell(p)}}
+ else if(p.k==='tree'){p.hp--;give('log',m);burst(p.x,p.y,'#8a5a2b',6,8);leaves(p.x,p.y,4);if(p.hp<=0){jrSee('p:'+(p.ts||'tree'));give('wood',2+(R()<.5?1:0));give('tseed',1+(R()<.5?1:0));/* felled trees stay stumps now: replant with tree seeds */p.rg=0;leaves(p.x,p.y,10);puff(p.x,p.y,'dust');fell(p)}}
  else if(p.k==='palm'){if(p.co>0&&!chop){p.co--;give('coco',1);jrSee('p:palm')}else{p.hp--;give('log',m);if(p.hp<=0){jrSee('p:palm');give('wood',1);p.rg=0;if(p.co>0){give('coco',p.co);p.co=0}fell(p)}}leaves(p.x,p.y,3)}
  else if(p.k==='rock'&&p.rs==='rockI')mineIron(p);
  else if(p.k==='rock'){const n=Math.min(p.amt,m);p.amt-=n;give('stone',n);jrSee('m:rock');burst(p.x,p.y,'#c4c8cc',7,6);if(p.amt<=0){p.rg=150;puff(p.x,p.y,'dust')}}
@@ -6187,9 +6256,9 @@ function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='c
    leaving the stump. It is only drawn: nothing collides with it, and the timing runs off the clock */
 const FALL_T=1.1,LIE_T=2.6,FADE_T=1.2;
 function fell(p){treeFallSnd(p);p.fT=now;p.fL=0;p.fD=Math.atan2(p.y-P.y,p.x-P.x)+(R()-.5)*.5;p.lx=p.ly=p.lp=0;p.bend=0}
-function treeLand(p){p.fL=1;const c=Math.cos(p.fD),n=Math.sin(p.fD),L=p.k==='palm'?1.5:1.8;
+function treeLand(p){p.fL=1;const c=Math.cos(p.fD),n=Math.sin(p.fD),L=p.k==='palm'?1.5:p.ts==='anc'?4.2:1.8;
  for(let i=1;i<=4;i++)puff(p.x+c*L*i/4,p.y+n*L*i/4,'dust');leaves(p.x+c*L,p.y+n*L,p.k==='palm'?5:8);
- const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<6)shake=Math.max(shake,.25)}
+ const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<(p.ts==='anc'?12:6))shake=Math.max(shake,p.ts==='anc'?.5:.25)}
 function felledM(p,md,fa,W,ang=0){if(!p.fT||!md)return;const age=now-p.fT;if(age>FALL_T+LIE_T+FADE_T)return;
  const TH=PI/2-.05,u=Math.min(1,age/FALL_T),b=age-FALL_T;let th=TH*u*u;if(b>0)th=TH-.09*Math.abs(Math.sin(b*11))*Math.exp(-b*7);
  const a=age>FALL_T+LIE_T?1-(age-FALL_T-LIE_T)/FADE_T:1,lv=FADE_LV(a);
@@ -6598,17 +6667,23 @@ function flyTick(dt){const dk=dark();if(state!=='play'||!P||dk<.2){FLY.length=0;
  const want=Math.round(FLY_MAX*Math.min(1,(dk-.2)/.45));
  /* 2-3 patches within about 25 tiles, each on their ground; one left behind is dropped and another found */
  FLYP=FLYP.filter(q=>Math.abs(q.x-P.x)+Math.abs(q.y-P.y)<36);
- for(let t=0;t<4&&FLYP.length<3;t++){const a=R()*TAU,d=6+R()*19,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(x<4||y<4||x>N-4||y>N-4)continue;
+ for(let t=0;t<4&&FLYP.filter(q=>!q.life).length<3;t++){const a=R()*TAU,d=6+R()*19,x=P.x+Math.cos(a)*d,y=P.y+Math.sin(a)*d;if(x<4||y<4||x>N-4||y>N-4)continue;
   if(FLY_T.has(tile(x|0,y|0))&&walk(x,y)&&FLYP.every(q=>Math.hypot(q.x-x,q.y-y)>9))FLYP.push({x,y})}
- for(let t=0;t<3&&FLY.length<want&&FLYP.length;t++){const q=FLYP[Math.floor(R()*FLYP.length)];if(FLY.filter(f=>f.q===q).length>=6)continue;
+ /* round the Tree of Life (31): a swarm of its own, many more, spread under its crown and drifting higher (dg264) */
+ if(LIFEP&&Math.abs(LIFEP.x-P.x)+Math.abs(LIFEP.y-P.y)<34){let q=FLYP.find(q=>q.life);if(!q){q={x:LIFEP.x,y:LIFEP.y,life:1};FLYP.push(q)}
+  const wl=Math.round(80*Math.min(1,(dk-.2)/.45));let have=FLY.filter(f=>f.q===q).length;
+  for(let t=0;t<4&&have<wl;t++){const a=R()*TAU,d=3+Math.sqrt(R())*8.5,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;if(!walk(x,y))continue;have++;
+   FLY.push({q,lf:1,x,y,hx:x,hy:y,z:20,z0:10+Math.pow(R(),.7)*150,a:R()*TAU,sp:.3+R()*.45,ph:R()*TAU,sd:R()*100,bl:R()*3,on:0,b:0})}}
+ const PL=FLYP.filter(q=>!q.life);
+ for(let t=0;t<3&&FLY.filter(f=>!f.q.life).length<want&&PL.length;t++){const q=PL[Math.floor(R()*PL.length)];if(FLY.filter(f=>f.q===q).length>=6)continue;
   const a=R()*TAU,d=Math.sqrt(R())*1.6,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;
   if(!FLY_T.has(tile(x|0,y|0))||!walk(x,y))continue;FLY.push({q,x,y,hx:x,hy:y,z:14,z0:10+R()*16,a:R()*TAU,sp:.45+R()*.5,ph:R()*TAU,sd:R()*100,bl:R()*3,on:0,b:0})}
  for(const f of FLY){/* flying: heading turns smoothly (noise), drawn back toward its spot when it strays past 4 tiles; height rises and dips */
   const t=now*.6+f.sd,dx=f.hx-f.x,dy=f.hy-f.y,dh=Math.hypot(dx,dy);f.a+=(vn(t,f.sd)-.5)*3.2*dt*2;
   if(dh>1.8){const want=Math.atan2(dy,dx),da=((want-f.a)%TAU+3*PI)%TAU-PI;f.a+=da*Math.min(1,dt*1.5)}
   f.x+=Math.cos(f.a)*f.sp*dt;f.y+=Math.sin(f.a)*f.sp*dt;f.z=f.z0+Math.sin(now*1.3+f.ph)*6+(vn(f.sd,t*.7)-.5)*10;
-  f.bl-=dt;if(f.bl<=0){f.on^=1;f.bl=f.on?.6+R()*.8:.8+R()*1.6}f.b+=((f.on?1:0)-f.b)*Math.min(1,dt*7)}
- FLY=FLY.filter(f=>FLYP.includes(f.q)&&FLY_T.has(tile(f.hx|0,f.hy|0)))}
+  f.bl-=dt;if(f.bl<=0){f.on^=1;f.bl=f.lf?(f.on?1+R()*1.2:.4+R()*.8):f.on?.6+R()*.8:.8+R()*1.6}/* the Tree of Life's stay lit longer */f.b+=((f.on?1:0)-f.b)*Math.min(1,dt*7)}
+ FLY=FLY.filter(f=>FLYP.includes(f.q)&&(f.q.life||FLY_T.has(tile(f.hx|0,f.hy|0))))}
 /* meteor showers: now and then (a night in ten, from the third) a shower comes down over the area round where you are
    when it starts (centred there, about 30 tiles across; it stays put if you walk off). For two or three minutes 6-10 small
    meteors land in it, each from off the screen along the shower's direction (one direction in the world: across the
@@ -7165,7 +7240,7 @@ void main(){vec4 v=uV*vec4(aP,1.);v.z+=aC.a;float X=floor(v.x+uSz.x*.5)+.5*aS,Y=
 const FS_DEC=`in vec3 vCol;in float vD;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;void main(){o0=vec4(vCol,vD);o1=vec4(3.,0.,0.,0.);}`;
 /* deferred look: toon ramp + dither, soft normals within a creature, outlines on depth/part breaks */
 const VS_FULL=`in vec2 aQ;void main(){gl_Position=vec4(aQ,0.,1.);}`;
-const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog,tOv;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
+const FS_COMP=`${GL_LAT}uniform sampler2D tG0,tG1,tMat,tSh,tFog,tOv;uniform ivec2 uSzI;uniform vec3 uSea,uFogC;uniform int uLay;uniform float uNow,uFog,uFogG,uFN;layout(location=0) out vec4 oc;layout(location=1) out vec4 od;
 /* sun: uLv = direction to the light in this layer's view space; the shadow map is an orthographic view from the sun
    (axes uLr,uLu,uLb, depth offset uLt, origin uLo, uLk world units per texel); uShS = how strong shadows are now */
 uniform vec3 uCl;uniform mat4 uVc;uniform vec3 uLv,uLr,uLu,uLb,uShC;uniform vec2 uLo;uniform float uLt,uLk,uShS,uSlp;uniform int uShN;
@@ -7195,11 +7270,11 @@ float fn(vec2 x){x=mat2(.8,.6,-.6,.8)*x;vec2 i=floor(x),f=x-i,u=f*f*f*(f*(f*6.-1
 float cloudAt(ivec2 p,float dep){if(uCl.z<=0.)return 0.;vec3 v=vec3(vec2(p)+.5-vec2(uSzI)*.5,-dep),W=transpose(mat3(uVc))*(v-uVc[3].xyz);
  vec2 t=W.xz/${(16*Math.SQRT2).toFixed(4)}-uCl.xy;float n=fn(t*.065)*.72+fn(t*.16+vec2(7.,3.))*.28,th=1.-uCl.z,s=smoothstep(th-.02,th+.09,n);
  if(s<=0.||s>=1.)return s;ivec2 L=lat();return clamp(floor(s*3.+D4[(L.x&3)+4*(L.y&3)])/3.,0.,1.);}
-vec3 fogMix(vec3 col,ivec2 p,float dep){if(uFog<=0.)return col;
+vec3 fogMix(vec3 col,ivec2 p,float dep){if(uFog<=0.&&uFogG<=0.)return col;
  vec3 v=vec3(vec2(p)+.5-vec2(uSzI)*.5,-dep),W=transpose(mat3(uVc))*(v-uVc[3].xyz);vec2 t=W.xz/${(16*Math.SQRT2).toFixed(4)};
- float m=texture(tFog,t/uFN).r,n=fn(t*.16+vec2(uNow*.035,uNow*.014))*.62+fn(t*.43+vec2(-uNow*.06,uNow*.03)+vec2(5.,9.))*.38;
- float top=22.+n*22.,h=1.-smoothstep(2.,top,W.y),d=uFog*m*h*mix(.35,1.,smoothstep(.3,.72,n));
- ivec2 L=lat();float a=clamp(floor(min(d,.8)*18.+.5+(D4[(L.x&3)+4*(L.y&3)]-.5)*.5)/18.,0.,.8);return mix(col,uFogC,a);}
+ vec2 mm=texture(tFog,t/uFN).rg;float fr=uFog*mm.r,fg=uFogG*mm.g,m=max(fr,fg),n=fn(t*.16+vec2(uNow*.035,uNow*.014))*.62+fn(t*.43+vec2(-uNow*.06,uNow*.03)+vec2(5.,9.))*.38;
+ float top=22.+n*22.,h=1.-smoothstep(2.,top,W.y),d=m*h*mix(.35,1.,smoothstep(.3,.72,n));
+ ivec2 L=lat();float a=clamp(floor(min(d,.8)*18.+.5+(D4[(L.x&3)+4*(L.y&3)]-.5)*.5)/18.,0.,.8);return mix(col,fg>fr?uFogC*vec3(.8,.87,.82):uFogC,a);}/* the green isle's mist a touch dimmer and greener (dg264) */
 vec4 g0(ivec2 p){return texelFetch(tG0,clamp(p,ivec2(0),uSzI-1),0);}vec4 g1(ivec2 p){return texelFetch(tG1,clamp(p,ivec2(0),uSzI-1),0);}
 vec3 tintc(vec3 c,int t){t&=3;return t==1?vec3(1.):t==2?mix(c,vec3(.4,1.,.46),.7):t==3?mix(c,vec3(1.,.23,.16),.5):c;}
 const ivec2 NB[4]=ivec2[4](ivec2(1,0),ivec2(-1,0),ivec2(0,1),ivec2(0,-1));
@@ -7327,15 +7402,18 @@ function r3Resize(){if(!R3.ok)return;glc.width=cv.width;glc.height=cv.height;if(
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,cc,0);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT1,gl.TEXTURE_2D,cd,0);FBO[k]={f,t:[cc,cd]}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 /* the island: tile data, coast distance field, and a height mesh (2 vertices per tile) */
-function fogMap(){const W8=[.55,.5,.7,.9,1,.85,.12,.2,0,.25,.5,.65],F=new Float32Array(N*N);
+/* (dg264) a second channel: the green isle's forests, where the mist lies all day (uFogG): full in the jungle, lighter
+   over its plains, none on the beach or out at sea */
+function fogMap(){const W8=[.55,.5,.7,.9,1,.85,.12,.2,0,.25,.5,.65],F=new Float32Array(N*N),G=new Float32Array(N*N);
+ if(ISL[3])for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,b=T[k];if((b===3||b===2)&&!(LMQ&&LMQ[k])&&islOf(i+.5,j+.5)===3)G[k]=b===3?1:.6}
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;let w;if(LMQ&&LMQ[k])w=.12;/* no mist lying over the landmark pools and their shores */else if(T[k])w=W8[T[k]]??.5;else if(SEAO&&SEAO[k]){const d=-SDT[k];w=d<5?.75:Math.max(.2,.75-(d-5)*.06)}else w=1;F[k]=w}
- let A=F,B=new Float32Array(N*N);for(let it=0;it<3;it++){for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,n=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;s+=A[y*N+x];n++}B[j*N+i]=s/n}[A,B]=[B,A]}
- const U=new Uint8Array(N*N);for(let k=0;k<N*N;k++)U[k]=Math.round(Math.min(1,A[k])*255);return U}
+ const blur=F0=>{let A=F0,B=new Float32Array(N*N);for(let it=0;it<3;it++){for(let j=0;j<N;j++)for(let i=0;i<N;i++){let s=0,n=0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const x=i+di,y=j+dj;if(x<0||y<0||x>=N||y>=N)continue;s+=A[y*N+x];n++}B[j*N+i]=s/n}[A,B]=[B,A]}return A};
+ const A=blur(F),A2=blur(G),U=new Uint8Array(N*N*2);for(let k=0;k<N*N;k++){U[k*2]=Math.round(Math.min(1,A[k])*255);U[k*2+1]=Math.round(Math.min(1,A2[k])*255)}return U}
 function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.error(e)}try{volcMesh()}catch(e){console.error(e)}const tt=new Uint8Array(N*N*4);
  /* which water is open sea (joined to the edge of the map), so surf only rolls in there and lakes stay calm */
  if(!SEAO||SEAO.length!==N*N)seaMask();const OP=SEAO;
  for(let k=0;k<N*N;k++){tt[k*4]=T[k];tt[k*4+1]=MIX[k];tt[k*4+2]=NEAR[k];tt[k*4+3]=OP[k]?255:LMQ?LMQ[k]:0}
- for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.R8,gl.RED,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.R32F,gl.RED,gl.FLOAT,SDT);
+ for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.R32F,gl.RED,gl.FLOAT,SDT);
  /* the ground mesh, in chunks of GCH x GCH tiles at half-tile steps, each built only when it first comes into view
     (and dropped again when it hasn't been seen for a while), so a big world costs no more than what's on screen;
     every full chunk shares one 16-bit index list */
@@ -7408,9 +7486,9 @@ const FLR={buf:null,sync:null,ids:[],n:0};
 function flyRead(offX,offY){
  if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=new Uint8Array(FLR.n*4);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteSync(FLR.sync);FLR.sync=null;for(let i=0;i<FLR.n;i++){const f=FLR.ids[i];if(f)f.vis=a[i*4]>215&&a[i*4+1]>215&&a[i*4+2]>110&&a[i*4+2]<240?1:0}}
- if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,64*4,gl.STREAM_READ)}
+ if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,96*4,gl.STREAM_READ)}/* (96: the Tree of Life's swarm, dg264) */
  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids=[];let i=0;
- for(const f of FLY){if(i>=64)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
+ for(const f of FLY){if(i>=96)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
   if(cx<0||cy<0||cx>=glc.width||cy>=glc.height)continue;gl.readPixels(cx,cy,1,1,gl.RGBA,gl.UNSIGNED_BYTE,i*4);FLR.ids[i]=f;i++}
  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);FLR.n=i;if(i)FLR.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
 let IB=new Float32Array(20*8192),nI=0,IB2=new Float32Array(20*2048),nI2=0,IB3=new Float32Array(20*1024),nI3=0,DB3=[],DB=[],BBB=[],DSC=[],oid=0;
@@ -7663,7 +7741,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  /* trees over the window go to the cut layer at full strength; how much shows through is decided per pixel later */
  const fade=(md,f,ang=0)=>md&&PW&&P.alive&&Math.abs(p.x-P.x)+Math.abs(p.y-P.y)<9&&occl(md,f,W,PW,pX,pY,ang)?1024:0;
  switch(p.k){
- case'tree':{if(tcSkip(p))break;const st=mset(p.ts||'tree'),md=st&&st[p.v%st.length];const ra=treeA(p),S=treeS(p);SCL=S;if(p.hp<=0){const sm=p.ts==='dead'&&MD.dstump?MD.dstump[[0,1,0,2,2,0][p.v%6]]:p.ts==='cyp'&&MD.cstump?MD.cstump:MD.stump;pushM(sm,0,-1,0,W,ra);felledM(p,md,0,W,ra);SCL=1;return}if(!st){SCL=1;return}
+ case'tree':{if(tcSkip(p))break;const st=mset(p.ts||'tree'),md=st&&st[p.v%st.length];const ra=treeA(p),S=treeS(p);SCL=S;if(p.hp<=0){const sm=p.ts==='anc'&&MD.astump?MD.astump:p.ts==='dead'&&MD.dstump?MD.dstump[[0,1,0,2,2,0][p.v%6]]:p.ts==='cyp'&&MD.cstump?MD.cstump:MD.stump;pushM(sm,0,-1,0,W,ra);felledM(p,md,0,W,ra);SCL=1;return}if(!st){SCL=1;return}
   {const[a,b,t]=cyc(now*.9+p.ph,4,0);LEAN=LEANW(p,(md.h||40)*S,0);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),17*S);break}
  case'palm':{if(tcSkip(p))break;const st=MD.palm,S=treeS(p),ra=treeA(p);SCL=S;if(p.hp<=0){pushM(MD.stump,1,-1,0,W,ra);if(st)felledM(p,st[p.v%3],0,W,ra);SCL=1;return}if(!st){SCL=1;return}const md=st[p.v%3],co=Math.min(3,p.co)*4;
   {const[a,b,t]=cyc(now*.8+p.ph,4,co);LEAN=LEANW(p,(md.h||40)*S,1);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),11*S);break}
@@ -7698,6 +7776,8 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
    if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
+ case'tablet':{if(!tabOn(p)||!MD.tablet)break;pushM(MD.tablet,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
+ case'lmlife':{const md=MD.lmlife;if(!md)break;/* the Tree of Life: never goes see-through (dg248); your outline shows through it */pushM(md,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),70)}break;
  case'lmblk':break;
  case'cairn':if(MD.cairn){pushM(MD.cairn,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),10)}break;
  case'seat':if(MD.seat){pushM(MD.seat,0,-1,0,W,(p.ang||0)+PI/2);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
@@ -7750,7 +7830,7 @@ function render3D(dt){rdt=dt;
     drawn on its own grid that moves with it, so its pixels never re-shuffle, and is placed at its exact spot */
  let fx=XC,fy=YC-12;
  if(shake>0){fx+=Math.round((R()-.5)*shake*9);fy+=Math.round((R()-.5)*shake*9)}
- const lx0=fx-pbW/2,ly0=fy-pbH/2,bx=Math.floor(lx0),by=Math.floor(ly0),offX=Math.round((lx0-bx)*S),offY=Math.round((ly0-by)*S);R3.bx=bx;R3.by=by;
+ const lx0=fx-pbW/2,ly0=fy-pbH/2,bx=Math.floor(lx0),by=Math.floor(ly0),offX=Math.round((lx0-bx)*S),offY=Math.round((ly0-by)*S);R3.bx=bx;R3.by=by;R3.offX=offX;R3.offY=offY;
  const Xc=bx+pbW/2,Yc=by+pbH/2,Dz=dot3(R3.b,camW)+2500,{r,u,b}=R3;
  M4V.set([r[0],u[0],b[0],0,r[1],u[1],b[1],0,r[2],u[2],b[2],0,-Xc,Yc,-Dz,1]);M4P.set([2/pbW,0,0,0,0,2/pbH,0,0,0,0,-1/2500,0,0,0,-1,1]);
  const kx=Math.round(XT-lx0)+1,ky=Math.round(YT-ly0)+1,bxP=XT-kx,byP=YT-ky,offPX=Math.round((lx0-bxP)*S),offPY=Math.round((ly0-byP)*S);
@@ -7784,7 +7864,7 @@ function render3D(dt){rdt=dt;
  /* fish below the surface, whole: dark shapes through the water, no foam */
  if(MD.fish)for(const sc of schools)if(inV(sc.x,sc.y,40))for(const f of sc.f)pushM(MD.fish,(Math.floor(now*9+f.ph)%4+4)%4,-1,0,snapW(wpt(f.x,f.y,-CLIFF-2.6/HU)),f.a,128);
  /* birds: flapping or gliding in the air, standing, pecking or hopping on the ground */
- if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const g0=gz(b.x,b.y),h=b.gr?g0:g0+(Math.max(fk.gb??g0,g0)-g0)*Math.min(1,(b.z||0)/12);/* flying: the flock's smoothed ground (fk.gb), blended to the ground itself as a bird comes down */let fa,fb=-1,t=0;
+ if(MD.bird)for(const fk of flocks)if(inV(fk.x,fk.y,160))for(const b of fk.b){const g0=gz(b.x,b.y),h=b.gr?g0:Math.max(b.gb??g0,g0-(b.z||0)+Math.min(b.z||0,3));/* flying: the flock's smoothed ground (fk.gb), blended to the ground itself as a bird comes down */let fa,fb=-1,t=0;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
@@ -7864,8 +7944,10 @@ function render3D(dt){rdt=dt;
  for(const[src,dst,lay,LB]of[[FBO.g,FBO.c,0,[bx,by]],[FBO.g2,FBO.c2,1,[bx,by]],[FBO.g3,FBO.c3,2,BP]]){gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   const pr=PG.comp;gl.useProgram(pr.p);bindT(pr,'tG0',0,src.t[0]);bindT(pr,'tG1',1,src.t[1]);bindT(pr,'tMat',2,TX.mat);bindT(pr,'tOv',6,FBO.g.t[2]);gl.uniform2i(pr.u.uB,LB[0],LB[1]);gl.uniform1i(pr.u.uH,pbH);gl.uniform2i(pr.u.uSzI,pbW,pbH);
   gl.uniform1i(pr.u.uLay,lay);gl.uniform3fv(pr.u.uSea,hex3('#1c8cc0'));gl.uniform1f(pr.u.uNow,now);
-  {const fa=state==='title'?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
-   gl.uniform3f(pr.u.uFogC,(222+22*warm)/255,(233-6*warm)/255,(238-30*warm)/255);}
+  {const fa=state==='title'?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform1f(pr.u.uFogG,TX.fog&&state!=='title'?.5*(1-.6*WX.wind)*(1-.3*WX.rain):0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
+   /* by night the mist is a dim blue-grey, not the dawn's bright white (the green isle's stays all night: dg264) */
+   const nk=time<.6?0:time<.72?sm((time-.6)/.12):time<.94?1:Math.max(0,1-(time-.94)/.03),fc=[(222+22*warm)/255,(233-6*warm)/255,(238-30*warm)/255],fn=[.17,.21,.29];
+   gl.uniform3f(pr.u.uFogC,fc[0]+(fn[0]-fc[0])*nk,fc[1]+(fn[1]-fc[1])*nk,fc[2]+(fn[2]-fc[2])*nk);}
   {const V=lay===2?M4VP:M4V,L=SUN.L||NOON;gl.uniformMatrix4fv(pr.u.uVc,false,V);gl.uniform3f(pr.u.uLv,dot3(r,L),dot3(u,L),dot3(b,L));
    if(SUN.ok&&FBO.sh){bindT(pr,'tSh',3,FBO.sh.t);gl.uniform3fv(pr.u.uLr,SUN.Lr);gl.uniform3fv(pr.u.uLu,SUN.Lu);gl.uniform3fv(pr.u.uLb,SUN.Lb);gl.uniform2f(pr.u.uLo,SUN.x0,SUN.y0);
     gl.uniform1f(pr.u.uLt,SUN.tz);gl.uniform1f(pr.u.uLk,SUN.k);gl.uniform1i(pr.u.uShN,SMAPN);gl.uniform1f(pr.u.uShS,SUN.st);gl.uniform3f(pr.u.uShC,.62,.66,.84);gl.uniform1f(pr.u.uSlp,Math.min(4,Math.hypot(SUN.Lb[0],SUN.Lb[2])/Math.max(.2,SUN.Lb[1])))}else gl.uniform1f(pr.u.uShS,0)}gl.bindVertexArray(VB.vFull);gl.drawArrays(gl.TRIANGLES,0,3)}
@@ -8600,7 +8682,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
  if(t.k==='pet'){nameCompy(t.d);return}
- if(t.k==='lmegg'){lmUse(t);return}
+ if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
  if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}
@@ -9214,8 +9296,8 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&state==='pause'))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
- const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);PRF.rnd+=performance.now()-p2;PRF.n++;
+ if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'||state==='tablet'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&(state==='pause'||state==='tablet')))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
@@ -9227,7 +9309,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  requestAnimationFrame(frame)}
 
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
+addEventListener('keydown',e=>{if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
@@ -9404,6 +9486,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
  else if(MENU&&$(MENU).classList.contains('on')){if(nav){const[a,c]=nav.split(',').map(Number);menuNav(a,c)}
   if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='options'&&OPT_TAB==='ctl'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
+ else if(state==='tablet'){if(TB){TB.stx=rx||lx;TB.sty=ry||ly}if(pr(0)||pr(2))tabTurn();else if(pr(1)||pr(9))tabClose()}
  else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
@@ -9498,7 +9581,7 @@ let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('t
 let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);Object.assign(o,L);const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
 /* world settings: one a row on New Game and in Options (dg201b); the 4th element marks a row that spans every column */
 const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],
- ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]]];
+ ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
 function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
@@ -9782,7 +9865,10 @@ const LMT={
  spring:{nm:['The Warm Pool','Steaming Springs','Ember Pool'],what:'A hot spring'},
  look:{nm:['The High Stone','Sky Rock','The Far Stone','Wind Rock','The Lone Spire','Cloud Rock','The Watch Stone','Sun Rock','Moss Top','The Tall Stone'],what:'A lookout'},
  tar:{nm:['The Black Mire','The Sinking Pit','Tar Hollow'],what:'A tar pit'},
- tusk:{nm:['Tusk Hollow','The Long Sleep','Ivory Field'],what:'A mammoth graveyard'}};
+ tusk:{nm:['Tusk Hollow','The Long Sleep','Ivory Field'],what:'A mammoth graveyard'},
+ /* placed by storyGen (31), after everything else: dg246 */
+ volc:{nm:['The Burning Mountain','Smoke Peak','Fire Mountain'],what:'A volcano'},
+ life:{nm:['The Elder Tree','The Mother Tree','The First Tree'],what:'The great tree'}};
 /* what each world gets, in order of placing: [kind, islands to try (0 main, 1 frozen, 2 fire, 3 green), biomes to try];
    the first LMN of them. A kind with nowhere suitable is skipped */
 const LMPLAN=[['look',[0],null],['rook',[0,2],[7,8,6,5]],['skel',[0],[2,15,6]],['tar',[0,3],[6,2,15]],['spring',[2,1],[8,7,10,9]],['tusk',[1],[10,9]],
@@ -10168,13 +10254,13 @@ function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.i
  if(springAt(P.x,P.y)){if(dep>1.2){if(!P.scaldW){P.scaldW=1;ftext(P.x,P.y-.3,'Scalding!','#ff9a6a',34)}hurtP(dt*16,'scald');return}
   P.scaldW=0;if(!P.soak){P.soak=1;ftext(P.x,P.y-.3,'Warm water','#ffc27a',34);DID().soak=1}P.warmT=Math.max(P.warmT||0,90);P.chill=Math.max(0,(P.chill||0)-dt/2);
   if(!P.ex)P.sta=Math.min(100,P.sta+dt*12);if(P.hp<100)P.hp=Math.min(100,P.hp+dt*.6)}else P.soak=0}
-function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;
+function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;storyTick(dt);
  for(const p of LMPOOL)if(p.t==='spring'&&Math.abs(p.x-P.x)<30&&Math.abs(p.y-P.y)<30){if(R()<dt*6){const a=R()*TAU,r=Math.sqrt(R())*p.r*.9;steam(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,3,.8)}
   for(const s of p.sub)if(R()<dt*1.5)steam(s.x+(R()-.5)*s.r,s.y+(R()-.5)*s.r,2,.6)}
  for(const g of GEYS)geyserTick(g,dt);
  if(lmCT>0&&(lmCT-=dt)<=0)$('lmCard').classList.remove('on');
  if((lmT-=dt)>0)return;lmT=.5;
- for(const L of LMS)if(!lmGot(L.id)&&Math.hypot(P.x-L.x,P.y-L.y)<(L.t==='skel'?11:L.t==='look'?7:L.t==='tar'||L.t==='spring'?9:8.5))lmFound(L);
+ for(const L of LMS)if(!lmGot(L.id)&&Math.hypot(P.x-L.x,P.y-L.y)<(L.t==='volc'?(VOLC?VOLC.rb+9:18):L.t==='life'?14:L.t==='skel'?11:L.t==='look'?7:L.t==='tar'||L.t==='spring'?9:8.5))lmFound(L);
  /* now and then an animal comes to a pool's edge: the tar takes it; at the spring it slips into the deep water */
  for(const p of LMPOOL){const d=Math.hypot(P.x-p.x,P.y-p.y);if(d>48)continue;const t=LURE.get(p);if(t==null){LURE.set(p,now+20+R()*20);continue}
   if(now>t){LURE.set(p,now+(p.t==='tar'?110+R()*140:240+R()*240));poolLure(p)}}
@@ -10243,10 +10329,19 @@ function lookOut(p){if(!lmLooked(p.lm))(P.lmR||(P.lmR=[])).push(p.lm);fogReveal(
  if(P.map)setTimeout(()=>{if(state==='play')openMap()},1200)}
 
 /* ---------- the Use button at a landmark (iTarget): only the rookery's eggs ---------- */
-function lmTarget(){for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
+/* the tar pit's edge (dg265, story step 3): stand on dry ground beside the tar and dip a stick in; one stick makes one
+   tar stick (for the great canoe). Only from the edge: stuck in the tar you've other things to worry about */
+function tarEdge(){if(P.swim||P.inTar||P.riding||!LMPOOL.some(p=>p.t==="tar"&&Math.abs(p.x-P.x)<p.r+3&&Math.abs(p.y-P.y)<p.r+3))return null;
+ for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(tarAt(x,y))return{a:a*PI/4,x,y}}return null}
+function lmTarget(){{const tb=tabNear();if(tb)return{k:'lmtab',p:tb,label:'Look at the stone'}}{const e=tarEdge();if(e)return{k:'lmtar',a:e.a,x:e.x,y:e.y,label:P.inv.wood>0?'Dip stick in tar':'Tar: needs a stick'}}
+ for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
   for(let i=0;i<ROOKN.length;i++){if(!(p.eg[i]>0))continue;const w=lmPt(p,ROOKN[i][0],ROOKN[i][1]);if(Math.hypot(w[0]-P.x,w[1]-P.y)<.95)return{k:'lmegg',p,i,label:'Take pterosaur egg'}}}
  return null}
-function lmUse(t){const p=t.p;if(t.k==='lmegg'){grab(()=>{if(!(p.eg[t.i]>0))return;if(room('egg')<1){packFull();return}p.eg[t.i]--;give('egg',1);DID().pegg=1;rookAngry(p)},p)}}
+function lmUse(t){const p=t.p;if(t.k==='lmtab'){tabOpen(p);return}
+ if(t.k==='lmtar'){P.ang=t.a;if(!(P.inv.wood>0)){if(now-(P.tarNT||-9)>3){P.tarNT=now;toast('Bring sticks to dip in the tar')}return}
+  grab(()=>{if(!(P.inv.wood>0))return;if(room('tstick')<1&&P.inv.wood>1){packFull();return}P.inv.wood--;give('tstick',1);burst(t.x,t.y,'#141016',7,3,.6);
+   if(AC&&!muted)sPlay(sPick('ptar',TSTEPS),TSTEPV*vjit(.1),0,pjit('ptar',.06),0,.9);if(!P.tstT){P.tstT=1;toast('A tar stick! Sticky and black.')}});return}
+ if(t.k==='lmegg'){grab(()=>{if(!(p.eg[t.i]>0))return;if(room('egg')<1){packFull();return}p.eg[t.i]--;give('egg',1);DID().pegg=1;rookAngry(p)},p)}}
 
 /* ---------- on the map ---------- */
 /* each landmark found: a little mark in red ochre, as if painted, with its name */
@@ -10257,8 +10352,10 @@ function lmGlyph(g,t,u){g.beginPath();
  else if(t==='look'){g.moveTo(-3,6);g.lineTo(-2,-2);g.lineTo(0,-7);g.lineTo(2,-3);g.lineTo(3,6);g.closePath()}
  else if(t==='tar'){g.moveTo(-6,3);g.quadraticCurveTo(-6,-2,0,-1);g.quadraticCurveTo(6,-2,6,3);g.closePath();g.moveTo(-2,-4);g.arc(-2,-4,1.2,0,TAU);g.moveTo(3,-6);g.arc(2,-6,1,0,TAU)}
  else if(t==='rook'){g.moveTo(-8,-1);g.lineTo(-3,-3);g.lineTo(0,1);g.lineTo(3,-3);g.lineTo(8,-1);g.moveTo(0,1);g.lineTo(0,4)}
+ else if(t==='volc'){g.moveTo(-9,6);g.lineTo(-3,-3);g.lineTo(3,-3);g.lineTo(9,6);g.closePath();g.moveTo(0,-5);g.quadraticCurveTo(-3,-8,0,-10);g.quadraticCurveTo(3,-12,1,-15)}
+ else if(t==='life'){g.moveTo(0,7);g.lineTo(0,-1);g.moveTo(-3,7);g.lineTo(0,3);g.lineTo(3,7);g.moveTo(6,-5);g.arc(0,-5,6,0,TAU)}
  g.lineCap='round';g.lineJoin='round';g.lineWidth=4.2;g.strokeStyle='#24130a';g.stroke();g.lineWidth=2;g.strokeStyle='#d0753c';g.stroke();
- if(t==='look'||t==='tar'){g.fillStyle='#d0753c';g.fill()}}
+ if(t==='look'||t==='tar'||t==='volc'||t==='life'){g.fillStyle='#d0753c';g.fill()}}
 function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
  for(const L of LMS){if(!lmGot(L.id))continue;const[X,Y]=at(L.x,L.y);g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.3*F,1.3*F);lmGlyph(g,L.t);g.restore();
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='top';g.textAlign='center';g.lineJoin='round';const ty=Math.round(Y+12*F);
@@ -10588,7 +10685,7 @@ function ftRender(){if(!ftDirty)return;ftDirty=0;const n=FEATS.filter(f=>featGot
    world (P.jr, a flat list). Each picture is drawn from the game's
    own model or icon, painted in ochre like the achievements. */
 const BION={1:'beaches',2:'plains',3:'jungle',4:'swamps',5:'pine forest',6:'badlands',7:'rocky highlands',8:'volcanic fields',9:'snowfields',10:'tundra',11:'frozen lakes',15:'tall grass'};
-const JRG=[['cre','Creatures'],['plant','Plants'],['food','Food'],['mat','Materials'],['tool','Tools'],['gear','Gear'],['build','Builds'],['land','Places']];
+const JRG=[['cre','Creatures'],['plant','Plants'],['food','Food'],['mat','Materials'],['tool','Tools'],['gear','Gear'],['build','Builds'],['land','Places'],['story','Story']];
 const JRE=[];
 /* creatures: k, name, words; danger/strength/where/gives come from the game's own numbers */
 [['compy','Compsognathus','A tiny dinosaur, about the size of a chicken. Compys live in groups and eat leftover meat and eggs. They run away from you. Hatch a compy egg in a nest box to get a pet compy!'],
@@ -10626,6 +10723,7 @@ const JRE=[];
  ['pine','Pine','A tall tree that stays green all year. Chop it for logs.',['pine'],'log,wood,tseed'],
  ['cyp','Swamp cypress','A tree that grows in swamps, with its roots in the water.',['cyp'],'log,wood,tseed'],
  ['palm','Palm','Shake it for coconuts, or chop it for logs.',['palm'],'coco,log,wood'],
+ ['anc','Ancient tree','A giant old tree on the green island. Its wood is very hard: bring more than one axe!',['anc'],'alog,wood'],
  ['dead','Dead tree','A bare, grey tree. It still gives good wood.',['dead'],'log,wood,tseed'],
  ['spine','Snow pine','A pine tree that grows in the snow.',['spine'],'log,wood,tseed'],
  ['bush','Berry bush','Pick its berries. Cut it with a sickle to get even more.',['bush'],'berry,fiber,bseed'],
@@ -10644,7 +10742,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
 /* materials */
-[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
+[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
  ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
@@ -10687,13 +10785,28 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['spring','Hot water with a geyser. The shallow water heals you, but deep water burns!',null],
  ['look','A tall rock covered in vines. Climb to the top to see far away.','lmlook'],
  ['tar','A pool of sticky black tar. Animals that walk in get stuck.','lmtar'],
- ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk']]
+ ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk'],
+ ['volc','A mountain of fire on the fire isle. Smoke pours out of the top.',null],
+ ['life','A giant tree on the green isle, older than anything else. No axe can cut it.','lmlife']]
  .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k].what,d,src:m?{md:m}:{pool:1}}));
 /* how each one treats you, as the game plays it (PCHASE hunters, herd animals that defend themselves, the timid) */
 const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
  quetz:'Leaves you alone unless you attack it',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
+/* the story (31): the ten painted stones, as you read them */
+/* (dg276) the tribe's own words: they painted each stone where it happened, as they went. nx: the game's hint to the next */
+const STORY=[['The Storm','A storm broke our boat on these rocks. The waves carried us onto this beach.','Next stone: by the giant bones.'],
+ ['The Giants','Huge beasts walked this land. We hid behind old bones so they would not see us.','Next stone: by the warm water that smokes.'],
+ ['The First Fire','We found warm water that smokes. We made our first fire here and sat close to stay warm.','Next stone: by the tall rock that touches the sky.'],
+ ['The Lookout','One of us climbed this tall rock. From the top we saw the whole land and other islands.','Next stone: where the flying beasts nest.'],
+ ['Taken','A giant flying beast grabbed one of us and flew off to its nest.','Next stone: by the black sticky pool.'],
+ ['The Hunt','A mammoth got stuck in this black sticky pool. We worked together and won.','Next stone: by the giant tusks on the frozen island.'],
+ ['The Long Winter','Winter came. We walked across the frozen island in a long line.','Next stone: by the mountain of fire.'],
+ ['Fire Mountain','The mountain woke up with fire and smoke. Our homes burned, and we ran.','Next stone: by the biggest tree of all.'],
+ ['Building Boats','Under the great tree we cut logs and built boats.','Next stone: at the far end of the green island.'],
+ ['To the Edge','We built a great canoe and sailed away to the edge of the world.','Build the Great Canoe and follow them.']];
+STORY.forEach(([n,d,nx],i)=>JRE.push({id:'s:'+i,g:'story',k:String(i),n,d,nx,src:{}}));
 const JRI={};JRE.forEach((e,i)=>{e.i=i;JRI[e.id]=e});
 
 /* ---------- what you have learned ----------
@@ -10800,6 +10913,7 @@ const JPIC=(()=>{const T={};
   cut(()=>{l([[50,40],[56,52],[50,62]],1.6);l([[72,32],[72,50],[70,62]],1.6);l([[92,42],[88,54],[92,62]],1.6);l([[34,52],[100,50]],1.6)})});
  /* ---- plants ---- */
  D('p_tree',({e,t})=>{t(69,92,69,52,11,7);t(69,90,58,94,5,2);t(69,90,80,94,5,2);e(69,36,27,18);e(48,45,16,12);e(90,45,16,12);e(69,20,17,12)});
+ D('p_anc',({e,t})=>{t(69,93,69,20,9,4);t(69,91,56,95,5,2);t(69,91,82,95,5,2);t(69,56,50,47,3,2);t(69,53,89,44,3,2);e(48,44,13,6);e(91,41,13,6);e(69,20,25,11);e(50,24,12,7);e(88,24,12,7);e(69,9,14,7)});
  D('p_pine',({t,p})=>{t(69,93,69,78,7,6);p([[38,82],[100,82],[69,52]]);p([[45,64],[93,64],[69,32]]);p([[52,46],[86,46],[69,10]])});
  D('p_spine',({t,p})=>{t(69,93,69,82,7,6);for(const[y,w,h]of[[86,30,20],[70,26,20],[55,21,19],[41,16,18],[28,11,18]])p([[69-w,y+3],[69-w*.6,y-3],[69,y-h],[69+w*.6,y-3],[69+w,y+3],[69+w*.45,y],[69,y+1],[69-w*.45,y]])});
  D('p_cyp',({p,e,l})=>{p([[52,92],[86,92],[75,74],[73,28],[65,28],[63,74]]);e(69,22,30,10);e(48,28,14,7);e(90,28,14,7);e(69,12,16,7);
@@ -10814,6 +10928,8 @@ const JPIC=(()=>{const T={};
  D('l_rook',({p,e,l,cut})=>{p([[28,93],[38,62],[44,42],[56,30],[78,25],[94,31],[103,52],[110,93]]);cut(()=>{l([[48,56],[70,52],[96,58]],1.6);l([[42,74],[66,70],[104,76]],1.6)});
   e(60,28,11,4.5);e(88,30,9,4);l([[6,22],[14,15],[22,21],[30,15],[38,22]],3);l([[98,14],[106,7],[113,12],[120,7],[128,14]],3)});
  D('l_look',({e,l})=>{for(const[y,r]of[[86,22],[74,18],[62,15],[50,13],[38,12],[28,10]])e(69+(86-y)*.08,y,r,6.5);e(75,18,21,6);l([[84,90],[86,70],[82,52],[85,34],[86,20]],2.5)});
+ D('l_volc',({p,e,l})=>{p([[8,94],[52,30],[64,26],[76,27],[88,32],[130,94]]);e(70,20,9,5);e(60,12,7,5);e(74,6,6,4);l([[58,30],[50,52],[54,70]],2.4);l([[80,31],[90,54],[86,72]],2.4)});
+ D('l_life',({e,t,l})=>{t(69,95,69,52,30,18);for(const s of[-1,1]){l([[69+s*12,92],[69+s*28,90],[69+s*40,96]],5);l([[69+s*8,56],[69+s*26,42],[69+s*46,36]],5);l([[69+s*4,54],[69+s*12,38],[69+s*22,30]],4)}e(69,28,64,17);e(30,34,24,10);e(108,34,24,10);e(69,15,40,11)});
  D('l_tar',({e,l})=>{e(69,82,50,11);for(let x=46;x<=86;x+=8)l([[x,82],[x+4,62],[x+11,59]],3);e(100,74,8,6);l([[30,80],[22,64],[26,56]],3.5)});
  D('l_tusk',({e,l})=>{e(69,76,14,10);l([[80,80],[100,68],[110,52],[104,43]],5.5);l([[60,80],[42,68],[34,52],[40,43]],5);l([[14,90],[36,86]],3.5);e(14,90,3,3);e(36,86,3,3);l([[96,92],[120,88]],3.5);e(120,88,3,3)});
  D('p_tall',({l})=>{for(const[x,a,b]of[[40,-6,18],[48,4,10],[56,-10,6],[64,2,4],[72,12,8],[80,-4,12],[88,8,16],[96,-2,22],[104,10,26]])l([[x,93],[x+a*.4,60],[x+a,b+20]],3)});
@@ -10836,6 +10952,9 @@ const JPIC=(()=>{const T={};
  D('f_broth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(56,55,4,2);e(76,54,5,2.2);e(88,56,3,1.6)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('m_log',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
+  cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
+ D('m_tstick',({e,t})=>{t(26,86,92,30,4,3);e(98,25,11,9);e(104,36,3,5);e(93,35,2,3)});
+ D('m_alog',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
   cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
  D('m_cord',({l,cut})=>{const P=[];for(let a=0;a<15.5;a+=.45){const r=10+a*2.6+Math.sin(a*2.3)*2.5;P.push([66+Math.cos(a)*r*1.15+a*.6,58+Math.sin(a)*r*.8])}
   P.push([112,74],[120,86]);l(P,5.5);cut(()=>{for(let k=3;k<P.length-2;k+=3)l([[P[k][0]-1.5,P[k][1]-1.5],[P[k][0]+1.5,P[k][1]+1.5]],1.2)})});
@@ -10906,13 +11025,84 @@ const JPIC=(()=>{const T={};
  D('m_rock',({p,cut,l})=>{p([[26,90],[32,62],[50,44],[78,38],[102,50],[112,72],[108,90]]);cut(()=>{l([[60,46],[66,62],[60,76]],1.8);l([[66,62],[86,66]],1.6);l([[92,52],[96,70]],1.6)})});
  /* the iron things: drawn like their bone ones */
  for(const[a,b]of[['t_iclub','t_bclub'],['t_iknife','t_bknife'],['t_iaxe','t_baxe'],['t_ipick','t_bpick'],['t_ispear','t_bspear'],['t_iarrow','t_barrow'],['g_iarmor','g_barmor'],['g_ihelm','g_skull']])if(T[b])T[a]=T[b];
+ /* ---- the story stones (dg272): tall paintings, 100 wide by 140 high (jrMask fits them so). Fronts (st_N) tell
+    what happened at each place; backs (sb_N) show where the next stone stands, always with the little stone in it.
+    SP gives a painting the brush (k) and put(): any other painting, centred at (x, y), scaled, maybe mirrored ---- */
+ const SP=(n,f)=>T[n]=(g,s,wob,wm)=>{const k=K(g,s,wob,wm),put=(m,x,y,sc,fl)=>{g.save();g.translate((x+(fl?69:-69)*sc)*s,(y-50*sc)*s);if(fl)g.scale(-1,1);T[m](g,s*sc,wob,wm);g.restore()};f(k,put)};
+ /* people: standing (arms down, up, out, pointing), sitting, lying; feet at (x, y) */
+ const fig=({e,t,l},x,y,z=1,a='dn')=>{e(x,y-28*z,3.3*z,3.5*z);t(x,y-24*z,x,y-12*z,3.8*z,3.1*z);l([[x,y-12*z],[x-4.5*z,y]],2.5*z);l([[x,y-12*z],[x+4.5*z,y]],2.5*z);
+  const A={dn:[[-6,-13],[6,-13]],up:[[-7,-33],[7,-33]],out:[[-9,-20],[9,-20]],pt:[[-6,-13],[11,-25]],run:[[-8,-15],[8,-27]]}[a];for(const[dx,dy]of A)l([[x,y-22*z],[x+dx*z,y+dy*z]],2.1*z)};
+ const sit=({e,t,l},x,y,z=1,fl=1)=>{e(x,y-19*z,3.3*z,3.5*z);t(x,y-15*z,x-fl*1.5*z,y-4*z,3.8*z,3.2*z);l([[x-fl*1.5*z,y-4*z],[x+fl*6*z,y-4*z],[x+fl*7*z,y]],2.5*z);l([[x,y-12*z],[x+fl*6*z,y-8*z]],2.1*z)};
+ const lie=({e,t,l},x,y,z=1)=>{e(x-13*z,y-3.5*z,3.4*z,3.2*z);t(x-9*z,y-3*z,x+2*z,y-3*z,3.8*z,3.1*z);l([[x+2*z,y-3*z],[x+13*z,y-1.5*z]],2.5*z);l([[x+2*z,y-3*z],[x+12*z,y-5*z]],2.5*z);l([[x-6*z,y-3*z],[x-3*z,y+.5*z]],2.1*z)};
+ /* a canoe: a crescent, its ends swept up (dg275) */
+ const boat=({p},x,y,w,z=1)=>p([[x-w,y-9*z],[x-w*.85,y-2*z],[x-w*.5,y+3*z],[x,y+4*z],[x+w*.5,y+3*z],[x+w*.85,y-2*z],[x+w,y-9*z],[x+w*.78,y-5*z],[x+w*.45,y-1*z],[x,y],[x-w*.45,y-1*z],[x-w*.78,y-5*z]]);
+ const wave=({l},y,x0=4,x1=96,a=3,w=2.2)=>{const P=[];for(let x=x0;x<=x1;x+=8)P.push([x,y+((x-x0)/8%2?-a:a)]);l(P,w)};
+ const stone=({c,e,l,cut},x,y,z=1)=>{c([[x-4.5*z,y],[x-5.5*z,y-10*z],[x-3.5*z,y-16*z],[x+3.5*z,y-16*z],[x+5.5*z,y-10*z],[x+4.5*z,y]]);cut(()=>{e(x-1.6*z,y-11*z,1.2*z,1.2*z);l([[x+1.4*z,y-12*z],[x+1.4*z,y-4*z]],1*z);l([[x-1.6*z,y-8*z],[x-1.6*z,y-3*z]],1*z)})};
+ const ground=({l},y,w=2)=>l([[4,y],[96,y]],w);
+ const flame=({p},x,y,z=1)=>{p([[x-5*z,y],[x-3*z,y-9*z],[x-1*z,y-5*z],[x,y-14*z],[x+2*z,y-6*z],[x+4*z,y-10*z],[x+5*z,y]])};
+ const snow=({l},x,y,z=1)=>{l([[x-2*z,y],[x+2*z,y]],1);l([[x,y-2*z],[x,y+2*z]],1);l([[x-1.4*z,y-1.4*z],[x+1.4*z,y+1.4*z]],.9);l([[x-1.4*z,y+1.4*z],[x+1.4*z,y-1.4*z]],.9)};
+ /* 1. the beach where you wake: a storm, their boat breaking on the rocks, and you washed up on the sand */
+ SP('st_0',(k)=>{const{e,l,p}=k;e(26,12,16,7);e(48,9,20,8);e(72,12,17,7);l([[52,17],[45,29],[53,29],[44,44]],2.6);
+  p([[56,86],[64,64],[70,74],[77,58],[86,86]]);p([[14,62],[42,72],[40,78],[17,69]]);p([[48,70],[58,50],[63,53],[54,73]]);
+  for(const[x,y]of[[30,86],[44,90]]){e(x,y,2.8,3);l([[x,y-3],[x+3,y-9]],2)}wave(k,80,4,52);wave(k,94);wave(k,104,4,96,2.4,1.8);
+  ground(k,126);lie(k,50,124,1.7)});
+ /* 2. the bone field: huge beasts walk by; the people hide behind the old bones */
+ SP('st_1',(k,put)=>{const{l,e}=k;put('rex',52,32,.62);put('bronto',30,64,.38,1);
+  for(let x=18;x<=82;x+=9)l([[x,92],[x+4,108],[x+1,122]],3);l([[12,92],[90,90]],3.2);e(92,88,6,4);
+  sit(k,38,124,.95,-1);sit(k,60,124,.95);ground(k,127)});
+ /* 3. the hot spring: steam rising, their first fire, sitting round it under the stars */
+ SP('st_2',(k)=>{const{e,l}=k;for(const[x,y]of[[10,8],[24,18],[40,6],[14,32],[32,30]])e(x,y,1.5,1.5);
+  e(68,62,28,8);for(const x of[56,68,80])l([[x,54],[x-5,42],[x+3,30],[x-3,18],[x+2,8]],2.8);
+  flame(k,50,112,2.2);l([[34,114],[66,108]],3.6);l([[34,108],[66,114]],3.6);sit(k,18,124,1.35);sit(k,82,124,1.35,-1);ground(k,126)});
+ /* 4. the lookout spire: one climbs to the top and sees the land and the other islands */
+ SP('st_3',(k)=>{const{e,l,p,t}=k;t(52,128,52,40,22,8);p([[41,128],[52,44],[63,128]]);fig(k,52,38,.9,'pt');
+  e(16,92,12,5);e(84,86,14,6);e(86,106,9,4);wave(k,100,4,36,2,1.8);wave(k,114,66,96,2,1.8);for(const[x,y]of[[16,20],[84,18]])e(x,y,5,5);ground(k,130)});
+ /* 5. the rookery: a great pterosaur carries one of them off, the others reach up */
+ SP('st_4',(k,put)=>{const{l}=k;put('ptero',50,30,.78);fig(k,52,76,.75,'up');l([[48,54],[50,50]],2);
+  fig(k,26,122,1,'up');fig(k,74,122,1,'up');fig(k,50,126,.8,'up');ground(k,128)});
+ /* 6. the tar pit: a great beast caught in the tar, and the tribe brings it down */
+ SP('st_5',(k,put)=>{const{e,l}=k;put('mammoth',50,60,.58);e(50,92,44,10);
+  for(const[x,fl]of[[14,0],[86,1],[30,0],[72,1]]){fig(k,x,128,.85,fl?'out':'out');l([[x+(fl?-12:12),112],[x+(fl?-1:1),132]],1.8)}ground(k,130)});
+ /* 7. the frozen isle: winter; they cross the snow in a line, past the great tusks */
+ SP('st_6',(k,put)=>{const{l,e}=k;for(const[x,y]of[[12,10],[30,20],[50,8],[70,22],[88,12],[20,40],[60,40],[86,44],[40,52]])snow(k,x,y,1.4);
+  const hy=x=>86-(x-4)*.12;l([[4,hy(4)],[96,hy(96)]],2.6);for(const x of[20,40,60,80])fig(k,x,hy(x)-1,.8,'dn');
+  put('mammoth',50,110,.5,1);ground(k,132)});
+ /* 8. the fire isle: the mountain wakes, and their homes burn */
+ SP('st_7',(k)=>{const{p,e,l}=k;p([[8,84],[38,26],[62,26],[92,84]]);for(const[x,y,r]of[[44,16,6],[54,10,7],[64,18,5],[50,4,4]])e(x,y,r,r*.8);
+  for(const[x,y]of[[30,20],[72,8],[78,26],[24,36]])e(x,y,1.6,1.6);l([[50,30],[42,56],[46,74]],2.4);l([[54,30],[62,60],[58,80]],2.4);
+  for(const x of[22,52,80]){p([[x-9,112],[x,98],[x+9,112]]);flame(k,x,98,.9)}fig(k,12,132,.8,'run');fig(k,40,134,.8,'run');fig(k,70,134,.8,'run');ground(k,134)});
+ /* 9. the green isle: under the great tree one hews a log for a boat; below, the finished canoe on the water, two
+    paddling (dg275) */
+ SP('st_8',(k,put)=>{const{l,t,e}=k;put('l_life',46,28,.46);
+  t(14,78,62,78,7,6);e(62,78,3,3.5);fig(k,78,82,.85,'up');l([[70,52],[86,50]],2.6);l([[78,51],[78,58]],1.8);ground(k,84);
+  boat(k,50,114,36,1.7);for(const x of[36,62]){fig(k,x,108,.62,'dn');l([[x+6,92],[x-4,124]],1.8);e(x-5,125,2,3)}
+  wave(k,124,4,96,2.4,1.8);wave(k,134,4,96,2,1.6)});
+ /* 10. to the edge of the world: their canoes sail off toward the sun; the beach left empty (dg276) */
+ SP('st_9',(k)=>{const{e,l,t}=k;e(50,24,12,12);l([[4,44],[96,44]],1.6);for(const[x,y,w]of[[26,56,11],[52,64,14],[78,58,12]]){boat(k,x,y,w,.9);fig(k,x-w*.3,y-2,.38,'dn');fig(k,x+w*.3,y-2,.38,'dn')}
+  wave(k,78,4,96,2,1.6);wave(k,92,4,96,2.4,1.8);ground(k,120,2.4);t(18,120,22,96,3.4,2.6);for(const b of[[12,92],[16,86],[28,88],[32,94]])l([[22,96],b],2.6)});
+ /* the backs: where the next stone stands */
+ SP('sb_0',(k,put)=>{put('l_skel',50,62,.72);stone(k,82,120,2);ground(k,122)});
+ SP('sb_1',(k)=>{const{e,l}=k;e(46,98,34,9);for(const x of[30,46,62])l([[x,88],[x-6,72],[x+4,58],[x-4,42],[x+2,30]],3.2);stone(k,84,120,2);ground(k,122)});
+ SP('sb_2',(k,put)=>{put('l_look',44,58,.8);stone(k,80,120,2);ground(k,122)});
+ SP('sb_3',(k,put)=>{put('l_rook',46,66,.7);stone(k,82,122,2);ground(k,124)});
+ SP('sb_4',(k,put)=>{put('l_tar',44,68,.66);stone(k,84,118,2);ground(k,120)});
+ SP('sb_5',(k,put)=>{for(const[x,y]of[[14,14],[36,24],[60,10],[84,22],[24,44],[72,42]])snow(k,x,y,1.4);put('l_tusk',44,80,.66);stone(k,84,120,2);ground(k,122)});
+ SP('sb_6',(k,put)=>{put('l_volc',46,62,.7);stone(k,84,124,1.9);ground(k,126)});
+ SP('sb_7',(k,put)=>{put('l_life',48,66,.62);stone(k,86,124,1.8);ground(k,126)});
+ /* the green isle's far shore, where the land ends and only sea goes on to the edge */
+ SP('sb_8',(k)=>{const{e,l,t}=k;e(76,26,11,11);t(26,104,30,60,4,3);for(const[a,b]of[[[30,60],[12,54]],[[30,60],[22,42]],[[30,60],[42,44]],[[30,60],[48,58]]])l([a,[(a[0]+b[0])/2,(a[1]+b[1])/2-4],b],3);
+  stone(k,52,104,2);ground(k,106,2.4);for(const y of[76,88,118,128])wave(k,y,y<100?56:4,96,2,1.8)});
+ /* the last stone's back: the great canoe they sailed in */
+ SP('sb_9',(k)=>{const{l,e}=k;boat(k,50,84,36,1.8);for(const x of[30,50,70])l([[x,72],[x,52]],1.6);l([[24,60],[76,60]],1.4);for(const x of[22,40,60,78])e(x,96,3,1.4);wave(k,104,4,96,2.4,2);wave(k,116,4,96,2,1.6)});
+ /* placeholders kept for anything not yet painted */
+ D('st_ph',({e})=>e(69,50,20,20));D('sbx_beach',({e})=>e(69,50,20,20));D('sbx_spring',({e})=>e(69,50,20,20));
  return T})();
 /* the shape to paint: 1 = full pigment, 2 = a thin wash. Hand-drawn paintings (JPIC) for creatures, the big plants and
    places; icons and sprites painted as their outline and dark lines with a wash inside, so round things don't read as
    blobs; anything else from the model's silhouette */
-function jrMask(e,W,H){const s=e.src,M=new Uint8Array(W*H),pk=e.g==='cre'?e.k:e.g==='plant'?'p_'+e.k:e.g==='land'?'l_'+e.k:e.g==='mat'?'m_'+e.k:e.g==='food'?'f_'+e.k:e.g==='tool'?'t_'+e.k:e.g==='build'?'b_'+e.k:e.g==='gear'?'g_'+e.k:null;
- if(pk&&JPIC[pk]){const cv=mkC(W,H),g=cv.getContext('2d'),sc=Math.min((W-4)/138,(H-4)/100);g.translate((W-138*sc)/2,(H-100*sc)/2);g.fillStyle=g.strokeStyle='#fff';
-  const item=/^[fmtbg]_/.test(pk)&&pk!=='m_rock',sc2=item?sc*.74:sc;g.translate(item?138*(sc-sc2)/2:0,item?100*(sc-sc2)/2:0);JPIC[pk](g,sc2,item?2.6:0,pk[0]==='t'?1.7:pk[0]==='b'||pk[0]==='g'?1.3:1);const d=g.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)if(d[i*4+3]>110)M[i]=1;return M}
+function jrMask(e,W,H){const s=e.src,M=new Uint8Array(W*H),pk=e.g==='cre'?e.k:e.g==='plant'?'p_'+e.k:e.g==='land'?'l_'+e.k:e.g==='mat'?'m_'+e.k:e.g==='food'?'f_'+e.k:e.g==='tool'?'t_'+e.k:e.g==='build'?'b_'+e.k:e.g==='gear'?'g_'+e.k:e.g==='story'?'st_'+e.k:e.g==='storyb'?'sb_'+e.k:null;
+ if(pk&&JPIC[pk]){const st=/^s[tb]_/.test(pk),BW=st?100:138,BH=st?140:100/* the story's paintings stand tall (dg272) */,cv=mkC(W,H),g=cv.getContext('2d'),sc=Math.min((W-4)/BW,(H-4)/BH);g.translate((W-BW*sc)/2,(H-BH*sc)/2);g.fillStyle=g.strokeStyle='#fff';
+  const item=/^[fmtbg]_/.test(pk)&&pk!=='m_rock',sc2=item?sc*.74:sc;g.translate(item?138*(sc-sc2)/2:0,item?100*(sc-sc2)/2:0);JPIC[pk](g,sc2,item?2.6:st?2.4:0/* the story's paintings drawn by a wobbly hand too (dg273) */,pk[0]==='t'?1.7:pk[0]==='b'||pk[0]==='g'?1.3:1);const d=g.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)if(d[i*4+3]>110)M[i]=1;return M}
  if(s.md&&!s.pool){let k=s.md;const sp=SP[k],top=sp&&sp.fly?1:sp&&sp.aq?2:0,fi=top?(sp.fly?8:2):sp?10:0,w=W-6,h=H-6;
   const S=ftSil(k,fi,top,w,h);if(!S)return null;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(S[y*w+x])M[(y+3)*W+x+3]=1;return M}
  const cv=mkC(W,H),g=cv.getContext('2d');g.imageSmoothingEnabled=!!(s.ico||s.spr);
@@ -10961,9 +11151,11 @@ function mapHideImg(){if(MBH&&MBHsrc===mb)return MBH;const c=mkC(N,N),g=c.getCon
 let jrDirty=1,jrCat='cre',jrSel=null,mapTab='map';
 const jrList=()=>JRE.filter(e=>e.g===jrCat);
 const BAR=(n,t)=>`<span class="jb" title="${t}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5-n)}</span>`;
+let JST=0;/* a story stone's page: which side shows (Turn) */
 function jrPage(e){if(!e)return'';
+ if(e.g==='story'&&jrHas(e.id))return`<div class="jsw"><div class="jstp"><img src="${tabImg(+e.k,JST)}" alt=""><button class="sq jturn" data-jturn>Turn</button></div><div class="jstx"><h3>${e.n}</h3><p class="jd">${e.d}</p><p class="jd jnx">${e.nx}</p></div></div>`;/* a story stone: the tall painting beside its words (dg276) */
  if(jrSeenOnly(e.id))return`<div class="jart jfaint"><img src="${jrArt(e,160,112)}" alt=""></div><h3>?</h3><p class="jd">You've seen one. Hunt it, or butcher one you find, to learn about it.</p>`;
- if(!jrHas(e.id))return`<div class="jart jq">?</div><h3>Not found yet</h3><p class="jd">${e.g==='cre'?'Keep exploring to find it!':e.g==='plant'?'Find it and harvest it to learn about it.':e.g==='land'?'Keep exploring to find it!':'Get one to learn about it.'}</p>`;
+ if(!jrHas(e.id))return`<div class="jart jq">?</div><h3>Not found yet</h3><p class="jd">${e.g==='cre'?'Keep exploring to find it!':e.g==='plant'?'Find it and harvest it to learn about it.':e.g==='land'?'Keep exploring to find it!':e.g==='story'?'Find the painted stones!':'Get one to learn about it.'}</p>`;
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
@@ -10988,7 +11180,7 @@ function jrPage(e){if(!e)return'';
  return`<div class="jart${e.apex?' apex':''}"><img src="${jrArt(e,160,112)}" alt=""></div><h3>${e.n}</h3><p class="jd">${e.d}</p>${rows}`}
 function jrRender(){if(!jrDirty)return;jrDirty=0;const L=jrList();if(!jrSel||JRI[jrSel].g!==jrCat)jrSel=L[0].id;
  $('jrCats').innerHTML=JRG.map(([g,t])=>{const all=JRE.filter(e=>e.g===g),n=all.filter(e=>jrHas(e.id)).length;return`<button class="jc${g===jrCat?' on':''}" data-jc="${g}">${t}<small>${n}/${all.length}</small></button>`}).join('');
- $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${jrArt(e,72,52)}" alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
+ $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
  $('jrPage').innerHTML=jrPage(JRI[jrSel]);jrFit();const sn=JRE.filter(e=>jrHas(e.id)).length;$('jrN').textContent=sn+' of '+JRE.length+' learned'}
 /* size the grid's paintings so the whole category fits without scrolling: try every column count, keep the largest */
 function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
@@ -10997,7 +11189,7 @@ function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clien
  best=Math.max(36,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
 {const G=$('jrGrid');if(G)try{new ResizeObserver(()=>{if(state==='map'&&mapTab==='journal')jrFit()}).observe(G)}catch(e){}}
 addEventListener('resize',()=>{if(state!=='map')return;if(mapTab==='journal')jrFit();else{$('mapov').style.backgroundImage=`url(${jrHide()})`;drawBigMap()}});
-function jrPick(id){if(!JRI[id])return;jrSel=id;jrDirty=1;jrRender()}
+function jrPick(id){if(!JRI[id])return;if(id!==jrSel)JST=0;jrSel=id;jrDirty=1;jrRender()}
 function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.length)%JRG.length][0];jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}
 function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGrid'),first=g.querySelector('.jg');if(!first)return;
  const cols=Math.max(1,Math.round(g.clientWidth/first.offsetWidth)),j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
@@ -11377,7 +11569,7 @@ const netMe=()=>{const s=svPick(P,SV_PP);s.inv=Object.assign({},P.inv);return s}
    shows each other on the map, and can't hurt each other. Anyone not in your band your blows and arrows hit. Leaving a
    band is instant and announced. The host keeps the band table (NET.bd: pid -> band) and passes offers and blows on */
 let NNAME=(()=>{let s='';try{s=localStorage.getItem('tcName')||''}catch(e){}return s.trim().slice(0,14)||('Player '+NPID.slice(-3).toUpperCase())})();
-function netSetName(v){v=String(v||'').trim().slice(0,14);if(!v||v===NNAME)return;NNAME=v;try{localStorage.setItem('tcName',v)}catch(e){}if(P)P.pnm=v;if(typeof clClaimTag==='function')clClaimTag()}
+function netSetName(v){v=String(v||'').trim().slice(0,NNMAX);if(!v||v===NNAME)return;NNAME=v;try{localStorage.setItem('tcName',v)}catch(e){}if(P)P.pnm=v;if(typeof clClaimTag==='function')clClaimTag();if(typeof tagCorner==='function')tagCorner()}
 const netOthers=()=>NET.role==='host'?PL.slice(1):Object.values(NET.others);
 const netPById=pid=>pid===NPID?P:netOthers().find(p=>p.pid===pid);
 const netName=pid=>pid===NPID?NNAME:((netPById(pid)||{}).pnm||'A player');
@@ -11408,7 +11600,19 @@ function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{}
   else{toast(`${netName(ev.a)} joined your tribe`);netSendFog(ev.a)}}
  if(ev&&ev.k==='leave'){if(ev.who===NPID)toast('You have gone your own way');else if(old[NPID]&&old[NPID]===ev.band)toast(`${netName(ev.who)} has gone their own way`)}
  if(MENU==='coop')coopSync()}
-function netOffered(from,nm){NET.myOff={from,nm,t:performance.now()};toast(`${nm} invites you to their tribe: Pause, Multiplayer, This world to accept`);if(MENU==='coop')coopSync()}
+function netOffered(from,nm){const o=NET.myOff={from,nm,t:performance.now()};
+ askPush({key:'tribe',q:`Join ${nm}'s tribe?`,yes:()=>{if(NET.myOff===o){NET.myOff=null;netBandAct('bacc',{from})}},no:()=>{if(NET.myOff===o)NET.myOff=null},gone:()=>{if(NET.myOff===o)NET.myOff=null}});if(MENU==='coop')coopSync()}
+/* Yes / No questions in game, in the toast's spot, one at a time: a tribe invite (gone after 10 s: they ask again) or a
+   friend request (after 10 s it waits on the Friends screen). Y / N keys too (dg243, dg244) */
+let ASKQ=[],ASK=null;
+function askPush(a){ASKQ=ASKQ.filter(x=>x.key!==a.key);if(ASK&&ASK.key===a.key){clearTimeout(ASK.t);ASK=null}ASKQ.push(a);askNext()}
+function askNext(){const e=$('askPop');if(!e||ASK)return;const a=ASKQ.shift();if(!a){e.classList.remove('on');document.body.classList.remove('asking');return}ASK=a;
+ $('taQ').textContent=a.q;e.classList.add('on');document.body.classList.add('asking');document.body.style.setProperty('--askH',e.offsetHeight+'px');
+ const bar=e.querySelector('.tabar i');bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition='width 10s linear';bar.style.width='0%';
+ a.t=setTimeout(()=>{if(ASK!==a)return;ASK=null;a.gone&&a.gone();askNext();if(MENU==='coop')coopSync()},10000)}
+function askAnswer(yes){const a=ASK;if(!a)return;clearTimeout(a.t);ASK=null;uiClick();(yes?a.yes:a.no)&&(yes?a.yes:a.no)();askNext();if(MENU==='coop')coopSync()}
+$('taYes').onclick=()=>askAnswer(true);$('taNo').onclick=()=>askAnswer(false);
+addEventListener('keydown',e=>{if(!ASK||e.repeat||/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||''))return;if(e.code==='KeyY')askAnswer(true);else if(e.code==='KeyN')askAnswer(false)});
 /* maps: sent whole once on banding, merged (each place the better seen of the two); then each device sees round its bandmates */
 function netSendFog(to){const f=svFog();if(!f)return;if(NET.role==='host'){const w=NET.conns.find(c=>c.pid===to);if(w)w.send({t:'fog',f})}else if(NET.hc)NET.hc.send({t:'fog',to,f})}
 function netFogMerge(str){if(!str)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99}const S=FOG.seen,a=str.split(',').map(Number);let k=0;
@@ -11437,12 +11641,12 @@ function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Fi
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function netBandHTML(){if(NET.role!=='host'&&NET.role!=='guest')return'';const mates=bandMates(),me=bandOf(NPID);let h='<p class="lbl">Your tribe</p>';
  h+=`<p class="msub">${mates.length?'With '+mates.map(p=>esc(p.pnm||'a player')).join(', '):'On your own'}</p>`;
- const o=NET.myOff;if(o&&performance.now()-o.t<90000&&!sameBand(NPID,o.from))h+=`<button class="mb sel" id="coAcc">Join ${esc(o.nm)}'s tribe</button>`;
+ const o=NET.myOff;/* (an invite to you pops up in game: askPush) */
  for(const p of netOthers())if(p.alive&&p.pid&&!sameBand(NPID,p.pid)&&!(o&&o.from===p.pid&&performance.now()-o.t<90000)&&Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)<8)h+=`<button class="mb" data-boff="${esc(p.pid)}">Invite ${esc(p.pnm||'them')} to your tribe</button>`;
  if(me)h+=`<button class="mb" id="coLeave">Leave your tribe</button>`;return h}
-const netNameHTML=()=>`<p class="lbl">Your name</p><input id="coName" class="cocodein" style="font-size:20px;letter-spacing:1px" maxlength="14" autocomplete="off" value="${esc(NNAME)}"><p class="msub" id="coTag">${CL.tagOk===NNAME+'_'+NTAGN?'Everyone sees you as '+esc(NNAME)+'. Friends add you with your tag, '+esc(netTag())+'.':'Checking your tag…'}</p>`;/* (the number is only for adding you; the game shows the name: dg232) */
+const NNMAX=10;/* longest name: with its _1234 it still fits the Player tag box (dg238) */
+const netNameHTML=()=>`<div class="plgrid"><p class="lbl">Your name</p><p class="lbl">Player tag</p><span></span><input id="coName" class="cocodein" maxlength="${NNMAX}" autocomplete="off" value="${esc(NNAME)}"><div id="coTag" class="cocodein cotag">${NTAGN?esc(netTag()):'Getting it…'}</div><button class="mb" id="coTagCopy"${NTAGN?'':' disabled'}>Copy</button></div>`;/* name and tag side by side, then the other-device box, then your player code (dg237) */
 function netBandBind(){const q=id=>$(id);if(q('coName')){q('coName').onchange=e=>netSetName(e.target.value);q('coName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();e.stopPropagation()}}
- if(q('coAcc'))q('coAcc').onclick=()=>{const o=NET.myOff;NET.myOff=null;if(o)netBandAct('bacc',{from:o.from});coopSync()};
  if(q('coLeave'))q('coLeave').onclick=()=>{netBandAct('bleave');};
  for(const b of document.querySelectorAll('[data-boff]'))b.onclick=()=>{netBandAct('boff',{to:b.dataset.boff});b.textContent='Invite sent';b.disabled=true}}
 
@@ -11551,7 +11755,7 @@ function netStatus(s){NET.status=s||'';for(const e of document.querySelectorAll(
 /* the multiplayer screens: Join World (title: a room code, your friends, the worlds you've played) and Multiplayer
    (pause: make this world multiplayer / its room code, who's here, your tribe; your friends, to invite). Your name and
    player code are in Options, Player */
-function coopSync(){if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
+function coopSync(){if(typeof tagCorner==='function')tagCorner();if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
 function joinSync(){const b=$('joinBody');if(!b)return;
  b.innerHTML=`<p class="msub">Type the room code your friend sees.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`+clHTML();
  netStatus(NET.status);clBind();const q=id=>$(id);
@@ -11560,18 +11764,24 @@ function joinSync(){const b=$('joinBody');if(!b)return;
 const netWho=()=>{const L=NET.role==='host'?[NNAME,...PL.slice(1).map(p=>p.pnm||'a friend')]:[NET.hostName||'the host',...Object.values(NET.others).filter(p=>p.pid!==NET.hostPid).map(p=>p.pnm||'a friend'),NNAME];return[...new Set(L)].map(esc).join(', ')};
 function worldSync(){const b=$('coBody');if(!b)return;let h='';
  const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
- if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
- else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code. Players: ${n} of ${NMAX}.</p><p class="msub">Playing: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
+ else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Playing: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
  else if(DEATH==='perma')h=`<p class="msub">Permadeath worlds can't be made multiplayer.</p>`;
- else if(!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
+ else if(!WMP)h=`<p class="msub">Let up to 3 friends play in this world with you.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;/* (plain words, for kids too: dg235) */
  else h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
- b.innerHTML=h+frHTML();netStatus(NET.status);netBandBind();frBind();if(Date.now()-(CL.frT||0)>8000)frRefresh();
+ b.innerHTML=h;netStatus(NET.status);netBandBind();/* (friends have their own screen now, not here: dg236) */
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
- if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();worldSync()};
+ if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to say yes';return}WMP=true;DEATH='things';netHost();worldSync()};
  if(q('coCopy'))q('coCopy').onclick=()=>netSpCopy();
  if(q('coStop'))q('coStop').onclick=()=>{const g=netStop();if(g)toTitle()}}
+/* names over the other players (never over you) when the world's host has Show names on (New Game, or Options, Game): dg237 */
+function nmTags(){const box=$('nmTags');if(!box)return;const L=state==='play'&&NET.role&&WSET.nm&&R3.ok?netOthers().filter(p=>p.alive&&p._x!=null):[];
+ while(box.children.length<L.length){const d=document.createElement('div');d.className='nmtag';box.appendChild(d)}
+ for(let i=0;i<box.children.length;i++){const e=box.children[i],p=L[i];if(!p){if(e.style.display!=='none')e.style.display='none';continue}
+  const x=p._x,y=p._y,[X,Y]=prj(x,y,gz(x,y)+(p.jz||0)),sx=(X*S-(R3.offX||0))/DPR,sy=((Y-25)*S-(R3.offY||0))/DPR,t=p.pnm||'A player';
+  if(e.textContent!==t)e.textContent=t;e.style.display='';e.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`}}
 /* Options, Player: your name (and the tag friends know you by) and your player code */
-function optPlSync(){const b=$('optPl');if(!b)return;b.innerHTML=netNameHTML()+netCodeHTML();netBandBind();netCodeBind();netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
+function optPlSync(){const b=$('optPl');if(!b)return;b.innerHTML=netNameHTML()+netCodeHTML();netBandBind();netCodeBind();{const c=$('coTagCopy');if(c)c.onclick=e=>{if(!NTAGN)return;btnPress(c,e.detail>0);clCopy(netTag(),null,c)}}netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
 /* after a reload into the host's world size, join again by itself */
 addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
@@ -11704,7 +11914,7 @@ const CL_MAX=5;let WOWN=null;
 {const g0=newGame;newGame=function(sv){if(!sv)WOWN=null;return g0.apply(this,arguments)}}
 const clOwned=()=>clList().filter(w=>w.own===NPID).length;
 const clFull=()=>!WOWN&&clOwned()>=CL_MAX;/* (a world you already own is fine) */
-const CL_FULLMSG=`You have ${CL_MAX} worlds online. Delete one first: Join World, Worlds you've played.`;
+const CL_FULLMSG=`You already have ${CL_MAX} multiplayer worlds. Delete one first (Join World, then Worlds you've played).`;
 /* a single-player copy of the world as it is now, in a free save slot: a separate world (the online one carries on) */
 function netSpCopy(){const slot=SAVES.ids().find(i=>i!=='0'&&!SAVES.read(i));if(!slot){netStatus('No free save slot: delete a save first.');return}
  const sv=svMake();for(const k of['wcid','cv','wmp','wcode','wown','hpid','hnm','mp'])delete sv[k];if(sv.death==='perma')sv.death='things';sv.when=Date.now();
@@ -11737,9 +11947,12 @@ async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0
  try{(NT_TEST?sessionStorage:localStorage).setItem('tcPid',o.pid);localStorage.setItem('tcSec',c);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
   localStorage.setItem('tcFriends',JSON.stringify(o.f||[]));if(o.nm)localStorage.setItem('tcName',o.nm);if(o.tn)localStorage.setItem('tcTagN',o.tn)}catch(e){netStatus("Couldn't save it on this device.");return}
  netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
-function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Keep it to yourself. Enter it on another device to bring your name, friends and online worlds there.</p>`+
- `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><button class="mb" id="coPCcopy">Copy</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
-function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const cp=$('coPCcopy');if(cp)cp.onclick=e=>{btnPress(cp,e.detail>0);clCopy(netPCode(),null,cp)};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
+function netCodeHTML(){return`<p class="lbl">Your player code (keep it secret)</p><div class="mrow"><div class="pcw"><div id="coPCv" class="cocodein cotag">${netPStars()}</div><button class="pceye" id="coPCshow" aria-label="Show my code">${PCEYE(0)}</button></div><button class="mb" id="coPCcopy">Copy</button></div>`+
+ `<p class="lbl">Have a player code on another device?</p><div class="mrow"><input id="coPC" class="cocodein" style="flex:1;min-width:0" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="PLAYER CODE"><button class="mb" id="coPCgo">Use</button></div>`}
+/* the code hidden as stars until the eye at the field's right is tapped (dg241; was a Show my code button, dg237) */
+const PCEYE=sl=>`<svg viewBox="-1 -1 15 11" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><rect x="4" y="0" width="5" height="1"/><rect x="2" y="1" width="2" height="1"/><rect x="9" y="1" width="2" height="1"/><rect x="1" y="2" width="1" height="1"/><rect x="5" y="2" width="3" height="1"/><rect x="11" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="4" y="3" width="2" height="1"/><rect x="7" y="3" width="2" height="1"/><rect x="12" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="4" y="5" width="2" height="1"/><rect x="7" y="5" width="2" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="5" y="6" width="3" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="2" y="7" width="2" height="1"/><rect x="9" y="7" width="2" height="1"/><rect x="4" y="8" width="5" height="1"/>${sl?'<g fill="#2a221a"><rect x="1" y="-1" width="1" height="1"/><rect x="1" y="1" width="1" height="1"/><rect x="2" y="0" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="3" y="1" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="5" y="4" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="7" y="4" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="11" y="9" width="1" height="1"/></g><rect x="1" y="0" width="1" height="1"/><rect x="2" y="1" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="5" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="11" y="8" width="1" height="1"/>':''}</svg>`;
+const netPStars=()=>netPCode().replace(/[^-]/g,'*');
+function netCodeBind(){const s=$('coPCshow'),v=$('coPCv');if(s&&v)s.onclick=()=>{const on=v.textContent!==netPCode();v.textContent=on?netPCode():netPStars();s.innerHTML=PCEYE(on);s.setAttribute('aria-label',on?'Hide my code':'Show my code')};const cp=$('coPCcopy');if(cp)cp.onclick=e=>{btnPress(cp,e.detail>0);clCopy(netPCode(),null,cp)};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
 /* ---------- your tag: Name_1234 ----------
    Friends know you by a tag that nobody else has: your name and 4 digits (the game only ever shows the name). It's held
    online (worlds/tag-<name>_<n>-toothclaw: d your player id; a released one has d ''), claimed create-only or over a
@@ -11770,41 +11983,76 @@ function clPresence(off){const st=state==='play'||state==='pause'||state==='dead
  return clPatch(CL_PROF(NPID),{d:JSON.stringify({nm:NNAME,tag:NTAGN?netTag():'',st}),code:!off&&NET.role==='host'?NET.code:'',until:off?0:Date.now()+150000,at:Date.now(),size:WSIZE},{keep:!!off}).catch(()=>{})}
 async function frAdd(v){const m=/^(.+?)[_#\s]?(\d{4})$/.exec(String(v||'').trim());if(!m){netStatus('Type their tag, like Rex_2559.');return}
  let d;try{d=await clGet(clTagId(m[1],m[2]))}catch(e){netStatus("Couldn't reach the friends list.");return}
- if(!d||!d.d){netStatus('No player has that tag.');return}if(d.d===NPID){netStatus("That's you.");return}if(FRIENDS.some(f=>f.pid===d.d)){netStatus('Already in your friends.');return}
- FRIENDS.push({pid:d.d,tag:m[1]+'_'+m[2]});frSave();netStatus(`Added ${m[1]}.`);frRefresh()}
-async function frRefresh(){CL.frT=Date.now();await Promise.all(FRIENDS.map(f=>clGet(CL_PROF(f.pid)).then(d=>{if(d){let o={};try{o=JSON.parse(d.d||'{}')}catch(e){}FRST[f.pid]=Object.assign(o,{code:d.code,until:d.until,at:d.at,size:d.size})}}).catch(()=>{})));frRender()}
+ if(!d||!d.d){netStatus('No player has that tag.');return}if(d.d===NPID){netStatus("That's you.");return}
+ const pid=d.d,tag=m[1]+'_'+m[2],had=FRIENDS.find(f=>f.pid===pid);if(had&&!had.wait){netStatus('Already in your friends.');return}
+ /* they already asked you: that's a yes */
+ if((NET.freqs||[]).some(r=>r.from===pid)){frAnswer(pid,true);return}
+ const ok=await frBox(pid,L=>L.filter(r=>!(r.t==='req'&&r.from===NPID)).concat([{t:'req',from:NPID,nm:NNAME,tag:netTag(),at:Date.now()}]));
+ if(!ok){netStatus("Couldn't send it. Try again.");return}
+ if(!had)FRIENDS.push({pid,tag,wait:1});frSave();netStatus('');frRender()}/* (the list says waiting for response: dg244) */
+/* friend requests (dg243): adding a tag asks them first. Each player has a box (worlds/freq-<id>-toothclaw: d = a list of
+   {t:'req'} asks and {t:'ok'} yeses, 30 days each); yours is read with your inbox every 30 s. A request shows at the top
+   of their Friends screen with Yes / No; Yes adds you to theirs and tells you, and you stop "waiting for response" */
+const CL_FREQ=pid=>'freq-'+pid+'-toothclaw',FR_TTL=30*864e5;
+async function frBox(pid,fn){for(let t=0;t<3;t++){try{const d=await clGet(CL_FREQ(pid));let L=[];try{L=d&&d.d?JSON.parse(d.d):[]}catch(e){}
+  L=fn(L.filter(r=>Date.now()-r.at<FR_TTL)).slice(-30);await clPatch(CL_FREQ(pid),{d:JSON.stringify(L),at:Date.now()},d?{ut:d._ut}:{create:1});return true}catch(e){}}return false}
+async function frReqs(){let d;try{d=await clGet(CL_FREQ(NPID))}catch(e){return}if(!d||!d.d)return;let L=[];try{L=JSON.parse(d.d)}catch(e){return}
+ L=L.filter(r=>Date.now()-r.at<FR_TTL);let ch=0;
+ /* yeses: they're your friend now */
+ for(const r of L.filter(r=>r.t==='ok')){const f=FRIENDS.find(f=>f.pid===r.from);if(f&&f.wait){delete f.wait;ch=1;toast(`${r.nm} said yes. You're friends now`)}}
+ /* someone you'd already asked asks you: friends both ways */
+ const reqs=L.filter(r=>r.t==='req'&&r.from!==NPID);for(const r of reqs){const f=FRIENDS.find(f=>f.pid===r.from);if(f&&f.wait){delete f.wait;ch=1;frBox(r.from,X=>X.concat([{t:'ok',from:NPID,nm:NNAME,tag:netTag(),at:Date.now()}]))}}
+ if(ch)frSave();
+ NET.freqs=reqs.filter(r=>!FRIENDS.some(f=>f.pid===r.from&&!f.wait));
+ const seen=+(localStorage.getItem('tcFrSeen')||0);for(const r of NET.freqs)if(r.at>seen){if(state==='play')askPush({key:'fr'+r.from,q:`Be friends with ${r.nm}?`,yes:()=>frAnswer(r.from,true),no:()=>frAnswer(r.from,false)});else toast(`${r.nm} wants to be your friend. See Friends`)}/* in game: Yes / No right there (dg244) */
+ if(NET.freqs.length)localStorage.setItem('tcFrSeen',Math.max(seen,...NET.freqs.map(r=>r.at)));
+ /* the yeses are read: clear them out of the box (and any request already answered) */
+ if(L.some(r=>r.t==='ok')||reqs.length!==NET.freqs.length)frBox(NPID,X=>X.filter(r=>r.t==='req'&&!FRIENDS.some(f=>f.pid===r.from&&!f.wait)));/* (a request that came in meanwhile stays) */
+ frRender()}
+async function frAnswer(pid,yes){const r=(NET.freqs||[]).find(r=>r.from===pid);NET.freqs=(NET.freqs||[]).filter(r=>r.from!==pid);frRender();
+ if(yes&&r){let f=FRIENDS.find(f=>f.pid===pid);if(f)delete f.wait;else FRIENDS.push({pid,tag:r.tag||r.nm});frSave();if(MENU==='friends')netStatus(`You and ${r.nm} are friends now.`);else toast(`You and ${r.nm} are friends now`);
+  frBox(pid,L=>L.filter(x=>!(x.t==='ok'&&x.from===NPID)).concat([{t:'ok',from:NPID,nm:NNAME,tag:netTag(),at:Date.now()}]))}
+ await frBox(NPID,L=>L.filter(x=>!(x.t==='req'&&x.from===pid)));frRefresh()}
+async function frRefresh(){CL.frT=Date.now();await Promise.all(FRIENDS.filter(f=>!f.wait).map(f=>clGet(CL_PROF(f.pid)).then(d=>{if(d){let o={};try{o=JSON.parse(d.d||'{}')}catch(e){}FRST[f.pid]=Object.assign(o,{code:d.code,until:d.until,at:d.at,size:d.size})}}).catch(()=>{})));frRender()}
 async function frInvite(pid){if(NET.role!=='host')return false;const inv={from:NPID,nm:NNAME,tag:netTag(),code:NET.code,at:Date.now()};
  for(let t=0;t<2;t++){try{const d=await clGet(CL_INBOX(pid));let L=[];try{L=d&&d.d?JSON.parse(d.d):[]}catch(e){}
   L=L.filter(i=>Date.now()-i.at<600000&&i.from!==NPID);L.push(inv);
   await clPatch(CL_INBOX(pid),{d:JSON.stringify(L.slice(-5)),at:Date.now()},d?{ut:d._ut}:{create:1});return true}catch(e){}}return false}
-async function frInbox(){try{const d=await clGet(CL_INBOX(NPID));if(!d||!d.d)return;const L=JSON.parse(d.d).filter(i=>Date.now()-i.at<600000&&!(NET.role&&i.code===NET.code));
+async function frInbox(){frReqs();try{const d=await clGet(CL_INBOX(NPID));if(!d||!d.d)return;const L=JSON.parse(d.d).filter(i=>Date.now()-i.at<600000&&!(NET.role&&i.code===NET.code));
  const seen=+(localStorage.getItem('tcInvSeen')||0);NET.invites=L;
- for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world: ${state==='title'?'Friends':'Pause, Multiplayer'} to join`);
+ for(const i of L)if(i.at>seen)toast(`${i.nm} invites you to their world. To join: ${state==='title'?'Friends':'Pause, then Friends'}`)/* (invites live on the Friends screen now: dg242) */;
  if(L.length)localStorage.setItem('tcInvSeen',Math.max(seen,...L.map(i=>i.at)));frRender()}catch(e){}}
 /* joining a friend: from a world of your own, you leave it first */
 function frJoin(code){if(state!=='title'){toTitle();setTimeout(()=>{menuOpen('join');netJoin(code)},400)}else netJoin(code)}
 const frAgo=t=>{const s=(Date.now()-t)/1000;return!t?'not seen yet':s<120?'just now':s<7200?Math.round(s/60)+' minutes ago':s<172800?Math.round(s/3600)+' hours ago':Math.round(s/86400)+' days ago'};
-function frInner(){let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=>now-i.at<600000);
+function frInner(){/* the Friends screen: invites, your friends, then a box to add one (your tag is in its top right corner: dg236) */let h='';const now=Date.now(),inv=(NET.invites||[]).filter(i=>now-i.at<600000);
  if(inv.length){h+='<p class="lbl">Invites</p>';for(const i of inv)h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(i.nm)} invites you to their world</p><button class="mb sel" data-frj="${esc(i.code)}">Join</button></div>`}
- h+=`<p class="lbl">Friends</p><p class="msub">You: ${esc(CL.tagOk===NNAME+'_'+NTAGN?netTag():NNAME)} (friends add you with this)</p>`;if(!FRIENDS.length)h+='<p class="msub">Add a friend by their tag to see when they play.</p>';
- for(const f of FRIENDS){const s=FRST[f.pid]||{},on=s.until>now,nm=s.nm||f.tag.replace(/_\d{4}$/,''),host=on&&s.code,inMine=NET.role==='host'&&PL.some(p=>p.pid===f.pid);
+ const rq=NET.freqs||[];if(rq.length){h+='<p class="lbl">Friend requests</p>';for(const r of rq)h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(r.nm)} wants to be friends</p><button class="mb sel" data-fry="${esc(r.from)}">Yes</button><button class="mb" data-frn="${esc(r.from)}">No</button></div>`}
+ if(!FRIENDS.length)h+='<p class="msub">No friends yet.</p>';
+ for(const f of FRIENDS){if(f.wait){h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(f.tag.replace(/_\d{4}$/,''))} · waiting for response</p><button class="mb" data-frx="${esc(f.pid)}">✕</button></div>`;continue}const s=FRST[f.pid]||{},on=s.until>now,nm=s.nm||f.tag.replace(/_\d{4}$/,''),host=on&&s.code,inMine=NET.role==='host'&&PL.some(p=>p.pid===f.pid);
   const st=inMine?'in your world':host&&NET.code===s.code?'in this world':host?'hosting a world':on?(s.st==='play'?'playing':'online'):'last seen '+frAgo(s.at);
   let b='';if(host&&NET.code!==s.code)b=`<button class="mb" data-frj="${esc(s.code)}">Join</button>`;else if(NET.role==='host'&&on&&!inMine)b=`<button class="mb" data-fri="${esc(f.pid)}">Invite</button>`;
   h+=`<div class="mrow"><p class="msub" style="flex:1;margin:0">${esc(nm)} · ${st}</p>${b}<button class="mb" data-frx="${esc(f.pid)}">✕</button></div>`}
- h+=`<div class="mrow"><input id="coFrAdd" class="cocodein" style="font-size:18px;letter-spacing:1px;flex:1" maxlength="20" autocomplete="off" placeholder="Add a friend: Name_1234"><button class="mb" id="coFrGo">Add</button></div>`;return h}
+ h+=`<div class="mrow"><input id="coFrAdd" class="cocodein" style="font-size:18px;letter-spacing:1px;flex:1" maxlength="20" autocomplete="off" placeholder="Friend's tag, like Sam_1234"><button class="mb" id="coFrGo">Add</button></div>`;return h}
 const frHTML=()=>`<div id="coFrW">${frInner()}</div>`;
-function frRender(){const w=$('coFrW');if(!w||(MENU!=='friends'&&MENU!=='coop'))return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
+function frRender(){const w=$('coFrW');if(!w||MENU!=='friends')return;const a=$('coFrAdd'),v=a?a.value:'',f=document.activeElement===a;w.innerHTML=frInner();const a2=$('coFrAdd');if(a2){a2.value=v;if(f)a2.focus()}frBind()}
 function frBind(){const a=$('coFrAdd'),g=$('coFrGo');if(a){a.onkeydown=e=>{if(e.key==='Enter')frAdd(a.value);e.stopPropagation()}}if(g)g.onclick=()=>frAdd(a.value);
  for(const b of document.querySelectorAll('[data-frj]'))b.onclick=()=>{if(state!=='title'&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Leave this world?';return}frJoin(b.dataset.frj)};
  for(const b of document.querySelectorAll('[data-fri]'))b.onclick=()=>{b.textContent='Inviting…';b.disabled=true;frInvite(b.dataset.fri).then(ok=>{b.textContent=ok?'Invited':'Try again';b.disabled=!!ok})};
+ for(const b of document.querySelectorAll('[data-fry]'))b.onclick=()=>frAnswer(b.dataset.fry,true);for(const b of document.querySelectorAll('[data-frn]'))b.onclick=()=>frAnswer(b.dataset.frn,false);
  for(const b of document.querySelectorAll('[data-frx]'))b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Remove?';return}FRIENDS=FRIENDS.filter(f=>f.pid!==b.dataset.frx);frSave();frRender()}}
 /* every 5 s: your profile each minute, your inbox every 30 s, your friends every 30 s while the screen is open */
 setInterval(()=>{if(!ready||document.visibilityState==='hidden')return;const t=Date.now();
- if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if((MENU==='friends'||MENU==='coop')&&t-(CL.frT||0)>30000)frRefresh()},5000);
+ if(t-(CL.prT||0)>60000){CL.prT=t;clPresence()}if(t-(CL.inT||0)>30000){CL.inT=t;frInbox()}if(MENU==='friends'&&t-(CL.frT||0)>30000)frRefresh();
+ /* your tag (for the main menu's corner): claimed once you're online, tried again each minute until it is */
+ if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy&&t-(CL.tgT||0)>60000){CL.tgT=t;clClaimTag()}},5000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(NET.role!=='host')clPresence(true)}else CL.prT=0});
-/* the Friends screen (main menu): you, your invites, your friends, add one */
-function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);
+/* the Friends screen (main menu and pause): friend requests, world invites, your friends, add one */
+function friendsSync(){const b=$('frBody');if(!b)return;b.innerHTML=frHTML();frBind();netStatus(NET.status);if(Date.now()-(CL.rqT||0)>8000){CL.rqT=Date.now();frReqs()}
  if(Date.now()-(CL.frT||0)>8000)frRefresh();if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
+/* your tag, top right of the Friends screen and the Player tab (tap to copy it; empty, so hidden, until you have one: dg236) */
+function tagCorner(){for(const g of document.querySelectorAll('[data-ptag]')){g.innerHTML=NTAGN?'Your tag: <b>'+esc(netTag())+'</b>':'';g.onclick=()=>{if(NTAGN)clCopy(netTag(),null,g)}}}
+tagCorner();
 /* copy text to the clipboard (the async API where it's allowed, the old textarea way where it isn't) */
 function clCopy(t,msg,btn){const ok=()=>btn?tipAt(btn,'Copied'):toast(msg||'Copied'),old=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const r=document.execCommand('copy');a.remove();r?ok():toast("Couldn't copy: "+t)}catch(e){toast("Couldn't copy: "+t)}};
  try{navigator.clipboard.writeText(t).then(ok,old)}catch(e){old()}}
@@ -12012,6 +12260,259 @@ function leedsM(an,f,nf,dec){const k=2.8,q=f/nf;let ts=0,tA=0,jaw=.4,bob=0,yaw=0
  if(sink||roll)xform(base,dec,Rx(roll),0,-sink)}
 LATE.push(()=>{SPR.leeds=MD.leeds=model(FRA.map(([a,f,n])=>d=>leedsM(a,f,n,d)),{blur:3,sg:{2:1,3:1,4:1,7:1},cg:{2:1}})});
 
+/* ---------- the story's places (dg246): the volcano is a landmark now (named, marked on the map, found when you come near
+   its foot), and the green isle has the Tree of Life: one giant tree, far taller and thicker than any other, that can't
+   be cut down. Both are added after everything else the world makes (storyGen, called last in newGame), so a world
+   saved before keeps every one of its things in the same place in the list, and its save still lines up: old worlds
+   get them too. The ground under the tree is cleared the way the landmarks clear theirs (lmClear: what was there stays
+   in the list, just nowhere) */
+/* (their names and what they are: in LMT, 23, which the journal reads before this file loads) */
+const LIFE_R=2.6;/* the ground it needs, tiles (its roots reach about this far) */
+function storyGen(){const r=mkR((WSEED^0x7ee11fe)|0);lifeGen(r);ancGen(mkR((WSEED^0x5a1c0de)|0));tabGen(mkR((WSEED^0x7ab1e75)|0))}
+let LIFEP=null;/* the Tree of Life's prop: flyers keep above its crown (canopyAt, 10) */
+function lifeGen(r){LIFEP=null;
+ if(VOLC){const id=LMS.length;LMS.push({id,t:'volc',x:VOLC.x,y:VOLC.y,isl:2,nm:LMT.volc.nm[(r()*3)|0],ang:0})}
+ /* the tree: near the middle of the green isle, on flat jungle or plain well in from the shore, clear of the other landmarks */
+ const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s.r*N;
+ const shore=(x,y)=>{let m=12;for(let a=0;a<16;a++){const c=Math.cos(a*PI/8),sn=Math.sin(a*PI/8);for(let d=1;d<m;d++)if(!walk(x+c*d,y+sn*d)){m=d;break}}return m};
+ let best=null,bs=-1e9;
+ for(const strict of[true,false]){if(best)break;
+  for(let t=0;t<2400;t++){const a=r()*TAU,d=Math.sqrt(r())*R0*.75,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;
+   if(x<10||y<10||x>N-10||y>N-10||islOf(x,y)!==q||lmNoGo(x,y))continue;const b=tile(Math.floor(x),Math.floor(y));if(strict&&b!==3&&b!==2)continue;
+   if(LMS.some(L=>Math.hypot(L.x-x,L.y-y)<12)||LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<10))continue;
+   const n=lmFit(x,y,LIFE_R,LIFE_R,0);if(n<0)continue;const sc=shore(x,y)*2-d/R0*6+(b===3?3:0)-n*.05;if(sc>bs){bs=sc;best=[x,y]}}}
+ if(!best)return;const[x,y]=best,ang=r()*TAU,id=LMS.length;
+ lmClear(x,y,LIFE_R+1.6,LIFE_R+1.6,0,true);
+ const p=addProp({k:'lmlife',lm:id,x,y,ang,vis:560});LMP.push(p);LIFEP=p;
+ /* in the way: the trunk, and the buttress roots round it */
+ addProp({k:'lmblk',x,y,r:1.55});for(let i=0;i<9;i++){const a=ang+i/9*TAU+.2,w=[x+Math.cos(a)*2.05,y+Math.sin(a)*2.05];addProp({k:'lmblk',x:w[0],y:w[1],r:.32})}
+ LMS.push({id,t:'life',x,y,isl:3,nm:LMT.life.nm[(r()*3)|0],ang})}
+
+/* ---------- the ancient forest (dg261): giant old trees spread over the green isle, far taller than the forest round
+   them (about twice a broadleaf's height) but well short of the Tree of Life. They are trees like any other (k 'tree',
+   kind 'anc'), in groves, so chopping, falling and stumps all work as usual, but: only an axe chops them; every ANC_HITS blows
+   give one ancient log; the wood is so hard each blow wears the axe twice; and they never grow back. A fixed number in
+   each world: about 20 on the biggest, fewer on smaller ones, with more logs each, so every world holds about ANC_LOGS
+   logs in all (the great canoe needs 30). Added after everything else, like the tree, so old saves still line up */
+const ANC_HITS=4,ANC_LOGS=60;
+function ancGen(r){const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s.r*N,E0=R0*1.4;
+ let land=0;for(let j=Math.max(0,Math.floor(cy-E0));j<Math.min(N,Math.ceil(cy+E0));j++)for(let i=Math.max(0,Math.floor(cx-E0));i<Math.min(N,Math.ceil(cx+E0));i++)if(tile(i,j)&&islOf(i+.5,j+.5)===q)land++;
+ if(!land)return;const n=Math.max(8,Math.min(20,Math.round(4+Math.sqrt(land)*.08))),logs=Math.ceil(ANC_LOGS/n);
+ const life=LMS.find(L=>L.t==='life'),got=[];
+ const shore=(x,y)=>{for(let a=0;a<12;a++){const c=Math.cos(a*PI/6),sn=Math.sin(a*PI/6);for(let d=1;d<=3;d++)if(!walk(x+c*d,y+sn*d))return 0}return 1};
+ const ok=(x,y)=>{if(x<10||y<10||x>N-10||y>N-10||islOf(x,y)!==q||lmNoGo(x,y))return false;const b=tile(Math.floor(x),Math.floor(y));if(b!==2&&b!==3)return false;
+  if(life&&Math.hypot(life.x-x,life.y-y)<10)return false;if(LMS.some(L=>L!==life&&Math.hypot(L.x-x,L.y-y)<8)||LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<6))return false;
+  return shore(x,y)&&lmFit(x,y,1.2,1.2,0)>=0};
+ /* in groves (dg262): a few clumps of 4-6 giants spread far apart over the isle, so each grove looks like a real old
+    forest and you travel from one to the next as they run out */
+ const ng=Math.max(2,Math.min(5,Math.round(n/5))),G=[];
+ let gap=Math.sqrt(land/ng)*.8;
+ for(let pass=0;pass<8&&G.length<ng;pass++,gap*=.75)
+  for(let t=0;t<4000&&G.length<ng;t++){const a=r()*TAU,d=Math.sqrt(r())*R0*1.2,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;
+   if(G.some(g=>Math.hypot(g[0]-x,g[1]-y)<gap)||!ok(x,y))continue;G.push([x,y])}
+ const near=(x,y)=>got.some(g=>Math.hypot(g[0]-x,g[1]-y)<2.7);
+ /* each grove's share of the trees; what one can't fit goes on to the next, then anywhere */
+ let left=n;G.forEach((g,k)=>{let want=Math.round(left/(G.length-k));
+  for(let t=0;t<1500&&want>0;t++){const R=2.5+t/1500*5,a=r()*TAU,d=Math.sqrt(r())*R,x=Math.floor(g[0]+Math.cos(a)*d)+.5,y=Math.floor(g[1]+Math.sin(a)*d)+.5;
+   if(near(x,y)||!ok(x,y))continue;got.push([x,y]);want--;left--}});
+ for(let t=0;t<5000&&left>0;t++){const a=r()*TAU,d=Math.sqrt(r())*R0*1.2,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(near(x,y)||!ok(x,y))continue;got.push([x,y]);left--}
+ for(const[x,y]of got){lmClear(x,y,1.3,1.3,0,false);addProp({k:'tree',ts:'anc',x,y,v:(r()*12)|0,ph:r()*7,sh:0,rg:0,hp:logs*ANC_HITS,sz:.92+r()*.16})}}
+mat('abark',['#26140c','#3c2014','#56301c','#704226','#8a5630','#a46c3e'],'#140a06');
+mat('aleaf',['#0c2418','#123420','#1a4628','#245a30','#327038','#468846','#62a256'],'#071510');
+TRUNKM.add('abark');
+/* deep furrows running up the bark, a little wavy */
+const ancPat=pc=>{const g=Math.sin(Math.atan2(pc[2],pc[0])*10+vn3(pc[0]*.1,pc[1]*.03,pc[2]*.1)*3);return[null,(g>.55?-.3:g<-.7?.1:0)+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1]};
+/* (before scaling by 1.75, as the forest trees are) a tall, straight, bare trunk flaring into buttress roots, a few
+   limbs high up with a lower tier of leaf clumps, and a wide head of clumps on top, in a deep old green */
+function ancM(v,sw,bd=0){const r=mkR(2300+v*29),sc=.95+r()*.12,H=56*sc,lx=(r()-.5)*2.4+bd,lz=(r()-.5)*2.4-bd,top=[lx,H,lz],B='abark',Lf='aleaf',O=[0,0,0];
+ tube([[0,-.5,0],[lx*.12,H*.3,lz*.12],[lx*.45,H*.66,lz*.45],top],t=>(3.9-1.9*t)*sc*(1+.7*Math.max(0,1-t/.1)**2),B,1,ancPat);
+ for(let i=0;i<6;i++){const a=i/6*TAU+r()*.5,L=(6.5+r()*2.5)*sc,c=Math.cos(a),s=Math.sin(a);tube([[c*1.2,5.5*sc,s*1.2],[c*L*.5,1.5,s*L*.5],[c*L,-.4,s*L]],t=>(2.3-1.8*t)*sc,B,1,ancPat)}
+ /* a broken-off limb or two on the bare trunk */
+ for(let i=0;i<2;i++){const f=.38+r()*.22,a=r()*TAU,b=lrp(O,top,f);seg(b,add(b,[Math.cos(a)*3.2*sc,1.4,Math.sin(a)*3.2*sc]),.9*sc,B,1,ancPat,.7)}
+ const tuft=(c,R)=>{E(c,[R*1.02,R*.7,R],Ry(r()*3),Lf,10,canPat);const nt=Math.round(R/sc*1.3);
+  for(let i=0;i<nt;i++){const u=r()*TAU,cy=.95-r()*1.25,sy=Math.sqrt(Math.max(0,1-cy*cy));ball(add(c,[Math.cos(u)*sy*R*.92,cy*R*.64,Math.sin(u)*sy*R*.92]),(1.3+r()*.9)*sc,Lf,10,canPat)}};
+ /* the lower tier: three limbs out from high on the trunk, each ending in a clump */
+ const off=[sw*.6+bd*.3,0,-sw*.6-bd*.3];
+ for(let i=0;i<4;i++){const f=.6+r()*.1,bl=lrp(O,top,f),a=i/4*TAU+r()*.8+v,L=(9.5+r()*2.5)*sc,e=add(bl,[Math.cos(a)*L,4*sc,Math.sin(a)*L]);seg(bl,e,1.3*sc,B,1,ancPat,.75);tuft(add(add(e,off),[0,1.8*sc,0]),(5.4+r()*1)*sc)}
+ /* the head */
+ const C=add(top,[sw+bd*.6,3*sc,-sw-bd*.6]);
+ for(let i=0;i<3;i++){const a=i/3*TAU+r(),e=add(C,[Math.cos(a)*5*sc,-1*sc,Math.sin(a)*5*sc]);seg(lrp(O,top,.9),e,1*sc,B,1,ancPat,.8)}
+ for(let i=0;i<4;i++){const a=i/4*TAU+r(),e=add(C,[Math.cos(a)*8*sc,-1.5*sc,Math.sin(a)*8*sc]);seg(lrp(O,top,.86),e,1.1*sc,B,1,ancPat,.8)}
+ tuft(add(C,[0,3.8*sc,0]),7.2*sc);for(let i=0;i<7;i++){const a=i/7*TAU+r()*.5,d=(8+r()*2)*sc;tuft(add(C,[Math.cos(a)*d,(r()-.5)*2.6*sc,Math.sin(a)*d]),(5.4+r()*1.4)*sc)}}
+LATE.push(()=>{MD.anc=[0,1,2].map(v=>model([...[0,.3,0,-.3].map(s=>big(()=>ancM(v,s),1.75)),...[-3.5,-7,3.5,7].map(b=>big(()=>ancM(v,0,b*.6),1.75))],{blur:1}));MD.astump=model([()=>stumpM(0,'abark',2.8)])});
+
+/* ---------- the Tree of Life's model (model units; a tile is TU, about 22.6; an ordinary tree stands about 50 high). About
+   210 high and 190 across: not a big ordinary tree but its own kind (dg247): a huge, fat trunk in warm, pale bark, flaring
+   wide at the foot into great roots and gnarled all over with ridges that twist up it; thick limbs fanning out from the
+   top like an umbrella; a broad, flat-topped crown in a brighter green than the forest round it; vines hanging from it */
+mat('lbark',['#3b2414','#5a3a20','#7c5430','#9c6e40','#ba8a56','#d4a874'],'#1c1008');
+mat('lleaf',['#172c12','#203c17','#2c501d','#3b6624','#4e7e2c','#659836','#80ae44'],'#0c180a');/* darker (dg260) */
+TRUNKM.add('lbark');
+const lifePat=pc=>{const g=Math.sin(Math.atan2(pc[2],pc[0])*9+pc[1]*.06+vn3(pc[0]*.05,pc[1]*.04,pc[2]*.05)*4);return[null,(g>.55?-.32:g<-.6?.12:0)+(vn3(pc[0]*.12,pc[1]*.12,pc[2]*.12)-.5)*.4+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08]};
+const lifeLeaf=(pc,nc)=>[null,(vn3(pc[0]*.4+5,pc[1]*.4,pc[2]*.4)-.5)*.5+(hsh3(pc[0]*1.7|0,pc[1]*1.7|0,pc[2]*1.7|0)-.5)*.3+(nc[1]<-.25?-.28:nc[1]>.6?.08:0)];/* the grain of the other trees' leaves (canPat) */
+function lifeM(dec){const r=mkR(7741),H=118,B='lbark';
+ /* the trunk's girth at height y: very wide at the foot, narrowing to the waist, swelling again where the limbs part */
+ const rad=y=>{const t=Math.max(0,Math.min(1,y/H));return 30-15*t+16*Math.max(0,1-t/.16)**2+6*Math.max(0,(t-.78)/.22)**2};
+ tube([[0,-3,0],[0,H*.35,0],[0,H*.7,0],[0,H+4,0]],t=>rad(t*(H+7)-3)*.82,B,1,lifePat);
+ /* ridges: fat strands of wood twisting up round it, so it reads gnarled and old */
+ for(let k=0;k<11;k++){const a0=k/11*TAU+r()*.3,tw=(r()-.5)*1.6,pts=[];for(let i=0;i<=7;i++){const t=i/7,y=t*(H+2)-2,a=a0+tw*t;pts.push([Math.cos(a)*rad(y)*.86,y,Math.sin(a)*rad(y)*.86])}
+  tube(pts,t=>(7.5-2.5*t)*(1+.5*Math.max(0,1-t/.15)),B,1,lifePat)}
+ /* the roots: thick, low and wide, running out from the foot and into the ground */
+ for(let k=0;k<9;k++){const a=k/9*TAU+r()*.3,c=Math.cos(a),s=Math.sin(a),L=48+r()*14,P=[[c*24,16,s*24],[c*36,7,s*36],[c*L*.85,2,s*L*.85],[c*L,-2,s*L]];
+  tube(P,t=>9-6.5*t,B,1,lifePat);const d=[c,0,s];E([c*30,9,s*30],[13,10,5],fr3(d,[0,1,0]),B,1,lifePat)}
+ /* the limbs: nine thick limbs fanning out and up from the top like an umbrella's ribs, each forking twice at the end */
+ const tips=[];
+ for(let k=0;k<9;k++){const a=k/9*TAU+(r()-.5)*.3,c=Math.cos(a),s=Math.sin(a),o=50+r()*12,m=[c*o*.45,H+18+r()*6,s*o*.45],e=[c*o,H+34+r()*10,s*o];
+  tube([[c*8,H-14,s*8],m,e],t=>11-6*t,B,1,lifePat);
+  for(const f of[-.35,.35]){const b=a+f,L=o+12+r()*10,q=[Math.cos(b)*L,198-Math.pow(L/100,2)*62-16,Math.sin(b)*L];seg(e,q,3.6,B,1,lifePat,.6);tips.push(q)}}/* (the forks end inside the leaves: dg251) */
+ /* the crown (dg253, "blended"): big clumps overlapping so much they merge into one mass, of uneven sizes and at uneven
+    heights so the top rises and dips; rough leaf grain (roughLeaf) and many tiny tufts so it reads as leaves, not
+    smooth cushions; darker clumps under it */
+ const crownY=d=>198-Math.pow(d/100,2)*58;
+ const roughLeaf=(pc,nc)=>[null,(vn3(pc[0]*.5+5,pc[1]*.5,pc[2]*.5)-.5)*.55+(hsh3(pc[0]*1.8|0,pc[1]*1.8|0,pc[2]*1.8|0)-.5)*.36+(nc[1]<-.25?-.26:nc[1]>.6?.06:0)];
+ /* each clump with lumps about a third its size spread round it (as the forest trees' crowns have), and two or three
+    half its size low round its sides, filling the seams between clumps a little (dg256) */
+ /* each clump with lumps a third its size round it (as the forest trees' crowns have) and two or three half its size low
+    round its sides to fill the seams (dg256); the lumps all much the same size and sunk well into the clump, so they're
+    subtle bumps, not warts (dg259); bigger, and sunk deeper to stay subtle (dg260) */
+ const clump=(c,R,m)=>{E(c,[R*1.02,R*(.66+r()*.16),R],Ry(r()*3),m,10,roughLeaf);const nt=Math.round(R*.72);
+  for(let i=0;i<nt;i++){const u=r()*TAU,cy=.95-r()*1.25,sy=Math.sqrt(Math.max(0,1-cy*cy));ball(add(c,[Math.cos(u)*sy*R*.7,cy*R*.5,Math.sin(u)*sy*R*.7]),R*.42*(.95+r()*.1),m,10,roughLeaf)}
+  const nh=2+(r()<.5?1:0);for(let i=0;i<nh;i++){const u=r()*TAU,cy=-.2+r()*.5,sy=Math.sqrt(1-cy*cy);ball(add(c,[Math.cos(u)*sy*R*.64,cy*R*.5,Math.sin(u)*sy*R*.64]),R*.6*(.95+r()*.1),m,10,roughLeaf)}};
+ for(let i=0;i<16;i++){const d=Math.sqrt(r())*62,a=r()*TAU;clump([Math.cos(a)*d,crownY(d)-16-r()*6,Math.sin(a)*d],13+r()*8,'leaf')}
+ const NC=60;for(let i=0;i<NC;i++){const t=Math.sqrt((i+.5)/NC),d=t*94+(r()-.5)*8,a=i*2.39996+(r()-.5)*.25,R=12+Math.pow(r(),.7)*16;
+  clump([Math.cos(a)*d,Math.max(crownY(d)-8,crownY(d)-2+(r()-.5)*18+(R-18)*.4),Math.sin(a)*d],R,'lleaf')}/* (never sagging below the crown: dg253) */
+ /* an even ring round the edge, so the rim is continuous and no single clump hangs out below its neighbours */
+ for(let k=0;k<18;k++){const a=k/18*TAU+(r()-.5)*.1,d=86+r()*5;clump([Math.cos(a)*d,crownY(d)-3+(r()-.5)*5,Math.sin(a)*d],13+r()*4,'lleaf')}
+ /* vines (dg247): hanging from under the crown, some long enough to reach the ground, with leaves along them; and a few
+    climbing the trunk */
+ for(let k=0;k<22;k++){const a=k/22*TAU+r()*.25,d=34+r()*56,x=Math.cos(a)*d,z=Math.sin(a)*d,y0=140+(1-d/90)*16,y1=k%3===0?-1:30+r()*60,b=(r()-.5)*5,pts=[];
+  for(let i=0;i<=4;i++){const t=i/4;pts.push([x+b*Math.sin(t*3),y0+(y1-y0)*t,z+b*.6*Math.cos(t*3)])}
+  tube(pts,t=>1.5-.4*t,'leaf',10,canPat);
+  for(let i=1;i<=5;i++){const t=i/6+(r()-.5)*.08,q=lrp(pts[Math.floor(t*4)],pts[Math.min(4,Math.floor(t*4)+1)],(t*4)%1);ball(add(q,[(r()-.5)*3,0,(r()-.5)*3]),1.7+r(),'leaf',10,canPat)}}
+ /* the vines on the trunk (dg254): the climbing vines' own look (the cliff and lookout vines, 06): two thin stems weaving
+    side to side, a small leaf at every step, lying on the bark from the ground up into the crown */
+ const outR=y=>rad(y)*.86+7.5*(1-.33*Math.min(1,y/H))+.9;
+ for(let k=0;k<6;k++){const a0=k/6*TAU+r()*.4,sd=(r()*97)|0;
+  for(const sg of[-1,1]){const pts=[],at=[];for(let y=1;y<=H*.95;y+=2.2){const R0=outR(y),off=(sg*1.6+Math.sin(y*.11+sg+sd%7)*2.2)/R0,a=a0+off;at.push([a,y,R0]);pts.push([Math.cos(a)*R0,y,Math.sin(a)*R0])}
+   chain(pts,pts.map(()=>VINER),'vineL',9);
+   at.forEach(([a,y,R0],i)=>{const q=hsh3(i+sd,sg+3,5),la=a+(q-.5)*5/R0,lr=R0+.6;E([Math.cos(la)*lr,y+(q-.5)*2,Math.sin(la)*lr],[1.8,1.1,2.4],Rypr(q*3,q-.5,0),'leaf',9)})}}}
+LATE.push(()=>{MD.lmlife=model([d=>lifeM(d)])});
+
+/* ---------- the painted stones (dg266, story step 4) ----------
+   Ten stone tablets tell the story in pictures, one at a landmark for each chapter. Only the first stands at the start;
+   each of the others appears once the one before it has been read. The front of each is a cave painting of what
+   happened there; the back is a picture of where the next one stands (no words, no mark on the map). A stone you've
+   read is marked on the stone itself (p.rd), so it saves with the world, and in co-op the change goes round like any
+   other (the host's world is the story everyone shares). Each player's journal keeps the stones they've read */
+const TABN=10,TABP=[],TABAT=['start','skel','spring','look','rook','tar','tusk','volc','life','edge'];
+const tabOn=p=>!!p&&(p.ti===0||!!(TABP[p.ti-1]&&TABP[p.ti-1].rd)),storyN=()=>TABP.filter(p=>p.rd).length;
+function tabGen(r){TABP.length=0;const used=[];
+ const free=(x,y,loose)=>{if(x<6||y<6||x>N-6||y>N-6||!walk(x,y)||lmq(x,y)||lmNoGo(x,y))return false;if(used.some(u=>Math.hypot(u[0]-x,u[1]-y)<6))return false;
+  if(LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+1.2))return false;if(LIFEP&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<5)return false;
+  for(let a=0;a<8;a++)if(!walk(x+Math.cos(a*.785)*1.2,y+Math.sin(a*.785)*1.2))return false;return loose||lmFit(x,y,.8,.8,0)>=0};
+ const ring=(cx,cy,r0,r1,a0,da,loose)=>{for(let t=0;t<900;t++){const a=a0==null?r()*TAU:a0+(r()-.5)*da,d=r0+r()*(r1-r0),x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(free(x,y,loose))return[x,y]}return null};
+ /* of a kind with more than one, the one on the main island, else not the Screaming Rocks, nearest the start */
+ const pick=t=>{const L=LMS.filter(L=>L.t===t);if(!L.length)return null;const A=L.filter(L=>L.isl===0),B=L.filter(L=>L.isl!==4),C=A.length?A:B.length?B:L;
+  return C.slice().sort((a,b)=>Math.hypot(a.x-START[0],a.y-START[1])-Math.hypot(b.x-START[0],b.y-START[1]))[0]};
+ const spot=t=>{
+  if(t==='start')return ring(START[0],START[1],2.5,5,STARTB?STARTA:null,2.2,1)||ring(START[0],START[1],2,8,null,0,1);
+  if(t==='volc')return VOLC?ring(VOLC.x,VOLC.y,VOLC.rb+2,VOLC.rb+8):null;
+  if(t==='life')return LIFEP?ring(LIFEP.x,LIFEP.y,6.5,10):null;
+  if(t==='edge'){/* the green isle's shore nearest the edge of the world, where the boats left */const s=ISL[3];if(!s)return null;const cx=s.x*N,cy=s.y*N,E0=s.r*N*1.4;let best=null,bd=-1;
+   for(let j=Math.max(6,Math.floor(cy-E0));j<Math.min(N-6,cy+E0);j++)for(let i=Math.max(6,Math.floor(cx-E0));i<Math.min(N-6,cx+E0);i++){const x=i+.5,y=j+.5;if(tile(i,j)!==1||islOf(x,y)!==3)continue;
+    const d=Math.max(Math.abs(x-N/2),Math.abs(y-N/2));if(d>bd&&free(x,y,1)){bd=d;best=[x,y]}}return best}
+  const L=pick(t);if(!L)return null;const pl=(t==='tar'||t==='spring')&&LMPOOL.find(p=>p.t===t&&Math.hypot(p.x-L.x,p.y-L.y)<2);
+  if(pl)return ring(pl.x,pl.y,pl.r+1.8,pl.r+4.5);return ring(L.x,L.y,t==='rook'?7:t==='skel'?5:4.5,t==='rook'?11:8.5)};
+ TABAT.forEach((t,i)=>{let at=spot(t);
+  /* a world without that place (a small one): somewhere on the main island instead */
+  if(!at){const s=ISL[0];at=ring(s.x*N,s.y*N,8,s.r*N*.7)||ring(START[0],START[1],6,20,null,0,1)}if(!at)return;
+  const[x,y]=at;used.push(at);lmClear(x,y,.9,.9,0,true);
+  TABP[i]=addProp({k:'tablet',ti:i,x,y,ang:TABA+(r()-.5)*.7})})}
+/* every stone turns its painted face to the camera (give or take), so you can see there's a painting on it */
+const TABA=Math.atan2(.5,.86)-PI/2;
+/* the model: an upright slab of warm grey stone, its face painted in red ochre, a few stones round its foot */
+mat('tslab',['#5a5048','#746a60','#8e8478','#a89e90','#c2b8a8','#dad2c2'],'#241e18');
+const TABMK=[[-4.4,19.6,-4.4,19.6,1.9],[1.6,17.6,1.6,17.6,1.25],[1.6,16.2,1.6,12.8,.6],[0,15.4,3.2,15.4,.5],[1.6,12.8,.6,9.8,.5],[1.6,12.8,2.6,9.8,.5],
+ [5.2,15.6,5.2,15.6,1],[5.2,14.6,5.2,12.4,.5],[5.2,12.4,4.6,10.4,.45],[5.2,12.4,5.8,10.4,.45],[-6,7.2,6,7.2,.7],[-5.6,7,-4.4,5,.5],[5.6,7,4.4,5,.5],[-4.4,5,4.4,5,.6]];
+const capD=(x,y,[ax,ay,bx,by,w])=>{const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1e-6,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2));return Math.hypot(x-ax-dx*t,y-ay-dy*t)-w};
+const tabPat=pc=>{const n=(hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)-.5)*.22;if(pc[2]>1.1&&TABMK.some(m=>capD(pc[0],pc[1],m)<0))return['ochre',.08+n*.3];return[null,n]};
+function tabM(){E([0,8,0],[8.8,8.4,2.4],Rx(-.04),'tslab',1,tabPat);E([0,15.6,-.3],[8.1,9.4,2.3],Rx(-.05),'tslab',1,tabPat);
+ for(let i=0;i<5;i++){const a=i/5*TAU+.4,q=hsh3(i,3,7);E([Math.cos(a)*7.6,1,Math.sin(a)*4.4],[2.2+q,1.4+q*.5,2+q*.6],Ry(a),q>.5?'mstone':'stone',2,pc=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
+LATE.push(()=>{MD.tablet=model([big(()=>tabM(),1.5)])});
+/* an unread stone in sight glints now and then, so a child spots it */
+let tabGl=0;function storyTick(dt){if((tabGl-=dt)>0)return;tabGl=.8;for(const p of TABP)if(p&&!p.rd&&tabOn(p)&&Math.abs(p.x-P.x)<26&&Math.abs(p.y-P.y)<26)burst(p.x+(R()-.5)*.5,p.y+(R()-.5)*.2,'#ffe9a0',2,24,.5)}
+/* near one: look at it */
+function tabNear(){let b=null,bd=.95;for(const p of TABP){if(!p||!tabOn(p)||Math.abs(p.x-P.x)>2||Math.abs(p.y-P.y)>2)continue;const q=Math.hypot(p.x-P.x,p.y-P.y)-.55-P.r;if(q<bd){bd=q;b=p}}return b}
+/* reading one: the stone big on screen, front first; Turn shows the back */
+const SBK={},tabBack=k=>SBK[k]||(SBK[k]={id:'sb:'+k,g:'storyb',k:String(k),i:900+(+k),src:{}});
+let TB=null;
+function tabOpen(p){if(!p||state!=='play')return;faceTo(p);const fresh=!p.rd;p.rd=1;jrSee('s:'+p.ti);
+ /* it comes up turned a little, then settles facing you, a touch tilted so you see how thick it is */
+ TB={p,fresh,rx:-4,ry:-38,vx:0,vy:0,gx:-7,gy:-14,drag:null,moved:0,last:performance.now()};state='tablet';
+ $('tabov').classList.add('on');tabShow();nSnd('ui_select',.4);requestAnimationFrame(tabSpin)}
+/* a stone as a picture, painted face and all (the journal's Story pages and grid: dg277) */
+const TBU={},tabImg=(ti,side)=>{const k=ti+'|'+(side?1:0);if(TBU[k])return TBU[k];const c=mkC(146,204);tabFace(c,ti,side?1:0);return TBU[k]=c.toDataURL()};
+const TBS={},TBC=[[92,84,74],[124,115,102],[150,141,126],[172,163,147],[192,184,167],[210,203,187]];/* pale stone, so the paint stands out (dg267) */
+function tabStone(ti,side){const key=ti+'|'+side;if(TBS[key])return TBS[key];const W=146,H=204,cv=mkC(W,H),g=cv.getContext('2d'),im=g.createImageData(W,H),O=im.data,sd=ti*7+side*3+11;
+ const C=TBC;
+ const inS=(x,y)=>{const u=(x-W/2)/(W/2-4),v=(y-H/2)/(H/2-4),p=v<0?2.2:4.5,n=(vn3(x*.09,y*.09,sd)-.5)*.16+(fHash(x>>1,y>>1,sd)>.93?.05:0);return Math.pow(Math.abs(u),p)+Math.pow(Math.abs(v),p)<1-n};
+ const M=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)M[y*W+x]=inS(x,y)?1:0;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(!M[k])continue;
+  const edge=!M[k-1]||!M[k+1]||!M[k-W]||!M[k+W],e2=!M[k-2]||!M[k+2]||!M[k-2*W]||!M[k+2*W],u=(x-W/2)/W,v=(y-H/2)/H;
+  let t=3.2+(vn3(x*.05,y*.05,sd+1)-.5)*1.3+(vn3(x*.16,y*.16,sd+2)-.5)*.7-(side?-u:u)*.9-v*1.1;
+  /* no rim: the face meets the edge flush (dg271) */const h=fHash(x,y,sd+4);if(h>.975)t+=1;else if(h<.02)t-=1;
+  const c=C[Math.max(0,Math.min(5,Math.round(t)))],o=k*4;O[o]=c[0];O[o+1]=c[1];O[o+2]=c[2];O[o+3]=255}
+ g.putImageData(im,0,0);
+ return TBS[key]=cv}
+/* the painting on one face: deep red ochre, solid, a little uneven, with a darker rim, straight on the stone (dg267) */
+function tabFace(cv,ti,side){const g=cv.getContext('2d'),e=side?tabBack(ti):JRI['s:'+ti];g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);g.drawImage(tabStone(ti,side),0,0);
+ const w=116,h=160,ox=15,oy=24,M=jrMask(e,w,h)/* the tall painting, filling the stone (dg272) */;if(!M)return;const d=g.getImageData(ox,oy,w,h),D=d.data,sd=ti*5+side+3;
+ /* painted as the journal paints (dg273): the outline nibbled and grown in places, the paint a rough wash, thinner here
+    and there with the odd bare fleck, the stone showing through a little */
+ const M2=M.slice();for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,v=M[i],nb=(M[i-1]>0)+(M[i+1]>0)+(M[i-w]>0)+(M[i+w]>0),q=fHash(x,y,sd);if(!v&&nb&&q>.72)M2[i]=1;else if(v&&nb<4&&q<.22)M2[i]=0}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!M2[i])continue;const o=i*4,k=.84+fHash(x>>1,y>>1,sd+5)*.24;let a=.7+fHash(x,y,sd+9)*.26;if(fHash(x,y,sd+13)>.93)a*=.3;
+  D[o]=D[o]*(1-a)+150*k*a;D[o+1]=D[o+1]*(1-a)+38*k*a;D[o+2]=D[o+2]*(1-a)+22*k*a}
+ g.putImageData(d,ox,oy)}
+/* the edge: slices of the stone's outline stacked front to back, in the same stone as the faces (dg270): the same few
+   tones, blotches and specks, the noise running through all three directions (along the edge and front to back) so
+   the side is mottled like the faces rather than striped; a shade darker, turned from the light; no rim on a slice
+   (that read as stacked paper) */
+const TBN=22,TBE={};
+function tabEdge(ti){if(TBE[ti])return TBE[ti];const st=tabStone(ti,0),W=st.width,H=st.height,A=st.getContext('2d').getImageData(0,0,W,H).data,L=[],sd=ti*7+11;
+ for(let n=0;n<TBN;n++){const u=(n+.5)/TBN*2-1,z=n*(W*.16/TBN),cv=mkC(W,H),g=cv.getContext('2d'),d=g.createImageData(W,H),D=d.data;
+  for(let k=0;k<W*H;k++){if(!A[k*4+3])continue;const x=k%W,y=(k/W)|0;
+   let t=1.9+(vn3(x*.05,y*.05,z*.05+sd+1)-.5)*1.3+(vn3(x*.16,y*.16,z*.16+sd+2)-.5)*.7-(y/H-.5)*1.1-u*u*.4;const h=fHash(x+n*131,y,sd+4);if(h>.975)t+=1;else if(h<.02)t-=1;
+   const c=TBC[Math.max(0,Math.min(5,Math.round(t)))];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=255}g.putImageData(d,0,0);L.push(cv)}
+ return TBE[ti]=L}
+function tabShow(){if(!TB)return;const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
+ for(const c of[...R.querySelectorAll('.tbs')])c.remove();const L=tabEdge(ti);
+ for(let i=0;i<TBN;i++){const c=document.createElement('canvas');c.className='tbs';c.width=L[0].width;c.height=L[0].height;c.getContext('2d').drawImage(L[i],0,0);R.insertBefore(c,$('tbCvB'))}tabLay()}
+/* where each layer sits: the thickness is a sixth of the stone's width */
+function tabLay(){const R=$('tbRot'),w=R.offsetWidth||200,T=w*.16,S=[...R.querySelectorAll('.tbs')];
+ $('tbCv').style.transform=`translateZ(${T/2}px)`;$('tbCvB').style.transform=`rotateY(180deg) translateZ(${T/2}px)`;
+ S.forEach((c,i)=>{const u=(i+.5)/S.length*2-1;c.style.transform=`translateZ(${(u*T/2*.97).toFixed(2)}px)`})}/* a straight extrusion: every slice the face's own size, so there's no lip (dg271) */
+/* spinning: dragged, flung (it slows to a stop), steered by a stick or the arrows, or eased toward a goal (opening,
+   Turn) */
+function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
+ if(TB.stx||TB.sty){TB.vy=(TB.stx||0)*220;TB.vx=-(TB.sty||0)*160;TB.gx=TB.gy=null}
+ if(!TB.drag){if(TB.gy!=null){const k=Math.min(1,dt*6);TB.ry+=(TB.gy-TB.ry)*k;TB.rx+=(TB.gx-TB.rx)*k;if(Math.abs(TB.gy-TB.ry)<.05&&Math.abs(TB.gx-TB.rx)<.05)TB.gx=TB.gy=null}
+  else{TB.ry+=TB.vy*dt;TB.rx+=TB.vx*dt;const f=Math.pow(.06,dt);TB.vx*=f;TB.vy*=f}}
+ $('tbRot').style.transform=`rotateX(${TB.rx.toFixed(2)}deg) rotateY(${TB.ry.toFixed(2)}deg)`;requestAnimationFrame(tabSpin)}
+/* Turn: half round from whichever side is nearest facing you, upright again */
+function tabTurn(){if(state!=='tablet'||!TB)return;uiSnd('click');const base=Math.round(TB.ry/180)*180;TB.gy=base+180;TB.gx=0;TB.vx=TB.vy=0}
+{const sc=$('tbScene'),ov=$('tabov');
+ sc.addEventListener('pointerdown',e=>{if(!TB)return;TB.drag={x:e.clientX,y:e.clientY,t:performance.now()};TB.moved=0;TB.gx=TB.gy=null;TB.vx=TB.vy=0;try{sc.setPointerCapture(e.pointerId)}catch(_){}});
+ sc.addEventListener('pointermove',e=>{const d=TB&&TB.drag;if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y,n=performance.now(),dt=Math.max(.008,(n-d.t)/1000);
+  TB.ry+=dx*.55;TB.rx-=dy*.55;TB.vy=TB.vy*.5+dx*.55/dt*.5;TB.vx=TB.vx*.5-dy*.55/dt*.5;TB.moved+=Math.abs(dx)+Math.abs(dy);d.x=e.clientX;d.y=e.clientY;d.t=n});
+ const up=()=>{if(!TB||!TB.drag)return;if(performance.now()-TB.drag.t>90)TB.vx=TB.vy=0;TB.drag=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
+ addEventListener('resize',()=>{if(state==='tablet')tabLay()})}
+function tabClose(){if(state!=='tablet')return;const t=TB;TB=null;state='play';$('tabov').classList.remove('on');hudC.rc=null;
+ if(t&&t.fresh&&!P.tabTip){P.tabTip=1;toast('Turn the stone over to see where the next one is!')}}
+/* until each is painted (part 2): a placeholder front, and on the back the next place's own journal painting */
+for(let i=0;i<TABN;i++){JPIC['st_'+i]=JPIC['st_'+i]||JPIC.st_ph;const nx=TABAT[i+1];JPIC['sb_'+i]=JPIC['sb_'+i]||(nx==='spring'?JPIC.sbx_spring:nx&&nx!=='edge'&&JPIC['l_'+nx]||JPIC.sbx_beach)}
+$('tbTurn').addEventListener('click',tabTurn);$('tbClose').addEventListener('click',tabClose);
+$('tabov').addEventListener('click',e=>{if(e.target===$('tabov')&&!(TB&&TB.moved>6))tabClose()});
+$('jrnl').addEventListener('click',e=>{if(e.target.closest('[data-jturn]')){JST^=1;jrDirty=1;uiSnd('click');jrRender()}});
 prfShow();boot();requestAnimationFrame(frame);
 
 })();
@@ -12246,6 +12747,18 @@ body.pad #coPCcopy{display:none}
 #options #ctlRows .row span:last-child{font-size:18px;line-height:17px}
 @media(max-height:620px){#ctlRows{--kw:150px;--rh:44px}#ctlRows .key{font-size:14px}#options #ctlRows .row span:last-child{font-size:16px;line-height:15px}}
 @media(max-height:460px) and (orientation:landscape){#ctlRows{--kw:128px;--rh:34px}#ctlRows .key{font-size:12px}#options #ctlRows .row span:last-child{font-size:13px;line-height:12px}}
+
+/* your tag, top right of the Friends screen (tap to copy it); in Options, Player it has its own row (.cotag: dg236) */
+.mpanel h2.hrow{display:flex;align-items:center;gap:12px}
+.ptag{margin:0 0 0 auto;padding:2px 4px;border:0;background:none;font:400 20px/1.2 'Tooth and Claw Carved',sans-serif;color:#cbbd9f;text-shadow:0 2px 0 rgba(20,14,10,.8);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.ptag b{font-weight:400;color:#efe6c8}.ptag:empty{display:none}
+#optPl .plgrid{display:grid;grid-template-columns:1fr 1fr auto;column-gap:14px;row-gap:6px;align-items:center}#optPl .plgrid .lbl{margin:4px 0 0}#optPl #coName,#optPl .pcw{position:relative;flex:1;min-width:0;display:flex}#optPl .pcw .cotag{flex:1;padding-left:44px;padding-right:44px}
+#optPl .pceye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:28px;padding:2px 4px;border:0;background:none;color:#cbbd9f;cursor:pointer;-webkit-tap-highlight-color:transparent}#optPl .pceye svg{width:100%;height:100%;display:block}#optPl .pceye:hover,#optPl .pceye:focus-visible{color:#efe6c8}
+#optPl #coTagCopy,#optPl #coPCcopy,#optPl #coPCgo{flex:none;width:110px;padding-left:0;padding-right:0}/* Copy, Copy and Use the same size (dg241) */
+@media(max-height:460px){#optPl #coTagCopy,#optPl #coPCcopy,#optPl #coPCgo{width:88px}}
+#optPl .cotag{width:100%;min-width:0;box-sizing:border-box}#optPl #coName,#optPl .plgrid .cotag{letter-spacing:1px!important}/* a 10-letter name and its _1234 fit, even all Ws (dg238) */
+#optPl .cotag{flex:1;min-width:0;text-align:center;user-select:text;-webkit-user-select:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:460px){.ptag{font-size:17px}}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and

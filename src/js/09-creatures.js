@@ -139,7 +139,7 @@ function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Ma
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
 function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):1;reseed(WSEED);
- EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();apxGen();EDGE_DEEP=true;
+ EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();apxGen();storyGen();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
@@ -892,12 +892,16 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    its path (at most 80 px/s) and sinks back gently (25 px/s) after, so a cliff edge passing underneath no longer jerks it
    up or drops it. With cliffs about, airborne flyers also keep a little higher (pteros +30 px, quetz +20). Both blend in
    with height above the ground, so landing, perching and dives still meet the ground itself */
-function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
- for(let k=1;k<=5;k++){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- /* and all round (1.5, 3 and 4.5 tiles): a flyer circling meets cliffs from the side, where looking along its heading
-    missed them, and the drawn height then snapped up a whole level as the edge passed under it */
- for(const r of[1.5,3,4.5])for(let a=0;a<8;a++){const x=d.x+Math.cos(a*.7854)*r,y=d.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
- d.gb+=Math.max(-dt*25,Math.min(dt*100,m-d.gb))}
-const flyH=(d,g)=>{const w=Math.min(1,(d.alt||0)/30),lift=CLS.length?(d.k==='quetz'?20:30):0;return g+(Math.max(g,d.gb??g)+lift-g)*w};
+/* (dg263) eased, not stepped: a soft spring (glide) with a long look ahead (12 tiles, about two seconds of flight) and
+   all round (to 6 tiles), so it starts rising early and slowly, eases to a stop, and settles back the same way; and the
+   drawn height no longer snaps up to the ground when the smoothed level lags under it (it only keeps clear of it) */
+function glide(o,k,tg,dt,w,up,dn){const kv=k+'v';let x=o[k],v=o[kv]||0;const n=Math.max(1,Math.ceil(dt/.034)),h=dt/n;
+ for(let i=0;i<n;i++){v+=(w*w*(tg-x)-2*w*v)*h;v=Math.max(-dn,Math.min(up,v));x+=v*h}o[k]=x;o[kv]=v}
+function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;d.gbv=0;return}let m=g;const c=Math.cos(d.ang),s=Math.sin(d.ang);
+ for(let k=1.5;k<=12;k+=1.5){const x=d.x+c*k,y=d.y+s*k;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ /* and all round: a flyer circling meets cliffs from the side, where looking along its heading misses them */
+ for(const r of[2,4,6])for(let a=0;a<8;a++){const x=d.x+Math.cos(a*.7854)*r,y=d.y+Math.sin(a*.7854)*r;if(x>1&&y>1&&x<N-1&&y<N-1)m=Math.max(m,gz(x,y))}
+ glide(d,'gb',m,dt,1.6,55,22)}
+const flyH=(d,g)=>{const a=d.alt||0,w=Math.min(1,a/30),lift=CLS.length?(d.k==='quetz'?20:30):0,b=g+((d.gb??g)+lift-g)*w;return Math.max(b,g-a+Math.min(a,8))};
 function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
 /* ----

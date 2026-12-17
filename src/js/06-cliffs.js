@@ -260,6 +260,9 @@ function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null
    const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1),fx=c.x+c.nx*.55,fy=c.y+c.ny*.55,tx=c.x-c.nx*.3,ty=c.y-c.ny*.3;
    /* (the top to step off onto must be at the vine's own top: a lower wall standing right against a taller one, with no
       ledge between, had a vine to half way that then dropped you on the top of the tall one; dg225) */
+   /* one level only: no double vines (a face two levels high, or a short lip between two): the climb went wrong part way.
+      To get up two levels you find a ramp or another vine (dg244) */
+   if(h1-h0>CTH*1.5)continue;
    if(!walk(fx,fy)||Math.abs(cliffH(fx,fy)-h0)>4)continue;{const et=edgeTop(tx,ty);if(!(et!=null&&Math.abs(et-h1)<6)&&!(walk(tx,ty)&&Math.abs(cliffH(tx,ty)-h1)<4))continue}
    const v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1};all.push(v);if(VINES.length<want){VINES.push(v);c.vine=v}else VRES.push(v)}}
  let l1=0,l2=0;for(let k=0;k<n*n;k++){if(PHG[k]>CTH*.5)l1++;if(PHG[k]>CTH*1.5)l2++}logEv(`cliffs: ${RMP.length} ramps, ${CLS.length} wall pieces, ${VINES.length} vines, ${(l1/(n*n)*100).toFixed(1)}% raised, ${(l2/(n*n)*100).toFixed(1)}% two levels`);

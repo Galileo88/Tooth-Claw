@@ -344,7 +344,7 @@ const netMe=()=>{const s=svPick(P,SV_PP);s.inv=Object.assign({},P.inv);return s}
    shows each other on the map, and can't hurt each other. Anyone not in your band your blows and arrows hit. Leaving a
    band is instant and announced. The host keeps the band table (NET.bd: pid -> band) and passes offers and blows on */
 let NNAME=(()=>{let s='';try{s=localStorage.getItem('tcName')||''}catch(e){}return s.trim().slice(0,14)||('Player '+NPID.slice(-3).toUpperCase())})();
-function netSetName(v){v=String(v||'').trim().slice(0,14);if(!v||v===NNAME)return;NNAME=v;try{localStorage.setItem('tcName',v)}catch(e){}if(P)P.pnm=v;if(typeof clClaimTag==='function')clClaimTag()}
+function netSetName(v){v=String(v||'').trim().slice(0,NNMAX);if(!v||v===NNAME)return;NNAME=v;try{localStorage.setItem('tcName',v)}catch(e){}if(P)P.pnm=v;if(typeof clClaimTag==='function')clClaimTag();if(typeof tagCorner==='function')tagCorner()}
 const netOthers=()=>NET.role==='host'?PL.slice(1):Object.values(NET.others);
 const netPById=pid=>pid===NPID?P:netOthers().find(p=>p.pid===pid);
 const netName=pid=>pid===NPID?NNAME:((netPById(pid)||{}).pnm||'A player');
@@ -375,7 +375,19 @@ function netBandSet(m){const old=NET.bd||{};if(NET.role!=='host')NET.bd=m.bd||{}
   else{toast(`${netName(ev.a)} joined your tribe`);netSendFog(ev.a)}}
  if(ev&&ev.k==='leave'){if(ev.who===NPID)toast('You have gone your own way');else if(old[NPID]&&old[NPID]===ev.band)toast(`${netName(ev.who)} has gone their own way`)}
  if(MENU==='coop')coopSync()}
-function netOffered(from,nm){NET.myOff={from,nm,t:performance.now()};toast(`${nm} invites you to their tribe: Pause, Multiplayer, This world to accept`);if(MENU==='coop')coopSync()}
+function netOffered(from,nm){const o=NET.myOff={from,nm,t:performance.now()};
+ askPush({key:'tribe',q:`Join ${nm}'s tribe?`,yes:()=>{if(NET.myOff===o){NET.myOff=null;netBandAct('bacc',{from})}},no:()=>{if(NET.myOff===o)NET.myOff=null},gone:()=>{if(NET.myOff===o)NET.myOff=null}});if(MENU==='coop')coopSync()}
+/* Yes / No questions in game, in the toast's spot, one at a time: a tribe invite (gone after 10 s: they ask again) or a
+   friend request (after 10 s it waits on the Friends screen). Y / N keys too (dg243, dg244) */
+let ASKQ=[],ASK=null;
+function askPush(a){ASKQ=ASKQ.filter(x=>x.key!==a.key);if(ASK&&ASK.key===a.key){clearTimeout(ASK.t);ASK=null}ASKQ.push(a);askNext()}
+function askNext(){const e=$('askPop');if(!e||ASK)return;const a=ASKQ.shift();if(!a){e.classList.remove('on');document.body.classList.remove('asking');return}ASK=a;
+ $('taQ').textContent=a.q;e.classList.add('on');document.body.classList.add('asking');document.body.style.setProperty('--askH',e.offsetHeight+'px');
+ const bar=e.querySelector('.tabar i');bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;bar.style.transition='width 10s linear';bar.style.width='0%';
+ a.t=setTimeout(()=>{if(ASK!==a)return;ASK=null;a.gone&&a.gone();askNext();if(MENU==='coop')coopSync()},10000)}
+function askAnswer(yes){const a=ASK;if(!a)return;clearTimeout(a.t);ASK=null;uiClick();(yes?a.yes:a.no)&&(yes?a.yes:a.no)();askNext();if(MENU==='coop')coopSync()}
+$('taYes').onclick=()=>askAnswer(true);$('taNo').onclick=()=>askAnswer(false);
+addEventListener('keydown',e=>{if(!ASK||e.repeat||/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||''))return;if(e.code==='KeyY')askAnswer(true);else if(e.code==='KeyN')askAnswer(false)});
 /* maps: sent whole once on banding, merged (each place the better seen of the two); then each device sees round its bandmates */
 function netSendFog(to){const f=svFog();if(!f)return;if(NET.role==='host'){const w=NET.conns.find(c=>c.pid===to);if(w)w.send({t:'fog',f})}else if(NET.hc)NET.hc.send({t:'fog',to,f})}
 function netFogMerge(str){if(!str)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99}const S=FOG.seen,a=str.split(',').map(Number);let k=0;
@@ -404,12 +416,12 @@ function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Fi
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function netBandHTML(){if(NET.role!=='host'&&NET.role!=='guest')return'';const mates=bandMates(),me=bandOf(NPID);let h='<p class="lbl">Your tribe</p>';
  h+=`<p class="msub">${mates.length?'With '+mates.map(p=>esc(p.pnm||'a player')).join(', '):'On your own'}</p>`;
- const o=NET.myOff;if(o&&performance.now()-o.t<90000&&!sameBand(NPID,o.from))h+=`<button class="mb sel" id="coAcc">Join ${esc(o.nm)}'s tribe</button>`;
+ const o=NET.myOff;/* (an invite to you pops up in game: askPush) */
  for(const p of netOthers())if(p.alive&&p.pid&&!sameBand(NPID,p.pid)&&!(o&&o.from===p.pid&&performance.now()-o.t<90000)&&Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)<8)h+=`<button class="mb" data-boff="${esc(p.pid)}">Invite ${esc(p.pnm||'them')} to your tribe</button>`;
  if(me)h+=`<button class="mb" id="coLeave">Leave your tribe</button>`;return h}
-const netNameHTML=()=>`<p class="lbl">Your name</p><input id="coName" class="cocodein" style="font-size:20px;letter-spacing:1px" maxlength="14" autocomplete="off" value="${esc(NNAME)}"><p class="msub" id="coTag">${CL.tagOk===NNAME+'_'+NTAGN?'Everyone sees you as '+esc(NNAME)+'. Friends add you with your tag, '+esc(netTag())+'.':'Checking your tag…'}</p>`;/* (the number is only for adding you; the game shows the name: dg232) */
+const NNMAX=10;/* longest name: with its _1234 it still fits the Player tag box (dg238) */
+const netNameHTML=()=>`<div class="plgrid"><p class="lbl">Your name</p><p class="lbl">Player tag</p><span></span><input id="coName" class="cocodein" maxlength="${NNMAX}" autocomplete="off" value="${esc(NNAME)}"><div id="coTag" class="cocodein cotag">${NTAGN?esc(netTag()):'Getting it…'}</div><button class="mb" id="coTagCopy"${NTAGN?'':' disabled'}>Copy</button></div>`;/* name and tag side by side, then the other-device box, then your player code (dg237) */
 function netBandBind(){const q=id=>$(id);if(q('coName')){q('coName').onchange=e=>netSetName(e.target.value);q('coName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();e.stopPropagation()}}
- if(q('coAcc'))q('coAcc').onclick=()=>{const o=NET.myOff;NET.myOff=null;if(o)netBandAct('bacc',{from:o.from});coopSync()};
  if(q('coLeave'))q('coLeave').onclick=()=>{netBandAct('bleave');};
  for(const b of document.querySelectorAll('[data-boff]'))b.onclick=()=>{netBandAct('boff',{to:b.dataset.boff});b.textContent='Invite sent';b.disabled=true}}
 
@@ -518,7 +530,7 @@ function netStatus(s){NET.status=s||'';for(const e of document.querySelectorAll(
 /* the multiplayer screens: Join World (title: a room code, your friends, the worlds you've played) and Multiplayer
    (pause: make this world multiplayer / its room code, who's here, your tribe; your friends, to invite). Your name and
    player code are in Options, Player */
-function coopSync(){if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
+function coopSync(){if(typeof tagCorner==='function')tagCorner();if(MENU==='coop')worldSync();else if(MENU==='join')joinSync();else if(MENU==='friends')friendsSync();else if(MENU==='options'&&OPT_TAB==='pl')optPlSync()}
 function joinSync(){const b=$('joinBody');if(!b)return;
  b.innerHTML=`<p class="msub">Type the room code your friend sees.</p><input id="coCode" class="cocodein" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="CODE"><button class="mb sel" id="coJoin">Join</button>`+clHTML();
  netStatus(NET.status);clBind();const q=id=>$(id);
@@ -527,18 +539,24 @@ function joinSync(){const b=$('joinBody');if(!b)return;
 const netWho=()=>{const L=NET.role==='host'?[NNAME,...PL.slice(1).map(p=>p.pnm||'a friend')]:[NET.hostName||'the host',...Object.values(NET.others).filter(p=>p.pid!==NET.hostPid).map(p=>p.pnm||'a friend'),NNAME];return[...new Set(L)].map(esc).join(', ')};
 function worldSync(){const b=$('coBody');if(!b)return;let h='';
  const cp=`<button class="mb" id="coCopy">Make a single-player copy</button>`;
- if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code (${n} of ${NMAX} players).</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
- else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Here: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
+ if(NET.role==='host'){const n=NET.conns.length+1;h=`<p class="lbl">Room code</p><p class="cocode">${NET.code}</p><p class="msub">Friends tap Join World and type this code. Players: ${n} of ${NMAX}.</p><p class="msub">Playing: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}${cp}`}
+ else if(NET.role==='guest')h=`<p class="msub">You're in ${esc(NET.hostName||'a friend')}'s world.</p><p class="msub">Playing: ${netWho()}</p><p id="coPing" class="msub"></p>${netBandHTML()}<button class="mb" id="coStop">Leave</button>`;
  else if(DEATH==='perma')h=`<p class="msub">Permadeath worlds can't be made multiplayer.</p>`;
- else if(!WMP)h=`<p class="msub">This is a single-player world. Making it multiplayer puts it online so up to 3 friends can join, now or later. It stays online until you delete it. Yours online: ${clOwned()} of ${CL_MAX}.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;
+ else if(!WMP)h=`<p class="msub">Let up to 3 friends play in this world with you.</p><button class="mb sel" id="coMake">Make this a multiplayer world</button>`;/* (plain words, for kids too: dg235) */
  else h=`<button class="mb sel" id="coHost">Share this world</button>${cp}`;
- b.innerHTML=h+frHTML();netStatus(NET.status);netBandBind();frBind();if(Date.now()-(CL.frT||0)>8000)frRefresh();
+ b.innerHTML=h;netStatus(NET.status);netBandBind();/* (friends have their own screen now, not here: dg236) */
  const q=id=>$(id);if(q('coHost'))q('coHost').onclick=()=>netHost(WCODE||undefined);
- if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to put it online';return}WMP=true;DEATH='things';netHost();worldSync()};
+ if(q('coMake'))q('coMake').onclick=()=>{const b=q('coMake');if(clFull()){netStatus(CL_FULLMSG);return}if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Tap again to say yes';return}WMP=true;DEATH='things';netHost();worldSync()};
  if(q('coCopy'))q('coCopy').onclick=()=>netSpCopy();
  if(q('coStop'))q('coStop').onclick=()=>{const g=netStop();if(g)toTitle()}}
+/* names over the other players (never over you) when the world's host has Show names on (New Game, or Options, Game): dg237 */
+function nmTags(){const box=$('nmTags');if(!box)return;const L=state==='play'&&NET.role&&WSET.nm&&R3.ok?netOthers().filter(p=>p.alive&&p._x!=null):[];
+ while(box.children.length<L.length){const d=document.createElement('div');d.className='nmtag';box.appendChild(d)}
+ for(let i=0;i<box.children.length;i++){const e=box.children[i],p=L[i];if(!p){if(e.style.display!=='none')e.style.display='none';continue}
+  const x=p._x,y=p._y,[X,Y]=prj(x,y,gz(x,y)+(p.jz||0)),sx=(X*S-(R3.offX||0))/DPR,sy=((Y-25)*S-(R3.offY||0))/DPR,t=p.pnm||'A player';
+  if(e.textContent!==t)e.textContent=t;e.style.display='';e.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`}}
 /* Options, Player: your name (and the tag friends know you by) and your player code */
-function optPlSync(){const b=$('optPl');if(!b)return;b.innerHTML=netNameHTML()+netCodeHTML();netBandBind();netCodeBind();netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
+function optPlSync(){const b=$('optPl');if(!b)return;b.innerHTML=netNameHTML()+netCodeHTML();netBandBind();netCodeBind();{const c=$('coTagCopy');if(c)c.onclick=e=>{if(!NTAGN)return;btnPress(c,e.detail>0);clCopy(netTag(),null,c)}}netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
 /* after a reload into the host's world size, join again by itself */
 addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */

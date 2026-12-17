@@ -17,3 +17,7 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #cv{cursor:default}body.spin #cv{cursor:grabbing}body.touch #bTurn{display:none}
 .pn{background:var(--panel);border:3px solid var(--edge);box-shadow:inset 0 0 0 2px var(--hi),0 4px 0 rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* names over the other players (Show names: dg237) */
+#nmTags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.nmtag{position:absolute;left:0;top:0;white-space:nowrap;font:400 15px/1 'Tooth and Claw Carved',sans-serif;color:#f3ead2;text-shadow:-1px -1px 0 #1b1611,1px -1px 0 #1b1611,-1px 1px 0 #1b1611,1px 1px 0 #1b1611,0 2px 0 #1b1611;will-change:transform}

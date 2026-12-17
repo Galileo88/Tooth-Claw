@@ -15,7 +15,10 @@ const LMT={
  spring:{nm:['The Warm Pool','Steaming Springs','Ember Pool'],what:'A hot spring'},
  look:{nm:['The High Stone','Sky Rock','The Far Stone','Wind Rock','The Lone Spire','Cloud Rock','The Watch Stone','Sun Rock','Moss Top','The Tall Stone'],what:'A lookout'},
  tar:{nm:['The Black Mire','The Sinking Pit','Tar Hollow'],what:'A tar pit'},
- tusk:{nm:['Tusk Hollow','The Long Sleep','Ivory Field'],what:'A mammoth graveyard'}};
+ tusk:{nm:['Tusk Hollow','The Long Sleep','Ivory Field'],what:'A mammoth graveyard'},
+ /* placed by storyGen (31), after everything else: dg246 */
+ volc:{nm:['The Burning Mountain','Smoke Peak','Fire Mountain'],what:'A volcano'},
+ life:{nm:['The Elder Tree','The Mother Tree','The First Tree'],what:'The great tree'}};
 /* what each world gets, in order of placing: [kind, islands to try (0 main, 1 frozen, 2 fire, 3 green), biomes to try];
    the first LMN of them. A kind with nowhere suitable is skipped */
 const LMPLAN=[['look',[0],null],['rook',[0,2],[7,8,6,5]],['skel',[0],[2,15,6]],['tar',[0,3],[6,2,15]],['spring',[2,1],[8,7,10,9]],['tusk',[1],[10,9]],
@@ -401,13 +404,13 @@ function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.i
  if(springAt(P.x,P.y)){if(dep>1.2){if(!P.scaldW){P.scaldW=1;ftext(P.x,P.y-.3,'Scalding!','#ff9a6a',34)}hurtP(dt*16,'scald');return}
   P.scaldW=0;if(!P.soak){P.soak=1;ftext(P.x,P.y-.3,'Warm water','#ffc27a',34);DID().soak=1}P.warmT=Math.max(P.warmT||0,90);P.chill=Math.max(0,(P.chill||0)-dt/2);
   if(!P.ex)P.sta=Math.min(100,P.sta+dt*12);if(P.hp<100)P.hp=Math.min(100,P.hp+dt*.6)}else P.soak=0}
-function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;
+function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;storyTick(dt);
  for(const p of LMPOOL)if(p.t==='spring'&&Math.abs(p.x-P.x)<30&&Math.abs(p.y-P.y)<30){if(R()<dt*6){const a=R()*TAU,r=Math.sqrt(R())*p.r*.9;steam(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,3,.8)}
   for(const s of p.sub)if(R()<dt*1.5)steam(s.x+(R()-.5)*s.r,s.y+(R()-.5)*s.r,2,.6)}
  for(const g of GEYS)geyserTick(g,dt);
  if(lmCT>0&&(lmCT-=dt)<=0)$('lmCard').classList.remove('on');
  if((lmT-=dt)>0)return;lmT=.5;
- for(const L of LMS)if(!lmGot(L.id)&&Math.hypot(P.x-L.x,P.y-L.y)<(L.t==='skel'?11:L.t==='look'?7:L.t==='tar'||L.t==='spring'?9:8.5))lmFound(L);
+ for(const L of LMS)if(!lmGot(L.id)&&Math.hypot(P.x-L.x,P.y-L.y)<(L.t==='volc'?(VOLC?VOLC.rb+9:18):L.t==='life'?14:L.t==='skel'?11:L.t==='look'?7:L.t==='tar'||L.t==='spring'?9:8.5))lmFound(L);
  /* now and then an animal comes to a pool's edge: the tar takes it; at the spring it slips into the deep water */
  for(const p of LMPOOL){const d=Math.hypot(P.x-p.x,P.y-p.y);if(d>48)continue;const t=LURE.get(p);if(t==null){LURE.set(p,now+20+R()*20);continue}
   if(now>t){LURE.set(p,now+(p.t==='tar'?110+R()*140:240+R()*240));poolLure(p)}}
@@ -476,10 +479,19 @@ function lookOut(p){if(!lmLooked(p.lm))(P.lmR||(P.lmR=[])).push(p.lm);fogReveal(
  if(P.map)setTimeout(()=>{if(state==='play')openMap()},1200)}
 
 /* ---------- the Use button at a landmark (iTarget): only the rookery's eggs ---------- */
-function lmTarget(){for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
+/* the tar pit's edge (dg265, story step 3): stand on dry ground beside the tar and dip a stick in; one stick makes one
+   tar stick (for the great canoe). Only from the edge: stuck in the tar you've other things to worry about */
+function tarEdge(){if(P.swim||P.inTar||P.riding||!LMPOOL.some(p=>p.t==="tar"&&Math.abs(p.x-P.x)<p.r+3&&Math.abs(p.y-P.y)<p.r+3))return null;
+ for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(tarAt(x,y))return{a:a*PI/4,x,y}}return null}
+function lmTarget(){{const tb=tabNear();if(tb)return{k:'lmtab',p:tb,label:'Look at the stone'}}{const e=tarEdge();if(e)return{k:'lmtar',a:e.a,x:e.x,y:e.y,label:P.inv.wood>0?'Dip stick in tar':'Tar: needs a stick'}}
+ for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
   for(let i=0;i<ROOKN.length;i++){if(!(p.eg[i]>0))continue;const w=lmPt(p,ROOKN[i][0],ROOKN[i][1]);if(Math.hypot(w[0]-P.x,w[1]-P.y)<.95)return{k:'lmegg',p,i,label:'Take pterosaur egg'}}}
  return null}
-function lmUse(t){const p=t.p;if(t.k==='lmegg'){grab(()=>{if(!(p.eg[t.i]>0))return;if(room('egg')<1){packFull();return}p.eg[t.i]--;give('egg',1);DID().pegg=1;rookAngry(p)},p)}}
+function lmUse(t){const p=t.p;if(t.k==='lmtab'){tabOpen(p);return}
+ if(t.k==='lmtar'){P.ang=t.a;if(!(P.inv.wood>0)){if(now-(P.tarNT||-9)>3){P.tarNT=now;toast('Bring sticks to dip in the tar')}return}
+  grab(()=>{if(!(P.inv.wood>0))return;if(room('tstick')<1&&P.inv.wood>1){packFull();return}P.inv.wood--;give('tstick',1);burst(t.x,t.y,'#141016',7,3,.6);
+   if(AC&&!muted)sPlay(sPick('ptar',TSTEPS),TSTEPV*vjit(.1),0,pjit('ptar',.06),0,.9);if(!P.tstT){P.tstT=1;toast('A tar stick! Sticky and black.')}});return}
+ if(t.k==='lmegg'){grab(()=>{if(!(p.eg[t.i]>0))return;if(room('egg')<1){packFull();return}p.eg[t.i]--;give('egg',1);DID().pegg=1;rookAngry(p)},p)}}
 
 /* ---------- on the map ---------- */
 /* each landmark found: a little mark in red ochre, as if painted, with its name */
@@ -490,8 +502,10 @@ function lmGlyph(g,t,u){g.beginPath();
  else if(t==='look'){g.moveTo(-3,6);g.lineTo(-2,-2);g.lineTo(0,-7);g.lineTo(2,-3);g.lineTo(3,6);g.closePath()}
  else if(t==='tar'){g.moveTo(-6,3);g.quadraticCurveTo(-6,-2,0,-1);g.quadraticCurveTo(6,-2,6,3);g.closePath();g.moveTo(-2,-4);g.arc(-2,-4,1.2,0,TAU);g.moveTo(3,-6);g.arc(2,-6,1,0,TAU)}
  else if(t==='rook'){g.moveTo(-8,-1);g.lineTo(-3,-3);g.lineTo(0,1);g.lineTo(3,-3);g.lineTo(8,-1);g.moveTo(0,1);g.lineTo(0,4)}
+ else if(t==='volc'){g.moveTo(-9,6);g.lineTo(-3,-3);g.lineTo(3,-3);g.lineTo(9,6);g.closePath();g.moveTo(0,-5);g.quadraticCurveTo(-3,-8,0,-10);g.quadraticCurveTo(3,-12,1,-15)}
+ else if(t==='life'){g.moveTo(0,7);g.lineTo(0,-1);g.moveTo(-3,7);g.lineTo(0,3);g.lineTo(3,7);g.moveTo(6,-5);g.arc(0,-5,6,0,TAU)}
  g.lineCap='round';g.lineJoin='round';g.lineWidth=4.2;g.strokeStyle='#24130a';g.stroke();g.lineWidth=2;g.strokeStyle='#d0753c';g.stroke();
- if(t==='look'||t==='tar'){g.fillStyle='#d0753c';g.fill()}}
+ if(t==='look'||t==='tar'||t==='volc'||t==='life'){g.fillStyle='#d0753c';g.fill()}}
 function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
  for(const L of LMS){if(!lmGot(L.id))continue;const[X,Y]=at(L.x,L.y);g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.3*F,1.3*F);lmGlyph(g,L.t);g.restore();
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='top';g.textAlign='center';g.lineJoin='round';const ty=Math.round(Y+12*F);

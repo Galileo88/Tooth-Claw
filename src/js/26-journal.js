@@ -4,7 +4,7 @@
    world (P.jr, a flat list). Each picture is drawn from the game's
    own model or icon, painted in ochre like the achievements. */
 const BION={1:'beaches',2:'plains',3:'jungle',4:'swamps',5:'pine forest',6:'badlands',7:'rocky highlands',8:'volcanic fields',9:'snowfields',10:'tundra',11:'frozen lakes',15:'tall grass'};
-const JRG=[['cre','Creatures'],['plant','Plants'],['food','Food'],['mat','Materials'],['tool','Tools'],['gear','Gear'],['build','Builds'],['land','Places']];
+const JRG=[['cre','Creatures'],['plant','Plants'],['food','Food'],['mat','Materials'],['tool','Tools'],['gear','Gear'],['build','Builds'],['land','Places'],['story','Story']];
 const JRE=[];
 /* creatures: k, name, words; danger/strength/where/gives come from the game's own numbers */
 [['compy','Compsognathus','A tiny dinosaur, about the size of a chicken. Compys live in groups and eat leftover meat and eggs. They run away from you. Hatch a compy egg in a nest box to get a pet compy!'],
@@ -42,6 +42,7 @@ const JRE=[];
  ['pine','Pine','A tall tree that stays green all year. Chop it for logs.',['pine'],'log,wood,tseed'],
  ['cyp','Swamp cypress','A tree that grows in swamps, with its roots in the water.',['cyp'],'log,wood,tseed'],
  ['palm','Palm','Shake it for coconuts, or chop it for logs.',['palm'],'coco,log,wood'],
+ ['anc','Ancient tree','A giant old tree on the green island. Its wood is very hard: bring more than one axe!',['anc'],'alog,wood'],
  ['dead','Dead tree','A bare, grey tree. It still gives good wood.',['dead'],'log,wood,tseed'],
  ['spine','Snow pine','A pine tree that grows in the snow.',['spine'],'log,wood,tseed'],
  ['bush','Berry bush','Pick its berries. Cut it with a sickle to get even more.',['bush'],'berry,fiber,bseed'],
@@ -60,7 +61,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
 /* materials */
-[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
+[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
  ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
@@ -103,13 +104,28 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['spring','Hot water with a geyser. The shallow water heals you, but deep water burns!',null],
  ['look','A tall rock covered in vines. Climb to the top to see far away.','lmlook'],
  ['tar','A pool of sticky black tar. Animals that walk in get stuck.','lmtar'],
- ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk']]
+ ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk'],
+ ['volc','A mountain of fire on the fire isle. Smoke pours out of the top.',null],
+ ['life','A giant tree on the green isle, older than anything else. No axe can cut it.','lmlife']]
  .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k].what,d,src:m?{md:m}:{pool:1}}));
 /* how each one treats you, as the game plays it (PCHASE hunters, herd animals that defend themselves, the timid) */
 const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
  quetz:'Leaves you alone unless you attack it',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
+/* the story (31): the ten painted stones, as you read them */
+/* (dg276) the tribe's own words: they painted each stone where it happened, as they went. nx: the game's hint to the next */
+const STORY=[['The Storm','A storm broke our boat on these rocks. The waves carried us onto this beach.','Next stone: by the giant bones.'],
+ ['The Giants','Huge beasts walked this land. We hid behind old bones so they would not see us.','Next stone: by the warm water that smokes.'],
+ ['The First Fire','We found warm water that smokes. We made our first fire here and sat close to stay warm.','Next stone: by the tall rock that touches the sky.'],
+ ['The Lookout','One of us climbed this tall rock. From the top we saw the whole land and other islands.','Next stone: where the flying beasts nest.'],
+ ['Taken','A giant flying beast grabbed one of us and flew off to its nest.','Next stone: by the black sticky pool.'],
+ ['The Hunt','A mammoth got stuck in this black sticky pool. We worked together and won.','Next stone: by the giant tusks on the frozen island.'],
+ ['The Long Winter','Winter came. We walked across the frozen island in a long line.','Next stone: by the mountain of fire.'],
+ ['Fire Mountain','The mountain woke up with fire and smoke. Our homes burned, and we ran.','Next stone: by the biggest tree of all.'],
+ ['Building Boats','Under the great tree we cut logs and built boats.','Next stone: at the far end of the green island.'],
+ ['To the Edge','We built a great canoe and sailed away to the edge of the world.','Build the Great Canoe and follow them.']];
+STORY.forEach(([n,d,nx],i)=>JRE.push({id:'s:'+i,g:'story',k:String(i),n,d,nx,src:{}}));
 const JRI={};JRE.forEach((e,i)=>{e.i=i;JRI[e.id]=e});
 
 /* ---------- what you have learned ----------
@@ -216,6 +232,7 @@ const JPIC=(()=>{const T={};
   cut(()=>{l([[50,40],[56,52],[50,62]],1.6);l([[72,32],[72,50],[70,62]],1.6);l([[92,42],[88,54],[92,62]],1.6);l([[34,52],[100,50]],1.6)})});
  /* ---- plants ---- */
  D('p_tree',({e,t})=>{t(69,92,69,52,11,7);t(69,90,58,94,5,2);t(69,90,80,94,5,2);e(69,36,27,18);e(48,45,16,12);e(90,45,16,12);e(69,20,17,12)});
+ D('p_anc',({e,t})=>{t(69,93,69,20,9,4);t(69,91,56,95,5,2);t(69,91,82,95,5,2);t(69,56,50,47,3,2);t(69,53,89,44,3,2);e(48,44,13,6);e(91,41,13,6);e(69,20,25,11);e(50,24,12,7);e(88,24,12,7);e(69,9,14,7)});
  D('p_pine',({t,p})=>{t(69,93,69,78,7,6);p([[38,82],[100,82],[69,52]]);p([[45,64],[93,64],[69,32]]);p([[52,46],[86,46],[69,10]])});
  D('p_spine',({t,p})=>{t(69,93,69,82,7,6);for(const[y,w,h]of[[86,30,20],[70,26,20],[55,21,19],[41,16,18],[28,11,18]])p([[69-w,y+3],[69-w*.6,y-3],[69,y-h],[69+w*.6,y-3],[69+w,y+3],[69+w*.45,y],[69,y+1],[69-w*.45,y]])});
  D('p_cyp',({p,e,l})=>{p([[52,92],[86,92],[75,74],[73,28],[65,28],[63,74]]);e(69,22,30,10);e(48,28,14,7);e(90,28,14,7);e(69,12,16,7);
@@ -230,6 +247,8 @@ const JPIC=(()=>{const T={};
  D('l_rook',({p,e,l,cut})=>{p([[28,93],[38,62],[44,42],[56,30],[78,25],[94,31],[103,52],[110,93]]);cut(()=>{l([[48,56],[70,52],[96,58]],1.6);l([[42,74],[66,70],[104,76]],1.6)});
   e(60,28,11,4.5);e(88,30,9,4);l([[6,22],[14,15],[22,21],[30,15],[38,22]],3);l([[98,14],[106,7],[113,12],[120,7],[128,14]],3)});
  D('l_look',({e,l})=>{for(const[y,r]of[[86,22],[74,18],[62,15],[50,13],[38,12],[28,10]])e(69+(86-y)*.08,y,r,6.5);e(75,18,21,6);l([[84,90],[86,70],[82,52],[85,34],[86,20]],2.5)});
+ D('l_volc',({p,e,l})=>{p([[8,94],[52,30],[64,26],[76,27],[88,32],[130,94]]);e(70,20,9,5);e(60,12,7,5);e(74,6,6,4);l([[58,30],[50,52],[54,70]],2.4);l([[80,31],[90,54],[86,72]],2.4)});
+ D('l_life',({e,t,l})=>{t(69,95,69,52,30,18);for(const s of[-1,1]){l([[69+s*12,92],[69+s*28,90],[69+s*40,96]],5);l([[69+s*8,56],[69+s*26,42],[69+s*46,36]],5);l([[69+s*4,54],[69+s*12,38],[69+s*22,30]],4)}e(69,28,64,17);e(30,34,24,10);e(108,34,24,10);e(69,15,40,11)});
  D('l_tar',({e,l})=>{e(69,82,50,11);for(let x=46;x<=86;x+=8)l([[x,82],[x+4,62],[x+11,59]],3);e(100,74,8,6);l([[30,80],[22,64],[26,56]],3.5)});
  D('l_tusk',({e,l})=>{e(69,76,14,10);l([[80,80],[100,68],[110,52],[104,43]],5.5);l([[60,80],[42,68],[34,52],[40,43]],5);l([[14,90],[36,86]],3.5);e(14,90,3,3);e(36,86,3,3);l([[96,92],[120,88]],3.5);e(120,88,3,3)});
  D('p_tall',({l})=>{for(const[x,a,b]of[[40,-6,18],[48,4,10],[56,-10,6],[64,2,4],[72,12,8],[80,-4,12],[88,8,16],[96,-2,22],[104,10,26]])l([[x,93],[x+a*.4,60],[x+a,b+20]],3)});
@@ -252,6 +271,9 @@ const JPIC=(()=>{const T={};
  D('f_broth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(56,55,4,2);e(76,54,5,2.2);e(88,56,3,1.6)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('m_log',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
+  cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
+ D('m_tstick',({e,t})=>{t(26,86,92,30,4,3);e(98,25,11,9);e(104,36,3,5);e(93,35,2,3)});
+ D('m_alog',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
   cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
  D('m_cord',({l,cut})=>{const P=[];for(let a=0;a<15.5;a+=.45){const r=10+a*2.6+Math.sin(a*2.3)*2.5;P.push([66+Math.cos(a)*r*1.15+a*.6,58+Math.sin(a)*r*.8])}
   P.push([112,74],[120,86]);l(P,5.5);cut(()=>{for(let k=3;k<P.length-2;k+=3)l([[P[k][0]-1.5,P[k][1]-1.5],[P[k][0]+1.5,P[k][1]+1.5]],1.2)})});
@@ -322,13 +344,84 @@ const JPIC=(()=>{const T={};
  D('m_rock',({p,cut,l})=>{p([[26,90],[32,62],[50,44],[78,38],[102,50],[112,72],[108,90]]);cut(()=>{l([[60,46],[66,62],[60,76]],1.8);l([[66,62],[86,66]],1.6);l([[92,52],[96,70]],1.6)})});
  /* the iron things: drawn like their bone ones */
  for(const[a,b]of[['t_iclub','t_bclub'],['t_iknife','t_bknife'],['t_iaxe','t_baxe'],['t_ipick','t_bpick'],['t_ispear','t_bspear'],['t_iarrow','t_barrow'],['g_iarmor','g_barmor'],['g_ihelm','g_skull']])if(T[b])T[a]=T[b];
+ /* ---- the story stones (dg272): tall paintings, 100 wide by 140 high (jrMask fits them so). Fronts (st_N) tell
+    what happened at each place; backs (sb_N) show where the next stone stands, always with the little stone in it.
+    SP gives a painting the brush (k) and put(): any other painting, centred at (x, y), scaled, maybe mirrored ---- */
+ const SP=(n,f)=>T[n]=(g,s,wob,wm)=>{const k=K(g,s,wob,wm),put=(m,x,y,sc,fl)=>{g.save();g.translate((x+(fl?69:-69)*sc)*s,(y-50*sc)*s);if(fl)g.scale(-1,1);T[m](g,s*sc,wob,wm);g.restore()};f(k,put)};
+ /* people: standing (arms down, up, out, pointing), sitting, lying; feet at (x, y) */
+ const fig=({e,t,l},x,y,z=1,a='dn')=>{e(x,y-28*z,3.3*z,3.5*z);t(x,y-24*z,x,y-12*z,3.8*z,3.1*z);l([[x,y-12*z],[x-4.5*z,y]],2.5*z);l([[x,y-12*z],[x+4.5*z,y]],2.5*z);
+  const A={dn:[[-6,-13],[6,-13]],up:[[-7,-33],[7,-33]],out:[[-9,-20],[9,-20]],pt:[[-6,-13],[11,-25]],run:[[-8,-15],[8,-27]]}[a];for(const[dx,dy]of A)l([[x,y-22*z],[x+dx*z,y+dy*z]],2.1*z)};
+ const sit=({e,t,l},x,y,z=1,fl=1)=>{e(x,y-19*z,3.3*z,3.5*z);t(x,y-15*z,x-fl*1.5*z,y-4*z,3.8*z,3.2*z);l([[x-fl*1.5*z,y-4*z],[x+fl*6*z,y-4*z],[x+fl*7*z,y]],2.5*z);l([[x,y-12*z],[x+fl*6*z,y-8*z]],2.1*z)};
+ const lie=({e,t,l},x,y,z=1)=>{e(x-13*z,y-3.5*z,3.4*z,3.2*z);t(x-9*z,y-3*z,x+2*z,y-3*z,3.8*z,3.1*z);l([[x+2*z,y-3*z],[x+13*z,y-1.5*z]],2.5*z);l([[x+2*z,y-3*z],[x+12*z,y-5*z]],2.5*z);l([[x-6*z,y-3*z],[x-3*z,y+.5*z]],2.1*z)};
+ /* a canoe: a crescent, its ends swept up (dg275) */
+ const boat=({p},x,y,w,z=1)=>p([[x-w,y-9*z],[x-w*.85,y-2*z],[x-w*.5,y+3*z],[x,y+4*z],[x+w*.5,y+3*z],[x+w*.85,y-2*z],[x+w,y-9*z],[x+w*.78,y-5*z],[x+w*.45,y-1*z],[x,y],[x-w*.45,y-1*z],[x-w*.78,y-5*z]]);
+ const wave=({l},y,x0=4,x1=96,a=3,w=2.2)=>{const P=[];for(let x=x0;x<=x1;x+=8)P.push([x,y+((x-x0)/8%2?-a:a)]);l(P,w)};
+ const stone=({c,e,l,cut},x,y,z=1)=>{c([[x-4.5*z,y],[x-5.5*z,y-10*z],[x-3.5*z,y-16*z],[x+3.5*z,y-16*z],[x+5.5*z,y-10*z],[x+4.5*z,y]]);cut(()=>{e(x-1.6*z,y-11*z,1.2*z,1.2*z);l([[x+1.4*z,y-12*z],[x+1.4*z,y-4*z]],1*z);l([[x-1.6*z,y-8*z],[x-1.6*z,y-3*z]],1*z)})};
+ const ground=({l},y,w=2)=>l([[4,y],[96,y]],w);
+ const flame=({p},x,y,z=1)=>{p([[x-5*z,y],[x-3*z,y-9*z],[x-1*z,y-5*z],[x,y-14*z],[x+2*z,y-6*z],[x+4*z,y-10*z],[x+5*z,y]])};
+ const snow=({l},x,y,z=1)=>{l([[x-2*z,y],[x+2*z,y]],1);l([[x,y-2*z],[x,y+2*z]],1);l([[x-1.4*z,y-1.4*z],[x+1.4*z,y+1.4*z]],.9);l([[x-1.4*z,y+1.4*z],[x+1.4*z,y-1.4*z]],.9)};
+ /* 1. the beach where you wake: a storm, their boat breaking on the rocks, and you washed up on the sand */
+ SP('st_0',(k)=>{const{e,l,p}=k;e(26,12,16,7);e(48,9,20,8);e(72,12,17,7);l([[52,17],[45,29],[53,29],[44,44]],2.6);
+  p([[56,86],[64,64],[70,74],[77,58],[86,86]]);p([[14,62],[42,72],[40,78],[17,69]]);p([[48,70],[58,50],[63,53],[54,73]]);
+  for(const[x,y]of[[30,86],[44,90]]){e(x,y,2.8,3);l([[x,y-3],[x+3,y-9]],2)}wave(k,80,4,52);wave(k,94);wave(k,104,4,96,2.4,1.8);
+  ground(k,126);lie(k,50,124,1.7)});
+ /* 2. the bone field: huge beasts walk by; the people hide behind the old bones */
+ SP('st_1',(k,put)=>{const{l,e}=k;put('rex',52,32,.62);put('bronto',30,64,.38,1);
+  for(let x=18;x<=82;x+=9)l([[x,92],[x+4,108],[x+1,122]],3);l([[12,92],[90,90]],3.2);e(92,88,6,4);
+  sit(k,38,124,.95,-1);sit(k,60,124,.95);ground(k,127)});
+ /* 3. the hot spring: steam rising, their first fire, sitting round it under the stars */
+ SP('st_2',(k)=>{const{e,l}=k;for(const[x,y]of[[10,8],[24,18],[40,6],[14,32],[32,30]])e(x,y,1.5,1.5);
+  e(68,62,28,8);for(const x of[56,68,80])l([[x,54],[x-5,42],[x+3,30],[x-3,18],[x+2,8]],2.8);
+  flame(k,50,112,2.2);l([[34,114],[66,108]],3.6);l([[34,108],[66,114]],3.6);sit(k,18,124,1.35);sit(k,82,124,1.35,-1);ground(k,126)});
+ /* 4. the lookout spire: one climbs to the top and sees the land and the other islands */
+ SP('st_3',(k)=>{const{e,l,p,t}=k;t(52,128,52,40,22,8);p([[41,128],[52,44],[63,128]]);fig(k,52,38,.9,'pt');
+  e(16,92,12,5);e(84,86,14,6);e(86,106,9,4);wave(k,100,4,36,2,1.8);wave(k,114,66,96,2,1.8);for(const[x,y]of[[16,20],[84,18]])e(x,y,5,5);ground(k,130)});
+ /* 5. the rookery: a great pterosaur carries one of them off, the others reach up */
+ SP('st_4',(k,put)=>{const{l}=k;put('ptero',50,30,.78);fig(k,52,76,.75,'up');l([[48,54],[50,50]],2);
+  fig(k,26,122,1,'up');fig(k,74,122,1,'up');fig(k,50,126,.8,'up');ground(k,128)});
+ /* 6. the tar pit: a great beast caught in the tar, and the tribe brings it down */
+ SP('st_5',(k,put)=>{const{e,l}=k;put('mammoth',50,60,.58);e(50,92,44,10);
+  for(const[x,fl]of[[14,0],[86,1],[30,0],[72,1]]){fig(k,x,128,.85,fl?'out':'out');l([[x+(fl?-12:12),112],[x+(fl?-1:1),132]],1.8)}ground(k,130)});
+ /* 7. the frozen isle: winter; they cross the snow in a line, past the great tusks */
+ SP('st_6',(k,put)=>{const{l,e}=k;for(const[x,y]of[[12,10],[30,20],[50,8],[70,22],[88,12],[20,40],[60,40],[86,44],[40,52]])snow(k,x,y,1.4);
+  const hy=x=>86-(x-4)*.12;l([[4,hy(4)],[96,hy(96)]],2.6);for(const x of[20,40,60,80])fig(k,x,hy(x)-1,.8,'dn');
+  put('mammoth',50,110,.5,1);ground(k,132)});
+ /* 8. the fire isle: the mountain wakes, and their homes burn */
+ SP('st_7',(k)=>{const{p,e,l}=k;p([[8,84],[38,26],[62,26],[92,84]]);for(const[x,y,r]of[[44,16,6],[54,10,7],[64,18,5],[50,4,4]])e(x,y,r,r*.8);
+  for(const[x,y]of[[30,20],[72,8],[78,26],[24,36]])e(x,y,1.6,1.6);l([[50,30],[42,56],[46,74]],2.4);l([[54,30],[62,60],[58,80]],2.4);
+  for(const x of[22,52,80]){p([[x-9,112],[x,98],[x+9,112]]);flame(k,x,98,.9)}fig(k,12,132,.8,'run');fig(k,40,134,.8,'run');fig(k,70,134,.8,'run');ground(k,134)});
+ /* 9. the green isle: under the great tree one hews a log for a boat; below, the finished canoe on the water, two
+    paddling (dg275) */
+ SP('st_8',(k,put)=>{const{l,t,e}=k;put('l_life',46,28,.46);
+  t(14,78,62,78,7,6);e(62,78,3,3.5);fig(k,78,82,.85,'up');l([[70,52],[86,50]],2.6);l([[78,51],[78,58]],1.8);ground(k,84);
+  boat(k,50,114,36,1.7);for(const x of[36,62]){fig(k,x,108,.62,'dn');l([[x+6,92],[x-4,124]],1.8);e(x-5,125,2,3)}
+  wave(k,124,4,96,2.4,1.8);wave(k,134,4,96,2,1.6)});
+ /* 10. to the edge of the world: their canoes sail off toward the sun; the beach left empty (dg276) */
+ SP('st_9',(k)=>{const{e,l,t}=k;e(50,24,12,12);l([[4,44],[96,44]],1.6);for(const[x,y,w]of[[26,56,11],[52,64,14],[78,58,12]]){boat(k,x,y,w,.9);fig(k,x-w*.3,y-2,.38,'dn');fig(k,x+w*.3,y-2,.38,'dn')}
+  wave(k,78,4,96,2,1.6);wave(k,92,4,96,2.4,1.8);ground(k,120,2.4);t(18,120,22,96,3.4,2.6);for(const b of[[12,92],[16,86],[28,88],[32,94]])l([[22,96],b],2.6)});
+ /* the backs: where the next stone stands */
+ SP('sb_0',(k,put)=>{put('l_skel',50,62,.72);stone(k,82,120,2);ground(k,122)});
+ SP('sb_1',(k)=>{const{e,l}=k;e(46,98,34,9);for(const x of[30,46,62])l([[x,88],[x-6,72],[x+4,58],[x-4,42],[x+2,30]],3.2);stone(k,84,120,2);ground(k,122)});
+ SP('sb_2',(k,put)=>{put('l_look',44,58,.8);stone(k,80,120,2);ground(k,122)});
+ SP('sb_3',(k,put)=>{put('l_rook',46,66,.7);stone(k,82,122,2);ground(k,124)});
+ SP('sb_4',(k,put)=>{put('l_tar',44,68,.66);stone(k,84,118,2);ground(k,120)});
+ SP('sb_5',(k,put)=>{for(const[x,y]of[[14,14],[36,24],[60,10],[84,22],[24,44],[72,42]])snow(k,x,y,1.4);put('l_tusk',44,80,.66);stone(k,84,120,2);ground(k,122)});
+ SP('sb_6',(k,put)=>{put('l_volc',46,62,.7);stone(k,84,124,1.9);ground(k,126)});
+ SP('sb_7',(k,put)=>{put('l_life',48,66,.62);stone(k,86,124,1.8);ground(k,126)});
+ /* the green isle's far shore, where the land ends and only sea goes on to the edge */
+ SP('sb_8',(k)=>{const{e,l,t}=k;e(76,26,11,11);t(26,104,30,60,4,3);for(const[a,b]of[[[30,60],[12,54]],[[30,60],[22,42]],[[30,60],[42,44]],[[30,60],[48,58]]])l([a,[(a[0]+b[0])/2,(a[1]+b[1])/2-4],b],3);
+  stone(k,52,104,2);ground(k,106,2.4);for(const y of[76,88,118,128])wave(k,y,y<100?56:4,96,2,1.8)});
+ /* the last stone's back: the great canoe they sailed in */
+ SP('sb_9',(k)=>{const{l,e}=k;boat(k,50,84,36,1.8);for(const x of[30,50,70])l([[x,72],[x,52]],1.6);l([[24,60],[76,60]],1.4);for(const x of[22,40,60,78])e(x,96,3,1.4);wave(k,104,4,96,2.4,2);wave(k,116,4,96,2,1.6)});
+ /* placeholders kept for anything not yet painted */
+ D('st_ph',({e})=>e(69,50,20,20));D('sbx_beach',({e})=>e(69,50,20,20));D('sbx_spring',({e})=>e(69,50,20,20));
  return T})();
 /* the shape to paint: 1 = full pigment, 2 = a thin wash. Hand-drawn paintings (JPIC) for creatures, the big plants and
    places; icons and sprites painted as their outline and dark lines with a wash inside, so round things don't read as
    blobs; anything else from the model's silhouette */
-function jrMask(e,W,H){const s=e.src,M=new Uint8Array(W*H),pk=e.g==='cre'?e.k:e.g==='plant'?'p_'+e.k:e.g==='land'?'l_'+e.k:e.g==='mat'?'m_'+e.k:e.g==='food'?'f_'+e.k:e.g==='tool'?'t_'+e.k:e.g==='build'?'b_'+e.k:e.g==='gear'?'g_'+e.k:null;
- if(pk&&JPIC[pk]){const cv=mkC(W,H),g=cv.getContext('2d'),sc=Math.min((W-4)/138,(H-4)/100);g.translate((W-138*sc)/2,(H-100*sc)/2);g.fillStyle=g.strokeStyle='#fff';
-  const item=/^[fmtbg]_/.test(pk)&&pk!=='m_rock',sc2=item?sc*.74:sc;g.translate(item?138*(sc-sc2)/2:0,item?100*(sc-sc2)/2:0);JPIC[pk](g,sc2,item?2.6:0,pk[0]==='t'?1.7:pk[0]==='b'||pk[0]==='g'?1.3:1);const d=g.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)if(d[i*4+3]>110)M[i]=1;return M}
+function jrMask(e,W,H){const s=e.src,M=new Uint8Array(W*H),pk=e.g==='cre'?e.k:e.g==='plant'?'p_'+e.k:e.g==='land'?'l_'+e.k:e.g==='mat'?'m_'+e.k:e.g==='food'?'f_'+e.k:e.g==='tool'?'t_'+e.k:e.g==='build'?'b_'+e.k:e.g==='gear'?'g_'+e.k:e.g==='story'?'st_'+e.k:e.g==='storyb'?'sb_'+e.k:null;
+ if(pk&&JPIC[pk]){const st=/^s[tb]_/.test(pk),BW=st?100:138,BH=st?140:100/* the story's paintings stand tall (dg272) */,cv=mkC(W,H),g=cv.getContext('2d'),sc=Math.min((W-4)/BW,(H-4)/BH);g.translate((W-BW*sc)/2,(H-BH*sc)/2);g.fillStyle=g.strokeStyle='#fff';
+  const item=/^[fmtbg]_/.test(pk)&&pk!=='m_rock',sc2=item?sc*.74:sc;g.translate(item?138*(sc-sc2)/2:0,item?100*(sc-sc2)/2:0);JPIC[pk](g,sc2,item?2.6:st?2.4:0/* the story's paintings drawn by a wobbly hand too (dg273) */,pk[0]==='t'?1.7:pk[0]==='b'||pk[0]==='g'?1.3:1);const d=g.getImageData(0,0,W,H).data;for(let i=0;i<W*H;i++)if(d[i*4+3]>110)M[i]=1;return M}
  if(s.md&&!s.pool){let k=s.md;const sp=SP[k],top=sp&&sp.fly?1:sp&&sp.aq?2:0,fi=top?(sp.fly?8:2):sp?10:0,w=W-6,h=H-6;
   const S=ftSil(k,fi,top,w,h);if(!S)return null;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(S[y*w+x])M[(y+3)*W+x+3]=1;return M}
  const cv=mkC(W,H),g=cv.getContext('2d');g.imageSmoothingEnabled=!!(s.ico||s.spr);
@@ -377,9 +470,11 @@ function mapHideImg(){if(MBH&&MBHsrc===mb)return MBH;const c=mkC(N,N),g=c.getCon
 let jrDirty=1,jrCat='cre',jrSel=null,mapTab='map';
 const jrList=()=>JRE.filter(e=>e.g===jrCat);
 const BAR=(n,t)=>`<span class="jb" title="${t}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5-n)}</span>`;
+let JST=0;/* a story stone's page: which side shows (Turn) */
 function jrPage(e){if(!e)return'';
+ if(e.g==='story'&&jrHas(e.id))return`<div class="jsw"><div class="jstp"><img src="${tabImg(+e.k,JST)}" alt=""><button class="sq jturn" data-jturn>Turn</button></div><div class="jstx"><h3>${e.n}</h3><p class="jd">${e.d}</p><p class="jd jnx">${e.nx}</p></div></div>`;/* a story stone: the tall painting beside its words (dg276) */
  if(jrSeenOnly(e.id))return`<div class="jart jfaint"><img src="${jrArt(e,160,112)}" alt=""></div><h3>?</h3><p class="jd">You've seen one. Hunt it, or butcher one you find, to learn about it.</p>`;
- if(!jrHas(e.id))return`<div class="jart jq">?</div><h3>Not found yet</h3><p class="jd">${e.g==='cre'?'Keep exploring to find it!':e.g==='plant'?'Find it and harvest it to learn about it.':e.g==='land'?'Keep exploring to find it!':'Get one to learn about it.'}</p>`;
+ if(!jrHas(e.id))return`<div class="jart jq">?</div><h3>Not found yet</h3><p class="jd">${e.g==='cre'?'Keep exploring to find it!':e.g==='plant'?'Find it and harvest it to learn about it.':e.g==='land'?'Keep exploring to find it!':e.g==='story'?'Find the painted stones!':'Get one to learn about it.'}</p>`;
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
@@ -404,7 +499,7 @@ function jrPage(e){if(!e)return'';
  return`<div class="jart${e.apex?' apex':''}"><img src="${jrArt(e,160,112)}" alt=""></div><h3>${e.n}</h3><p class="jd">${e.d}</p>${rows}`}
 function jrRender(){if(!jrDirty)return;jrDirty=0;const L=jrList();if(!jrSel||JRI[jrSel].g!==jrCat)jrSel=L[0].id;
  $('jrCats').innerHTML=JRG.map(([g,t])=>{const all=JRE.filter(e=>e.g===g),n=all.filter(e=>jrHas(e.id)).length;return`<button class="jc${g===jrCat?' on':''}" data-jc="${g}">${t}<small>${n}/${all.length}</small></button>`}).join('');
- $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${jrArt(e,72,52)}" alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
+ $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
  $('jrPage').innerHTML=jrPage(JRI[jrSel]);jrFit();const sn=JRE.filter(e=>jrHas(e.id)).length;$('jrN').textContent=sn+' of '+JRE.length+' learned'}
 /* size the grid's paintings so the whole category fits without scrolling: try every column count, keep the largest */
 function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
@@ -413,7 +508,7 @@ function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clien
  best=Math.max(36,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
 {const G=$('jrGrid');if(G)try{new ResizeObserver(()=>{if(state==='map'&&mapTab==='journal')jrFit()}).observe(G)}catch(e){}}
 addEventListener('resize',()=>{if(state!=='map')return;if(mapTab==='journal')jrFit();else{$('mapov').style.backgroundImage=`url(${jrHide()})`;drawBigMap()}});
-function jrPick(id){if(!JRI[id])return;jrSel=id;jrDirty=1;jrRender()}
+function jrPick(id){if(!JRI[id])return;if(id!==jrSel)JST=0;jrSel=id;jrDirty=1;jrRender()}
 function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.length)%JRG.length][0];jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}
 function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGrid'),first=g.querySelector('.jg');if(!first)return;
  const cols=Math.max(1,Math.round(g.clientWidth/first.offsetWidth)),j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
