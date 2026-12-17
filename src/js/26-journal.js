@@ -478,6 +478,8 @@ let jrDirty=1,jrCat='cre',jrSel=null,mapTab='map';
 const jrIn=(e,g)=>e.g===g,jrList=()=>JRE.filter(e=>jrIn(e,jrCat));
 const BAR=(n,t)=>`<span class="jb" title="${t}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5-n)}</span>`;
 let JST=0;/* a story stone's page: which side shows (Turn) */
+/* Turn the story stone on the page (the Turn button, a pad's A or X, Enter, Space or T: dg313) */
+function jrTurn(){const e=JRI[jrSel];if(!e||e.g!=='story'||!jrHas(e.id))return;JST^=1;jrDirty=1;uiSnd('click');jrRender()}
 function jrPage(e){if(!e)return'';
  if(e.g==='story'&&jrHas(e.id))return`<div class="jsw"><div class="jstp"><img src="${tabImg(+e.k,JST)}" alt=""><button class="sq jturn" data-jturn>Turn</button></div><div class="jstx"><h3>${JST?STORY[+e.k][2]:e.n}</h3>${JST?`<p class="jd jnx">${storyNx(+e.k)}</p>`:`<p class="jd">${e.d}</p>`}</div></div>`;/* a story stone: the tall painting beside its words (dg276) */
  if(jrSeenOnly(e.id))return`<div class="jart jfaint"><img src="${jrArt(e,160,112)}" alt=""></div><h3>?</h3><p class="jd">You've seen one. Hunt it, or butcher one you find, to learn about it.</p>`;

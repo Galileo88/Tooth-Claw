@@ -173,7 +173,10 @@ function resHTML(r,at){if(!r)return'<span class="hs res e"></span>';const own=on
 function tileHTML(r,sel,at){const own=oneOnly(r)&&owns(r.id),ok=!own&&has(r.c);
  return`<button class="hs${r.id===sel?' on':''}${ok?'':' dim'}${own?' own':''}" ${at}="${r.id}" title="${r.n}" aria-label="${r.n}${own?', made':ok?'':', missing materials'}">${hsIcon(RICO[r.id]||r.id)}</button>`}
 /* the bag as it is, shown beside the bench and the fire (to see what you have; items are moved in the inventory) */
-function bagView(){return P.bag.map((id,i)=>{const c=id&&slotLbl('bag',i,id);return`<span class="hs${i>=16?' pch':''}${id?'':' e'}" title="${id?hbName(id):'Empty'}">${hsIcon(id)}${c?`<span class="n">${c}</span>`:''}${durBar(id)}</span>`}).join('')}
+/* the bag at a workbench or campfire: real slots now (dg313), so things move between it and the hotbar there as in the bag */
+function bagView(){return P.bag.map((id,i)=>{const c=id&&slotLbl('bag',i,id);return`<button class="hs${i>=16?' pch':''}${id?'':' e'}${ivPick&&ivPick.w==='bag'&&ivPick.v===i?' pk':''}" data-iv="bag" data-i="${i}" title="${id?hbName(id):'Empty'}">${hsIcon(id)}${c?`<span class="n">${c}</span>`:''}${durBar(id)}</button>`}).join('')}
+/* tap a slot (or X / shift: send it across) while crafting */
+function craftSlot(el,quick){if(!el||!el.dataset.iv)return;if(quick)quickMove(el);else bagTap(el);renderCraft()}
 /* the campfire's recipe row has room for 4: with more, it shows 3 at a time
    and a page button that flips to the next 3. It opens on the page with the chosen recipe */
 let fPage=null;
@@ -306,7 +309,7 @@ function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag',
  if(id&&window.wallReady){const ov=$(id),w=wallReady(ov);if(w){ov.classList.add('veil');const held=prev.map(s=>$(s));held.forEach(e=>e.classList.add('hold'));
   let fin=0;const done=()=>{if(fin++)return;ov.classList.remove('veil');held.forEach(e=>e.classList.remove('hold'))};w.then(done,done);setTimeout(done,500)}}}
 function openCraft(mode='bench',fire){if(state!=='play')return;craftMode=mode;cSel=null;fPage=null;CFIRE=mode==='fire'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
-function closeCraft(){if(state!=='craft')return;state='play';CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
+function closeCraft(){if(state!=='craft')return;state='play';ivPick=null;CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
  /* the last kit you made goes in your hand as you leave, ready to place */
  if(P.kitSel){const k=P.kitSel;P.kitSel=null;if(P.inv[k]>0)selectId(k)}}
 /* ---------- inventory: the hotbar's nine slots plus a backpack for everything else you own. Pick an item up (click,
@@ -484,7 +487,7 @@ function bagTap(el){if(!el)return;const w=el.dataset.iv;if(w!=='hb'&&w!=='bag'&&
    to bag; with a basket open, bag or hotbar into the basket (onto a stack of the same thing with room first) and the
    basket back to the bag (then the hotbar). Something you wear goes on if that place is free; a worn thing comes off
    into the bag. Slot 1 (bare hands) stays put */
-function quickMove(el){if(!el||state!=='bag')return;const w=el.dataset.iv,i=+el.dataset.i||0;if(!w)return;ivPick=null;
+function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=el.dataset.iv,i=+el.dataset.i||0;if(!w)return;ivPick=null;
  const id=w==='worn'?(P.worn||{})[WSLOT[i]]:w==='box'?(ivGet('box',i)||{}).id:ivGet(w,i);if(!id||id==='hand'){renderBag();return}
  const free=L=>{const s=L==='hb'?1:0,A=L==='hb'?P.slots:P.bag;for(let j=s;j<A.length;j++)if(!A[j])return j;return -1};
  const none=()=>{toast('No free slot');nSnd('no_room',.4);renderBag()};
