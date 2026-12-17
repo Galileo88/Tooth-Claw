@@ -9927,6 +9927,9 @@ const LMN={small:6,medium:7,large:8,xl:10,s1:6,m1:7,l1:8}[WSIZE]||6,ISLN=['the m
 const lmGot=id=>!!(P.lmF&&P.lmF.includes(id)),lmLooked=id=>!!(P.lmR&&P.lmR.includes(id));
 /* a model point (x along, z across, in model units) of prop p, in tiles */
 const lmPt=(p,x,z)=>{const c=Math.cos(p.ang||0),s=Math.sin(p.ang||0);return[p.x+(c*x-s*z)/TU,p.y+(s*x+c*z)/TU]};
+/* which of the five islands a spot belongs to, for the map and achievements: Apex Island (29) counts as its own (dg304).
+   islOf stays as it was (the first four only): landmark and story placement use it, and changing it would move them */
+const islMap=(x,y)=>CRT&&crtZone(x,y)?4:islOf(x,y);
 const islOf=(x,y)=>{let b=0,bd=1e9;for(let q=0;q<4;q++){const s=ISL[q],d=Math.hypot(x-s.x*N,y-s.y*N)/(s.r*N);if(d<bd){bd=d;b=q}}return b};
 
 /* ---------- models (model units: a tile is TU, about 22.6). Everything is built from many small, irregular pieces:
@@ -10413,14 +10416,14 @@ function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
  for(const L of LMS){if(!lmGot(L.id))continue;const[X,Y]=at(L.x,L.y);g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.3*F,1.3*F);lmGlyph(g,L.t);g.restore();
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='top';g.textAlign='center';g.lineJoin='round';const ty=Math.round(Y+12*F);
   g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(L.nm,Math.round(X),ty);g.fillStyle='#f3d6b0';g.fillText(L.nm,Math.round(X),ty);g.textAlign='left'}}
-/* how much of each of the four islands you have seen: land you could stand on, islets counting with the big island
+/* how much of each of the five islands (Apex Island its own, dg304) you have seen: land you could stand on, islets counting with the big island
    they lie by */
-function islSeen(){if(!LMI){LMI=new Uint8Array(N*N).fill(255);LMC=[0,0,0,0];for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){const q=islOf(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++}}
- const s=[0,0,0,0],S=FOG.seen;if(S)for(let k=0;k<N*N;k++){const q=LMI[k];if(q<4&&S[k]>128)s[q]++}return s.map((v,q)=>LMC[q]?v/LMC[q]:0)}
-function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v=>Math.min(100,Math.floor(v*100+.0001)),seen=f.map((v,q)=>[v,q]).filter(([v])=>v>.002),un=4-seen.length;
+function islSeen(){const NI=ISLS.length;if(!LMI){LMI=new Uint8Array(N*N).fill(255);LMC=new Array(NI).fill(0);for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){const q=islMap(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++}}
+ const s=new Array(NI).fill(0),S=FOG.seen;if(S)for(let k=0;k<N*N;k++){const q=LMI[k];if(q<NI&&S[k]>128)s[q]++}return s.map((v,q)=>LMC[q]?v/LMC[q]:0)}
+function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v=>Math.min(100,Math.floor(v*100+.0001)),seen=f.map((v,q)=>[v,q]).filter(([v])=>v>.002),un=f.length-seen.length;
  const fd=LMS.filter(L=>lmGot(L.id)).length;
  el.innerHTML='<p class="lbl">Explored</p>'+seen.map(([v,q])=>`<div class="mi"><span>${ISLS[q]}</span><b>${v>=.97?'Mapped':pc(v)+'%'}</b></div>`).join('')+
-  (un?`<div class="mi dim">${un===1?'One isle':un===2?'Two isles':'Three isles'} not yet found</div>`:'')+
+  (un?`<div class="mi dim">${['','One isle','Two isles','Three isles','Four isles'][un]||un+' isles'} not yet found</div>`:'')+
   `<p class="lbl">Landmarks</p><div class="mi"><span>Found</span><b>${fd} of ${LMS.length}</b></div>`}
 
 /* ---------- apex animals: the great quetzalcoatlus of the Screaming Rocks, and one apex T-rex and one apex
@@ -10570,7 +10573,7 @@ const FEATS=[
  {id:'close_call',g:'live',n:'By a Thread',d:'Fall to 5 health or less, then heal back to 40.',art:[{hand:[14,2,36]}]},
  {id:'cold_night',g:'live',n:'Cold Crossing',d:'Walk 60 paces across the frozen island in one night.',art:[{moon:[50,10,7],c:'w'},{ft:[2,34,44,8]},{m:'walk',x:44,y:12,h:28,c:'w'}]},
  /* exploring */
- {id:'islands',g:'explore',n:'Island Hopper',d:'Set foot on all four islands.',art:[{isl:1},{wv:[2,38,60,2]}]},
+ {id:'islands',g:'explore',n:'Island Hopper',d:'Set foot on all five islands.',art:[{isl:1},{wv:[2,38,60,2]}]},
  {id:'mapped_one',g:'explore',n:'Cartographer',d:'Map a whole island.',art:[{coast:[32,22,22,15,7]}]},
  {id:'mapped_all',g:'explore',n:'Every Shore',d:'Map every island.',art:[{coast:[16,12,12,8,3]},{coast:[48,12,10,7,4],c:'y'},{coast:[18,33,10,7,5],c:'y'},{coast:[46,33,12,7,6]}]},
  {id:'landmarks_3',g:'explore',n:'Wanderer',d:'Find three landmarks.',art:[{ft:[2,30,60,9]},{dots:[50,6,3,3],c:'y'}]},
@@ -10627,7 +10630,7 @@ function featTick(dt){if(!ftLive())return;
  if(D.look)feat('high_stone');if(D.soak)feat('warm_pool');if(D.geyser)feat('geyser');if(D.pegg)feat('egg_thief');
  if(TOOLT.some(t=>M[t]))feat('toolmaker');if(BONET.every(t=>M[t]))feat('bone_age');if(MEALS.every(t=>M[t]))feat('camp_cook');
  if(P.raftMade||M.raft)feat('raft');if(P.armor===2&&P.helm)feat('dressed');if(tames().length>=3)feat('pack');
- if(land(P.x,P.y)){const s=P.ftIsl||(P.ftIsl=[0,0,0,0]);s[islOf(P.x,P.y)]=1;if(s.every(Boolean))feat('islands')}
+ if(land(P.x,P.y)){const s=P.ftIsl||(P.ftIsl=[0,0,0,0,0]);s[islMap(P.x,P.y)]=1;if(ISLS.every((_,q)=>s[q]))feat('islands')}/* all five, Apex Island too (dg304) */
  const F=P.lmF||[];if(F.length>=3)feat('landmarks_3');if(F.length){const ks=new Set(F.map(id=>{const L=LMS.find(l=>l.id===id);return L&&L.t}));if(Object.keys(LMT).every(t=>ks.has(t)))feat('landmarks_all')}
  if((ftSlow+=1)>=8){ftSlow=0;const s=islSeen();if(s.some(v=>v>=.97))feat('mapped_one');if(s.every(v=>v>=.97))feat('mapped_all')}}
 function featCheck(){ftT=1;ftSlow=8;featTick(0)}

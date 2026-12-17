@@ -29,6 +29,9 @@ const LMN={small:6,medium:7,large:8,xl:10,s1:6,m1:7,l1:8}[WSIZE]||6,ISLN=['the m
 const lmGot=id=>!!(P.lmF&&P.lmF.includes(id)),lmLooked=id=>!!(P.lmR&&P.lmR.includes(id));
 /* a model point (x along, z across, in model units) of prop p, in tiles */
 const lmPt=(p,x,z)=>{const c=Math.cos(p.ang||0),s=Math.sin(p.ang||0);return[p.x+(c*x-s*z)/TU,p.y+(s*x+c*z)/TU]};
+/* which of the five islands a spot belongs to, for the map and achievements: Apex Island (29) counts as its own (dg304).
+   islOf stays as it was (the first four only): landmark and story placement use it, and changing it would move them */
+const islMap=(x,y)=>CRT&&crtZone(x,y)?4:islOf(x,y);
 const islOf=(x,y)=>{let b=0,bd=1e9;for(let q=0;q<4;q++){const s=ISL[q],d=Math.hypot(x-s.x*N,y-s.y*N)/(s.r*N);if(d<bd){bd=d;b=q}}return b};
 
 /* ---------- models (model units: a tile is TU, about 22.6). Everything is built from many small, irregular pieces:
@@ -515,14 +518,14 @@ function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
  for(const L of LMS){if(!lmGot(L.id))continue;const[X,Y]=at(L.x,L.y);g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.3*F,1.3*F);lmGlyph(g,L.t);g.restore();
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='top';g.textAlign='center';g.lineJoin='round';const ty=Math.round(Y+12*F);
   g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(L.nm,Math.round(X),ty);g.fillStyle='#f3d6b0';g.fillText(L.nm,Math.round(X),ty);g.textAlign='left'}}
-/* how much of each of the four islands you have seen: land you could stand on, islets counting with the big island
+/* how much of each of the five islands (Apex Island its own, dg304) you have seen: land you could stand on, islets counting with the big island
    they lie by */
-function islSeen(){if(!LMI){LMI=new Uint8Array(N*N).fill(255);LMC=[0,0,0,0];for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){const q=islOf(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++}}
- const s=[0,0,0,0],S=FOG.seen;if(S)for(let k=0;k<N*N;k++){const q=LMI[k];if(q<4&&S[k]>128)s[q]++}return s.map((v,q)=>LMC[q]?v/LMC[q]:0)}
-function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v=>Math.min(100,Math.floor(v*100+.0001)),seen=f.map((v,q)=>[v,q]).filter(([v])=>v>.002),un=4-seen.length;
+function islSeen(){const NI=ISLS.length;if(!LMI){LMI=new Uint8Array(N*N).fill(255);LMC=new Array(NI).fill(0);for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){const q=islMap(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++}}
+ const s=new Array(NI).fill(0),S=FOG.seen;if(S)for(let k=0;k<N*N;k++){const q=LMI[k];if(q<NI&&S[k]>128)s[q]++}return s.map((v,q)=>LMC[q]?v/LMC[q]:0)}
+function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v=>Math.min(100,Math.floor(v*100+.0001)),seen=f.map((v,q)=>[v,q]).filter(([v])=>v>.002),un=f.length-seen.length;
  const fd=LMS.filter(L=>lmGot(L.id)).length;
  el.innerHTML='<p class="lbl">Explored</p>'+seen.map(([v,q])=>`<div class="mi"><span>${ISLS[q]}</span><b>${v>=.97?'Mapped':pc(v)+'%'}</b></div>`).join('')+
-  (un?`<div class="mi dim">${un===1?'One isle':un===2?'Two isles':'Three isles'} not yet found</div>`:'')+
+  (un?`<div class="mi dim">${['','One isle','Two isles','Three isles','Four isles'][un]||un+' isles'} not yet found</div>`:'')+
   `<p class="lbl">Landmarks</p><div class="mi"><span>Found</span><b>${fd} of ${LMS.length}</b></div>`}
 
 /* ---------- apex animals: the great quetzalcoatlus of the Screaming Rocks, and one apex T-rex and one apex

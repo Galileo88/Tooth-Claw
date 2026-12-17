@@ -29,7 +29,7 @@ const FEATS=[
  {id:'close_call',g:'live',n:'By a Thread',d:'Fall to 5 health or less, then heal back to 40.',art:[{hand:[14,2,36]}]},
  {id:'cold_night',g:'live',n:'Cold Crossing',d:'Walk 60 paces across the frozen island in one night.',art:[{moon:[50,10,7],c:'w'},{ft:[2,34,44,8]},{m:'walk',x:44,y:12,h:28,c:'w'}]},
  /* exploring */
- {id:'islands',g:'explore',n:'Island Hopper',d:'Set foot on all four islands.',art:[{isl:1},{wv:[2,38,60,2]}]},
+ {id:'islands',g:'explore',n:'Island Hopper',d:'Set foot on all five islands.',art:[{isl:1},{wv:[2,38,60,2]}]},
  {id:'mapped_one',g:'explore',n:'Cartographer',d:'Map a whole island.',art:[{coast:[32,22,22,15,7]}]},
  {id:'mapped_all',g:'explore',n:'Every Shore',d:'Map every island.',art:[{coast:[16,12,12,8,3]},{coast:[48,12,10,7,4],c:'y'},{coast:[18,33,10,7,5],c:'y'},{coast:[46,33,12,7,6]}]},
  {id:'landmarks_3',g:'explore',n:'Wanderer',d:'Find three landmarks.',art:[{ft:[2,30,60,9]},{dots:[50,6,3,3],c:'y'}]},
@@ -86,7 +86,7 @@ function featTick(dt){if(!ftLive())return;
  if(D.look)feat('high_stone');if(D.soak)feat('warm_pool');if(D.geyser)feat('geyser');if(D.pegg)feat('egg_thief');
  if(TOOLT.some(t=>M[t]))feat('toolmaker');if(BONET.every(t=>M[t]))feat('bone_age');if(MEALS.every(t=>M[t]))feat('camp_cook');
  if(P.raftMade||M.raft)feat('raft');if(P.armor===2&&P.helm)feat('dressed');if(tames().length>=3)feat('pack');
- if(land(P.x,P.y)){const s=P.ftIsl||(P.ftIsl=[0,0,0,0]);s[islOf(P.x,P.y)]=1;if(s.every(Boolean))feat('islands')}
+ if(land(P.x,P.y)){const s=P.ftIsl||(P.ftIsl=[0,0,0,0,0]);s[islMap(P.x,P.y)]=1;if(ISLS.every((_,q)=>s[q]))feat('islands')}/* all five, Apex Island too (dg304) */
  const F=P.lmF||[];if(F.length>=3)feat('landmarks_3');if(F.length){const ks=new Set(F.map(id=>{const L=LMS.find(l=>l.id===id);return L&&L.t}));if(Object.keys(LMT).every(t=>ks.has(t)))feat('landmarks_all')}
  if((ftSlow+=1)>=8){ftSlow=0;const s=islSeen();if(s.some(v=>v>=.97))feat('mapped_one');if(s.every(v=>v>=.97))feat('mapped_all')}}
 function featCheck(){ftT=1;ftSlow=8;featTick(0)}
