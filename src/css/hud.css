@@ -85,7 +85,7 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrCats .jc{display:flex;flex-direction:column;align-items:center}#jrCats .jc small{font:700 12px/1.2 'Barlow',sans-serif;margin:2px 0 0;color:#8a7e66}/* the count under the name (dg281) */
 #jrCats .jc.on{color:#f3d6b0;border-bottom-color:#b4482a}
 #jrnl .jbody{flex:1 1 auto;min-height:0;display:flex;gap:22px}
-#jrGrid{flex:1 1 60%;min-width:0;display:grid;grid-template-columns:repeat(var(--jc,5),1fr);gap:2px 6px;align-content:space-evenly;justify-items:center;padding-right:4px;overflow:hidden}
+#jrGrid{flex:1 1 60%;min-width:0;display:grid;grid-template-columns:repeat(var(--jc,5),1fr);gap:2px 6px;align-content:space-evenly;justify-items:center;padding:0 4px;overflow:hidden}
 #jrGrid .jg{background:none;border:2px solid transparent;border-radius:3px;padding:2px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#e2d6b8}
 #jrGrid .jg img{width:var(--jw,144px);height:calc(var(--jw,144px)*52/72);image-rendering:pixelated}
 #jrGrid .jg .jq{display:flex;align-items:center;justify-content:center;width:var(--jw,144px);height:calc(var(--jw,144px)*52/72);font:400 clamp(24px,calc(var(--jw,144px)*.5),72px)/1 'Kindlewild',sans-serif;color:rgba(178,74,42,.35)}

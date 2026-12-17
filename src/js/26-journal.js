@@ -509,8 +509,8 @@ function jrRender(){if(!jrDirty)return;jrDirty=0;const L=jrList();if(!jrSel||!jr
  $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
  $('jrPage').innerHTML=jrPage(JRI[jrSel]);jrFit();const sn=JRE.filter(e=>jrHas(e.id)).length;$('jrN').textContent=sn+' of '+JRE.length+' learned'}
 /* size the grid's paintings so the whole category fits without scrolling: try every column count, keep the largest */
-function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
- for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=W/c-10,ch=H/r-26,w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
+function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth-8/* its side padding */,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
+ for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=(W-(c-1)*6)/c-10/* the column gaps too, so the gold frame of a picked cell is never cut off (dg309) */,ch=H/r-26,w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
  /* the exact best size and the column count that gave it (no rounding down to steps, which left rows bunched at the top) */
  best=Math.max(36,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
 {const G=$('jrGrid');if(G)try{new ResizeObserver(()=>{if(state==='map'&&mapTab==='journal')jrFit()}).observe(G)}catch(e){}}
@@ -529,11 +529,14 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
    bars' own CSS size (PC) or 50 px on touch (the clock's own size there; an easy tap); each canvas keeps its shape, so widths follow. */
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
  for(const e of [$('cvHp'),$('cvSta'),$('cmp'),$('clock')])e.style.width=e.style.height='';
- for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';
+ for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
  const hp=$('cvHp').getBoundingClientRect(),st=$('cvSta').getBoundingClientRect(),gap=st.top-hp.bottom,T=Math.round(h.getBoundingClientRect().top);
  const H=H0||Math.round(document.body.classList.contains('touch')?50:st.bottom-hp.top);
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
+ /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
+    padding stayed full size and squeezed the clock into a small window in a big panel */
+ if(document.body.classList.contains('touch')){const bw=Math.max(4,Math.min(7,Math.round(H*.14)))+'px';for(const e of [h,c]){e.style.borderWidth=e.style.borderImageWidth=bw;e.style.padding='1px 2px'}}
  const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);fitC($('cvSta'),vh);v.style.gap=Math.max(0,H-2*vh)+'px';
  if(c.offsetWidth)fitC($('cmp'),$('cmp').offsetHeight+H-c.offsetHeight);
  fitC($('clock'),$('clock').offsetHeight+H-h.offsetHeight);
