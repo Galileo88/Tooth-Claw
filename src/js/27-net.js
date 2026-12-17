@@ -407,7 +407,7 @@ function netBandHTML(){if(NET.role!=='host'&&NET.role!=='guest')return'';const m
  const o=NET.myOff;if(o&&performance.now()-o.t<90000&&!sameBand(NPID,o.from))h+=`<button class="mb sel" id="coAcc">Join ${esc(o.nm)}'s tribe</button>`;
  for(const p of netOthers())if(p.alive&&p.pid&&!sameBand(NPID,p.pid)&&!(o&&o.from===p.pid&&performance.now()-o.t<90000)&&Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)<8)h+=`<button class="mb" data-boff="${esc(p.pid)}">Invite ${esc(p.pnm||'them')} to your tribe</button>`;
  if(me)h+=`<button class="mb" id="coLeave">Leave your tribe</button>`;return h}
-const netNameHTML=()=>`<p class="lbl">Your name</p><input id="coName" class="cocodein" style="font-size:20px;letter-spacing:1px" maxlength="14" autocomplete="off" value="${esc(NNAME)}"><p class="msub" id="coTag">${CL.tagOk===NNAME+'_'+NTAGN?'Friends know you as '+esc(netTag()):'Checking your tag…'}</p>`;
+const netNameHTML=()=>`<p class="lbl">Your name</p><input id="coName" class="cocodein" style="font-size:20px;letter-spacing:1px" maxlength="14" autocomplete="off" value="${esc(NNAME)}"><p class="msub" id="coTag">${CL.tagOk===NNAME+'_'+NTAGN?'Everyone sees you as '+esc(NNAME)+'. Friends add you with your tag, '+esc(netTag())+'.':'Checking your tag…'}</p>`;/* (the number is only for adding you; the game shows the name: dg232) */
 function netBandBind(){const q=id=>$(id);if(q('coName')){q('coName').onchange=e=>netSetName(e.target.value);q('coName').onkeydown=e=>{if(e.key==='Enter')e.target.blur();e.stopPropagation()}}
  if(q('coAcc'))q('coAcc').onclick=()=>{const o=NET.myOff;NET.myOff=null;if(o)netBandAct('bacc',{from:o.from});coopSync()};
  if(q('coLeave'))q('coLeave').onclick=()=>{netBandAct('bleave');};

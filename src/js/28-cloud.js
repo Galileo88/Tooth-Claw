@@ -137,7 +137,7 @@ async function netUseCode(v){const c=String(v||'').toLowerCase().replace(/[^a-z0
  try{(NT_TEST?sessionStorage:localStorage).setItem('tcPid',o.pid);localStorage.setItem('tcSec',c);localStorage.setItem('tcWorlds',JSON.stringify(o.w||[]));localStorage.setItem('tcWorldsAt',d.at);
   localStorage.setItem('tcFriends',JSON.stringify(o.f||[]));if(o.nm)localStorage.setItem('tcName',o.nm);if(o.tn)localStorage.setItem('tcTagN',o.tn)}catch(e){netStatus("Couldn't save it on this device.");return}
  netStatus(`Welcome back${o.nm?', '+o.nm:''}…`);setTimeout(()=>location.reload(),500)}
-function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Private. Type it on another device to play as you there.</p>`+
+function netCodeHTML(){return`<p class="lbl">Player code</p><p class="msub">Keep it to yourself. Enter it on another device to bring your name, friends and online worlds there.</p>`+
  `<div class="mrow"><button class="mb" id="coPCshow" style="flex:1">Show my code</button><button class="mb" id="coPCcopy">Copy</button><input id="coPC" class="cocodein" style="flex:1.4;min-width:0" maxlength="12" autocomplete="off" autocapitalize="characters" placeholder="OTHER DEVICE'S CODE"><button class="mb" id="coPCgo">Use</button></div>`}
 function netCodeBind(){const s=$('coPCshow');if(s)s.onclick=()=>{s.textContent=s.textContent===netPCode()?'Show my code':netPCode()};const cp=$('coPCcopy');if(cp)cp.onclick=e=>{btnPress(cp,e.detail>0);clCopy(netPCode(),null,cp)};const i=$('coPC'),b=$('coPCgo');if(!i||!b)return;b.onclick=()=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Sure?';return}netUseCode(i.value)};i.onkeydown=e=>e.stopPropagation()}
 /* ---------- your tag: Name_1234 ----------

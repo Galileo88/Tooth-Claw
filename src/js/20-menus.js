@@ -45,8 +45,8 @@ addEventListener('resize',()=>{if(MENU)mFade($(MENU))});
 /* the title menu never scrolls (dg223): if its panel is taller (or wider) than what the screen actually shows (Safari's
    bars included: visualViewport), it's scaled down to fit, centred */
 function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelector('.mtitle');if(!c||!t.classList.contains('on'))return;
- const was=c.style.transform;c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(1,H/r.height,W/r.width);
- if(s<.999){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0;
+ const was=c.style.transform;c.style.transform='';const vv=window.visualViewport,H=(vv?vv.height:innerHeight)-8,W=(vv?vv.width:innerWidth)-8,r=c.getBoundingClientRect(),s=Math.min(4,H/r.height,W/r.width);/* (up as well as down: the tablet is the phone's layout everywhere, scaled to fill the screen; dg234) */
+ if(Math.abs(s-1)>.001){c.style.transform='scale('+s.toFixed(3)+')';c.style.transformOrigin='center center'}t.scrollTop=0;
  /* the cave paintings are laid out for the tablet's scale: paint them again when it changes */
  if(c.style.transform!==was&&window.caveArtQueue)caveArtQueue()}
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
