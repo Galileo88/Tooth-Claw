@@ -11965,7 +11965,7 @@ function clBind(){for(const b of document.querySelectorAll('[data-cw]'))b.onclic
   if(!b.dataset.arm){b.dataset.arm=1;b.textContent=own?'Sure? Friends lose it':'Sure?';return}if(own)clDeleteOnline(id);else{clForget(id);coopSync()}}}
 /* the owner deletes a world for everyone (not while someone is playing it) */
 async function clDeleteOnline(id){try{const d=await clGet(id);if(d&&d.host&&d.until>Date.now()){netStatus('Someone is playing it right now. Try again when they stop.');return}}catch(e){netStatus("Couldn't reach the shared worlds.");return}
- clWipe(id);netStatus('Deleted it for everyone.');coopSync()}
+ clWipe(id);netStatus('');/* no 'Deleted it for everyone' line: the world simply goes from the list (Tavis, dg314) */coopSync()}
 /* ---------- single player and multiplayer worlds ----------
    WMP: this world is multiplayer (chosen at New Game, or switched on once from the Co-op screen: it can't go back).
    WCODE: its lasting room code. Both are kept in its saves (wmp, wcode); a friend's copy of the world has neither.
