@@ -12333,7 +12333,7 @@ LATE.push(()=>{SPR.leeds=MD.leeds=model(FRA.map(([a,f,n])=>d=>leedsM(a,f,n,d)),{
    in the list, just nowhere) */
 /* (their names and what they are: in LMT, 23, which the journal reads before this file loads) */
 const LIFE_R=2.6;/* the ground it needs, tiles (its roots reach about this far) */
-function storyGen(){const r=mkR((WSEED^0x7ee11fe)|0);lifeGen(r);ancGen(mkR((WSEED^0x5a1c0de)|0));tabGen(mkR((WSEED^0x7ab1e75)|0))}
+function storyGen(){const r=mkR((WSEED^0x7ee11fe)|0);lifeGen(r);ancGen(mkR((WSEED^0x5a1c0de)|0));tabGen(mkR((WSEED^0x7ab1e75)|0));ancScat(mkR((WSEED^0x5ca77e5)|0))}/* new generation goes last, so saved props keep their numbers */
 let LIFEP=null;/* the Tree of Life's prop: flyers keep above its crown (canopyAt, 10) */
 function lifeGen(r){LIFEP=null;
  if(VOLC){const id=LMS.length;LMS.push({id,t:'volc',x:VOLC.x,y:VOLC.y,isl:2,nm:LMT.volc.nm[(r()*3)|0],ang:0})}
@@ -12382,6 +12382,18 @@ function ancGen(r){const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s.
    if(near(x,y)||!ok(x,y))continue;got.push([x,y]);want--;left--}});
  for(let t=0;t<5000&&left>0;t++){const a=r()*TAU,d=Math.sqrt(r())*R0*1.2,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(near(x,y)||!ok(x,y))continue;got.push([x,y]);left--}
  for(const[x,y]of got){lmClear(x,y,1.3,1.3,0,false);addProp({k:'tree',ts:'anc',x,y,v:(r()*12)|0,ph:r()*7,sh:0,rg:0,hp:logs*ANC_HITS,sz:.92+r()*.16})}}
+/* lone giants (dg307): besides the groves, ancient trees dotted over the Green isle, standing up out of its thick forest.
+   Only in forest (plenty of trees round about), well apart from each other, the groves, the landmarks and the stones.
+   They are the same trees as in the groves: they can be chopped for ancient logs too */
+function ancScat(r){const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s.r*N,A=props.filter(p=>p.ts==='anc');if(!A.length)return;
+ const hp=A[0].hp,life=LMS.find(L=>L.t==='life'),got=[],want=Math.max(10,Math.min(28,Math.round(A.length*1.4)));
+ const trees=(x,y)=>{let n=0;for(let j=Math.floor(y-3.5);j<=y+3.5;j++)for(let i=Math.floor(x-3.5);i<=x+3.5;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.ts!=='anc'&&Math.hypot(p.x-x,p.y-y)<3.5)n++}return n};
+ const ok=(x,y)=>{if(x<10||y<10||x>N-10||y>N-10||islOf(x,y)!==q||lmNoGo(x,y))return false;const b=tile(Math.floor(x),Math.floor(y));if(b!==2&&b!==3)return false;
+  if(life&&Math.hypot(life.x-x,life.y-y)<12)return false;if(LMS.some(L=>L!==life&&Math.hypot(L.x-x,L.y-y)<8)||LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<6))return false;
+  if(A.some(p=>Math.hypot(p.x-x,p.y-y)<8)||got.some(g=>Math.hypot(g[0]-x,g[1]-y)<10)||TABP.some(p=>Math.hypot(p.x-x,p.y-y)<5))return false;
+  return trees(x,y)>=6&&lmFit(x,y,1,1,0)>=0};
+ for(let t=0;t<9000&&got.length<want;t++){const a=r()*TAU,d=Math.sqrt(r())*R0*1.2,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(ok(x,y))got.push([x,y])}
+ for(const[x,y]of got){lmClear(x,y,1,1,0,false);addProp({k:'tree',ts:'anc',x,y,v:(r()*12)|0,ph:r()*7,sh:0,rg:0,hp,sz:.95+r()*.2})}}
 mat('abark',['#26140c','#3c2014','#56301c','#704226','#8a5630','#a46c3e'],'#140a06');
 mat('aleaf',['#0c2418','#123420','#1a4628','#245a30','#327038','#468846','#62a256'],'#071510');
 TRUNKM.add('abark');
@@ -12562,18 +12574,14 @@ function tabEdge(ti){if(TBE[ti])return TBE[ti];const st=tabStone(ti,0),W=st.widt
  return TBE[ti]={S,W,H,TH}}
 function tabShow(){if(!TB)return;const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
  for(const c of[...R.querySelectorAll('.tbs,.tbi')])c.remove();const E=tabEdge(ti);
- /* two plain stone layers just inside the faces (dg306): at some angles a hairline crack opens where the wall meets a face,
-    and it showed the dark backdrop through it; now it shows stone */
- for(const z of[1,-1]){const c=document.createElement('canvas'),st=tabStone(ti,0);c.className='tbi';c.width=st.width;c.height=st.height;const g=c.getContext('2d');g.drawImage(st,0,0);
-  g.globalCompositeOperation='source-atop';g.fillStyle='rgba(60,52,44,.25)';g.fillRect(0,0,c.width,c.height);c._z=z;R.insertBefore(c,$('tbCvB'))}
+ /* (dg306 tried plain stone layers just inside the faces: on iPhone they fought the faces for which is in front and flickered; gone, dg308) */
  for(const q of E.S){const c=document.createElement('canvas');c.className='tbs';c.width=q.cv.width;c.height=q.cv.height;c.getContext('2d').drawImage(q.cv,0,0);c._q=q;R.insertBefore(c,$('tbCvB'))}
  R._E=E;tabLay()}
 /* where everything sits: the faces a thickness apart (a sixth of the stone's width), the wall pieces standing between them */
 function tabLay(){const R=$('tbRot'),w=R.offsetWidth||200,E=R._E,sc=E?w/E.W:1,T=E?E.TH*sc:w*.16;
  $('tbCv').style.transform=`translateZ(${(T/2).toFixed(2)}px)`;$('tbCvB').style.transform=`rotateY(180deg) translateZ(${(T/2).toFixed(2)}px)`;
- for(const c of R.querySelectorAll('.tbi'))c.style.transform=`translateZ(${(c._z*(T/2-1.5)).toFixed(2)}px)`;
  for(const c of R.querySelectorAll('.tbs')){const q=c._q;if(!q)continue;const cw=q.w*sc;
-  const Tw=T+2;/* a touch deeper than the stone so it tucks under both faces: no hairline crack where they meet */Object.assign(c.style,{width:cw.toFixed(2)+'px',height:Tw.toFixed(2)+'px',left:(q.mx*sc-cw/2).toFixed(2)+'px',top:(q.my*sc-Tw/2).toFixed(2)+'px',transform:`rotateZ(${q.a.toFixed(4)}rad) rotateX(90deg)`})}}
+  const Tw=T;/* exactly the stone's depth: poking through the faces made iPhone flicker (dg308) */Object.assign(c.style,{width:cw.toFixed(2)+'px',height:Tw.toFixed(2)+'px',left:(q.mx*sc-cw/2).toFixed(2)+'px',top:(q.my*sc-Tw/2).toFixed(2)+'px',transform:`rotateZ(${q.a.toFixed(4)}rad) rotateX(90deg)`})}}
 /* spinning: dragged, flung (it slows to a stop), steered by a stick or the arrows, or eased toward a goal (opening,
    Turn) */
 function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
