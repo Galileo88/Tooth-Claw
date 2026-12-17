@@ -507,6 +507,11 @@ function lmGlyph(g,t,u){g.beginPath();
  g.lineCap='round';g.lineJoin='round';g.lineWidth=4.2;g.strokeStyle='#24130a';g.stroke();g.lineWidth=2;g.strokeStyle='#d0753c';g.stroke();
  if(t==='look'||t==='tar'||t==='volc'||t==='life'){g.fillStyle='#d0753c';g.fill()}}
 function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
+ /* World settings, Landmarks on map: a ? where each landmark you haven't found yet is, on the part of the map you've seen
+    (with Map: Explore, only where you've uncovered it); it stays until you find the landmark (dg303) */
+ if(WSET.lmq){const qs=Math.round(20*F);g.font=`700 ${qs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.textAlign='center';g.lineJoin='round';
+  for(const L of LMS){if(lmGot(L.id)||!seenAt(L.x,L.y))continue;/* only on map you've uncovered (all of it when the map is Revealed) */const[X,Y]=at(L.x,L.y);g.lineWidth=Math.max(3,Math.round(5*F));g.strokeStyle='#24130a';g.strokeText('?',Math.round(X),Math.round(Y));g.fillStyle='#d0753c';g.fillText('?',Math.round(X),Math.round(Y))}
+  g.textAlign='left'}
  for(const L of LMS){if(!lmGot(L.id))continue;const[X,Y]=at(L.x,L.y);g.save();g.translate(Math.round(X),Math.round(Y));g.scale(1.3*F,1.3*F);lmGlyph(g,L.t);g.restore();
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='top';g.textAlign='center';g.lineJoin='round';const ty=Math.round(Y+12*F);
   g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(L.nm,Math.round(X),ty);g.fillStyle='#f3d6b0';g.fillText(L.nm,Math.round(X),ty);g.textAlign='left'}}

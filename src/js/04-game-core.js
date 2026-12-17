@@ -33,13 +33,13 @@ let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
    the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
    you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
    compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
-const WDEF=()=>({dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237) */
+const WDEF=()=>({dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237); lmq: a ? on the map where each landmark not yet found is (dg303) */
 /* dmg: how hard creatures hit you (none: nothing attacks you at all); aw: predators, how far off they notice you and how long they keep after you */
 const DIFK={none:0,low:.6,normal:1,high:1.4},AWK={calm:.75,normal:1,alert:1.3},DAYLEN={short:720,normal:1440,long:2880};
 const WPEACE=()=>WSET.dmg==='none',WAW=()=>AWK[WSET.aw]||1,staInf=()=>!!WSET.inf;
 /* difficulty presets the map and compass (each can still be changed on its own) */
 /* the difficulties are presets of damage, predators, map and compass; change any of those and it's Custom */
-const WPRE={peace:{dmg:'none',aw:'normal',map:'rev',comp:1},easy:{dmg:'low',aw:'calm',map:'rev',comp:1},normal:{dmg:'normal',aw:'normal',map:'exp',comp:1},hard:{dmg:'high',aw:'alert',map:'exp',comp:0}},WPK=['dmg','aw','map','comp'];
+const WPRE={peace:{dmg:'none',aw:'normal',map:'rev',comp:1,lmq:0},easy:{dmg:'low',aw:'calm',map:'rev',comp:1,lmq:1},normal:{dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0},hard:{dmg:'high',aw:'alert',map:'exp',comp:0,lmq:0}},WPK=['dmg','aw','map','comp','lmq'];
 const wsMatch=T=>{for(const d in WPRE)if(WPK.every(k=>String(WPRE[d][k])===String(T[k])))return d;return'custom'};
 let SPRINT_INF=(()=>{try{return localStorage.getItem('dinoIsleSprint')==='1'}catch(e){return false}})();
 let W=1,H=1,DPR=1,S=3,pbW=8,pbH=8,now=0,state='title',ready=false,ovI=null,ov32=null,LVb=null,WMb=null,frameNo=0;
