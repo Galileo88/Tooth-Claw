@@ -166,7 +166,7 @@ function ambTick(dt){if(!AC)return;try{
    channel; ambience dips a little while music plays. ---------- */
 const MUSX={day:['AncientWilderness','UntouchedEarth','LandOfGiants'],morn:['FernValleyMorning'],night:['PrimordialNight','MoonlitForest'],forest:['DeepForest']};
 const MUSD={1:['SomethingIsWatching'],2:['PredatorsPursuit','RunOrDie'],2.5:['RelentlessHunter'],3:['PrimalInstinct','ToothAndClaw'],4:['ClashOfTheTitans']};
-const MUSL={'-1':.35,0:.35,1:.36,2:.4,3:.42,4:.45};      /* level of each danger level (×Music channel) */
+const MUSL={'-1':.35,0:.35,1:.36,2:.4,3:.42,4:.45,5:.5};const MUE='EndOfTheWorld';/* the ending's score (31-story; level 5) */      /* level of each danger level (×Music channel) */
 const MUHOLD=[0,12,15,12,15],MUGAP=[45,105],MUT='UntouchedEarth';
 const MUBIG={rex:1,spino:1,krono:1,bronto:1};
 const MP=[];let muCur=-1,muWait=6,muLast='',muT=0,muW=0,muWcd=0;
@@ -203,6 +203,7 @@ function muTick(dt){if(!AC)return;try{if(!MP.length)MP.push(muPlayer(),muPlayer(
  if(title){if(!playing||cur.k!==MUT)muStart(MUT,-1,2,2)}
  else if(!on){muStop(cur&&cur.k===MUT?2.5:4);muWait=6}
  else if(playing&&cur.k===MUT){muStop(2.5);muWait=6}
+ else if(state==='ending'){if(END&&!END.mu){END.mu=1;muStart(MUE,5,1.2,2.5)}}/* once per ending: it plays through to the thank-you screen */
  else if(state==='play'){
   if((muT-=dt)<=0){muT=.25;const th=muThreat();
    if(th.c){MUL[2]=now;if(th.cb)MUC.bc=now}

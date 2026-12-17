@@ -38,6 +38,7 @@ const FEATS=[
  {id:'warm_pool',g:'explore',n:'Hot Soak',d:'Bathe in the warm water of a spring.',art:[{wv:[4,30,56,3]},{steam:[[18,26],[32,24],[46,26]],c:'w'}]},
  {id:'geyser',g:'explore',n:'The Earth Breathes',d:'Be close by when a geyser erupts.',art:[{plume:[32,40,36]},{wv:[8,38,48,1]}],c:'w'},
  {id:'egg_thief',g:'explore',n:'Egg Thief',d:'Take an egg from the Screaming Rocks.',art:[{s:'quetz',top:1,x:10,y:0,w:44,h:24},{egg:[[22,34,4],[32,35,4],[42,34,4]],c:'w'}]},
+ {id:'edge',g:'explore',n:'Edge of the World',d:'Sail the Great Canoe to the edge of the world.',art:[{raft:[10,26,44]},{wv:[2,34,60,2]},{wv:[6,40,52,2]}]},
  {id:'raft',g:'explore',n:'Cast Off',d:'Build a raft.',art:[{raft:[10,26,44]},{wv:[2,34,60,2]},{m:'stand',x:26,y:4,h:22,t:'spear'}]},
  /* the camp */
  {id:'toolmaker',g:'camp',n:'Toolmaker',d:'Make your first tool.',art:[{axe:[14,4,36]},{m:'stand',x:40,y:8,h:30}]},

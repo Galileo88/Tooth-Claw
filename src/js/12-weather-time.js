@@ -122,7 +122,7 @@ function world(dt){
  AST.n=0;
  /* every creature's real speed this frame (av), and a flyer's climb or drop (aa): the bow leads a moving target by it */
 if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
- else for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
+ else for(const d of dinos)if(!d.dead){if(d.cine){cineStep(d,dt);continue}/* the ending's passers-by (31) */if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
  if(!netMirr()){separate();nestTick(dt)}
  carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&P.tool==='torch'&&P.inv.torch>0){P.torchT=(P.torchT??TORCH_T)-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
@@ -154,7 +154,7 @@ function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trap
    timers (racks, traps, crops, drying, catches, nest boxes, holes) go on (only sleeping skips ahead; with everyone gone it
    stops, saved as it was) */
 function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
-function update(dt){const pt=time;updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
+function update(dt){const pt=time;if(state==='ending')endTick(dt);updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}
 function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(R()-.5)*.6,y:y+(R()-.5)*.6,z:24+R()*16,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:3,g:10,l:1.6+R(),col:R()<.5?'#4f9a44':'#8ccf62',s:1,lf:R()*9,pt:1})}

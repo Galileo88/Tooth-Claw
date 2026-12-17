@@ -525,7 +525,7 @@ const raftProp=()=>{let b=null,bd=1e9;for(const r of RAFTS){if(r.gc&&!gcFull(r))
 function seaSpot(){for(const o of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.5,-2.5,PI])for(const r of[.95,1.4]){const a=P.ang+o,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
  if(!land(x,y)&&x>2&&y>2&&x<N-2&&y<N-2&&!land(x+.3,y)&&!land(x-.3,y)&&!land(x,y+.3)&&!land(x,y-.3))return[x,y,a]}return null}
 function landSpot(){for(const r of[.9,1.3,1.7])for(let k=0;k<16;k++){const a=P.ang+(k%2?1:-1)*Math.ceil(k/2)*PI/8,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25))return[x,y]}return null}
-function raftCtx(){if(state!=='play'||!P.alive)return null;if(P.riding)return'Land';const rp=raftProp();if(rp&&Math.hypot(rp.x-P.x,rp.y-P.y)<1.7)return'Board';
+function raftCtx(){if(state!=='play'||!P.alive)return null;if(P.riding)return landSpot()?'Land':null;/* only next to land (dg293) */const rp=raftProp();if(rp&&Math.hypot(rp.x-P.x,rp.y-P.y)<1.7)return'Board';
  if(P.raft&&seaSpot())return'Launch';return null}
 /* the interact button (X / F / the context button): pick up what's offered, otherwise the raft */
 function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.skn>0)return;const t=iTarget();if(!t)return;
@@ -554,7 +554,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
   if(job==='Skin'){if(room(c.furSkin?'fur':'leather')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
   if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);if(c.k==='mammoth'&&!c.mh){c.mh=1;give('mhide',1)}/* and its great hide (dg288) */knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}

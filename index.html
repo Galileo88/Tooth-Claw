@@ -640,6 +640,27 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 #jrPage .jstp img{height:min(46vh,260px);aspect-ratio:112/160;width:auto;image-rendering:pixelated;display:block}#jrPage .jstx{flex:1;min-width:0}#jrPage .jstx h3{margin-top:0}
 #jrPage .jstp .jturn{margin:0;min-width:96px;height:38px;font-size:16px}
 #jrGrid .jg img.jsti{object-fit:contain}
+
+/* the ending (31-story, dg297): the credits roll up over the sailing canoe, then black and "Thank you for playing" */
+body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:hidden!important}
+#endov{z-index:8;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55))}
+#endov::after{content:'';position:absolute;inset:0;background:#000;opacity:0;transition:opacity 2s ease-in;pointer-events:none}
+#endov.dark::after{opacity:1}
+#endWin{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;opacity:0;transition:opacity 1.5s}
+#endov.roll #endWin{opacity:1}#endov.dark #endWin{opacity:0;transition:opacity .8s}
+#endRoll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#f3e6c8;font-family:'Kindlewild',sans-serif;text-shadow:0 2px 0 #000,0 0 12px #000}
+#endRoll p{margin:0 auto 75vh;max-width:90vw}#endRoll p:last-child{margin-bottom:0}
+#endRoll .eh{font-family:"Frijole","Rubik",sans-serif;font-size:clamp(30px,6vw,54px);color:var(--gold);text-shadow:0 4px 0 #b4561c,0 0 14px #000;margin-bottom:22vh}
+#endRoll .es{font-size:clamp(15px,2.2vw,20px);color:#cbbd98;margin-bottom:6px}
+#endRoll .eb{font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(24px,4.4vw,40px);color:#ffe9b8}
+#endRoll .eg{font-size:clamp(17px,2.6vw,24px);line-height:1.5}
+#endSkip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;min-width:96px;height:42px;font-size:17px;z-index:2}
+#endThx{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;z-index:1}
+#endov.thx #endThx{display:flex;pointer-events:auto;animation:endIn 1.2s ease-out}
+@keyframes endIn{from{opacity:0}to{opacity:1}}
+#endThx .et{margin:0;font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(30px,6vw,56px);color:#ffe9b8;text-align:center}
+#endThx .ebr{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+#endThx .mb{min-width:180px}
 </style>
 <section id="title" class="ov menu on">
   <div class="tablet mpanel mtitle">
@@ -794,6 +815,16 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
     <div id="nmMode" class="nmm" hidden><button class="sq" data-m="follow">Follow me</button><button class="sq" data-m="stay">Stay home</button><p id="nmHome" class="small"></p></div>
     <div class="nmr"><button id="nmCancel" class="sq">Cancel</button><button id="nmOk" class="sq">OK</button></div>
   </div>
+</section>
+<section id="endov" class="ov" aria-live="polite">
+  <div id="endWin"><div id="endRoll">
+    <p class="eh">Terrasaura</p>
+    <p class="es">A game by</p><p class="eb">SuperBusy Studios</p>
+    <p class="eg">To my children,<br>you are the reason this game exists.<br>Thank you for every idea, every question,<br>and every &ldquo;Dinosaur Rex!&rdquo;</p>
+    <p class="eg">And to dinosaur lovers all over the world:<br>this one is for you.</p>
+  </div></div>
+  <button id="endSkip" class="sq" hidden>Skip</button>
+  <div id="endThx"><p class="et">Thank you for playing</p><div class="ebr"><button id="endKeep" class="mb sel">Keep playing</button><button id="endMenu" class="mb">Main menu</button></div></div>
 </section>
 <section id="tabov" class="ov">
   <div class="tbw">
@@ -3084,7 +3115,7 @@ const REC=[
  {id:'cord',g:'supplies',st:'hand',n:'Cordage',d:'Plant fibre twisted into a cord, for lashing and bowstrings.',c:{fiber:2}},
  {id:'raft',g:'build',n:'Raft',d:'Paddle across the sea to the other islands. Kronosaurus hunt open water.',c:{log:8,stone:1,cord:3},once:1},
  /* the Great Canoe (31, dg288): shown once the last painted stone is read */
- {id:'gcanoe',g:'build',n:'Great Canoe',d:'A great canoe for the open sea, like the one the old tribe sailed away in. Launch it from a beach, then load it with food and water.',c:{alog:30,tstick:30,mhide:3,cord:30,leather:30}}];
+ {id:'gcanoe',g:'build',n:'Great Canoe',d:'A great canoe for the open sea, like the one the old tribe sailed away in. Launch it from a beach, then load it with food and water.',c:{alog:30,tstick:30,cord:30,leather:30}}];
 
 /* some kinds are built bigger than their model functions draw them: every part and dot is scaled about the feet, and the
    surface patterns are kept to the same size on the body. SZ also scales their footprint, reach and stride (below) */
@@ -6060,7 +6091,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
    empty hands: a punch */
 function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};
  /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
- {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
+ {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
@@ -6402,12 +6433,12 @@ function raftDrift(dt){const k=Math.exp(-1.1*dt);P.rvx*=k;P.rvy*=k;P.dvx=P.dvy=0
 /* walking on the deck: kept inside the raft's outline, turned with the raft */
 function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,ey=P.y+dy-P.ry,DL=P.rideGC?.85:DECK_L,DW=P.rideGC?.55:DECK_W;/* the canoe's deck between its hulls */
  const lx=Math.max(-DL,Math.min(DL,ex*c+ey*s)),ly=Math.max(-DW,Math.min(DW,-ex*s+ey*c));P.x=P.rx+lx*c-ly*s;P.y=P.ry+lx*s+ly*c}
-/* Run on the raft: sit down in the middle and row, or stop rowing and stand. Sitting down, you face along the raft
-   (whichever end is nearer the way you were facing), so the raft doesn't swing round */
+/* Run on the raft: sit down in the middle and row, or stop rowing and stand. Sitting down, you turn to face the way
+   the boat points; the boat itself never turns (it used to flip round to the end you faced) */
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
- P.row=1;P.x=P.rx;P.y=P.ry;let a=P.ra;if(Math.abs(angD(P.ang,a))>PI/2)a+=PI;P.ra=P.ang=a;uiSnd('click')}
-function updPlayer(dt){if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
+ P.row=1;P.x=P.rx;P.y=P.ry;P.ang=P.ra;/* you turn to face the way the boat points; the boat never flips round (dg293) */uiSnd('click')}
+function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
@@ -6625,7 +6656,7 @@ function world(dt){
  AST.n=0;
  /* every creature's real speed this frame (av), and a flyer's climb or drop (aa): the bow leads a moving target by it */
 if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
- else for(const d of dinos)if(!d.dead){if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
+ else for(const d of dinos)if(!d.dead){if(d.cine){cineStep(d,dt);continue}/* the ending's passers-by (31) */if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
  if(!netMirr()){separate();nestTick(dt)}
  carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&P.tool==='torch'&&P.inv.torch>0){P.torchT=(P.torchT??TORCH_T)-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
@@ -6657,7 +6688,7 @@ function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trap
    timers (racks, traps, crops, drying, catches, nest boxes, holes) go on (only sleeping skips ahead; with everyone gone it
    stops, saved as it was) */
 function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
-function update(dt){const pt=time;updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
+function update(dt){const pt=time;if(state==='ending')endTick(dt);updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}
 function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(R()-.5)*.6,y:y+(R()-.5)*.6,z:24+R()*16,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:3,g:10,l:1.6+R(),col:R()<.5?'#4f9a44':'#8ccf62',s:1,lf:R()*9,pt:1})}
@@ -6958,7 +6989,7 @@ float rainRing(vec2 g){if(uRain<=0.)return 0.;vec2 q=g*2.4,c=floor(q);int cx=int
  if(hsh(cx+3,cy+911)>uRain*.85||ph>.6)return 0.;vec2 ctr=c+.25+.5*vec2(hsh(cx+51,cy+7),hsh(cx+9,cy+61));float d=abs(length(q-ctr)-ph*.34);return(1.-ph/.6)*step(d,.055);}
 float SHN(vec2 p){return(vnr(p*.42+vec2(3.,7.))-.5)*.75+(vnr(p*1.3+vec2(11.,5.))-.5)*.25;}
 ivec4 TTf(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return ivec4(0);return ivec4(texelFetch(tTT,ivec2(i,j),0)*255.+.5);}
-float sdw(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return -4.;return texelFetch(tSD,ivec2(i,j),0).r;}
+float sdw(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return -8.5;/* past the edge: open sea, as deep as any open sea inside (was -4: a paler band; dg297) */return texelFetch(tSD,ivec2(i,j),0).r;}
 float SDw(vec2 p){vec2 f=p-.5,fl=floor(f),a=f-fl;int i=int(fl.x),j=int(fl.y);float A=sdw(i,j),B=sdw(i+1,j),C=sdw(i,j+1),D=sdw(i+1,j+1);return A+(B-A)*a.x+(C-A)*a.y+(A-B-C+D)*a.x*a.y+SHN(p);}
 float NTi(int x,int y){return texelFetch(tNT,ivec2(x&255,y&255),0).r;}
 float ntw(float x,float y){float fx=floor(x),fy=floor(y),ax=x-fx,ay=y-fy;int i=int(fx),j=int(fy);float a=NTi(i,j),b=NTi(i+1,j),c=NTi(i,j+1),d=NTi(i+1,j+1);return mix(mix(a,b,ax),mix(c,d,ax),ay);}
@@ -7425,7 +7456,7 @@ function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.er
     every full chunk shares one 16-bit index list */
  if(GRN){for(const g of GRN.cache.values()){gl.deleteBuffer(g.b);gl.deleteVertexArray(g.v)}GRN.cache.clear()}
  else GRN={ib:{},cache:new Map(),sb:gl.createBuffer(),svao:gl.createVertexArray()};
- const st=GST,M=60,ch=[];for(let cj=0;cj<N;cj+=GCH)for(let ci=0;ci<N;ci+=GCH){const x1=Math.min(N,ci+GCH),y1=Math.min(N,cj+GCH),w=(x1-ci)*st,h=(y1-cj)*st,key=w+','+h;
+ const st=GST,M=600/* the open-sea skirt reaches far past the map: the ending sails out over it (was 60; dg298) */,ch=[];for(let cj=0;cj<N;cj+=GCH)for(let ci=0;ci<N;ci+=GCH){const x1=Math.min(N,ci+GCH),y1=Math.min(N,cj+GCH),w=(x1-ci)*st,h=(y1-cj)*st,key=w+','+h;
   if(!GRN.ib[key]){const I=new Uint16Array(w*h*6);let q=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=j*(w+1)+i;I[q++]=a;I[q++]=a+1;I[q++]=a+w+1;I[q++]=a+1;I[q++]=a+w+2;I[q++]=a+w+1}
    const b=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);GRN.ib[key]={b,n:I.length}}
   ch.push({x0:ci,y0:cj,x1,y1,w,h,key,id:ch.length})}
@@ -8670,7 +8701,7 @@ const raftProp=()=>{let b=null,bd=1e9;for(const r of RAFTS){if(r.gc&&!gcFull(r))
 function seaSpot(){for(const o of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.5,-2.5,PI])for(const r of[.95,1.4]){const a=P.ang+o,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
  if(!land(x,y)&&x>2&&y>2&&x<N-2&&y<N-2&&!land(x+.3,y)&&!land(x-.3,y)&&!land(x,y+.3)&&!land(x,y-.3))return[x,y,a]}return null}
 function landSpot(){for(const r of[.9,1.3,1.7])for(let k=0;k<16;k++){const a=P.ang+(k%2?1:-1)*Math.ceil(k/2)*PI/8,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25))return[x,y]}return null}
-function raftCtx(){if(state!=='play'||!P.alive)return null;if(P.riding)return'Land';const rp=raftProp();if(rp&&Math.hypot(rp.x-P.x,rp.y-P.y)<1.7)return'Board';
+function raftCtx(){if(state!=='play'||!P.alive)return null;if(P.riding)return landSpot()?'Land':null;/* only next to land (dg293) */const rp=raftProp();if(rp&&Math.hypot(rp.x-P.x,rp.y-P.y)<1.7)return'Board';
  if(P.raft&&seaSpot())return'Launch';return null}
 /* the interact button (X / F / the context button): pick up what's offered, otherwise the raft */
 function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.skn>0)return;const t=iTarget();if(!t)return;
@@ -8699,7 +8730,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
   if(job==='Skin'){if(room(c.furSkin?'fur':'leather')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
   if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);if(c.k==='mammoth'&&!c.mh){c.mh=1;give('mhide',1)}/* and its great hide (dg288) */knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}
@@ -8891,7 +8922,7 @@ function ambTick(dt){if(!AC)return;try{
    channel; ambience dips a little while music plays. ---------- */
 const MUSX={day:['AncientWilderness','UntouchedEarth','LandOfGiants'],morn:['FernValleyMorning'],night:['PrimordialNight','MoonlitForest'],forest:['DeepForest']};
 const MUSD={1:['SomethingIsWatching'],2:['PredatorsPursuit','RunOrDie'],2.5:['RelentlessHunter'],3:['PrimalInstinct','ToothAndClaw'],4:['ClashOfTheTitans']};
-const MUSL={'-1':.35,0:.35,1:.36,2:.4,3:.42,4:.45};      /* level of each danger level (×Music channel) */
+const MUSL={'-1':.35,0:.35,1:.36,2:.4,3:.42,4:.45,5:.5};const MUE='EndOfTheWorld';/* the ending's score (31-story; level 5) */      /* level of each danger level (×Music channel) */
 const MUHOLD=[0,12,15,12,15],MUGAP=[45,105],MUT='UntouchedEarth';
 const MUBIG={rex:1,spino:1,krono:1,bronto:1};
 const MP=[];let muCur=-1,muWait=6,muLast='',muT=0,muW=0,muWcd=0;
@@ -8928,6 +8959,7 @@ function muTick(dt){if(!AC)return;try{if(!MP.length)MP.push(muPlayer(),muPlayer(
  if(title){if(!playing||cur.k!==MUT)muStart(MUT,-1,2,2)}
  else if(!on){muStop(cur&&cur.k===MUT?2.5:4);muWait=6}
  else if(playing&&cur.k===MUT){muStop(2.5);muWait=6}
+ else if(state==='ending'){if(END&&!END.mu){END.mu=1;muStart(MUE,5,1.2,2.5)}}/* once per ending: it plays through to the thank-you screen */
  else if(state==='play'){
   if((muT-=dt)<=0){muT=.25;const th=muThreat();
    if(th.c){MUL[2]=now;if(th.cb)MUC.bc=now}
@@ -9304,7 +9336,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'||state==='tablet'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='title'||state==='dead'||(NET.role&&(state==='pause'||state==='tablet')))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play'||state==='ending')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'||state==='tablet'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='ending'||state==='title'||state==='dead'||(NET.role&&(state==='pause'||state==='tablet')))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
  const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
@@ -9317,7 +9349,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  requestAnimationFrame(frame)}
 
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
+addEventListener('keydown',e=>{if(state==='ending'){endKey(e);return}if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
@@ -9494,6 +9526,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
  else if(MENU&&$(MENU).classList.contains('on')){if(nav){const[a,c]=nav.split(',').map(Number);menuNav(a,c)}
   if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='options'&&OPT_TAB==='ctl'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
+ else if(state==='ending')endPad(pr,nav);
  else if(state==='tablet'){if(TB){TB.stx=rx||lx;TB.sty=ry||ly}if(pr(0)||pr(2))tabTurn();else if(pr(1)||pr(9))tabClose()}
  else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
@@ -10262,7 +10295,7 @@ function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.i
  if(springAt(P.x,P.y)){if(dep>1.2){if(!P.scaldW){P.scaldW=1;ftext(P.x,P.y-.3,'Scalding!','#ff9a6a',34)}hurtP(dt*16,'scald');return}
   P.scaldW=0;if(!P.soak){P.soak=1;ftext(P.x,P.y-.3,'Warm water','#ffc27a',34);DID().soak=1}P.warmT=Math.max(P.warmT||0,90);P.chill=Math.max(0,(P.chill||0)-dt/2);
   if(!P.ex)P.sta=Math.min(100,P.sta+dt*12);if(P.hp<100)P.hp=Math.min(100,P.hp+dt*.6)}else P.soak=0}
-function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;storyTick(dt);
+function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;edgeTick(dt);storyTick(dt);
  for(const p of LMPOOL)if(p.t==='spring'&&Math.abs(p.x-P.x)<30&&Math.abs(p.y-P.y)<30){if(R()<dt*6){const a=R()*TAU,r=Math.sqrt(R())*p.r*.9;steam(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,3,.8)}
   for(const s of p.sub)if(R()<dt*1.5)steam(s.x+(R()-.5)*s.r,s.y+(R()-.5)*s.r,2,.6)}
  for(const g of GEYS)geyserTick(g,dt);
@@ -10534,6 +10567,7 @@ const FEATS=[
  {id:'warm_pool',g:'explore',n:'Hot Soak',d:'Bathe in the warm water of a spring.',art:[{wv:[4,30,56,3]},{steam:[[18,26],[32,24],[46,26]],c:'w'}]},
  {id:'geyser',g:'explore',n:'The Earth Breathes',d:'Be close by when a geyser erupts.',art:[{plume:[32,40,36]},{wv:[8,38,48,1]}],c:'w'},
  {id:'egg_thief',g:'explore',n:'Egg Thief',d:'Take an egg from the Screaming Rocks.',art:[{s:'quetz',top:1,x:10,y:0,w:44,h:24},{egg:[[22,34,4],[32,35,4],[42,34,4]],c:'w'}]},
+ {id:'edge',g:'explore',n:'Edge of the World',d:'Sail the Great Canoe to the edge of the world.',art:[{raft:[10,26,44]},{wv:[2,34,60,2]},{wv:[6,40,52,2]}]},
  {id:'raft',g:'explore',n:'Cast Off',d:'Build a raft.',art:[{raft:[10,26,44]},{wv:[2,34,60,2]},{m:'stand',x:26,y:4,h:22,t:'spear'}]},
  /* the camp */
  {id:'toolmaker',g:'camp',n:'Toolmaker',d:'Make your first tool.',art:[{axe:[14,4,36]},{m:'stand',x:40,y:8,h:30}]},
@@ -10750,7 +10784,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
 /* materials */
-[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['mhide','The thick hide of a mammoth. Take it with a knife when you take its fur.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
+[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
  ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
@@ -10965,7 +10999,9 @@ const JPIC=(()=>{const T={};
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('m_log',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
   cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
- D('b_gcanoe',({p,l})=>{p([[17,46],[24,58],[44,66],[69,68],[94,66],[114,58],[121,46],[110,52],[92,57],[69,59],[46,57],[28,52]]);l([[40,62],[40,80]],2.5);l([[98,62],[98,80]],2.5);l([[26,82],[112,82]],4)});
+ D('b_gcanoe',({p,l,cut})=>{p([[14,62],[22,74],[44,82],[69,84],[94,82],[116,74],[124,62],[112,68],[92,73],[69,75],[46,73],[26,68]]);l([[22,66],[116,66]],3.5);
+  l([[69,68],[69,8]],3);p([[42,15],[96,15],[99,52],[39,52]]);l([[34,13],[104,13]],3);l([[34,54],[104,54]],3);l([[69,8],[20,62]],1.3);
+  cut(()=>{l([[57,17],[57,50]],1.3);l([[78,17],[79,50]],1.3);l([[42,28],[97,28]],1.3);l([[41,40],[98,40]],1.3)})});/* double canoe, square patchwork sail (dg294) */
  D('m_tstick',({e,t})=>{t(26,86,92,30,4,3);e(98,25,11,9);e(104,36,3,5);e(93,35,2,3)});
  D('m_alog',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
   cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
@@ -12532,7 +12568,7 @@ function tabNextName(i){const t=TABAT[i+1],p=TABP[i+1];if(!t||!p||t==='edge'||t=
  for(const L of LMS)if(L.t===t){const d=Math.hypot(L.x-p.x,L.y-p.y)-(t==='volc'&&VOLC?VOLC.rb:0);if(d<bd){bd=d;b=L}}return b?b.nm:''}
 
 /* ---------- the Great Canoe (dg288, story step 5) ----------
-   Made at the craft bench once the last stone is read (30 ancient logs, 30 tar sticks, 3 mammoth hides, 30 cord, 30
+   Made at the craft bench once the last stone is read (30 ancient logs, 30 tar sticks, 30 cord, 30
    leather). It goes to the hotbar like the raft. Held on a beach by the sea (not a river), it launches; moored, it is a
    raft prop with gc:1 and its load (lj jerky, lb flatbread, lw full waterskins). It can't be boarded (raftProp skips
    it) until it holds 30 jerky, 30 flatbread and 5 full waterskins; then it rides like a raft, faster (4.2 vs 2.9),
@@ -12547,7 +12583,7 @@ function gcTarget(){if(P.riding)return null;
  return null}
 function gcUse(t){
  if(t.k==='gcl'){if(!t.sp){if(now-(P.gcT||-9)>3){P.gcT=now;toast('Stand on a beach next to the sea to launch it')}return}
-  P.gcanoe=Math.max(0,(P.gcanoe|0)-1);addProp({k:'raft',gc:1,lj:0,lb:0,lw:0,x:t.sp[0],y:t.sp[1],ang:t.sp[2],sh:0,rg:0,ph:0});nSnd('place_raft',.7);updInv();hbSync();P.cd=.4;P.raftLock=1;
+  P.gcanoe=Math.max(0,(P.gcanoe|0)-1);P.gcL=[t.sp[0],t.sp[1],t.sp[2]];/* where it was launched: the ending brings you back here */addProp({k:'raft',gc:1,lj:0,lb:0,lw:0,x:t.sp[0],y:t.sp[1],ang:t.sp[2],sh:0,rg:0,ph:0});nSnd('place_raft',.7);updInv();hbSync();P.cd=.4;P.raftLock=1;
   if(!P.gcTip){P.gcTip=1;toast('Load it with 30 jerky, 30 flatbread and 5 full waterskins')}return}
  if(t.k==='gcld'){const r=t.p;grab(()=>{let any=0;
    const a=Math.min(30-(r.lj|0),P.inv.jerky|0);if(a>0){P.inv.jerky-=a;r.lj=(r.lj|0)+a;any=1}
@@ -12559,32 +12595,128 @@ function gcUse(t){
    else{const need=[30-(r.lj|0)?`${30-(r.lj|0)} jerky`:'',30-(r.lb|0)?`${30-(r.lb|0)} flatbread`:'',5-(r.lw|0)?`${5-(r.lw|0)} full waterskins`:''].filter(Boolean).join(', ');
     toast(any?`Loaded. It still needs ${need}`:(P.flask|0)&&(r.lw|0)<5&&(P.flaskW|0)<6&&!(P.inv.jerky>0)&&!(P.inv.flatbread>0)?'Fill your waterskins first':`It still needs ${need}`)}},r)}}
 /* the model (dg289): an ocean-going double canoe. Two long hulls of the ancient wood (ends swept up, dark hollows), a
-   deck of lashed logs between them, a tall mast with a great sail of mammoth hide (three hides sewn together: the
+   deck of lashed logs between them, a tall mast with a great sail of leather patches sewn together (dg294; was mammoth hide: the
    seams show) on a yard and boom, cord stays fore and aft, and bundles of food lashed on deck. About 3.2 tiles long */
 mat('gcin',['#160b06','#1f1009','#2a160c','#361d10'],'#0a0503');
-mat('gsail',['#5a4228','#76583a','#93724c','#ad8c60','#c6a676','#dcc092'],'#2a1c0e');
+mat('gsail',['#3e2412','#583418','#734622','#8e5a2e','#a8703c','#c0884e'],'#1c0e06');/* leather */
 const gcPat=pc=>[null,(Math.sin(pc[0]*.5+vn3(pc[0]*.1,pc[1]*.2,pc[2]*.1)*3)>.7?-.2:0)+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1];
-const gsPat=pc=>{const sm=Math.abs(((pc[2]+30)%12)-6)<.6?-.3:0,rim=((pc[1]-36)/19)**2+(pc[2]/18)**2>.8?-.25:0,st=hsh3(pc[1]*.8|0,pc[2]*.8|0,3)>.94?-.12:0;return[null,sm+rim+st+(vn3(pc[1]*.12,pc[2]*.12,1)-.5)*.3]};/* three hides sewn together: seams, darker stitched edge */
+const GSR=5,GSC=5,gsCell=pc=>[Math.floor((pc[1]-16.5)/(39/GSR)),Math.floor((pc[2]+18)/(36/GSC))];
+/* patchwork: each patch its own shade (a few darker hide ones), a stitched seam round each patch */
+const gsPat=pc=>{const[r,c]=gsCell(pc),h=hsh3(r,c,11),fy=((pc[1]-16.5)/(39/GSR))%1,fz=((pc[2]+18)/(36/GSC))%1,e=Math.min(fy,1-fy,fz,1-fz);
+ const seam=e<.07?-.4:e<.13&&((pc[1]*1.3+pc[2]*1.3)|0)%2?-.25:0;return[h>.8?'hide':null,(h-.5)*.5+seam+(vn3(pc[1]*.2,pc[2]*.2,4)-.5)*.15]};
 function gcanoeM(){const Z=11;
  for(const z of[-Z,Z]){E([0,2.6,z],[34,4,5.2],ID,'abark',1,gcPat);E([0,6.1,z],[27,.7,3.4],ID,'gcin',2);
   for(const s of[-1,1]){seg([s*28,4,z],[s*36,9.4,z],2.4,'abark',1,barkPat,.5);ball([s*36.6,10.2,z],1.9,'abark',1)}
   for(const s of[-1,1])seg([-28,6,z+s*4.6],[28,6,z+s*4.6],.8,'band',9)}
  /* the deck: logs across both hulls, lashed */
  for(let x=-18;x<=18;x+=3.6)seg([x,7.2,-Z-3],[x,7.2,Z+3],1.5,'abark',3,barkPat);for(const x of[-19,0,19])seg([x,8.4,-Z-2],[x,8.4,Z+2],.55,'band',9);
- /* mast with a big billowed hide sail across the boat (dg290): thick in the middle so it still reads as a sail from the side */
- seg([4,8,0],[4,60,0],1.3,'abark',4,barkPat);
- E([8.5,36,0],[3.6,19,18],ID,'gsail',5,gsPat);
+ /* mast and a square sail of leather patches sewn together (dg294). It bellies forward of the mast. Back ropes run from
+    the masthead to the sterns, front ropes from the top pole's tips to the bows: none cross the sail */
+ seg([4,8,0],[4,70,0],1.3,'abark',4,barkPat);/* the mast stands well above the top pole so the front ropes clear the sail (dg296) */
+ const SX=(y,z)=>8.2-2.2*(((y-36)/20)**2+(z/19)**2);/* belly: furthest forward in the middle */
+ for(let r=0;r<GSR;r++)for(let c=0;c<GSC;c++){const y=16.5+(r+.5)*39/GSR,z=-18+(c+.5)*36/GSC;E([SX(y,z),y,z],[1,39/GSR*.72,36/GSC*.72],ID,'gsail',5,gsPat)}
+ for(let k=0;k<4;k++){const z=-13.5+k*9;E([SX(55,z),55,z],[.9,1.6,4.8],ID,'gsail',5,gsPat);E([SX(17,z),17,z],[.9,1.6,4.8],ID,'gsail',5,gsPat)}/* square off the top and bottom edges */
  seg([5.5,55.5,-20],[5.5,55.5,20],.9,'abark',4,barkPat);seg([5.5,16.5,-19],[5.5,16.5,19],.8,'abark',4,barkPat);
  /* ropes as a chain of short overlapping pieces: one long thin piece tapers and breaks up into dots (dg291) */
- const rope=(a,b)=>{const n=Math.ceil(len(sub(b,a))/3);for(let i=0;i<n;i++)seg(lrp(a,b,i/n),lrp(a,b,(i+1)/n),.42,'band',9,null,1.2)};
- for(const z of[-Z,Z]){rope([4,59,0],[36,10,z]);rope([4,59,0],[-34,10,z])}
+ const rope=(a,b)=>{const n=Math.max(1,Math.ceil(len(sub(b,a))/1.2));for(let i=0;i<n;i++)seg(lrp(a,b,i/n),lrp(a,b,(i+1)/n),.48,'band',9,null,2.5)};/* short pieces overlapping a lot: seen end-on from behind they still join up (dg295) */
+ for(const z of[-Z,Z])rope([4,69,0],[-34,10,z]);
+ /* front ropes: from the top of the mast to the bows. Starting high, they are already well in front of the sail
+    when they pass it (dg296; dg294 ran them from the top pole's tips) */
+ for(const z of[-Z,Z])rope([5,69,0],[36,10,z]);
+ /* the sail's corners tied to the pole ends */
+ for(const s of[-1,1]){rope([SX(54,s*17.5),54,s*17.5],[5.5,55.5,s*19.5]);rope([SX(18,s*17.5),18,s*17.5],[5.5,16.5,s*18.5])}
  /* the stores: bundles of food and the waterskins, lashed down behind the mast */
  for(const[x,z,r]of[[-10,-5,2.6],[-13,2,2.3],[-8,6,2.1],[-16,-1,2]])E([x,9.6,z],[r,1.8,r*1.1],Ry(x),'leather',6);
  for(const z of[-7,-4.4])E([-4,9.4,z],[1.3,1.6,1.1],ID,'hide',7)}
 LATE.push(()=>{MD.gcanoe=model([()=>gcanoeM()])});
 /* hotbar and journal icons */
-ICONM.gcanoe=()=>{const T=Rx(-.5);for(const z of[-2.2,2.2]){E(mv(T,[0,0,z]),[8,1.3,1.3],T,'abark',1);for(const s of[-1,1])seg(mv(T,[s*6.5,.5,z]),mv(T,[s*8.8,2.4,z]),.7,'abark',1)}seg(mv(T,[1,1,0]),mv(T,[1,12,0]),.45,'abark',2);for(let k=0;k<4;k++)E(mv(T,[1.4,3.4+k*2.2,0]),[.3,1.3,4.6-k*.5],T,'gsail',3)};
+ICONM.gcanoe=()=>{const T=Rx(-.5);for(const z of[-2.2,2.2]){E(mv(T,[0,0,z]),[8,1.3,1.3],T,'abark',1);for(const s of[-1,1])seg(mv(T,[s*6.5,.5,z]),mv(T,[s*8.8,2.4,z]),.7,'abark',1)}seg(mv(T,[1,1,0]),mv(T,[1,12,0]),.45,'abark',2);
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++)E(mv(T,[1.6,3.8+r*2.6,-2.8+c*2.8]),[.35,1.6,1.7],T,r*3+c===4||r*3+c===2?'hide':'gsail',3);
+ seg(mv(T,[1.2,11.3,-4.2]),mv(T,[1.2,11.3,4.2]),.3,'abark',2);seg(mv(T,[1.2,2.8,-4]),mv(T,[1.2,2.8,4]),.3,'abark',2)};
 ICONM.mhide=()=>{const T=Rx(-.9);E(mv(T,[0,0,0]),[6.4,.6,5],T,'hide',1,pc=>[null,(hsh3(pc[0]*1.5|0,pc[1]*1.5|0,pc[2]*1.5|0)-.5)*.3]);for(const[x,z]of[[5,4],[-5,4],[5,-4],[-5,-4]])E(mv(T,[x,0,z]),[1.8,.5,1.3],T,'hide',2)};
+/* ===================== the ending (story step 6, dg297) =====================
+   Sail the loaded Great Canoe to the edge of the world (EDGE_GC tiles from any side of the map) and the ending starts:
+   the canoe sails on by itself out past the edge, the credits roll, then the screen fades to "Thank you for playing"
+   with Keep playing / Main menu. A raft near the edge is pushed back by the waves. Keep playing puts you back in the
+   canoe where you launched it, still loaded, so sailing to the edge again plays the ending again. The credits can be
+   skipped once you have seen them (P.endN, and on this device tcEndSeen). The world keeps running during the ending
+   (state 'ending': update and world run, but nothing that needs state 'play', so no input, no spawning, no attacks) */
+const EDGE_GC=4,EDGE_RAFT=8,END_ROLL=74.5;/* the score (EndOfTheWorld, 87.6 s): 3 s sailing out, 74.5 s of credits, then the fade to black
+   starts 10 s before the song ends, so its last bars play on the thank-you screen (Tavis, dg299) */
+let END=null,edgeTT=0;
+const edgeD=(x,y)=>Math.min(x,y,N-x,N-y);
+function edgeOut(x,y){const d=[x,y,N-x,N-y],i=d.indexOf(Math.min(...d));return[[-1,0],[0,-1],[1,0],[0,1]][i]}/* the way out over the nearest edge */
+/* called from lmTick in play: a raft is pushed back, the loaded canoe starts the ending */
+function edgeTick(dt){if(!P||!P.alive||!P.riding||state!=='play')return;const x=P.rx??P.x,y=P.ry??P.y,e=edgeD(x,y);
+ if(P.rideGC){if(e<EDGE_GC&&!NET.role)endStart();return}
+ if(e>=EDGE_RAFT)return;const o=edgeOut(x,y),k=(EDGE_RAFT-e)/EDGE_RAFT,v=(1+6*k)*dt,nx=x-o[0]*v,ny=y-o[1]*v;
+ if(!land(nx,ny)){P.rx=nx;P.ry=ny;P.x-=o[0]*v;P.y-=o[1]*v}
+ if(R()<dt*5)burst(x+o[0]*.8+(R()-.5),y+o[1]*.8+(R()-.5),'#e8fbff',4,4,1.2);
+ if(now-edgeTT>7){edgeTT=now;toast('The waves are too big for a raft out here');nSnd('splash',.4)}}
+function endSkippable(){if(P.endN>0)return true;try{return localStorage.getItem('tcEndSeen')==='1'}catch(e){return false}}
+function endStart(){const x=P.rx??P.x,y=P.ry??P.y,o=edgeOut(x,y);
+ cineClear();END={t:0,w0:performance.now(),mo:null,o,ph:'sail',x0:x,y0:y,skip:endSkippable(),fd:0};state='ending';closeAllUI();
+ P.row=1;P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=Math.atan2(o[1],o[0]);P.rvx=P.rvy=0;
+ document.body.classList.add('ending');const ov=$('endov');ov.classList.add('on');ov.classList.remove('thx','roll');$('endSkip').hidden=!END.skip;
+ feat('edge');nSnd('ui_select',.5)}
+function closeAllUI(){try{if(placing)endPlace()}catch(e){}try{if($('mapov').classList.contains('on'))closeMap()}catch(e){}try{if($('bag').classList.contains('on'))closeBag()}catch(e){}show(null)}
+/* the canoe sails itself: gathers way, then keeps on out over the edge */
+function endPlayer(dt){if(!END)return;P.iv=9;P.hp=Math.max(P.hp,100);P.alive=true;
+ const sp=Math.min(3,.6+END.t*.8),dx=END.o[0]*sp*dt,dy=END.o[1]*sp*dt;P.x+=dx;P.y+=dy;P.rx=P.x;P.ry=P.y;P.rvx=dx/dt;P.rvy=dy/dt;
+ P.mv=true;const pw=P.wp;P.wp+=sp*dt/1.6;P.it=0;P.cd=1}
+/* the ending keeps time with the score while it plays (a slow frame rate makes game time lag the music), else the wall clock */
+function endClock(){const w=(performance.now()-END.w0)/1000;let t=w;
+ try{const p=MP.find(q=>q.k===MUE);if(p&&!p.e.paused&&p.e.currentTime>0){if(END.mo==null)END.mo=w-p.e.currentTime;/* when the song really started */t=p.e.currentTime+END.mo}}catch(e){}
+ return Math.max(END.t,t)}
+function endTick(dt){if(!END)return;END.t=endClock();cineTick();
+ if(END.ph==='sail'&&END.t>3){END.ph='roll';END.rt=0;END.r0=END.t;$('endov').classList.add('roll');$('endRoll').style.transform=`translateY(0px)`}
+ if(END.ph==='roll'){END.rt=END.t-END.r0;/* the roll moves by the clock: from just below the screen until the last line has gone off the top */
+  const r=$('endRoll'),H=r.offsetHeight,vh=innerHeight;r.style.transform=`translateY(${-(H+vh)*Math.min(1,END.rt/END_ROLL)}px)`;if(END.rt>END_ROLL)endThanks()}
+ if(END.ph==='fade'){END.fd+=dt;if(END.fd>2.2){END.ph='thx';$('endov').classList.add('thx');const b=$('endKeep');b&&b.focus()}}}
+function endThanks(){if(!END||END.ph==='fade'||END.ph==='thx')return;END.ph='fade';END.fd=0;$('endov').classList.add('dark');$('endSkip').hidden=true;
+ P.endN=(P.endN|0)+1;try{localStorage.setItem('tcEndSeen','1')}catch(e){}}
+/* back where you launched the canoe, sitting in it, still loaded */
+function endBack(){cineClear();const ov=$('endov');ov.classList.remove('on','roll','thx','dark');document.body.classList.remove('ending');
+ const L=P.gcL&&isSea(P.gcL[0],P.gcL[1])?P.gcL:null;let x,y,a;
+ if(L){[x,y,a]=L}else{x=END.x0-END.o[0]*10;y=END.y0-END.o[1]*10;a=Math.atan2(-END.o[1],-END.o[0])}
+ P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=a;P.rvx=P.rvy=0;P.row=0;P.riding=1;P.swim=false;P.iv=1;P.cd=.5;END=null;state='play';
+ [cam.x,cam.y]=scrF(P);camInit=false;fadeTo(1,0);fadeTo(0,1.6)}
+function endKeep(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();toast('Your canoe is back where you launched it')}
+function endMenu(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();try{SAVES.save(svSlot());svMsg=''}catch(e){}toTitle()}
+function endSkip(){if(END&&END.ph==='roll'&&END.skip){uiSnd('click');muStop(3);endThanks()}}
+/* keys and pad while the ending plays (19-input) */
+function endKey(e){if(!END)return;if(END.ph==='thx'){if(e.code==='Enter'||e.code==='Space'){const f=document.activeElement;if(f&&(f.id==='endKeep'||f.id==='endMenu'))f.click();else endKeep()}
+  else if(/^Arrow(Left|Right|Up|Down)$/.test(e.code)){const k=$('endKeep'),m=$('endMenu');(document.activeElement===k?m:k).focus()}}
+ else if(e.code==='Escape'||e.code==='Enter'||e.code==='Space')endSkip();e.preventDefault()}
+function endPad(pr,nav){if(!END)return;if(END.ph==='thx'){if(nav){const k=$('endKeep'),m=$('endMenu');(document.activeElement===k?m:k).focus()}if(pr(0)){const f=document.activeElement;if(f&&f.id==='endMenu')endMenu();else endKeep()}}
+ else if(pr(0)||pr(1)||pr(9))endSkip()}
+{const bind=()=>{const q=id=>document.getElementById(id);if(!q('endov'))return;q('endKeep').onclick=endKeep;q('endMenu').onclick=endMenu;q('endSkip').onclick=endSkip};if(document.readyState==='loading')addEventListener('DOMContentLoaded',bind);else bind()}
+/* ===================== the ending, part 2: creatures going by (dg298) =====================
+   While the credits roll, sea creatures surface alongside the canoe and pterosaurs fly over. They are real creatures
+   (drawn like any other) marked d.cine: the creature AI leaves them alone (12 update) and cineStep moves them along a
+   path in the canoe's own frame (a: ahead of the canoe, b: to its side), so they keep pace however fast it sails.
+   All are gone at the end (endBack). Schedule, seconds from the start of the ending (dg299: spread over the credits, all gone before the fade at 77.5 s):
+   [time, kind, start ahead, start side, speed ahead, speed side, how long, height (flyers)] */
+const CINE=[[9,'ptero',10,-26,.4,7,8,46],[9.4,'ptero',12,-29,.4,7,8,52],[9.9,'ptero',8,-31,.4,7,8,40],
+ [17,'elasmo',-10,5,.7,0,17],[28,'leeds',-16,-4.5,1,0,17],[39,'quetz',-28,9,2.6,-.5,17,70],
+ [49,'krono',-12,-5,.8,0,14],[59,'ptero',-26,3,3.6,.3,10,44],[59.3,'ptero',-29,6,3.6,.3,10,50],[59.6,'ptero',-27,0,3.6,.3,10,56],[60,'ptero',-31,4,3.6,.3,10,48],
+ [66,'elasmo',-12,-5,.8,0,11],[66.6,'elasmo',-14,6,.8,0,11]];
+function cineAdd(c){const[,k,a,b,va,vb,life,alt]=c,s=SP[k];if(!s||!MD[k])return;
+ const d={k,sp:s,x:P.x,y:P.y,r:s.r,hp:s.hp,g:++gid,dino:1,cine:1,st:s.fly?'soar':'wander',tx:0,ty:0,wt:0,wp:R(),it:0,ang:0,wind:0,bite:0,cd:9,hurt:0,mad:0,scared:0,spk:0,dying:0,side:1,ph:R()*9,
+  hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:9,gu:0,th:0,ft:0,vx:0,vy:0,ca:a,cb:b,cva:va,cvb:vb,life,ct:0,t0:END?END.t:0,alt:alt||0,cruise:alt||0,flap:0,dep:s.aq?(k==='leeds'?1:.8):0,air:1,pch:0,nk:0};
+ dinos.push(d);cineStep(d,0)}
+function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, like the credits */const o=END?END.o:[1,0],sx=-o[1],sy=o[0],sp=END?Math.min(3,.6+END.t*.8):0;
+ const a=d.ca+d.cva*d.ct,b=d.cb+d.cvb*d.ct,ox=d.x,oy=d.y;d.x=P.x+o[0]*a+sx*b;d.y=P.y+o[1]*a+sy*b;
+ const wx=o[0]*(sp+d.cva)+sx*d.cvb,wy=o[1]*(sp+d.cva)+sy*d.cvb,v=Math.hypot(wx,wy);if(v>.05)d.ang=Math.atan2(wy,wx);
+ d.mv=true;d.wp+=v*dt/(d.sp.cyc||2);d.it=0;
+ if(d.sp.fly){d.flap=(d.ct%4)<1.6?1:0;/* a few beats, then a glide */d.alt=d.cruise+Math.sin(d.ct*.9+d.ph)*3}
+ else{/* comes up from below, cruises at the surface, then goes back down */const u=d.ct,L=d.life,top=d.k==='leeds'?.74:.04;
+  const td=u<2.2?(d.k==='leeds'?1:.8)+(top-(d.k==='leeds'?1:.8))*Math.min(1,u/2.2):u>L-2.5?top+(1-top)*Math.min(1,(u-(L-2.5))/2.5):top+Math.sin(u*1.3)*.02;
+  const p0=d.dep;d.dep=td;const vd=dt>0?(d.dep-p0)/dt:0;d.pch=Math.max(-.42,Math.min(.42,-vd*.9));d.nk=d.k==='elasmo'?Math.max(0,Math.min(1,(d.dep-.06)/.4)):0;
+  if(d.dep<.12&&R()<dt*7)wake(d)}
+ if(d.ct>d.life){d.dead=true;anyDead=true}}
+function cineTick(){if(!END)return;for(const c of CINE)if(!c.done&&END.t>=c[0]){c.done=1;cineAdd(c)}}
+function cineClear(){for(const d of dinos)if(d.cine){d.dead=true;anyDead=true}for(const c of CINE)c.done=0}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();

@@ -257,7 +257,7 @@ function tabNextName(i){const t=TABAT[i+1],p=TABP[i+1];if(!t||!p||t==='edge'||t=
  for(const L of LMS)if(L.t===t){const d=Math.hypot(L.x-p.x,L.y-p.y)-(t==='volc'&&VOLC?VOLC.rb:0);if(d<bd){bd=d;b=L}}return b?b.nm:''}
 
 /* ---------- the Great Canoe (dg288, story step 5) ----------
-   Made at the craft bench once the last stone is read (30 ancient logs, 30 tar sticks, 3 mammoth hides, 30 cord, 30
+   Made at the craft bench once the last stone is read (30 ancient logs, 30 tar sticks, 30 cord, 30
    leather). It goes to the hotbar like the raft. Held on a beach by the sea (not a river), it launches; moored, it is a
    raft prop with gc:1 and its load (lj jerky, lb flatbread, lw full waterskins). It can't be boarded (raftProp skips
    it) until it holds 30 jerky, 30 flatbread and 5 full waterskins; then it rides like a raft, faster (4.2 vs 2.9),
@@ -272,7 +272,7 @@ function gcTarget(){if(P.riding)return null;
  return null}
 function gcUse(t){
  if(t.k==='gcl'){if(!t.sp){if(now-(P.gcT||-9)>3){P.gcT=now;toast('Stand on a beach next to the sea to launch it')}return}
-  P.gcanoe=Math.max(0,(P.gcanoe|0)-1);addProp({k:'raft',gc:1,lj:0,lb:0,lw:0,x:t.sp[0],y:t.sp[1],ang:t.sp[2],sh:0,rg:0,ph:0});nSnd('place_raft',.7);updInv();hbSync();P.cd=.4;P.raftLock=1;
+  P.gcanoe=Math.max(0,(P.gcanoe|0)-1);P.gcL=[t.sp[0],t.sp[1],t.sp[2]];/* where it was launched: the ending brings you back here */addProp({k:'raft',gc:1,lj:0,lb:0,lw:0,x:t.sp[0],y:t.sp[1],ang:t.sp[2],sh:0,rg:0,ph:0});nSnd('place_raft',.7);updInv();hbSync();P.cd=.4;P.raftLock=1;
   if(!P.gcTip){P.gcTip=1;toast('Load it with 30 jerky, 30 flatbread and 5 full waterskins')}return}
  if(t.k==='gcld'){const r=t.p;grab(()=>{let any=0;
    const a=Math.min(30-(r.lj|0),P.inv.jerky|0);if(a>0){P.inv.jerky-=a;r.lj=(r.lj|0)+a;any=1}
@@ -284,29 +284,125 @@ function gcUse(t){
    else{const need=[30-(r.lj|0)?`${30-(r.lj|0)} jerky`:'',30-(r.lb|0)?`${30-(r.lb|0)} flatbread`:'',5-(r.lw|0)?`${5-(r.lw|0)} full waterskins`:''].filter(Boolean).join(', ');
     toast(any?`Loaded. It still needs ${need}`:(P.flask|0)&&(r.lw|0)<5&&(P.flaskW|0)<6&&!(P.inv.jerky>0)&&!(P.inv.flatbread>0)?'Fill your waterskins first':`It still needs ${need}`)}},r)}}
 /* the model (dg289): an ocean-going double canoe. Two long hulls of the ancient wood (ends swept up, dark hollows), a
-   deck of lashed logs between them, a tall mast with a great sail of mammoth hide (three hides sewn together: the
+   deck of lashed logs between them, a tall mast with a great sail of leather patches sewn together (dg294; was mammoth hide: the
    seams show) on a yard and boom, cord stays fore and aft, and bundles of food lashed on deck. About 3.2 tiles long */
 mat('gcin',['#160b06','#1f1009','#2a160c','#361d10'],'#0a0503');
-mat('gsail',['#5a4228','#76583a','#93724c','#ad8c60','#c6a676','#dcc092'],'#2a1c0e');
+mat('gsail',['#3e2412','#583418','#734622','#8e5a2e','#a8703c','#c0884e'],'#1c0e06');/* leather */
 const gcPat=pc=>[null,(Math.sin(pc[0]*.5+vn3(pc[0]*.1,pc[1]*.2,pc[2]*.1)*3)>.7?-.2:0)+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1];
-const gsPat=pc=>{const sm=Math.abs(((pc[2]+30)%12)-6)<.6?-.3:0,rim=((pc[1]-36)/19)**2+(pc[2]/18)**2>.8?-.25:0,st=hsh3(pc[1]*.8|0,pc[2]*.8|0,3)>.94?-.12:0;return[null,sm+rim+st+(vn3(pc[1]*.12,pc[2]*.12,1)-.5)*.3]};/* three hides sewn together: seams, darker stitched edge */
+const GSR=5,GSC=5,gsCell=pc=>[Math.floor((pc[1]-16.5)/(39/GSR)),Math.floor((pc[2]+18)/(36/GSC))];
+/* patchwork: each patch its own shade (a few darker hide ones), a stitched seam round each patch */
+const gsPat=pc=>{const[r,c]=gsCell(pc),h=hsh3(r,c,11),fy=((pc[1]-16.5)/(39/GSR))%1,fz=((pc[2]+18)/(36/GSC))%1,e=Math.min(fy,1-fy,fz,1-fz);
+ const seam=e<.07?-.4:e<.13&&((pc[1]*1.3+pc[2]*1.3)|0)%2?-.25:0;return[h>.8?'hide':null,(h-.5)*.5+seam+(vn3(pc[1]*.2,pc[2]*.2,4)-.5)*.15]};
 function gcanoeM(){const Z=11;
  for(const z of[-Z,Z]){E([0,2.6,z],[34,4,5.2],ID,'abark',1,gcPat);E([0,6.1,z],[27,.7,3.4],ID,'gcin',2);
   for(const s of[-1,1]){seg([s*28,4,z],[s*36,9.4,z],2.4,'abark',1,barkPat,.5);ball([s*36.6,10.2,z],1.9,'abark',1)}
   for(const s of[-1,1])seg([-28,6,z+s*4.6],[28,6,z+s*4.6],.8,'band',9)}
  /* the deck: logs across both hulls, lashed */
  for(let x=-18;x<=18;x+=3.6)seg([x,7.2,-Z-3],[x,7.2,Z+3],1.5,'abark',3,barkPat);for(const x of[-19,0,19])seg([x,8.4,-Z-2],[x,8.4,Z+2],.55,'band',9);
- /* mast with a big billowed hide sail across the boat (dg290): thick in the middle so it still reads as a sail from the side */
- seg([4,8,0],[4,60,0],1.3,'abark',4,barkPat);
- E([8.5,36,0],[3.6,19,18],ID,'gsail',5,gsPat);
+ /* mast and a square sail of leather patches sewn together (dg294). It bellies forward of the mast. Back ropes run from
+    the masthead to the sterns, front ropes from the top pole's tips to the bows: none cross the sail */
+ seg([4,8,0],[4,70,0],1.3,'abark',4,barkPat);/* the mast stands well above the top pole so the front ropes clear the sail (dg296) */
+ const SX=(y,z)=>8.2-2.2*(((y-36)/20)**2+(z/19)**2);/* belly: furthest forward in the middle */
+ for(let r=0;r<GSR;r++)for(let c=0;c<GSC;c++){const y=16.5+(r+.5)*39/GSR,z=-18+(c+.5)*36/GSC;E([SX(y,z),y,z],[1,39/GSR*.72,36/GSC*.72],ID,'gsail',5,gsPat)}
+ for(let k=0;k<4;k++){const z=-13.5+k*9;E([SX(55,z),55,z],[.9,1.6,4.8],ID,'gsail',5,gsPat);E([SX(17,z),17,z],[.9,1.6,4.8],ID,'gsail',5,gsPat)}/* square off the top and bottom edges */
  seg([5.5,55.5,-20],[5.5,55.5,20],.9,'abark',4,barkPat);seg([5.5,16.5,-19],[5.5,16.5,19],.8,'abark',4,barkPat);
  /* ropes as a chain of short overlapping pieces: one long thin piece tapers and breaks up into dots (dg291) */
- const rope=(a,b)=>{const n=Math.ceil(len(sub(b,a))/3);for(let i=0;i<n;i++)seg(lrp(a,b,i/n),lrp(a,b,(i+1)/n),.42,'band',9,null,1.2)};
- for(const z of[-Z,Z]){rope([4,59,0],[36,10,z]);rope([4,59,0],[-34,10,z])}
+ const rope=(a,b)=>{const n=Math.max(1,Math.ceil(len(sub(b,a))/1.2));for(let i=0;i<n;i++)seg(lrp(a,b,i/n),lrp(a,b,(i+1)/n),.48,'band',9,null,2.5)};/* short pieces overlapping a lot: seen end-on from behind they still join up (dg295) */
+ for(const z of[-Z,Z])rope([4,69,0],[-34,10,z]);
+ /* front ropes: from the top of the mast to the bows. Starting high, they are already well in front of the sail
+    when they pass it (dg296; dg294 ran them from the top pole's tips) */
+ for(const z of[-Z,Z])rope([5,69,0],[36,10,z]);
+ /* the sail's corners tied to the pole ends */
+ for(const s of[-1,1]){rope([SX(54,s*17.5),54,s*17.5],[5.5,55.5,s*19.5]);rope([SX(18,s*17.5),18,s*17.5],[5.5,16.5,s*18.5])}
  /* the stores: bundles of food and the waterskins, lashed down behind the mast */
  for(const[x,z,r]of[[-10,-5,2.6],[-13,2,2.3],[-8,6,2.1],[-16,-1,2]])E([x,9.6,z],[r,1.8,r*1.1],Ry(x),'leather',6);
  for(const z of[-7,-4.4])E([-4,9.4,z],[1.3,1.6,1.1],ID,'hide',7)}
 LATE.push(()=>{MD.gcanoe=model([()=>gcanoeM()])});
 /* hotbar and journal icons */
-ICONM.gcanoe=()=>{const T=Rx(-.5);for(const z of[-2.2,2.2]){E(mv(T,[0,0,z]),[8,1.3,1.3],T,'abark',1);for(const s of[-1,1])seg(mv(T,[s*6.5,.5,z]),mv(T,[s*8.8,2.4,z]),.7,'abark',1)}seg(mv(T,[1,1,0]),mv(T,[1,12,0]),.45,'abark',2);for(let k=0;k<4;k++)E(mv(T,[1.4,3.4+k*2.2,0]),[.3,1.3,4.6-k*.5],T,'gsail',3)};
+ICONM.gcanoe=()=>{const T=Rx(-.5);for(const z of[-2.2,2.2]){E(mv(T,[0,0,z]),[8,1.3,1.3],T,'abark',1);for(const s of[-1,1])seg(mv(T,[s*6.5,.5,z]),mv(T,[s*8.8,2.4,z]),.7,'abark',1)}seg(mv(T,[1,1,0]),mv(T,[1,12,0]),.45,'abark',2);
+ for(let r=0;r<3;r++)for(let c=0;c<3;c++)E(mv(T,[1.6,3.8+r*2.6,-2.8+c*2.8]),[.35,1.6,1.7],T,r*3+c===4||r*3+c===2?'hide':'gsail',3);
+ seg(mv(T,[1.2,11.3,-4.2]),mv(T,[1.2,11.3,4.2]),.3,'abark',2);seg(mv(T,[1.2,2.8,-4]),mv(T,[1.2,2.8,4]),.3,'abark',2)};
 ICONM.mhide=()=>{const T=Rx(-.9);E(mv(T,[0,0,0]),[6.4,.6,5],T,'hide',1,pc=>[null,(hsh3(pc[0]*1.5|0,pc[1]*1.5|0,pc[2]*1.5|0)-.5)*.3]);for(const[x,z]of[[5,4],[-5,4],[5,-4],[-5,-4]])E(mv(T,[x,0,z]),[1.8,.5,1.3],T,'hide',2)};
+/* ===================== the ending (story step 6, dg297) =====================
+   Sail the loaded Great Canoe to the edge of the world (EDGE_GC tiles from any side of the map) and the ending starts:
+   the canoe sails on by itself out past the edge, the credits roll, then the screen fades to "Thank you for playing"
+   with Keep playing / Main menu. A raft near the edge is pushed back by the waves. Keep playing puts you back in the
+   canoe where you launched it, still loaded, so sailing to the edge again plays the ending again. The credits can be
+   skipped once you have seen them (P.endN, and on this device tcEndSeen). The world keeps running during the ending
+   (state 'ending': update and world run, but nothing that needs state 'play', so no input, no spawning, no attacks) */
+const EDGE_GC=4,EDGE_RAFT=8,END_ROLL=74.5;/* the score (EndOfTheWorld, 87.6 s): 3 s sailing out, 74.5 s of credits, then the fade to black
+   starts 10 s before the song ends, so its last bars play on the thank-you screen (Tavis, dg299) */
+let END=null,edgeTT=0;
+const edgeD=(x,y)=>Math.min(x,y,N-x,N-y);
+function edgeOut(x,y){const d=[x,y,N-x,N-y],i=d.indexOf(Math.min(...d));return[[-1,0],[0,-1],[1,0],[0,1]][i]}/* the way out over the nearest edge */
+/* called from lmTick in play: a raft is pushed back, the loaded canoe starts the ending */
+function edgeTick(dt){if(!P||!P.alive||!P.riding||state!=='play')return;const x=P.rx??P.x,y=P.ry??P.y,e=edgeD(x,y);
+ if(P.rideGC){if(e<EDGE_GC&&!NET.role)endStart();return}
+ if(e>=EDGE_RAFT)return;const o=edgeOut(x,y),k=(EDGE_RAFT-e)/EDGE_RAFT,v=(1+6*k)*dt,nx=x-o[0]*v,ny=y-o[1]*v;
+ if(!land(nx,ny)){P.rx=nx;P.ry=ny;P.x-=o[0]*v;P.y-=o[1]*v}
+ if(R()<dt*5)burst(x+o[0]*.8+(R()-.5),y+o[1]*.8+(R()-.5),'#e8fbff',4,4,1.2);
+ if(now-edgeTT>7){edgeTT=now;toast('The waves are too big for a raft out here');nSnd('splash',.4)}}
+function endSkippable(){if(P.endN>0)return true;try{return localStorage.getItem('tcEndSeen')==='1'}catch(e){return false}}
+function endStart(){const x=P.rx??P.x,y=P.ry??P.y,o=edgeOut(x,y);
+ cineClear();END={t:0,w0:performance.now(),mo:null,o,ph:'sail',x0:x,y0:y,skip:endSkippable(),fd:0};state='ending';closeAllUI();
+ P.row=1;P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=Math.atan2(o[1],o[0]);P.rvx=P.rvy=0;
+ document.body.classList.add('ending');const ov=$('endov');ov.classList.add('on');ov.classList.remove('thx','roll');$('endSkip').hidden=!END.skip;
+ feat('edge');nSnd('ui_select',.5)}
+function closeAllUI(){try{if(placing)endPlace()}catch(e){}try{if($('mapov').classList.contains('on'))closeMap()}catch(e){}try{if($('bag').classList.contains('on'))closeBag()}catch(e){}show(null)}
+/* the canoe sails itself: gathers way, then keeps on out over the edge */
+function endPlayer(dt){if(!END)return;P.iv=9;P.hp=Math.max(P.hp,100);P.alive=true;
+ const sp=Math.min(3,.6+END.t*.8),dx=END.o[0]*sp*dt,dy=END.o[1]*sp*dt;P.x+=dx;P.y+=dy;P.rx=P.x;P.ry=P.y;P.rvx=dx/dt;P.rvy=dy/dt;
+ P.mv=true;const pw=P.wp;P.wp+=sp*dt/1.6;P.it=0;P.cd=1}
+/* the ending keeps time with the score while it plays (a slow frame rate makes game time lag the music), else the wall clock */
+function endClock(){const w=(performance.now()-END.w0)/1000;let t=w;
+ try{const p=MP.find(q=>q.k===MUE);if(p&&!p.e.paused&&p.e.currentTime>0){if(END.mo==null)END.mo=w-p.e.currentTime;/* when the song really started */t=p.e.currentTime+END.mo}}catch(e){}
+ return Math.max(END.t,t)}
+function endTick(dt){if(!END)return;END.t=endClock();cineTick();
+ if(END.ph==='sail'&&END.t>3){END.ph='roll';END.rt=0;END.r0=END.t;$('endov').classList.add('roll');$('endRoll').style.transform=`translateY(0px)`}
+ if(END.ph==='roll'){END.rt=END.t-END.r0;/* the roll moves by the clock: from just below the screen until the last line has gone off the top */
+  const r=$('endRoll'),H=r.offsetHeight,vh=innerHeight;r.style.transform=`translateY(${-(H+vh)*Math.min(1,END.rt/END_ROLL)}px)`;if(END.rt>END_ROLL)endThanks()}
+ if(END.ph==='fade'){END.fd+=dt;if(END.fd>2.2){END.ph='thx';$('endov').classList.add('thx');const b=$('endKeep');b&&b.focus()}}}
+function endThanks(){if(!END||END.ph==='fade'||END.ph==='thx')return;END.ph='fade';END.fd=0;$('endov').classList.add('dark');$('endSkip').hidden=true;
+ P.endN=(P.endN|0)+1;try{localStorage.setItem('tcEndSeen','1')}catch(e){}}
+/* back where you launched the canoe, sitting in it, still loaded */
+function endBack(){cineClear();const ov=$('endov');ov.classList.remove('on','roll','thx','dark');document.body.classList.remove('ending');
+ const L=P.gcL&&isSea(P.gcL[0],P.gcL[1])?P.gcL:null;let x,y,a;
+ if(L){[x,y,a]=L}else{x=END.x0-END.o[0]*10;y=END.y0-END.o[1]*10;a=Math.atan2(-END.o[1],-END.o[0])}
+ P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=a;P.rvx=P.rvy=0;P.row=0;P.riding=1;P.swim=false;P.iv=1;P.cd=.5;END=null;state='play';
+ [cam.x,cam.y]=scrF(P);camInit=false;fadeTo(1,0);fadeTo(0,1.6)}
+function endKeep(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();toast('Your canoe is back where you launched it')}
+function endMenu(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();try{SAVES.save(svSlot());svMsg=''}catch(e){}toTitle()}
+function endSkip(){if(END&&END.ph==='roll'&&END.skip){uiSnd('click');muStop(3);endThanks()}}
+/* keys and pad while the ending plays (19-input) */
+function endKey(e){if(!END)return;if(END.ph==='thx'){if(e.code==='Enter'||e.code==='Space'){const f=document.activeElement;if(f&&(f.id==='endKeep'||f.id==='endMenu'))f.click();else endKeep()}
+  else if(/^Arrow(Left|Right|Up|Down)$/.test(e.code)){const k=$('endKeep'),m=$('endMenu');(document.activeElement===k?m:k).focus()}}
+ else if(e.code==='Escape'||e.code==='Enter'||e.code==='Space')endSkip();e.preventDefault()}
+function endPad(pr,nav){if(!END)return;if(END.ph==='thx'){if(nav){const k=$('endKeep'),m=$('endMenu');(document.activeElement===k?m:k).focus()}if(pr(0)){const f=document.activeElement;if(f&&f.id==='endMenu')endMenu();else endKeep()}}
+ else if(pr(0)||pr(1)||pr(9))endSkip()}
+{const bind=()=>{const q=id=>document.getElementById(id);if(!q('endov'))return;q('endKeep').onclick=endKeep;q('endMenu').onclick=endMenu;q('endSkip').onclick=endSkip};if(document.readyState==='loading')addEventListener('DOMContentLoaded',bind);else bind()}
+/* ===================== the ending, part 2: creatures going by (dg298) =====================
+   While the credits roll, sea creatures surface alongside the canoe and pterosaurs fly over. They are real creatures
+   (drawn like any other) marked d.cine: the creature AI leaves them alone (12 update) and cineStep moves them along a
+   path in the canoe's own frame (a: ahead of the canoe, b: to its side), so they keep pace however fast it sails.
+   All are gone at the end (endBack). Schedule, seconds from the start of the ending (dg299: spread over the credits, all gone before the fade at 77.5 s):
+   [time, kind, start ahead, start side, speed ahead, speed side, how long, height (flyers)] */
+const CINE=[[9,'ptero',10,-26,.4,7,8,46],[9.4,'ptero',12,-29,.4,7,8,52],[9.9,'ptero',8,-31,.4,7,8,40],
+ [17,'elasmo',-10,5,.7,0,17],[28,'leeds',-16,-4.5,1,0,17],[39,'quetz',-28,9,2.6,-.5,17,70],
+ [49,'krono',-12,-5,.8,0,14],[59,'ptero',-26,3,3.6,.3,10,44],[59.3,'ptero',-29,6,3.6,.3,10,50],[59.6,'ptero',-27,0,3.6,.3,10,56],[60,'ptero',-31,4,3.6,.3,10,48],
+ [66,'elasmo',-12,-5,.8,0,11],[66.6,'elasmo',-14,6,.8,0,11]];
+function cineAdd(c){const[,k,a,b,va,vb,life,alt]=c,s=SP[k];if(!s||!MD[k])return;
+ const d={k,sp:s,x:P.x,y:P.y,r:s.r,hp:s.hp,g:++gid,dino:1,cine:1,st:s.fly?'soar':'wander',tx:0,ty:0,wt:0,wp:R(),it:0,ang:0,wind:0,bite:0,cd:9,hurt:0,mad:0,scared:0,spk:0,dying:0,side:1,ph:R()*9,
+  hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:9,gu:0,th:0,ft:0,vx:0,vy:0,ca:a,cb:b,cva:va,cvb:vb,life,ct:0,t0:END?END.t:0,alt:alt||0,cruise:alt||0,flap:0,dep:s.aq?(k==='leeds'?1:.8):0,air:1,pch:0,nk:0};
+ dinos.push(d);cineStep(d,0)}
+function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, like the credits */const o=END?END.o:[1,0],sx=-o[1],sy=o[0],sp=END?Math.min(3,.6+END.t*.8):0;
+ const a=d.ca+d.cva*d.ct,b=d.cb+d.cvb*d.ct,ox=d.x,oy=d.y;d.x=P.x+o[0]*a+sx*b;d.y=P.y+o[1]*a+sy*b;
+ const wx=o[0]*(sp+d.cva)+sx*d.cvb,wy=o[1]*(sp+d.cva)+sy*d.cvb,v=Math.hypot(wx,wy);if(v>.05)d.ang=Math.atan2(wy,wx);
+ d.mv=true;d.wp+=v*dt/(d.sp.cyc||2);d.it=0;
+ if(d.sp.fly){d.flap=(d.ct%4)<1.6?1:0;/* a few beats, then a glide */d.alt=d.cruise+Math.sin(d.ct*.9+d.ph)*3}
+ else{/* comes up from below, cruises at the surface, then goes back down */const u=d.ct,L=d.life,top=d.k==='leeds'?.74:.04;
+  const td=u<2.2?(d.k==='leeds'?1:.8)+(top-(d.k==='leeds'?1:.8))*Math.min(1,u/2.2):u>L-2.5?top+(1-top)*Math.min(1,(u-(L-2.5))/2.5):top+Math.sin(u*1.3)*.02;
+  const p0=d.dep;d.dep=td;const vd=dt>0?(d.dep-p0)/dt:0;d.pch=Math.max(-.42,Math.min(.42,-vd*.9));d.nk=d.k==='elasmo'?Math.max(0,Math.min(1,(d.dep-.06)/.4)):0;
+  if(d.dep<.12&&R()<dt*7)wake(d)}
+ if(d.ct>d.life){d.dead=true;anyDead=true}}
+function cineTick(){if(!END)return;for(const c of CINE)if(!c.done&&END.t>=c[0]){c.done=1;cineAdd(c)}}
+function cineClear(){for(const d of dinos)if(d.cine){d.dead=true;anyDead=true}for(const c of CINE)c.done=0}

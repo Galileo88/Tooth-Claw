@@ -404,7 +404,7 @@ function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.i
  if(springAt(P.x,P.y)){if(dep>1.2){if(!P.scaldW){P.scaldW=1;ftext(P.x,P.y-.3,'Scalding!','#ff9a6a',34)}hurtP(dt*16,'scald');return}
   P.scaldW=0;if(!P.soak){P.soak=1;ftext(P.x,P.y-.3,'Warm water','#ffc27a',34);DID().soak=1}P.warmT=Math.max(P.warmT||0,90);P.chill=Math.max(0,(P.chill||0)-dt/2);
   if(!P.ex)P.sta=Math.min(100,P.sta+dt*12);if(P.hp<100)P.hp=Math.min(100,P.hp+dt*.6)}else P.soak=0}
-function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;storyTick(dt);
+function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;edgeTick(dt);storyTick(dt);
  for(const p of LMPOOL)if(p.t==='spring'&&Math.abs(p.x-P.x)<30&&Math.abs(p.y-P.y)<30){if(R()<dt*6){const a=R()*TAU,r=Math.sqrt(R())*p.r*.9;steam(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,3,.8)}
   for(const s of p.sub)if(R()<dt*1.5)steam(s.x+(R()-.5)*s.r,s.y+(R()-.5)*s.r,2,.6)}
  for(const g of GEYS)geyserTick(g,dt);

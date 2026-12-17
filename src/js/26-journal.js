@@ -61,7 +61,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
 /* materials */
-[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['mhide','The thick hide of a mammoth. Take it with a knife when you take its fur.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
+[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
  ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
@@ -276,7 +276,9 @@ const JPIC=(()=>{const T={};
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('m_log',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
   cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});
- D('b_gcanoe',({p,l})=>{p([[17,46],[24,58],[44,66],[69,68],[94,66],[114,58],[121,46],[110,52],[92,57],[69,59],[46,57],[28,52]]);l([[40,62],[40,80]],2.5);l([[98,62],[98,80]],2.5);l([[26,82],[112,82]],4)});
+ D('b_gcanoe',({p,l,cut})=>{p([[14,62],[22,74],[44,82],[69,84],[94,82],[116,74],[124,62],[112,68],[92,73],[69,75],[46,73],[26,68]]);l([[22,66],[116,66]],3.5);
+  l([[69,68],[69,8]],3);p([[42,15],[96,15],[99,52],[39,52]]);l([[34,13],[104,13]],3);l([[34,54],[104,54]],3);l([[69,8],[20,62]],1.3);
+  cut(()=>{l([[57,17],[57,50]],1.3);l([[78,17],[79,50]],1.3);l([[42,28],[97,28]],1.3);l([[41,40],[98,40]],1.3)})});/* double canoe, square patchwork sail (dg294) */
  D('m_tstick',({e,t})=>{t(26,86,92,30,4,3);e(98,25,11,9);e(104,36,3,5);e(93,35,2,3)});
  D('m_alog',({p,e,cut})=>{for(const[y,x]of[[70,0],[48,10]]){p([[22+x,y-11],[98+x,y-11],[98+x,y+11],[22+x,y+11]]);e(22+x,y,5,11);e(98+x,y,8,11)}
   cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,5,7.5);e(98+x,y,1.6,2.2)}});e(108,48,3,4.5);e(98,70,3,4.5);cut(()=>{for(const[y,x]of[[70,0],[48,10]]){e(98+x,y,1.2,1.8)}})});

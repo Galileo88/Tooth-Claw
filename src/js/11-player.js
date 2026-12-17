@@ -130,7 +130,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
    empty hands: a punch */
 function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};
  /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
- {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?'Board raft':rc==='Land'?'Land':rc,hint:rc==='Board'?'hold to pack up':''}:null;
+ {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
@@ -472,12 +472,12 @@ function raftDrift(dt){const k=Math.exp(-1.1*dt);P.rvx*=k;P.rvy*=k;P.dvx=P.dvy=0
 /* walking on the deck: kept inside the raft's outline, turned with the raft */
 function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,ey=P.y+dy-P.ry,DL=P.rideGC?.85:DECK_L,DW=P.rideGC?.55:DECK_W;/* the canoe's deck between its hulls */
  const lx=Math.max(-DL,Math.min(DL,ex*c+ey*s)),ly=Math.max(-DW,Math.min(DW,-ex*s+ey*c));P.x=P.rx+lx*c-ly*s;P.y=P.ry+lx*s+ly*c}
-/* Run on the raft: sit down in the middle and row, or stop rowing and stand. Sitting down, you face along the raft
-   (whichever end is nearer the way you were facing), so the raft doesn't swing round */
+/* Run on the raft: sit down in the middle and row, or stop rowing and stand. Sitting down, you turn to face the way
+   the boat points; the boat itself never turns (it used to flip round to the end you faced) */
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
- P.row=1;P.x=P.rx;P.y=P.ry;let a=P.ra;if(Math.abs(angD(P.ang,a))>PI/2)a+=PI;P.ra=P.ang=a;uiSnd('click')}
-function updPlayer(dt){if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
+ P.row=1;P.x=P.rx;P.y=P.ry;P.ang=P.ra;/* you turn to face the way the boat points; the boat never flips round (dg293) */uiSnd('click')}
+function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;

@@ -141,7 +141,7 @@ const REC=[
  {id:'cord',g:'supplies',st:'hand',n:'Cordage',d:'Plant fibre twisted into a cord, for lashing and bowstrings.',c:{fiber:2}},
  {id:'raft',g:'build',n:'Raft',d:'Paddle across the sea to the other islands. Kronosaurus hunt open water.',c:{log:8,stone:1,cord:3},once:1},
  /* the Great Canoe (31, dg288): shown once the last painted stone is read */
- {id:'gcanoe',g:'build',n:'Great Canoe',d:'A great canoe for the open sea, like the one the old tribe sailed away in. Launch it from a beach, then load it with food and water.',c:{alog:30,tstick:30,mhide:3,cord:30,leather:30}}];
+ {id:'gcanoe',g:'build',n:'Great Canoe',d:'A great canoe for the open sea, like the one the old tribe sailed away in. Launch it from a beach, then load it with food and water.',c:{alog:30,tstick:30,cord:30,leather:30}}];
 
 /* some kinds are built bigger than their model functions draw them: every part and dot is scaled about the feet, and the
    surface patterns are kept to the same size on the body. SZ also scales their footprint, reach and stride (below) */

@@ -99,7 +99,7 @@ float rainRing(vec2 g){if(uRain<=0.)return 0.;vec2 q=g*2.4,c=floor(q);int cx=int
  if(hsh(cx+3,cy+911)>uRain*.85||ph>.6)return 0.;vec2 ctr=c+.25+.5*vec2(hsh(cx+51,cy+7),hsh(cx+9,cy+61));float d=abs(length(q-ctr)-ph*.34);return(1.-ph/.6)*step(d,.055);}
 float SHN(vec2 p){return(vnr(p*.42+vec2(3.,7.))-.5)*.75+(vnr(p*1.3+vec2(11.,5.))-.5)*.25;}
 ivec4 TTf(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return ivec4(0);return ivec4(texelFetch(tTT,ivec2(i,j),0)*255.+.5);}
-float sdw(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return -4.;return texelFetch(tSD,ivec2(i,j),0).r;}
+float sdw(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return -8.5;/* past the edge: open sea, as deep as any open sea inside (was -4: a paler band; dg297) */return texelFetch(tSD,ivec2(i,j),0).r;}
 float SDw(vec2 p){vec2 f=p-.5,fl=floor(f),a=f-fl;int i=int(fl.x),j=int(fl.y);float A=sdw(i,j),B=sdw(i+1,j),C=sdw(i,j+1),D=sdw(i+1,j+1);return A+(B-A)*a.x+(C-A)*a.y+(A-B-C+D)*a.x*a.y+SHN(p);}
 float NTi(int x,int y){return texelFetch(tNT,ivec2(x&255,y&255),0).r;}
 float ntw(float x,float y){float fx=floor(x),fy=floor(y),ax=x-fx,ay=y-fy;int i=int(fx),j=int(fy);float a=NTi(i,j),b=NTi(i+1,j),c=NTi(i,j+1),d=NTi(i+1,j+1);return mix(mix(a,b,ax),mix(c,d,ax),ay);}
@@ -566,7 +566,7 @@ function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.er
     every full chunk shares one 16-bit index list */
  if(GRN){for(const g of GRN.cache.values()){gl.deleteBuffer(g.b);gl.deleteVertexArray(g.v)}GRN.cache.clear()}
  else GRN={ib:{},cache:new Map(),sb:gl.createBuffer(),svao:gl.createVertexArray()};
- const st=GST,M=60,ch=[];for(let cj=0;cj<N;cj+=GCH)for(let ci=0;ci<N;ci+=GCH){const x1=Math.min(N,ci+GCH),y1=Math.min(N,cj+GCH),w=(x1-ci)*st,h=(y1-cj)*st,key=w+','+h;
+ const st=GST,M=600/* the open-sea skirt reaches far past the map: the ending sails out over it (was 60; dg298) */,ch=[];for(let cj=0;cj<N;cj+=GCH)for(let ci=0;ci<N;ci+=GCH){const x1=Math.min(N,ci+GCH),y1=Math.min(N,cj+GCH),w=(x1-ci)*st,h=(y1-cj)*st,key=w+','+h;
   if(!GRN.ib[key]){const I=new Uint16Array(w*h*6);let q=0;for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=j*(w+1)+i;I[q++]=a;I[q++]=a+1;I[q++]=a+w+1;I[q++]=a+1;I[q++]=a+w+2;I[q++]=a+w+1}
    const b=gl.createBuffer();gl.bindVertexArray(null);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);GRN.ib[key]={b,n:I.length}}
   ch.push({x0:ci,y0:cj,x1,y1,w,h,key,id:ch.length})}

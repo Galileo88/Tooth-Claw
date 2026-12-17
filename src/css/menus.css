@@ -277,3 +277,24 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 #jrPage .jstp img{height:min(46vh,260px);aspect-ratio:112/160;width:auto;image-rendering:pixelated;display:block}#jrPage .jstx{flex:1;min-width:0}#jrPage .jstx h3{margin-top:0}
 #jrPage .jstp .jturn{margin:0;min-width:96px;height:38px;font-size:16px}
 #jrGrid .jg img.jsti{object-fit:contain}
+
+/* the ending (31-story, dg297): the credits roll up over the sailing canoe, then black and "Thank you for playing" */
+body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:hidden!important}
+#endov{z-index:8;align-items:center;justify-content:center;pointer-events:none;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0) 22%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55))}
+#endov::after{content:'';position:absolute;inset:0;background:#000;opacity:0;transition:opacity 2s ease-in;pointer-events:none}
+#endov.dark::after{opacity:1}
+#endWin{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;opacity:0;transition:opacity 1.5s}
+#endov.roll #endWin{opacity:1}#endov.dark #endWin{opacity:0;transition:opacity .8s}
+#endRoll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#f3e6c8;font-family:'Kindlewild',sans-serif;text-shadow:0 2px 0 #000,0 0 12px #000}
+#endRoll p{margin:0 auto 75vh;max-width:90vw}#endRoll p:last-child{margin-bottom:0}
+#endRoll .eh{font-family:"Frijole","Rubik",sans-serif;font-size:clamp(30px,6vw,54px);color:var(--gold);text-shadow:0 4px 0 #b4561c,0 0 14px #000;margin-bottom:22vh}
+#endRoll .es{font-size:clamp(15px,2.2vw,20px);color:#cbbd98;margin-bottom:6px}
+#endRoll .eb{font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(24px,4.4vw,40px);color:#ffe9b8}
+#endRoll .eg{font-size:clamp(17px,2.6vw,24px);line-height:1.5}
+#endSkip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));pointer-events:auto;min-width:96px;height:42px;font-size:17px;z-index:2}
+#endThx{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:28px;z-index:1}
+#endov.thx #endThx{display:flex;pointer-events:auto;animation:endIn 1.2s ease-out}
+@keyframes endIn{from{opacity:0}to{opacity:1}}
+#endThx .et{margin:0;font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(30px,6vw,56px);color:#ffe9b8;text-align:center}
+#endThx .ebr{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+#endThx .mb{min-width:180px}
