@@ -80,9 +80,9 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrnl .jhd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 #jrnl h2{margin:0;font:400 40px/1 'Kindlewild',sans-serif;color:#efe6c8;text-shadow:0 3px 0 #1b1611}
 #jrN{margin:0;font-size:15px;font-weight:700;color:#d9c49a;letter-spacing:.04em}
-#jrCats{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 10px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239;padding-bottom:4px}
+#jrCats{display:flex;flex-wrap:wrap;justify-content:space-between/* spread across the row (dg282) */;gap:4px 18px;margin:6px 0 10px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239;padding-bottom:4px}
 #jrCats .jc{background:none;border:0;padding:4px 2px;font:400 23px/1 'Kindlewild',sans-serif;color:#a89c80;cursor:pointer;border-bottom:3px solid transparent;text-shadow:0 2px 0 #1b1611}
-#jrCats .jc small{font:700 12px 'Barlow',sans-serif;margin-left:5px;color:#8a7e66}
+#jrCats .jc{display:flex;flex-direction:column;align-items:center}#jrCats .jc small{font:700 12px/1.2 'Barlow',sans-serif;margin:2px 0 0;color:#8a7e66}/* the count under the name (dg281) */
 #jrCats .jc.on{color:#f3d6b0;border-bottom-color:#b4482a}
 #jrnl .jbody{flex:1 1 auto;min-height:0;display:flex;gap:22px}
 #jrGrid{flex:1 1 60%;min-width:0;display:grid;grid-template-columns:repeat(var(--jc,5),1fr);gap:2px 6px;align-content:space-evenly;justify-items:center;padding-right:4px;overflow:hidden}
@@ -121,3 +121,4 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
 @media(max-height:520px){#askPop{top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding:6px 10px 6px}#askPop p{font-size:17px;margin-bottom:6px}#askPop .mb{width:84px;height:30px;font-size:15px}}
 @media(max-width:600px){#askPop{top:31%}}
+@media(max-width:700px),(max-height:520px){#jrCats{padding-left:16px;padding-right:16px}}/* phone: the tabs in from the edges (dg284) */

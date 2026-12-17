@@ -11,8 +11,8 @@ function wear(id){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};P.dur[id]=durOf(id)
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','map','ihelm','iarmor'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
- TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',map:'Map',flask:'Waterskin'},MATS=['wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','fur','leather','bone','miron'],KIT={kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,broth:1,fbroth:1};
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+ TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['wood','log','alog','tstick','mhide','stone','bseed','wseed','tseed','grain','fiber','cord','fur','leather','bone','miron'],KIT={kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,broth:1,fbroth:1};
 /* one-of-a-kind items show no count; the raft stays yours (and in its slot) while it is out on the water */
 /* things you wear: crafted into the inventory, then put on in a worn slot. WEAR says which slot each goes in */
 const WEAR={skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',fcoat:'back',pouch:'belt'},WSLOT=['head','body','back','feet','belt'],WSNAME={head:'Head',body:'Body',back:'Back',feet:'Feet',belt:'Belt'};
@@ -20,14 +20,14 @@ const WEAR={skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',
    while the pouch is on */
 function wornSync(){const W=P.worn||(P.worn={});const b=W.body;P.armor=b==='iarmor'?3:b==='barmor'?2:b==='larmor'?1:0;P.coat=W.back==='fcoat'?1:0;P.helm=W.head==='ihelm'?2:W.head==='skull'?1:0;
  const n=W.belt==='pouch'?20:16;if(!P.bag)P.bag=Array(16).fill(null);while(P.bag.length<n)P.bag.push(null);if(P.bag.length>n)P.bag.length=n;if(typeof armBuild==='function')armBuild()}
-const solo=id=>id==='hand'||!!TOOLS[id]||!!WEAR[id]||id==='raft'||id==='map'||id==='flask',hbHas=id=>id==='map'?!!P.map:id==='flask'?!!P.flask:id==='raft'?!!(P.raftMade&&(P.raft||P.riding||raftProp())):TOOLS[id]?!!P[id]:P.inv[id]>0,held=()=>{const v=P.slots[P.sel];return v&&v!=='hand'?v:null},hbName=id=>id==='hand'?'Bare hands':id?TNAME[id]||NAMES[id]:'Empty';
+const solo=id=>id==='hand'||!!TOOLS[id]||!!WEAR[id]||id==='raft'||id==='gcanoe'||id==='map'||id==='flask',hbHas=id=>id==='map'?!!P.map:id==='gcanoe'?!!P.gcanoe:id==='flask'?!!P.flask:id==='raft'?!!(P.raftMade&&(P.raft||P.riding||raftProp())):TOOLS[id]?!!P[id]:P.inv[id]>0,held=()=>{const v=P.slots[P.sel];return v&&v!=='hand'?v:null},hbName=id=>id==='hand'?'Bare hands':id?TNAME[id]||NAMES[id]:'Empty';
 /* everything you own sits in the 8-slot hotbar or the 16-slot backpack. Tools, the map and the raft take one slot each;
    everything else stacks up to 30 in a slot, and a bigger pile takes another slot (45 wood = 30 + 15). Anything new goes
    to the hotbar while it has a free slot, then to the backpack; only the map starts in the backpack. When every slot is
    full, nothing more can be picked up. A slot empties when its stack runs out */
 const axeHeld=()=>{const h=held();return h==='axe'||h==='baxe'||h==='iaxe'};
-/* each waterskin holds 3 drinks */
-const FCAP=()=>3*Math.max(1,P.flask|0);
+/* each waterskin holds 6 drinks (dg278; was 3) */
+const FCAP=()=>6*Math.max(1,P.flask|0);
 const slotLbl=(w,i,id)=>id==='flask'?String(P.flaskW||0):id&&TOOLS[id]&&P[id]>1?String(P[id]):id&&WEAR[id]&&P.inv[id]>1?String(P.inv[id]):id==='raft'&&P.raft>1?String(P.raft):id&&!solo(id)?String(slotN(w,i)):'';
 const STACK=30,slotsNeeded=id=>id==='map'?0:/* the map has its own button by the clock */solo(id)?(hbHas(id)?1:0):Math.ceil(Math.max(0,P.inv[id]||0)/STACK);
 const occOf=id=>P.slots.filter(x=>x===id).length+P.bag.filter(x=>x===id).length;
@@ -100,6 +100,7 @@ function act(){const id=held()||'fist';
  if(id==='torch'){plantTorch();return}
  if(id==='hoe'&&P.hoe){tillAhead();return}
  if(id==='shovel'&&P.shovel){shovelAhead();return}
+ if(id==='gcanoe'){const t=gcTarget();if(t&&t.k==='gcl')gcUse(t);return}
  if(id==='raft'){const c=raftCtx();if(c==='Board'){if(!P.raftLock){packRaft();P.cd=.3}}else if(c){raftAct();P.cd=.3}return}
  if(fam(id)==='spear'&&!fightNow()&&spearFish())return;
  const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;P.atkD=fam(fw)==='spear'&&spearDown()?1:0;swingSnd(fw);
@@ -238,7 +239,7 @@ function arrowTick(dt){if(!arrows.length)return;for(const a of arrows){const st=
   const L=pg[Math.floor(a.y)*N+Math.floor(a.x)];if(L)for(const p of L){const sr=solidR(p);if(sr&&Math.hypot(p.x-a.x,p.y-a.y)<sr){a.done=1;nSndAt('arrow_tree_hit',a.x,a.y,20,.7);if(R()<(a.b?.65:.5))dropArrow(a.x-a.vx*.04,a.y-a.vy*.04,a.ang,a.b);break}}
   if(!a.done&&a.d>=ARROW_RNG){a.done=1;if(R()<.7)dropArrow(a.x,a.y,a.ang)}}}
  arrows=arrows.filter(a=>!a.done)}
-/* ---------- waterskin: fill it at fresh water (three drinks), drink from it anywhere ---------- */
+/* ---------- waterskin: fill it at fresh water (six drinks), drink from it anywhere ---------- */
 function freshNear(){if(P.swim)return null;for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!land(x,y)&&!isSea(x,y)&&!lmq(x,y))return{x,y}}return null}
 function useFlask(){const w=freshNear();
  if(w&&(P.flaskW||0)<FCAP()){grab(()=>{P.flaskW=FCAP();pSnd('fill');ftext(P.x,P.y,'Waterskin full','#bfe8ff');burst(w.x,w.y,'#d8f6ff',6,2,1.4);hudC.hb=null;updInv()},w);return}
@@ -384,7 +385,7 @@ function deathAct(){if(state!=='dead')return;if(DEATH==='things'){goBack();retur
 const B_TOOLS=['club','knife','bclub','bknife','axe','pick','spear','bow','bspear','baxe','bpick','bbow','mallet','hoe','shovel','sickle','iclub','iknife','ispear','iaxe','ipick'];
 /* dropping a stack: hold its slot (bag or hotbar). It goes down by your feet in a bundle anyone can pick up; a tool
    keeps its wear. Bare hands, the map and the raft stay */
-function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='hand'||id==='map'||id==='raft'||(w==='hb'&&i===0))return false;
+function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='hand'||id==='map'||id==='raft'||id==='gcanoe'||(w==='hb'&&i===0))return false;
  const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};
  if(B_TOOLS.includes(id)){if(!P[id])return false;b['t_'+id]=P[id]|0||1;if(P.dur&&P.dur[id]!=null){b['u_'+id]=P.dur[id];delete P.dur[id]}P[id]=0}
  else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
@@ -402,13 +403,14 @@ function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};l
  for(const t of B_TOOLS)if(P[t]){b['t_'+t]=P[t]|0||1;if(P.dur&&P.dur[t]!=null)b['u_'+t]=P.dur[t];P[t]=0;n++}
  if(P.flask){b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0;n++}
  if(P.raft){b.t_raft=P.raft|0||1;P.raft=0;n++}
+ if(P.gcanoe){b.t_gcanoe=P.gcanoe|0;P.gcanoe=0;n++}
  P.dur={};P.slots=['hand',null,null,null,null,null,null,null];P.bag=Array(16).fill(null);P.sel=0;P.tool='fist';
  if(!n)return null;
  let sp=null;for(let r=0;r<=12&&!sp;r+=.5)for(let a=0;a<16&&!sp;a++){const x=P.x+Math.cos(a/16*TAU)*r,y=P.y+Math.sin(a/16*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
  if(sp){b.x=sp[0];b.y=sp[1]}return addProp(b)}
 function goBack(){
  /* a raft you were on stays out on the water where you were */
- if(P.riding){addProp({k:'raft',x:P.rx??P.x,y:P.ry??P.y,ang:P.ra??P.ang,sh:0,rg:0,ph:0});P.riding=0;P.rx=P.ry=null;P.row=0}
+ if(P.riding){addProp(Object.assign({k:'raft',x:P.rx??P.x,y:P.ry??P.y,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.riding=0;P.rideGC=null;P.rx=P.ry=null;P.row=0}
  bundleUp();
  const home=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  if(home){const a=(home.d||0)*PI/4;P.x=home.x+Math.cos(a)*.62;P.y=home.y+Math.sin(a)*.62;P.ang=a}else{P.x=START[0];P.y=START[1];P.ang=STARTA}
@@ -423,6 +425,7 @@ function takeBundle(p){if(!hasProp(p))return;let left=0;
   if(k.startsWith('b_')){const id=k.slice(2),n=p[k],a=Math.min(n,room(id));if(a>0){P.inv[id]=(P.inv[id]||0)+a;hbSync()}if(a<n){p[k]=n-a;left++}else delete p[k]}
   else if(k.startsWith('t_')){const id=k.slice(2);
    if(id==='flask'){const cn=p[k]|0||1;if(P.flask){P.flask+=cn;P.flaskW=Math.min(FCAP(),(P.flaskW||0)+(p.fw||0))}else if(room('flask')){P.flask=cn;P.flaskW=p.fw||0}else{left++;continue}delete p.fw}
+   else if(id==='gcanoe'){const cn=p[k]|0||1;if(!P.gcanoe&&!room('gcanoe')){left++;continue}P.gcanoe=(P.gcanoe|0)+cn}
    else if(id==='raft'){const cn=p[k]|0||1;if(!P.raft&&!room('raft')){left++;continue}P.raft=(P.raft|0)+cn;P.raftMade=1}
    else{const u=p['u_'+id]??DUR[id],cn=p[k]|0||1;if(P[id]){P[id]+=cn;if(u>durOf(id)){P.dur=P.dur||{};P.dur[id]=u}}else if(room(id)){P[id]=cn;P.dur=P.dur||{};P.dur[id]=u}else{left++;continue}delete p['u_'+id]}
    delete p[k];hbSync()}}
@@ -467,8 +470,8 @@ function raftDrift(dt){const k=Math.exp(-1.1*dt);P.rvx*=k;P.rvy*=k;P.dvx=P.dvy=0
  const dx=(P.rvx+(f?f[0]:0))*dt,dy=(P.rvy+(f?f[1]:0))*dt,nx=P.rx+dx,ny=P.ry+dy;if(nx<2||ny<2||nx>N-2||ny>N-2||land(nx,ny)){P.rvx=P.rvy=0;return}
  P.rx=nx;P.ry=ny;P.x+=dx;P.y+=dy;P.dvx=dx;P.dvy=dy}
 /* walking on the deck: kept inside the raft's outline, turned with the raft */
-function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,ey=P.y+dy-P.ry;
- const lx=Math.max(-DECK_L,Math.min(DECK_L,ex*c+ey*s)),ly=Math.max(-DECK_W,Math.min(DECK_W,-ex*s+ey*c));P.x=P.rx+lx*c-ly*s;P.y=P.ry+lx*s+ly*c}
+function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,ey=P.y+dy-P.ry,DL=P.rideGC?.85:DECK_L,DW=P.rideGC?.55:DECK_W;/* the canoe's deck between its hulls */
+ const lx=Math.max(-DL,Math.min(DL,ex*c+ey*s)),ly=Math.max(-DW,Math.min(DW,-ex*s+ey*c));P.x=P.rx+lx*c-ly*s;P.y=P.ry+lx*s+ly*c}
 /* Run on the raft: sit down in the middle and row, or stop rowing and stand. Sitting down, you face along the raft
    (whichever end is nearer the way you were facing), so the raft doesn't swing round */
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
@@ -513,7 +516,7 @@ function updPlayer(dt){if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Op
  const ox=P.x,oy=P.y;
  if(moving&&!rooted&&!P.climb&&deck){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;deckWalk(wx*1.3*Math.max(.45,mag)*dt,wy*1.3*Math.max(.45,mag)*dt);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  else if(moving&&!rooted&&!P.climb&&!P.perch){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;
-  const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?2.9:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
+  const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?(P.rideGC?4.2:2.9)/* the Great Canoe is faster (dg288) */:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  if(P.riding&&P.row&&dt>0){P.rvx=(P.x-ox)/dt;P.rvy=(P.y-oy)/dt;P.rx=P.x;P.ry=P.y;P.ra=P.ang}
  const mvd=Math.hypot(P.x-ox,P.y-oy)/* ox,oy are taken after raftDrift, so the drift is already out (taking it off again made the current count as walking) */;P.mv=mvd>dt*.25;P.sea=!land(P.x,P.y);
  /* in the river the current carries you, swimming or rowing (after the stroke, so drifting alone doesn't count as swimming forward) */

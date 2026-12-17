@@ -483,7 +483,7 @@ function lookOut(p){if(!lmLooked(p.lm))(P.lmR||(P.lmR=[])).push(p.lm);fogReveal(
    tar stick (for the great canoe). Only from the edge: stuck in the tar you've other things to worry about */
 function tarEdge(){if(P.swim||P.inTar||P.riding||!LMPOOL.some(p=>p.t==="tar"&&Math.abs(p.x-P.x)<p.r+3&&Math.abs(p.y-P.y)<p.r+3))return null;
  for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(tarAt(x,y))return{a:a*PI/4,x,y}}return null}
-function lmTarget(){{const tb=tabNear();if(tb)return{k:'lmtab',p:tb,label:'Look at the stone'}}{const e=tarEdge();if(e)return{k:'lmtar',a:e.a,x:e.x,y:e.y,label:P.inv.wood>0?'Dip stick in tar':'Tar: needs a stick'}}
+function lmTarget(){{const g=gcTarget();if(g)return g}{const tb=tabNear();if(tb)return{k:'lmtab',p:tb,label:'Look at the stone'}}{const e=tarEdge();if(e)return{k:'lmtar',a:e.a,x:e.x,y:e.y,label:P.inv.wood>0?'Dip stick in tar':'Tar: needs a stick'}}
  for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
   for(let i=0;i<ROOKN.length;i++){if(!(p.eg[i]>0))continue;const w=lmPt(p,ROOKN[i][0],ROOKN[i][1]);if(Math.hypot(w[0]-P.x,w[1]-P.y)<.95)return{k:'lmegg',p,i,label:'Take pterosaur egg'}}}
  return null}

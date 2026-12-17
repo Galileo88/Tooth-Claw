@@ -145,10 +145,11 @@ LATE.push(()=>{MD.lmlife=model([d=>lifeM(d)])});
 const TABN=10,TABP=[],TABAT=['start','skel','spring','look','rook','tar','tusk','volc','life','edge'];
 const tabOn=p=>!!p&&(p.ti===0||!!(TABP[p.ti-1]&&TABP[p.ti-1].rd)),storyN=()=>TABP.filter(p=>p.rd).length;
 function tabGen(r){TABP.length=0;const used=[];
- const free=(x,y,loose)=>{if(x<6||y<6||x>N-6||y>N-6||!walk(x,y)||lmq(x,y)||lmNoGo(x,y))return false;if(used.some(u=>Math.hypot(u[0]-x,u[1]-y)<6))return false;
+ /* pool: beside a tar pit or spring, the ground round the pool counts as part of the landmark: only its water is out (dg280) */
+ const free=(x,y,loose,pool)=>{if(x<6||y<6||x>N-6||y>N-6||!walk(x,y)||(pool?tarAt(x,y)||springAt(x,y):lmq(x,y))||lmNoGo(x,y))return false;if(used.some(u=>Math.hypot(u[0]-x,u[1]-y)<6))return false;
   if(LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+1.2))return false;if(LIFEP&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<5)return false;
-  for(let a=0;a<8;a++)if(!walk(x+Math.cos(a*.785)*1.2,y+Math.sin(a*.785)*1.2))return false;return loose||lmFit(x,y,.8,.8,0)>=0};
- const ring=(cx,cy,r0,r1,a0,da,loose)=>{for(let t=0;t<900;t++){const a=a0==null?r()*TAU:a0+(r()-.5)*da,d=r0+r()*(r1-r0),x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(free(x,y,loose))return[x,y]}return null};
+  for(let a=0;a<8;a++){const u=x+Math.cos(a*.785)*1.2,v=y+Math.sin(a*.785)*1.2;if(!walk(u,v)||pool&&(tarAt(u,v)||springAt(u,v)))return false}return loose||pool||lmFit(x,y,.8,.8,0)>=0};
+ const ring=(cx,cy,r0,r1,a0,da,loose,pool)=>{for(let t=0;t<900;t++){const a=a0==null?r()*TAU:a0+(r()-.5)*da,d=r0+r()*(r1-r0),x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(free(x,y,loose,pool))return[x,y]}return null};
  /* of a kind with more than one, the one on the main island, else not the Screaming Rocks, nearest the start */
  const pick=t=>{const L=LMS.filter(L=>L.t===t);if(!L.length)return null;const A=L.filter(L=>L.isl===0),B=L.filter(L=>L.isl!==4),C=A.length?A:B.length?B:L;
   return C.slice().sort((a,b)=>Math.hypot(a.x-START[0],a.y-START[1])-Math.hypot(b.x-START[0],b.y-START[1]))[0]};
@@ -160,7 +161,7 @@ function tabGen(r){TABP.length=0;const used=[];
    for(let j=Math.max(6,Math.floor(cy-E0));j<Math.min(N-6,cy+E0);j++)for(let i=Math.max(6,Math.floor(cx-E0));i<Math.min(N-6,cx+E0);i++){const x=i+.5,y=j+.5;if(tile(i,j)!==1||islOf(x,y)!==3)continue;
     const d=Math.max(Math.abs(x-N/2),Math.abs(y-N/2));if(d>bd&&free(x,y,1)){bd=d;best=[x,y]}}return best}
   const L=pick(t);if(!L)return null;const pl=(t==='tar'||t==='spring')&&LMPOOL.find(p=>p.t===t&&Math.hypot(p.x-L.x,p.y-L.y)<2);
-  if(pl)return ring(pl.x,pl.y,pl.r+1.8,pl.r+4.5);return ring(L.x,L.y,t==='rook'?7:t==='skel'?5:4.5,t==='rook'?11:8.5)};
+  if(pl)return ring(pl.x,pl.y,pl.r+1.6,pl.r+4.5,null,0,0,1)||ring(pl.x,pl.y,pl.r+1.2,pl.r+8,null,0,0,1);return ring(L.x,L.y,t==='rook'?7:t==='skel'?5:4.5,t==='rook'?11:8.5)};
  TABAT.forEach((t,i)=>{let at=spot(t);
   /* a world without that place (a small one): somewhere on the main island instead */
   if(!at){const s=ISL[0];at=ring(s.x*N,s.y*N,8,s.r*N*.7)||ring(START[0],START[1],6,20,null,0,1)}if(!at)return;
@@ -251,3 +252,61 @@ for(let i=0;i<TABN;i++){JPIC['st_'+i]=JPIC['st_'+i]||JPIC.st_ph;const nx=TABAT[i
 $('tbTurn').addEventListener('click',tabTurn);$('tbClose').addEventListener('click',tabClose);
 $('tabov').addEventListener('click',e=>{if(e.target===$('tabov')&&!(TB&&TB.moved>6))tabClose()});
 $('jrnl').addEventListener('click',e=>{if(e.target.closest('[data-jturn]')){JST^=1;jrDirty=1;uiSnd('click');jrRender()}});
+/* the name of the place the next stone stands at (the landmark of its kind nearest it), for the journal's hint (dg280) */
+function tabNextName(i){const t=TABAT[i+1],p=TABP[i+1];if(!t||!p||t==='edge'||t==='start')return'';let b=null,bd=16;
+ for(const L of LMS)if(L.t===t){const d=Math.hypot(L.x-p.x,L.y-p.y)-(t==='volc'&&VOLC?VOLC.rb:0);if(d<bd){bd=d;b=L}}return b?b.nm:''}
+
+/* ---------- the Great Canoe (dg288, story step 5) ----------
+   Made at the craft bench once the last stone is read (30 ancient logs, 30 tar sticks, 3 mammoth hides, 30 cord, 30
+   leather). It goes to the hotbar like the raft. Held on a beach by the sea (not a river), it launches; moored, it is a
+   raft prop with gc:1 and its load (lj jerky, lb flatbread, lw full waterskins). It can't be boarded (raftProp skips
+   it) until it holds 30 jerky, 30 flatbread and 5 full waterskins; then it rides like a raft, faster (4.2 vs 2.9),
+   long and narrow on deck, and it can't be packed up again. The ending (step 6) starts from riding it to the edge */
+const gcFull=p=>(p.lj|0)>=30&&(p.lb|0)>=30&&(p.lw|0)>=5;
+function gcLaunchSpot(){if(P.swim||P.riding||P.inTar)return null;if(tile(Math.floor(P.x),Math.floor(P.y))!==1)return null;
+ const sp=seaSpot();return sp&&isSea(sp[0],sp[1])?sp:null}
+function gcTarget(){if(P.riding)return null;
+ if(held()==='gcanoe'&&P.gcanoe>0){const sp=gcLaunchSpot();return sp?{k:'gcl',sp,label:'Launch the Great Canoe'}:{k:'gcl',label:'Launch it from a beach'}}
+ for(const r of RAFTS)if(r.gc&&!gcFull(r)&&Math.abs(r.x-P.x)<2.2&&Math.abs(r.y-P.y)<2.2&&Math.hypot(r.x-P.x,r.y-P.y)<2)
+  return{k:'gcld',p:r,label:'Load the canoe',hint:`Jerky ${r.lj|0}/30 · Flatbread ${r.lb|0}/30 · Waterskins ${r.lw|0}/5`};
+ return null}
+function gcUse(t){
+ if(t.k==='gcl'){if(!t.sp){if(now-(P.gcT||-9)>3){P.gcT=now;toast('Stand on a beach next to the sea to launch it')}return}
+  P.gcanoe=Math.max(0,(P.gcanoe|0)-1);addProp({k:'raft',gc:1,lj:0,lb:0,lw:0,x:t.sp[0],y:t.sp[1],ang:t.sp[2],sh:0,rg:0,ph:0});nSnd('place_raft',.7);updInv();hbSync();P.cd=.4;P.raftLock=1;
+  if(!P.gcTip){P.gcTip=1;toast('Load it with 30 jerky, 30 flatbread and 5 full waterskins')}return}
+ if(t.k==='gcld'){const r=t.p;grab(()=>{let any=0;
+   const a=Math.min(30-(r.lj|0),P.inv.jerky|0);if(a>0){P.inv.jerky-=a;r.lj=(r.lj|0)+a;any=1}
+   const b=Math.min(30-(r.lb|0),P.inv.flatbread|0);if(b>0){P.inv.flatbread-=b;r.lb=(r.lb|0)+b;any=1}
+   /* whole waterskins, full: each takes its 6 drinks with it */
+   const w=Math.min(5-(r.lw|0),P.flask|0,Math.floor((P.flaskW|0)/6));if(w>0){P.flask-=w;P.flaskW=Math.max(0,(P.flaskW|0)-w*6);r.lw=(r.lw|0)+w;any=1}
+   updInv();hbSync();
+   if(gcFull(r)){toast('The Great Canoe is ready! Climb in and sail');nSnd('ui_select',.5)}
+   else{const need=[30-(r.lj|0)?`${30-(r.lj|0)} jerky`:'',30-(r.lb|0)?`${30-(r.lb|0)} flatbread`:'',5-(r.lw|0)?`${5-(r.lw|0)} full waterskins`:''].filter(Boolean).join(', ');
+    toast(any?`Loaded. It still needs ${need}`:(P.flask|0)&&(r.lw|0)<5&&(P.flaskW|0)<6&&!(P.inv.jerky>0)&&!(P.inv.flatbread>0)?'Fill your waterskins first':`It still needs ${need}`)}},r)}}
+/* the model (dg289): an ocean-going double canoe. Two long hulls of the ancient wood (ends swept up, dark hollows), a
+   deck of lashed logs between them, a tall mast with a great sail of mammoth hide (three hides sewn together: the
+   seams show) on a yard and boom, cord stays fore and aft, and bundles of food lashed on deck. About 3.2 tiles long */
+mat('gcin',['#160b06','#1f1009','#2a160c','#361d10'],'#0a0503');
+mat('gsail',['#5a4228','#76583a','#93724c','#ad8c60','#c6a676','#dcc092'],'#2a1c0e');
+const gcPat=pc=>[null,(Math.sin(pc[0]*.5+vn3(pc[0]*.1,pc[1]*.2,pc[2]*.1)*3)>.7?-.2:0)+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1];
+const gsPat=pc=>{const sm=Math.abs(((pc[2]+30)%12)-6)<.6?-.3:0,rim=((pc[1]-36)/19)**2+(pc[2]/18)**2>.8?-.25:0,st=hsh3(pc[1]*.8|0,pc[2]*.8|0,3)>.94?-.12:0;return[null,sm+rim+st+(vn3(pc[1]*.12,pc[2]*.12,1)-.5)*.3]};/* three hides sewn together: seams, darker stitched edge */
+function gcanoeM(){const Z=11;
+ for(const z of[-Z,Z]){E([0,2.6,z],[34,4,5.2],ID,'abark',1,gcPat);E([0,6.1,z],[27,.7,3.4],ID,'gcin',2);
+  for(const s of[-1,1]){seg([s*28,4,z],[s*36,9.4,z],2.4,'abark',1,barkPat,.5);ball([s*36.6,10.2,z],1.9,'abark',1)}
+  for(const s of[-1,1])seg([-28,6,z+s*4.6],[28,6,z+s*4.6],.8,'band',9)}
+ /* the deck: logs across both hulls, lashed */
+ for(let x=-18;x<=18;x+=3.6)seg([x,7.2,-Z-3],[x,7.2,Z+3],1.5,'abark',3,barkPat);for(const x of[-19,0,19])seg([x,8.4,-Z-2],[x,8.4,Z+2],.55,'band',9);
+ /* mast with a big billowed hide sail across the boat (dg290): thick in the middle so it still reads as a sail from the side */
+ seg([4,8,0],[4,60,0],1.3,'abark',4,barkPat);
+ E([8.5,36,0],[3.6,19,18],ID,'gsail',5,gsPat);
+ seg([5.5,55.5,-20],[5.5,55.5,20],.9,'abark',4,barkPat);seg([5.5,16.5,-19],[5.5,16.5,19],.8,'abark',4,barkPat);
+ /* ropes as a chain of short overlapping pieces: one long thin piece tapers and breaks up into dots (dg291) */
+ const rope=(a,b)=>{const n=Math.ceil(len(sub(b,a))/3);for(let i=0;i<n;i++)seg(lrp(a,b,i/n),lrp(a,b,(i+1)/n),.42,'band',9,null,1.2)};
+ for(const z of[-Z,Z]){rope([4,59,0],[36,10,z]);rope([4,59,0],[-34,10,z])}
+ /* the stores: bundles of food and the waterskins, lashed down behind the mast */
+ for(const[x,z,r]of[[-10,-5,2.6],[-13,2,2.3],[-8,6,2.1],[-16,-1,2]])E([x,9.6,z],[r,1.8,r*1.1],Ry(x),'leather',6);
+ for(const z of[-7,-4.4])E([-4,9.4,z],[1.3,1.6,1.1],ID,'hide',7)}
+LATE.push(()=>{MD.gcanoe=model([()=>gcanoeM()])});
+/* hotbar and journal icons */
+ICONM.gcanoe=()=>{const T=Rx(-.5);for(const z of[-2.2,2.2]){E(mv(T,[0,0,z]),[8,1.3,1.3],T,'abark',1);for(const s of[-1,1])seg(mv(T,[s*6.5,.5,z]),mv(T,[s*8.8,2.4,z]),.7,'abark',1)}seg(mv(T,[1,1,0]),mv(T,[1,12,0]),.45,'abark',2);for(let k=0;k<4;k++)E(mv(T,[1.4,3.4+k*2.2,0]),[.3,1.3,4.6-k*.5],T,'gsail',3)};
+ICONM.mhide=()=>{const T=Rx(-.9);E(mv(T,[0,0,0]),[6.4,.6,5],T,'hide',1,pc=>[null,(hsh3(pc[0]*1.5|0,pc[1]*1.5|0,pc[2]*1.5|0)-.5)*.3]);for(const[x,z]of[[5,4],[-5,4],[5,-4],[-5,-4]])E(mv(T,[x,0,z]),[1.8,.5,1.3],T,'hide',2)};

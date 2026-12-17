@@ -102,7 +102,7 @@ const invN=k=>k==='water'?(P.flaskW|0):P.inv[k]|0;
 const has=co=>Object.entries(co).every(([k,v])=>invN(k)>=v);
 /* nothing is limited to one: anything can be made again while you have the materials. Tools: P[tool]
    counts them (the one in use wears, spares are new). Armour etc.: P.inv counts the spares in the pack. Waterskins:
-   P.flask counts them, each holds 3 drinks (FCAP). Rafts: P.raft counts the packed ones, any number can be moored */
+   P.flask counts them, each holds 6 drinks (FCAP). Rafts: P.raft counts the packed ones, any number can be moored */
 const oneOnly=r=>false;
 const isWorn=id=>!!P.worn&&Object.values(P.worn).includes(id),owns=id=>id==='raft'?P.raftMade:WEAR[id]?P.inv[id]>0||isWorn(id):P[id];
 let cSel=null;
@@ -123,7 +123,7 @@ const UNL={club:()=>1,knife:()=>1,cord:S=>S.fiber,torch:S=>S.fiber,fire:S=>S.log
  spear:(S,D)=>D.bench,pick:(S,D)=>D.bench,seat:(S,D)=>D.fire,basket:(S,D)=>D.full,bow:()=>P.kills>0,arrow:()=>P.kills>0,
  sickle:(S,D)=>(D.berries|0)>=5,hoe:S=>S.bseed||S.wseed,shovel:S=>S.tseed,/* not coconuts: you start with one */fwp:(S,D)=>D.fireOut,
  spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick||P.ipick),mallet:(S,D)=>D.wallHit,
- dry:S=>S.raw,cairn:(S,D)=>D.map2,nbox:S=>S.egg,trap:S=>S.fish,rack:S=>S.fur,raft:()=>dayN>=4,
+ dry:S=>S.raw,cairn:(S,D)=>D.map2,nbox:S=>S.egg,trap:S=>S.fish,rack:S=>S.fur,raft:()=>dayN>=4,gcanoe:()=>!!(TABP[9]&&TABP[9].rd)/* the last painted stone read (31) */,
  bclub:S=>S.bone&&madeOr('club'),bknife:S=>S.bone&&madeOr('knife'),bspear:S=>S.bone&&madeOr('spear'),baxe:S=>S.bone&&madeOr('axe'),
  bpick:S=>S.bone&&madeOr('pick'),bbow:S=>S.bone&&madeOr('bow'),barrow:S=>S.bone&&(madeOr('bbow')||madeOr('arrow')),bmeal:(S,D)=>S.bone&&D.plant,
  skull:(S,D)=>D.skull,pouch:(S,D)=>S.leather&&D.full,flask:(S,D)=>S.leather&&D.drink,rain:(S,D)=>S.leather&&D.rain,tent:(S,D)=>S.leather&&D.slept,
@@ -236,6 +236,7 @@ function craft1(id,more){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!ha
  else if(TOOLS[id]){const had=P[id]|0;P[id]=had+1;if(!had){if(P.dur)delete P.dur[id];setTool(id);toast(TNAME[id]+' ready')}else toast(`Spare ${TNAME[id].toLowerCase()} made (${P[id]} carried)`)}
  else if(id==='map'){P.map=1;updInv();selectId('map')}
  else if(id==='raft'){P.raft=(P.raft|0)+1;P.raftMade=1;updInv();selectId('raft');}
+ else if(id==='gcanoe'){P.gcanoe=(P.gcanoe|0)+1;updInv();selectId('gcanoe');toast('The Great Canoe is built! Take it to a beach')}
  else if(NAMES[id]&&!TOOLS[id]){P.inv[id]=(P.inv[id]||0)+(r.out||1)}
  return true}
 /* build preview */
@@ -520,7 +521,7 @@ function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */
-const raftProp=()=>{let b=null,bd=1e9;for(const r of RAFTS){const d=Math.hypot(r.x-P.x,r.y-P.y);if(d<bd){bd=d;b=r}}return b};
+const raftProp=()=>{let b=null,bd=1e9;for(const r of RAFTS){if(r.gc&&!gcFull(r))continue;/* a canoe not yet loaded can't be boarded */const d=Math.hypot(r.x-P.x,r.y-P.y);if(d<bd){bd=d;b=r}}return b};
 function seaSpot(){for(const o of[0,.6,-.6,1.2,-1.2,1.8,-1.8,2.5,-2.5,PI])for(const r of[.95,1.4]){const a=P.ang+o,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
  if(!land(x,y)&&x>2&&y>2&&x<N-2&&y<N-2&&!land(x+.3,y)&&!land(x-.3,y)&&!land(x,y+.3)&&!land(x,y-.3))return[x,y,a]}return null}
 function landSpot(){for(const r of[.9,1.3,1.7])for(let k=0;k<16;k++){const a=P.ang+(k%2?1:-1)*Math.ceil(k/2)*PI/8,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25))return[x,y]}return null}
@@ -544,6 +545,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  /* an egg from a nest: its mother, if she is close, takes that very badly */
  if(t.k==='pet'){nameCompy(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
+ if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
  if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}
@@ -552,7 +554,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
   if(job==='Skin'){if(room(c.furSkin?'fur':'leather')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
   if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);if(c.k==='mammoth'&&!c.mh){c.mh=1;give('mhide',1)}/* and its great hide (dg288) */knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}
@@ -565,10 +567,10 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
    using the raft from the hotbar next to it packs it up */
 function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSnd(c==='Launch'?'place_raft':'raft_board',.6);
  if(c==='Launch'){const sp=seaSpot();P.raft=Math.max(0,(P.raft|0)-1);addProp({k:'raft',x:sp[0],y:sp[1],ang:sp[2],sh:0,rg:0,ph:0});updInv();P.cd=.3;P.raftLock=1}
- else if(c==='Board'){const rp=raftProp();delProp(rp);P.x=P.rx=rp.x;P.y=P.ry=rp.y;P.ra=rp.ang||0;P.rvx=P.rvy=0;P.row=0;P.riding=1;P.cd=.3;
+ else if(c==='Board'){const rp=raftProp();delProp(rp);P.rideGC=rp.gc?{gc:1,lj:rp.lj,lb:rp.lb,lw:rp.lw}:null;P.x=P.rx=rp.x;P.y=P.ry=rp.y;P.ra=rp.ang||0;P.rvx=P.rvy=0;P.row=0;P.riding=1;P.cd=.3;
    if(!P.rowTip){P.rowTip=1;setTimeout(()=>toast(`${inMode==='pad'?'LT':document.body.classList.contains('touch')?'Row':'Shift'} to row; again to stand and walk the deck`),400)}}
- else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0});P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
-function packRaft(){const rp=raftProp();if(!rp)return;delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
+ else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp(Object.assign({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.rideGC=null;P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
+function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
 function start(){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(start);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
  const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;SAVES.save(svSlot());svMsg='';

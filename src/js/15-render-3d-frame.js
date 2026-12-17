@@ -210,9 +210,9 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
- if(P.riding&&P.alive&&mset('raft')){const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;/* rowing, the raft moves with you, so it goes in your layer; walking about on the deck it stays put, so it goes with the world on its pixel grid (in your layer it shimmered as you moved, dg211) */if(rem||!P.row){const tp=R3.toP;R3.toP=0;pushM(mset('raft'),0,-1,0,snapW(wpt(rx,ry,gz(rx,ry))),ra,128);R3.toP=tp}else pushM(mset('raft'),0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
+ if(P.riding&&P.alive&&mset('raft')){const RMD=P.rideGC&&MD.gcanoe||mset('raft');/* the Great Canoe or the raft (dg288) */const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;/* rowing, the raft moves with you, so it goes in your layer; walking about on the deck it stays put, so it goes with the world on its pixel grid (in your layer it shimmered as you moved, dg211) */if(rem||!P.row){const tp=R3.toP;R3.toP=0;pushM(RMD,0,-1,0,snapW(wpt(rx,ry,gz(rx,ry))),ra,128);R3.toP=tp}else pushM(RMD,0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
  else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
- if(P.riding&&P.alive){W=[W0[0],W0[1]+4*HU,W0[2]]}
+ if(P.riding&&P.alive){W=[W0[0],W0[1]+(P.rideGC?8.6:4)*HU,W0[2]]}/* on the canoe's deck (dg289) */
  const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
@@ -307,7 +307,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'fire':{pushM(MD.fire,p.fuel>0?0:1,-1,0,W,0);pushM(MD.fireF,0,-1,0,W,0);/* food on the fire: raw on the spit while cooking, roasted when it's ready */if((p.ck&&p.ck.length)||(p.dn&&p.dn.length))pushM(MD.spit,p.ck&&p.ck.length?1:0,-1,0,W,0);
   if(p.fuel>0){const tier=p.fuel>90?0:p.fuel>35?1:2,fl=SPR.flame[tier][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+1,W[2],...r);
    DSC.push(W[0],W[1]+.5,W[2],22,1,.6,.24,.22+Math.sin(now*9+p.ph)*.05,1,0,0,1)}else shadow(p.x,p.y,gz(p.x,p.y),10);break}
- case'raft':pushM(MD.raft,0,-1,0,W,p.ang||0,128);wakeSrc(p,'raft',p.ang||0);break;
+ case'raft':pushM(p.gc&&MD.gcanoe?MD.gcanoe:MD.raft,0,-1,0,W,p.ang||0,128);wakeSrc(p,'raft',p.ang||0);break;
  case'dlog':{if(p.taken)return;if(MD.dlog)pushM(MD.dlog,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8);break}
  case'arrow':{if(p.taken||!MD.arrowF)return;pushM(MD.arrowF,0,-1,0,[W[0],W[1]+.8,W[2]],p.ang||0);break}
  case'torch':{if(MD.torchP)pushM(MD.torchP,0,-1,0,W,0);if(p.fuel>0){const fl=SPR.flame[2][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+11,W[2],...r)}break}
