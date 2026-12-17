@@ -13104,10 +13104,9 @@ body.pad #coPCcopy{display:none}
    the edges meet the middle, and the world showed through them as thin lines on buttons, slots, the compass and the clock.
    A plain fill of the frame's own middle colour now sits under each frame, reaching a few px into the border (not out to
    the corners, which are ragged in the art), so a gap shows stone instead */
-:is(.pn,.box.pn,#title .card,.tablet,.go,.sq,.cb,.rb,.hs,.rt,.mb,.seg,.tab,#ctlRows .key,.slot,#bAct,body.placing #bCraft){
+:is(.pn:not(.box),.go,.sq,.cb,.rb,.hs,.rt,.mb,.seg,.tab,#ctlRows .key,.slot,#bAct,body.placing #bCraft){
  background-image:linear-gradient(var(--sc,#4e463d),var(--sc,#4e463d))!important;background-repeat:no-repeat!important;background-origin:padding-box!important;
  background-clip:border-box!important;background-position:center!important;background-size:calc(100% + 6px) calc(100% + 6px)!important}
-.box.pn,#title .card,.tablet{--sc:#423b33}
 .go,.cb,.rb.on,#bAct,.mb.f,.mb.prs,.seg.on,.tab.on,.slot.kf{--sc:#704828}
 .go:disabled,.cb:disabled,.mb:disabled,.seg,.tab{--sc:#342f29}
 .seg.on,.tab.on{--sc:#704828}
