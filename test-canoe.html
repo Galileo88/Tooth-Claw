@@ -651,7 +651,8 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
 #endov.roll #endWin{opacity:1}#endov.dark #endWin{opacity:0;transition:opacity .8s}
 #endRoll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#f3e6c8;font-family:'Kindlewild',sans-serif;text-shadow:0 2px 0 #000,0 0 12px #000}
 #endRoll p{margin:0 auto 75vh;max-width:90vw}#endRoll p:last-child{margin-bottom:0}
-#endRoll .eh{font-family:"Frijole","Rubik",sans-serif;font-size:clamp(30px,6vw,54px);color:var(--gold);text-shadow:0 4px 0 #b4561c,0 0 14px #000;margin-bottom:22vh}
+#endRoll .eh{font-size:clamp(30px,6vw,54px);color:var(--gold);line-height:0;margin-bottom:22vh}/* the title art (img/credits_title.webp, dg301) */
+#endRoll .eh img{display:inline-block;width:min(80vw,600px,88vh);height:auto}
 #endRoll .es{font-size:clamp(15px,2.2vw,20px);color:#cbbd98;margin-bottom:6px}
 #endRoll .eb{font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(24px,4.4vw,40px);color:#ffe9b8}
 #endRoll .eg{font-size:clamp(17px,2.6vw,24px);line-height:1.5}
@@ -819,7 +820,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
 </section>
 <section id="endov" class="ov" aria-live="polite">
   <div id="endWin"><div id="endRoll">
-    <p class="eh">Terrasaura</p>
+    <p class="eh"><img id="endLogo" src="img/credits_title.webp" alt="Terrasaura" width="1581" height="995" loading="lazy"></p>
     <p class="es">A game by</p><p class="eb">SuperBusy Studios</p>
     <p class="eg">To my children,<br>you are the reason this game exists.<br>Thank you for every idea, every question,<br>and every &ldquo;Dinosaur Rex!&rdquo;</p>
     <p class="eg">And to dinosaur lovers all over the world:<br>this one is for you.</p>
@@ -6478,7 +6479,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  const ox=P.x,oy=P.y;
  if(moving&&!rooted&&!P.climb&&deck){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;deckWalk(wx*1.3*Math.max(.45,mag)*dt,wy*1.3*Math.max(.45,mag)*dt);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  else if(moving&&!rooted&&!P.climb&&!P.perch){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;
-  const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?(P.rideGC?4.2:2.9)/* the Great Canoe is faster (dg288) */:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
+  const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?(P.rideGC?2.2:2.9)/* the Great Canoe is heavy: slower than the raft (dg300) */:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  if(P.riding&&P.row&&dt>0){P.rvx=(P.x-ox)/dt;P.rvy=(P.y-oy)/dt;P.rx=P.x;P.ry=P.y;P.ra=P.ang}
  const mvd=Math.hypot(P.x-ox,P.y-oy)/* ox,oy are taken after raftDrift, so the drift is already out (taking it off again made the current count as walking) */;P.mv=mvd>dt*.25;P.sea=!land(P.x,P.y);
  /* in the river the current carries you, swimming or rowing (after the stroke, so drifting alone doesn't count as swimming forward) */
@@ -6971,7 +6972,7 @@ uniform sampler2D tTT,tSD,tNT,tVN,tGP,tCH,tFL;uniform float uNow,uAA,uWet,uRain,
 in vec2 vG;in float vD;in vec3 vW;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 /* the sea surface's marks (whitecaps, wave lines, the swash, foam at the waterline), kept apart as well (premultiplied, o2)
    so the composite can lay them back over anything under the surface, which would otherwise cover them (dg225) */
-vec3 ovP=vec3(0.);vec3 fm(vec3 col,vec3 c,float k){k=clamp(k,0.,1.);ovP=ovP*(1.-k)+c*k;return mix(col,c,k);}
+vec3 ovP=vec3(0.);float wG=1.;/* the open water's own green, before the marks on it: what a creature fading into the deep fades to (dg300) */vec3 fm(vec3 col,vec3 c,float k){k=clamp(k,0.,1.);ovP=ovP*(1.-k)+c*k;return mix(col,c,k);}
 const float TAU=6.2831853,SHW_W=2.2,CLF=8.,RSG=.085;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
 float hsh(int x,int y){uint h=uint(x)*374761393u+uint(y)*668265263u;h=(h^(h>>13u))*1274126177u;return float(h^(h>>16u))/4294967296.;}
@@ -7160,7 +7161,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
    float v=clamp(1.-dS/1.6,0.,1.),vq=floor(v*4.+.5)/4.;col=mix(col,bed*vec3(.6,.94,.92)+vec3(.04,.16,.17),vq*.72);}
   {float rp=vn(vec2(Xw*.13,Yw*.4)+vec2(uNow*.45,uNow*.06))-vn(vec2(Xw*.16,Yw*.48)+vec2(-uNow*.35,uNow*.09)+vec2(13.,5.));
    if(fs>.05)rp=mix(rp,mix(stkAt(g-o0,fdr),stkAt(g-o1,fdr),fw),min(1.,fs*2.));
-   col*=1.+rp*.03;if(rp>.5)col=fm(col,GPc(14,9),.18);}
+   col*=1.+rp*.03;wG=col.g;if(rp>.5)col=fm(col,GPc(14,9),.18);}
   bool sea=dS<2.8&&seaAt(g);
   /* caustics: a faint, slowly shifting web of light on the bottom of the shallows */
   if(dS<1.8){vec2 cq=g*2.6;float c1=abs(vn(cq+vec2(uNow*.22,uNow*.13))-vn(cq*1.21+vec2(-uNow*.17,uNow*.2)+vec2(3.,8.)));
@@ -7186,7 +7187,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
  /* higher ground reads lighter: each cliff level lifts the ground's colour a step toward a pale warm haze
     (uLift per level, eased up the ramps with the height itself), so a plateau stands apart from the ground below */
  if(sd>0.&&hcl>.5)col=mix(col,vec3(1.,.97,.9),uLift*clamp(hcl/${CTH}.,0.,2.));
- o0=vec4(col,vD);o1=vec4(1.,0.,0.,0.);o2=vec4(ovP,1.);}`;
+ o0=vec4(col,vD);o1=vec4(1.,0.,0.,0.);o2=vec4(ovP,wG);}`;
 /* flat ground discs: blob shadows and fire glow, blended into the ground colour only */
 /* cliff faces: real geometry; like a model they leave normal (view space), depth, material and part in the G-buffer,
    so the compositing lights, shadows and outlines them like everything else. Streaky, layered rock in the shading */
@@ -7260,8 +7261,10 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
  float und=0.;if(((fl>>7)&1)==1){float wy=vWy.x+dot(vWy.yzw,u),h=wy-uSeaY;vec3 Wp=transpose(mat3(uV))*(vec3(vXY,z)-uV[3].xyz);
   float wob=sin(Wp.x*.83+uNow*4.1)*sin(Wp.z*.71-uNow*3.3);bool fo=h<.55+.5*wob&&h>-.5-.3*wob;if(fo){mat=uFoamM;DI=.22;}
   if(h<0.){if(!fo)und=1.+floor(clamp(-h/28.,0.,1.)*14.+.5);/* 15 steps over 28 units (was 7 over 8: anything deeper than 8 went one flat tint, dg212) */float zs=z+(uSeaY-wy)/uBy;z=zs+.3+(z-zs)*.0015;/* .005: parts more than ~60 below the surface went behind it and were cut off in a straight line (a deep kronosaurus showed only its top half, dg212) */}}
+ /* fading away into the deep, in 32 steps (dinoM's d.fad, dg300) */
+ float fdl=float((fl>>16)&31);if(fdl>0.&&und<1.)und=1.;
  vec4 cl=uP*vec4(vXY,z,1.);gl_FragDepth=cl.z*.5+.5;
- o0=vec4(n,-z);o1=vec4(10.+mat+1000.*float(((fl>>3)&3)+4*((fl>>5)&3)),vM.y,vM.z,DI+2.+8.*float((fl>>1)&3)+32.*und);}`;
+ o0=vec4(n,-z);o1=vec4(10.+mat+1000.*float(((fl>>3)&3)+4*((fl>>5)&3)),vM.y,vM.z,DI+2.+8.*float((fl>>1)&3)+32.*und+512.*fdl);}`;
 /* pixel billboards: grass, flowers, flames - snapped to whole pixels, depth of their base */
 const VS_BB=`${GL_CAM}uniform vec2 uSz;in vec2 aQ;in vec3 iP;in vec4 iR;out vec2 vUV;flat out vec4 vR;out float vD;
 void main(){vec4 v=uV*vec4(iP,1.);float X=floor(v.x+uSz.x*.5+.5),Y=floor(uSz.y*.5-v.y+.5);vec2 tl=vec2(X-floor(iR.z*.5),Y-iR.w+1.),p=tl+aQ*iR.zw;
@@ -7329,7 +7332,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
    /* a dot painted on a model blinks and fades with it, instead of leaving a see-through hole */
    if(b.x>2.5&&bm>=0){col=tintc(col,bm/1000);al=FA[(bm/1000)>>2];}
    if(b.x>.5&&uLay==0)col*=mix(vec3(1.),uShC,max(shadowAt(p,a.w,vec3(0.,1.,0.)),cloudAt(p,a.w)*.8)*uShS);}}
- else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.);bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/14.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
+ else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.),fdl=floor(uq/16.);uq-=16.*fdl;misc-=512.*fdl;bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/14.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
   if(br>0){vec3 s=vec3(0.);for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){if(abs(dx)>br||abs(dy)>br)continue;ivec2 q=p+ivec2(dx,dy);vec4 qb=g1(q);
     if(qb.x<9.5||qb.z!=b.z)continue;vec4 qa=g0(q);if(abs(qa.w-a.w)>3.)continue;s+=qa.xyz;}n=normalize(s);}
   float sh=und?0.:max(m==${MI.volcR}?0.:shadowAt(p,a.w,transpose(mat3(uVc))*n),cloudAt(p,a.w)*.8)*uShS;/* the volcano's rock takes no cast sun shadow (its own coarse self-shadow cut hard dark shapes across it): only its facing and the clouds */
@@ -7337,6 +7340,9 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=m==${MI.volcR}?texelFetch(tMat,ivec2(max(lv-2,0),m),0).rgb*.8:oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;/* the volcano's outlines follow its shading: two shades darker than the face, so lighter in the sun, still darker than the darkest shadow */if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
   else{float a=smoothstep(0.,.6,ud);col*=mix(vec3(.86,.96,1.06),vec3(.3,.58,1.05),a);col=mix(col,vec3(.08,.27,.52),.16+.52*smoothstep(.05,1.,ud));
+   /* fading away: toward the sea's own colour at this pixel. Only its green is kept (tOv's alpha); the deep water's red is
+      all but constant and its blue follows the green (FS_GROUND's ramp, row 14) (dg300) */
+   if(fdl>0.&&uLay==0){float g=texelFetch(tOv,p,0).a,x=max(0.,g-.282);vec3 sc=vec3(.105,g,min(1.,.573+x*(1.25-2.1*x)))*mix(vec3(1.),uShC,max(shadowAt(p,dd,vec3(0.,1.,0.)),cloudAt(p,dd)*.8)*uShS);col=mix(col,sc,fdl/31.);}
    /* the surface's whitecaps, wave lines, foam and wakes stay on top of it (dg225) */if(uLay==0){vec3 ov=texelFetch(tOv,p,0).rgb;col=col*(1.-max(ov.r,max(ov.g,ov.b)))+ov;}}/* under the water: red and green fade first with depth, so it goes blue, then a deep blue haze over it; the creature's shading and markings stay (dg220) *//* under the water: tinted toward the sea and darker the deeper, keeping the creature's own shading and markings (not a flat silhouette; dg216b) *//* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
@@ -7756,7 +7762,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
-  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d));d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
  dbgList(d,L0);
  if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
@@ -12642,9 +12648,13 @@ ICONM.mhide=()=>{const T=Rx(-.9);E(mv(T,[0,0,0]),[6.4,.6,5],T,'hide',1,pc=>[null
    canoe where you launched it, still loaded, so sailing to the edge again plays the ending again. The credits can be
    skipped once you have seen them (P.endN, and on this device tcEndSeen). The world keeps running during the ending
    (state 'ending': update and world run, but nothing that needs state 'play', so no input, no spawning, no attacks) */
-const EDGE_GC=4,EDGE_RAFT=8,END_ROLL=74.5;/* the score (EndOfTheWorld, 87.6 s): 3 s sailing out, 74.5 s of credits, then the fade to black
-   starts 10 s before the song ends, so its last bars play on the thank-you screen (Tavis, dg299) */
+const EDGE_GC=4,EDGE_RAFT=8,END_FADE=77.5;/* the score (EndOfTheWorld, 87.6 s): sailing out, the credits, then the fade to black starts
+   at 77.5 s, 10 s before the song ends, so its last bars play on the thank-you screen (Tavis, dg299). The credits wait until
+   the achievement card has gone (dg302), so the roll runs from then until END_FADE */
+const END_V=1.2;/* how fast the canoe sails itself, tiles/s: an easy pace the sea creatures keep up with at their own natural speed (was 3: dg300) */
 let END=null,edgeTT=0;
+/* from whatever speed you reached the edge at, easing to END_V */
+const endSpd=()=>END?END_V+(END.v0-END_V)*Math.exp(-END.t*.7):0;
 const edgeD=(x,y)=>Math.min(x,y,N-x,N-y);
 function edgeOut(x,y){const d=[x,y,N-x,N-y],i=d.indexOf(Math.min(...d));return[[-1,0],[0,-1],[1,0],[0,1]][i]}/* the way out over the nearest edge */
 /* called from lmTick in play: a raft is pushed back, the loaded canoe starts the ending */
@@ -12656,23 +12666,24 @@ function edgeTick(dt){if(!P||!P.alive||!P.riding||state!=='play')return;const x=
  if(now-edgeTT>7){edgeTT=now;toast('The waves are too big for a raft out here');nSnd('splash',.4)}}
 function endSkippable(){if(P.endN>0)return true;try{return localStorage.getItem('tcEndSeen')==='1'}catch(e){return false}}
 function endStart(){const x=P.rx??P.x,y=P.ry??P.y,o=edgeOut(x,y);
- cineClear();END={t:0,w0:performance.now(),mo:null,o,ph:'sail',x0:x,y0:y,skip:endSkippable(),fd:0};state='ending';closeAllUI();
+ cineClear();END={t:0,w0:performance.now(),mo:null,o,v0:Math.min(2.2,Math.hypot(P.rvx||0,P.rvy||0)),ph:'sail',x0:x,y0:y,skip:endSkippable(),fd:0};state='ending';closeAllUI();
  P.row=1;P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=Math.atan2(o[1],o[0]);P.rvx=P.rvy=0;
- document.body.classList.add('ending');const ov=$('endov');ov.classList.add('on');ov.classList.remove('thx','roll');$('endSkip').hidden=!END.skip;
+ $('endLogo').loading='eager';/* fetched only now, a few seconds before it rolls in (dg301) */document.body.classList.add('ending');const ov=$('endov');ov.classList.add('on');ov.classList.remove('thx','roll');$('endSkip').hidden=!END.skip;
  feat('edge');nSnd('ui_select',.5)}
 function closeAllUI(){try{if(placing)endPlace()}catch(e){}try{if($('mapov').classList.contains('on'))closeMap()}catch(e){}try{if($('bag').classList.contains('on'))closeBag()}catch(e){}show(null)}
-/* the canoe sails itself: gathers way, then keeps on out over the edge */
+/* the canoe sails itself: eases to its cruising speed, then keeps on out over the edge */
 function endPlayer(dt){if(!END)return;P.iv=9;P.hp=Math.max(P.hp,100);P.alive=true;
- const sp=Math.min(3,.6+END.t*.8),dx=END.o[0]*sp*dt,dy=END.o[1]*sp*dt;P.x+=dx;P.y+=dy;P.rx=P.x;P.ry=P.y;P.rvx=dx/dt;P.rvy=dy/dt;
+ const sp=endSpd(),dx=END.o[0]*sp*dt,dy=END.o[1]*sp*dt;P.x+=dx;P.y+=dy;P.rx=P.x;P.ry=P.y;P.rvx=dx/dt;P.rvy=dy/dt;
  P.mv=true;const pw=P.wp;P.wp+=sp*dt/1.6;P.it=0;P.cd=1}
 /* the ending keeps time with the score while it plays (a slow frame rate makes game time lag the music), else the wall clock */
 function endClock(){const w=(performance.now()-END.w0)/1000;let t=w;
  try{const p=MP.find(q=>q.k===MUE);if(p&&!p.e.paused&&p.e.currentTime>0){if(END.mo==null)END.mo=w-p.e.currentTime;/* when the song really started */t=p.e.currentTime+END.mo}}catch(e){}
  return Math.max(END.t,t)}
 function endTick(dt){if(!END)return;END.t=endClock();cineTick();
- if(END.ph==='sail'&&END.t>3){END.ph='roll';END.rt=0;END.r0=END.t;$('endov').classList.add('roll');$('endRoll').style.transform=`translateY(0px)`}
+ if(END.ph==='sail'&&(ftCT>0||ftQ.length))END.fg=END.t;/* the achievement card is up: wait */
+ if(END.ph==='sail'&&END.t>3&&END.t>(END.fg??-9)+.8){END.ph='roll';END.rt=0;END.r0=END.t;END.rl=Math.max(30,END_FADE-END.t);$('endov').classList.add('roll');$('endRoll').style.transform=`translateY(0px)`}
  if(END.ph==='roll'){END.rt=END.t-END.r0;/* the roll moves by the clock: from just below the screen until the last line has gone off the top */
-  const r=$('endRoll'),H=r.offsetHeight,vh=innerHeight;r.style.transform=`translateY(${-(H+vh)*Math.min(1,END.rt/END_ROLL)}px)`;if(END.rt>END_ROLL)endThanks()}
+  const r=$('endRoll'),H=r.offsetHeight,vh=innerHeight;r.style.transform=`translateY(${-(H+vh)*Math.min(1,END.rt/END.rl)}px)`;if(END.rt>END.rl)endThanks()}
  if(END.ph==='fade'){END.fd+=dt;if(END.fd>2.2){END.ph='thx';$('endov').classList.add('thx');const b=$('endKeep');b&&b.focus()}}}
 function endThanks(){if(!END||END.ph==='fade'||END.ph==='thx')return;END.ph='fade';END.fd=0;$('endov').classList.add('dark');$('endSkip').hidden=true;
  P.endN=(P.endN|0)+1;try{localStorage.setItem('tcEndSeen','1')}catch(e){}}
@@ -12695,27 +12706,33 @@ function endPad(pr,nav){if(!END)return;if(END.ph==='thx'){if(nav){const k=$('end
 /* ===================== the ending, part 2: creatures going by (dg298) =====================
    While the credits roll, sea creatures surface alongside the canoe and pterosaurs fly over. They are real creatures
    (drawn like any other) marked d.cine: the creature AI leaves them alone (12 update) and cineStep moves them along a
-   path in the canoe's own frame (a: ahead of the canoe, b: to its side), so they keep pace however fast it sails.
+   path in the canoe's own frame (a: ahead of the canoe, b: to its side). Speeds ahead are through the water (tiles/s),
+   each kind's natural cruising speed, near the canoe's own END_V, so nobody has to race to keep up (dg300).
    All are gone at the end (endBack). Schedule, seconds from the start of the ending (dg299: spread over the credits, all gone before the fade at 77.5 s):
    [time, kind, start ahead, start side, speed ahead, speed side, how long, height (flyers)] */
-const CINE=[[9,'ptero',10,-26,.4,7,8,46],[9.4,'ptero',12,-29,.4,7,8,52],[9.9,'ptero',8,-31,.4,7,8,40],
- [17,'elasmo',-10,5,.7,0,17],[28,'leeds',-16,-4.5,1,0,17],[39,'quetz',-28,9,2.6,-.5,17,70],
- [49,'krono',-12,-5,.8,0,14],[59,'ptero',-26,3,3.6,.3,10,44],[59.3,'ptero',-29,6,3.6,.3,10,50],[59.6,'ptero',-27,0,3.6,.3,10,56],[60,'ptero',-31,4,3.6,.3,10,48],
- [66,'elasmo',-12,-5,.8,0,11],[66.6,'elasmo',-14,6,.8,0,11]];
+const CINE=[[9,'ptero',4,-26,1.6,6.2,9,46],[9.4,'ptero',6.5,-29,1.6,6.2,9.5,52],[9.9,'ptero',1.5,-31,1.6,6.2,10,40],
+ [17,'elasmo',-1.5,5,1.35,0,17],[28,'leeds',3,-4.5,1,0,17],[39,'quetz',-28,9,4.8,-.5,17,70],
+ [49,'krono',-2.5,-5,1.45,0,15],[59,'ptero',-26,3,5.6,.3,13,44],[59.3,'ptero',-29,6,5.6,.3,13.5,50],[59.6,'ptero',-27,0,5.6,.3,13,56],[60,'ptero',-31,4,5.6,.3,14,48],
+ [65,'elasmo',-1,-5,1.3,0,12],[65.8,'elasmo',-3.5,6,1.35,0,11.4]];
 function cineAdd(c){const[,k,a,b,va,vb,life,alt]=c,s=SP[k];if(!s||!MD[k])return;
  const d={k,sp:s,x:P.x,y:P.y,r:s.r,hp:s.hp,g:++gid,dino:1,cine:1,st:s.fly?'soar':'wander',tx:0,ty:0,wt:0,wp:R(),it:0,ang:0,wind:0,bite:0,cd:9,hurt:0,mad:0,scared:0,spk:0,dying:0,side:1,ph:R()*9,
-  hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:9,gu:0,th:0,ft:0,vx:0,vy:0,ca:a,cb:b,cva:va,cvb:vb,life,ct:0,t0:END?END.t:0,alt:alt||0,cruise:alt||0,flap:0,dep:s.aq?(k==='leeds'?1:.8):0,air:1,pch:0,nk:0};
+  hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:9,gu:0,th:0,ft:0,vx:0,vy:0,ca:a,cb:b,cva:va-END_V,cvb:vb,life,ct:0,t0:END?END.t:0,alt:alt||0,cruise:alt||0,flap:0,dep:s.aq?1.3:0,air:1,pch:0,nk:0,fad:s.aq?1:0};
  dinos.push(d);cineStep(d,0)}
-function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, like the credits */const o=END?END.o:[1,0],sx=-o[1],sy=o[0],sp=END?Math.min(3,.6+END.t*.8):0;
- const a=d.ca+d.cva*d.ct,b=d.cb+d.cvb*d.ct,ox=d.x,oy=d.y;d.x=P.x+o[0]*a+sx*b;d.y=P.y+o[1]*a+sy*b;
- const wx=o[0]*(sp+d.cva)+sx*d.cvb,wy=o[1]*(sp+d.cva)+sy*d.cvb,v=Math.hypot(wx,wy);if(v>.05)d.ang=Math.atan2(wy,wx);
+/* swimmers: rise out of the deep over CIN s curving in toward the canoe, cruise at the surface, then for the last COUT s
+   veer off and slow down, sinking and fading into the sea's own colour until nothing is left to take away (dg300) */
+const CIN=3.5,COUT=6,csm=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
+function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, like the credits */const o=END?END.o:[1,0],sx=-o[1],sy=o[0],sp=endSpd(),u=d.ct,L=d.life,fly=d.sp.fly;
+ let a=d.ca+d.cva*u,b=d.cb+d.cvb*u,va=d.cva,vb=d.cvb;
+ if(!fly){const q=d.cb<0?-1:1,i=Math.max(0,CIN-u),e=Math.max(0,u-(L-COUT));b+=q*(.07*i*i+.07*e*e);vb+=q*.14*(e-i);a-=.035*e*e;va-=.07*e}
+ d.x=P.x+o[0]*a+sx*b;d.y=P.y+o[1]*a+sy*b;
+ const wx=o[0]*(sp+va)+sx*vb,wy=o[1]*(sp+va)+sy*vb,v=Math.hypot(wx,wy);if(v>.05)d.ang=Math.atan2(wy,wx);
  d.mv=true;d.wp+=v*dt/(d.sp.cyc||2);d.it=0;
- if(d.sp.fly){d.flap=(d.ct%4)<1.6?1:0;/* a few beats, then a glide */d.alt=d.cruise+Math.sin(d.ct*.9+d.ph)*3}
- else{/* comes up from below, cruises at the surface, then goes back down */const u=d.ct,L=d.life,top=d.k==='leeds'?.74:.04;
-  const td=u<2.2?(d.k==='leeds'?1:.8)+(top-(d.k==='leeds'?1:.8))*Math.min(1,u/2.2):u>L-2.5?top+(1-top)*Math.min(1,(u-(L-2.5))/2.5):top+Math.sin(u*1.3)*.02;
-  const p0=d.dep;d.dep=td;const vd=dt>0?(d.dep-p0)/dt:0;d.pch=Math.max(-.42,Math.min(.42,-vd*.9));d.nk=d.k==='elasmo'?Math.max(0,Math.min(1,(d.dep-.06)/.4)):0;
-  if(d.dep<.12&&R()<dt*7)wake(d)}
- if(d.ct>d.life){d.dead=true;anyDead=true}}
+ if(fly){d.flap=(u%4)<1.6?1:0;/* a few beats, then a glide */d.alt=d.cruise+Math.sin(u*.9+d.ph)*3}
+ else{const top=d.k==='leeds'?.74:.04,up=csm(u/CIN),dn=csm((u-(L-COUT))/COUT),p0=d.dep;
+  d.dep=1.3+(top-1.3)*up+(1.8-top)*dn+Math.sin(u*1.3)*.02*up*(1-dn);d.fad=Math.max(1-csm(u/2.8),csm((u-(L-4.2))/4));
+  const vd=dt>0?(d.dep-p0)/dt:0,pt=Math.max(-.42,Math.min(.42,-vd*.9));d.pch+=(pt-d.pch)*Math.min(1,dt*4);d.nk=d.k==='elasmo'?csm((d.dep-.06)/.4):0;
+  if(d.dep<.12&&R()<dt*5)wake(d)}
+ if(u>L){d.dead=true;anyDead=true}}
 function cineTick(){if(!END)return;for(const c of CINE)if(!c.done&&END.t>=c[0]){c.done=1;cineAdd(c)}}
 function cineClear(){for(const d of dinos)if(d.cine){d.dead=true;anyDead=true}for(const c of CINE)c.done=0}
 

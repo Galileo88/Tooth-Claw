@@ -287,7 +287,8 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
 #endov.roll #endWin{opacity:1}#endov.dark #endWin{opacity:0;transition:opacity .8s}
 #endRoll{position:absolute;left:0;right:0;top:100%;text-align:center;color:#f3e6c8;font-family:'Kindlewild',sans-serif;text-shadow:0 2px 0 #000,0 0 12px #000}
 #endRoll p{margin:0 auto 75vh;max-width:90vw}#endRoll p:last-child{margin-bottom:0}
-#endRoll .eh{font-family:"Frijole","Rubik",sans-serif;font-size:clamp(30px,6vw,54px);color:var(--gold);text-shadow:0 4px 0 #b4561c,0 0 14px #000;margin-bottom:22vh}
+#endRoll .eh{font-size:clamp(30px,6vw,54px);color:var(--gold);line-height:0;margin-bottom:22vh}/* the title art (img/credits_title.webp, dg301) */
+#endRoll .eh img{display:inline-block;width:min(80vw,600px,88vh);height:auto}
 #endRoll .es{font-size:clamp(15px,2.2vw,20px);color:#cbbd98;margin-bottom:6px}
 #endRoll .eb{font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(24px,4.4vw,40px);color:#ffe9b8}
 #endRoll .eg{font-size:clamp(17px,2.6vw,24px);line-height:1.5}

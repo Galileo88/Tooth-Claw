@@ -330,9 +330,13 @@ ICONM.mhide=()=>{const T=Rx(-.9);E(mv(T,[0,0,0]),[6.4,.6,5],T,'hide',1,pc=>[null
    canoe where you launched it, still loaded, so sailing to the edge again plays the ending again. The credits can be
    skipped once you have seen them (P.endN, and on this device tcEndSeen). The world keeps running during the ending
    (state 'ending': update and world run, but nothing that needs state 'play', so no input, no spawning, no attacks) */
-const EDGE_GC=4,EDGE_RAFT=8,END_ROLL=74.5;/* the score (EndOfTheWorld, 87.6 s): 3 s sailing out, 74.5 s of credits, then the fade to black
-   starts 10 s before the song ends, so its last bars play on the thank-you screen (Tavis, dg299) */
+const EDGE_GC=4,EDGE_RAFT=8,END_FADE=77.5;/* the score (EndOfTheWorld, 87.6 s): sailing out, the credits, then the fade to black starts
+   at 77.5 s, 10 s before the song ends, so its last bars play on the thank-you screen (Tavis, dg299). The credits wait until
+   the achievement card has gone (dg302), so the roll runs from then until END_FADE */
+const END_V=1.2;/* how fast the canoe sails itself, tiles/s: an easy pace the sea creatures keep up with at their own natural speed (was 3: dg300) */
 let END=null,edgeTT=0;
+/* from whatever speed you reached the edge at, easing to END_V */
+const endSpd=()=>END?END_V+(END.v0-END_V)*Math.exp(-END.t*.7):0;
 const edgeD=(x,y)=>Math.min(x,y,N-x,N-y);
 function edgeOut(x,y){const d=[x,y,N-x,N-y],i=d.indexOf(Math.min(...d));return[[-1,0],[0,-1],[1,0],[0,1]][i]}/* the way out over the nearest edge */
 /* called from lmTick in play: a raft is pushed back, the loaded canoe starts the ending */
@@ -344,23 +348,24 @@ function edgeTick(dt){if(!P||!P.alive||!P.riding||state!=='play')return;const x=
  if(now-edgeTT>7){edgeTT=now;toast('The waves are too big for a raft out here');nSnd('splash',.4)}}
 function endSkippable(){if(P.endN>0)return true;try{return localStorage.getItem('tcEndSeen')==='1'}catch(e){return false}}
 function endStart(){const x=P.rx??P.x,y=P.ry??P.y,o=edgeOut(x,y);
- cineClear();END={t:0,w0:performance.now(),mo:null,o,ph:'sail',x0:x,y0:y,skip:endSkippable(),fd:0};state='ending';closeAllUI();
+ cineClear();END={t:0,w0:performance.now(),mo:null,o,v0:Math.min(2.2,Math.hypot(P.rvx||0,P.rvy||0)),ph:'sail',x0:x,y0:y,skip:endSkippable(),fd:0};state='ending';closeAllUI();
  P.row=1;P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=Math.atan2(o[1],o[0]);P.rvx=P.rvy=0;
- document.body.classList.add('ending');const ov=$('endov');ov.classList.add('on');ov.classList.remove('thx','roll');$('endSkip').hidden=!END.skip;
+ $('endLogo').loading='eager';/* fetched only now, a few seconds before it rolls in (dg301) */document.body.classList.add('ending');const ov=$('endov');ov.classList.add('on');ov.classList.remove('thx','roll');$('endSkip').hidden=!END.skip;
  feat('edge');nSnd('ui_select',.5)}
 function closeAllUI(){try{if(placing)endPlace()}catch(e){}try{if($('mapov').classList.contains('on'))closeMap()}catch(e){}try{if($('bag').classList.contains('on'))closeBag()}catch(e){}show(null)}
-/* the canoe sails itself: gathers way, then keeps on out over the edge */
+/* the canoe sails itself: eases to its cruising speed, then keeps on out over the edge */
 function endPlayer(dt){if(!END)return;P.iv=9;P.hp=Math.max(P.hp,100);P.alive=true;
- const sp=Math.min(3,.6+END.t*.8),dx=END.o[0]*sp*dt,dy=END.o[1]*sp*dt;P.x+=dx;P.y+=dy;P.rx=P.x;P.ry=P.y;P.rvx=dx/dt;P.rvy=dy/dt;
+ const sp=endSpd(),dx=END.o[0]*sp*dt,dy=END.o[1]*sp*dt;P.x+=dx;P.y+=dy;P.rx=P.x;P.ry=P.y;P.rvx=dx/dt;P.rvy=dy/dt;
  P.mv=true;const pw=P.wp;P.wp+=sp*dt/1.6;P.it=0;P.cd=1}
 /* the ending keeps time with the score while it plays (a slow frame rate makes game time lag the music), else the wall clock */
 function endClock(){const w=(performance.now()-END.w0)/1000;let t=w;
  try{const p=MP.find(q=>q.k===MUE);if(p&&!p.e.paused&&p.e.currentTime>0){if(END.mo==null)END.mo=w-p.e.currentTime;/* when the song really started */t=p.e.currentTime+END.mo}}catch(e){}
  return Math.max(END.t,t)}
 function endTick(dt){if(!END)return;END.t=endClock();cineTick();
- if(END.ph==='sail'&&END.t>3){END.ph='roll';END.rt=0;END.r0=END.t;$('endov').classList.add('roll');$('endRoll').style.transform=`translateY(0px)`}
+ if(END.ph==='sail'&&(ftCT>0||ftQ.length))END.fg=END.t;/* the achievement card is up: wait */
+ if(END.ph==='sail'&&END.t>3&&END.t>(END.fg??-9)+.8){END.ph='roll';END.rt=0;END.r0=END.t;END.rl=Math.max(30,END_FADE-END.t);$('endov').classList.add('roll');$('endRoll').style.transform=`translateY(0px)`}
  if(END.ph==='roll'){END.rt=END.t-END.r0;/* the roll moves by the clock: from just below the screen until the last line has gone off the top */
-  const r=$('endRoll'),H=r.offsetHeight,vh=innerHeight;r.style.transform=`translateY(${-(H+vh)*Math.min(1,END.rt/END_ROLL)}px)`;if(END.rt>END_ROLL)endThanks()}
+  const r=$('endRoll'),H=r.offsetHeight,vh=innerHeight;r.style.transform=`translateY(${-(H+vh)*Math.min(1,END.rt/END.rl)}px)`;if(END.rt>END.rl)endThanks()}
  if(END.ph==='fade'){END.fd+=dt;if(END.fd>2.2){END.ph='thx';$('endov').classList.add('thx');const b=$('endKeep');b&&b.focus()}}}
 function endThanks(){if(!END||END.ph==='fade'||END.ph==='thx')return;END.ph='fade';END.fd=0;$('endov').classList.add('dark');$('endSkip').hidden=true;
  P.endN=(P.endN|0)+1;try{localStorage.setItem('tcEndSeen','1')}catch(e){}}
@@ -383,26 +388,32 @@ function endPad(pr,nav){if(!END)return;if(END.ph==='thx'){if(nav){const k=$('end
 /* ===================== the ending, part 2: creatures going by (dg298) =====================
    While the credits roll, sea creatures surface alongside the canoe and pterosaurs fly over. They are real creatures
    (drawn like any other) marked d.cine: the creature AI leaves them alone (12 update) and cineStep moves them along a
-   path in the canoe's own frame (a: ahead of the canoe, b: to its side), so they keep pace however fast it sails.
+   path in the canoe's own frame (a: ahead of the canoe, b: to its side). Speeds ahead are through the water (tiles/s),
+   each kind's natural cruising speed, near the canoe's own END_V, so nobody has to race to keep up (dg300).
    All are gone at the end (endBack). Schedule, seconds from the start of the ending (dg299: spread over the credits, all gone before the fade at 77.5 s):
    [time, kind, start ahead, start side, speed ahead, speed side, how long, height (flyers)] */
-const CINE=[[9,'ptero',10,-26,.4,7,8,46],[9.4,'ptero',12,-29,.4,7,8,52],[9.9,'ptero',8,-31,.4,7,8,40],
- [17,'elasmo',-10,5,.7,0,17],[28,'leeds',-16,-4.5,1,0,17],[39,'quetz',-28,9,2.6,-.5,17,70],
- [49,'krono',-12,-5,.8,0,14],[59,'ptero',-26,3,3.6,.3,10,44],[59.3,'ptero',-29,6,3.6,.3,10,50],[59.6,'ptero',-27,0,3.6,.3,10,56],[60,'ptero',-31,4,3.6,.3,10,48],
- [66,'elasmo',-12,-5,.8,0,11],[66.6,'elasmo',-14,6,.8,0,11]];
+const CINE=[[9,'ptero',4,-26,1.6,6.2,9,46],[9.4,'ptero',6.5,-29,1.6,6.2,9.5,52],[9.9,'ptero',1.5,-31,1.6,6.2,10,40],
+ [17,'elasmo',-1.5,5,1.35,0,17],[28,'leeds',3,-4.5,1,0,17],[39,'quetz',-28,9,4.8,-.5,17,70],
+ [49,'krono',-2.5,-5,1.45,0,15],[59,'ptero',-26,3,5.6,.3,13,44],[59.3,'ptero',-29,6,5.6,.3,13.5,50],[59.6,'ptero',-27,0,5.6,.3,13,56],[60,'ptero',-31,4,5.6,.3,14,48],
+ [65,'elasmo',-1,-5,1.3,0,12],[65.8,'elasmo',-3.5,6,1.35,0,11.4]];
 function cineAdd(c){const[,k,a,b,va,vb,life,alt]=c,s=SP[k];if(!s||!MD[k])return;
  const d={k,sp:s,x:P.x,y:P.y,r:s.r,hp:s.hp,g:++gid,dino:1,cine:1,st:s.fly?'soar':'wander',tx:0,ty:0,wt:0,wp:R(),it:0,ang:0,wind:0,bite:0,cd:9,hurt:0,mad:0,scared:0,spk:0,dying:0,side:1,ph:R()*9,
-  hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:9,gu:0,th:0,ft:0,vx:0,vy:0,ca:a,cb:b,cva:va,cvb:vb,life,ct:0,t0:END?END.t:0,alt:alt||0,cruise:alt||0,flap:0,dep:s.aq?(k==='leeds'?1:.8):0,air:1,pch:0,nk:0};
+  hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:9,gu:0,th:0,ft:0,vx:0,vy:0,ca:a,cb:b,cva:va-END_V,cvb:vb,life,ct:0,t0:END?END.t:0,alt:alt||0,cruise:alt||0,flap:0,dep:s.aq?1.3:0,air:1,pch:0,nk:0,fad:s.aq?1:0};
  dinos.push(d);cineStep(d,0)}
-function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, like the credits */const o=END?END.o:[1,0],sx=-o[1],sy=o[0],sp=END?Math.min(3,.6+END.t*.8):0;
- const a=d.ca+d.cva*d.ct,b=d.cb+d.cvb*d.ct,ox=d.x,oy=d.y;d.x=P.x+o[0]*a+sx*b;d.y=P.y+o[1]*a+sy*b;
- const wx=o[0]*(sp+d.cva)+sx*d.cvb,wy=o[1]*(sp+d.cva)+sy*d.cvb,v=Math.hypot(wx,wy);if(v>.05)d.ang=Math.atan2(wy,wx);
+/* swimmers: rise out of the deep over CIN s curving in toward the canoe, cruise at the surface, then for the last COUT s
+   veer off and slow down, sinking and fading into the sea's own colour until nothing is left to take away (dg300) */
+const CIN=3.5,COUT=6,csm=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x));
+function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, like the credits */const o=END?END.o:[1,0],sx=-o[1],sy=o[0],sp=endSpd(),u=d.ct,L=d.life,fly=d.sp.fly;
+ let a=d.ca+d.cva*u,b=d.cb+d.cvb*u,va=d.cva,vb=d.cvb;
+ if(!fly){const q=d.cb<0?-1:1,i=Math.max(0,CIN-u),e=Math.max(0,u-(L-COUT));b+=q*(.07*i*i+.07*e*e);vb+=q*.14*(e-i);a-=.035*e*e;va-=.07*e}
+ d.x=P.x+o[0]*a+sx*b;d.y=P.y+o[1]*a+sy*b;
+ const wx=o[0]*(sp+va)+sx*vb,wy=o[1]*(sp+va)+sy*vb,v=Math.hypot(wx,wy);if(v>.05)d.ang=Math.atan2(wy,wx);
  d.mv=true;d.wp+=v*dt/(d.sp.cyc||2);d.it=0;
- if(d.sp.fly){d.flap=(d.ct%4)<1.6?1:0;/* a few beats, then a glide */d.alt=d.cruise+Math.sin(d.ct*.9+d.ph)*3}
- else{/* comes up from below, cruises at the surface, then goes back down */const u=d.ct,L=d.life,top=d.k==='leeds'?.74:.04;
-  const td=u<2.2?(d.k==='leeds'?1:.8)+(top-(d.k==='leeds'?1:.8))*Math.min(1,u/2.2):u>L-2.5?top+(1-top)*Math.min(1,(u-(L-2.5))/2.5):top+Math.sin(u*1.3)*.02;
-  const p0=d.dep;d.dep=td;const vd=dt>0?(d.dep-p0)/dt:0;d.pch=Math.max(-.42,Math.min(.42,-vd*.9));d.nk=d.k==='elasmo'?Math.max(0,Math.min(1,(d.dep-.06)/.4)):0;
-  if(d.dep<.12&&R()<dt*7)wake(d)}
- if(d.ct>d.life){d.dead=true;anyDead=true}}
+ if(fly){d.flap=(u%4)<1.6?1:0;/* a few beats, then a glide */d.alt=d.cruise+Math.sin(u*.9+d.ph)*3}
+ else{const top=d.k==='leeds'?.74:.04,up=csm(u/CIN),dn=csm((u-(L-COUT))/COUT),p0=d.dep;
+  d.dep=1.3+(top-1.3)*up+(1.8-top)*dn+Math.sin(u*1.3)*.02*up*(1-dn);d.fad=Math.max(1-csm(u/2.8),csm((u-(L-4.2))/4));
+  const vd=dt>0?(d.dep-p0)/dt:0,pt=Math.max(-.42,Math.min(.42,-vd*.9));d.pch+=(pt-d.pch)*Math.min(1,dt*4);d.nk=d.k==='elasmo'?csm((d.dep-.06)/.4):0;
+  if(d.dep<.12&&R()<dt*5)wake(d)}
+ if(u>L){d.dead=true;anyDead=true}}
 function cineTick(){if(!END)return;for(const c of CINE)if(!c.done&&END.t>=c[0]){c.done=1;cineAdd(c)}}
 function cineClear(){for(const d of dinos)if(d.cine){d.dead=true;anyDead=true}for(const c of CINE)c.done=0}

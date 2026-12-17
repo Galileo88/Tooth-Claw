@@ -80,7 +80,7 @@ uniform sampler2D tTT,tSD,tNT,tVN,tGP,tCH,tFL;uniform float uNow,uAA,uWet,uRain,
 in vec2 vG;in float vD;in vec3 vW;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;layout(location=2) out vec4 o2;
 /* the sea surface's marks (whitecaps, wave lines, the swash, foam at the waterline), kept apart as well (premultiplied, o2)
    so the composite can lay them back over anything under the surface, which would otherwise cover them (dg225) */
-vec3 ovP=vec3(0.);vec3 fm(vec3 col,vec3 c,float k){k=clamp(k,0.,1.);ovP=ovP*(1.-k)+c*k;return mix(col,c,k);}
+vec3 ovP=vec3(0.);float wG=1.;/* the open water's own green, before the marks on it: what a creature fading into the deep fades to (dg300) */vec3 fm(vec3 col,vec3 c,float k){k=clamp(k,0.,1.);ovP=ovP*(1.-k)+c*k;return mix(col,c,k);}
 const float TAU=6.2831853,SHW_W=2.2,CLF=8.,RSG=.085;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
 float hsh(int x,int y){uint h=uint(x)*374761393u+uint(y)*668265263u;h=(h^(h>>13u))*1274126177u;return float(h^(h>>16u))/4294967296.;}
@@ -269,7 +269,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
    float v=clamp(1.-dS/1.6,0.,1.),vq=floor(v*4.+.5)/4.;col=mix(col,bed*vec3(.6,.94,.92)+vec3(.04,.16,.17),vq*.72);}
   {float rp=vn(vec2(Xw*.13,Yw*.4)+vec2(uNow*.45,uNow*.06))-vn(vec2(Xw*.16,Yw*.48)+vec2(-uNow*.35,uNow*.09)+vec2(13.,5.));
    if(fs>.05)rp=mix(rp,mix(stkAt(g-o0,fdr),stkAt(g-o1,fdr),fw),min(1.,fs*2.));
-   col*=1.+rp*.03;if(rp>.5)col=fm(col,GPc(14,9),.18);}
+   col*=1.+rp*.03;wG=col.g;if(rp>.5)col=fm(col,GPc(14,9),.18);}
   bool sea=dS<2.8&&seaAt(g);
   /* caustics: a faint, slowly shifting web of light on the bottom of the shallows */
   if(dS<1.8){vec2 cq=g*2.6;float c1=abs(vn(cq+vec2(uNow*.22,uNow*.13))-vn(cq*1.21+vec2(-uNow*.17,uNow*.2)+vec2(3.,8.)));
@@ -295,7 +295,7 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
  /* higher ground reads lighter: each cliff level lifts the ground's colour a step toward a pale warm haze
     (uLift per level, eased up the ramps with the height itself), so a plateau stands apart from the ground below */
  if(sd>0.&&hcl>.5)col=mix(col,vec3(1.,.97,.9),uLift*clamp(hcl/${CTH}.,0.,2.));
- o0=vec4(col,vD);o1=vec4(1.,0.,0.,0.);o2=vec4(ovP,1.);}`;
+ o0=vec4(col,vD);o1=vec4(1.,0.,0.,0.);o2=vec4(ovP,wG);}`;
 /* flat ground discs: blob shadows and fire glow, blended into the ground colour only */
 /* cliff faces: real geometry; like a model they leave normal (view space), depth, material and part in the G-buffer,
    so the compositing lights, shadows and outlines them like everything else. Streaky, layered rock in the shading */
@@ -369,8 +369,10 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
  float und=0.;if(((fl>>7)&1)==1){float wy=vWy.x+dot(vWy.yzw,u),h=wy-uSeaY;vec3 Wp=transpose(mat3(uV))*(vec3(vXY,z)-uV[3].xyz);
   float wob=sin(Wp.x*.83+uNow*4.1)*sin(Wp.z*.71-uNow*3.3);bool fo=h<.55+.5*wob&&h>-.5-.3*wob;if(fo){mat=uFoamM;DI=.22;}
   if(h<0.){if(!fo)und=1.+floor(clamp(-h/28.,0.,1.)*14.+.5);/* 15 steps over 28 units (was 7 over 8: anything deeper than 8 went one flat tint, dg212) */float zs=z+(uSeaY-wy)/uBy;z=zs+.3+(z-zs)*.0015;/* .005: parts more than ~60 below the surface went behind it and were cut off in a straight line (a deep kronosaurus showed only its top half, dg212) */}}
+ /* fading away into the deep, in 32 steps (dinoM's d.fad, dg300) */
+ float fdl=float((fl>>16)&31);if(fdl>0.&&und<1.)und=1.;
  vec4 cl=uP*vec4(vXY,z,1.);gl_FragDepth=cl.z*.5+.5;
- o0=vec4(n,-z);o1=vec4(10.+mat+1000.*float(((fl>>3)&3)+4*((fl>>5)&3)),vM.y,vM.z,DI+2.+8.*float((fl>>1)&3)+32.*und);}`;
+ o0=vec4(n,-z);o1=vec4(10.+mat+1000.*float(((fl>>3)&3)+4*((fl>>5)&3)),vM.y,vM.z,DI+2.+8.*float((fl>>1)&3)+32.*und+512.*fdl);}`;
 /* pixel billboards: grass, flowers, flames - snapped to whole pixels, depth of their base */
 const VS_BB=`${GL_CAM}uniform vec2 uSz;in vec2 aQ;in vec3 iP;in vec4 iR;out vec2 vUV;flat out vec4 vR;out float vD;
 void main(){vec4 v=uV*vec4(iP,1.);float X=floor(v.x+uSz.x*.5+.5),Y=floor(uSz.y*.5-v.y+.5);vec2 tl=vec2(X-floor(iR.z*.5),Y-iR.w+1.),p=tl+aQ*iR.zw;
@@ -438,7 +440,7 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
    /* a dot painted on a model blinks and fades with it, instead of leaving a see-through hole */
    if(b.x>2.5&&bm>=0){col=tintc(col,bm/1000);al=FA[(bm/1000)>>2];}
    if(b.x>.5&&uLay==0)col*=mix(vec3(1.),uShC,max(shadowAt(p,a.w,vec3(0.,1.,0.)),cloudAt(p,a.w)*.8)*uShS);}}
- else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.);bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/14.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
+ else{int mc=int(b.x+.5)-10,tn=mc/1000,m=mc%1000;float misc=b.w;float uq=floor(misc/32.),fdl=floor(uq/16.);uq-=16.*fdl;misc-=512.*fdl;bool und=uq>=1.;misc-=32.*uq;float ud=max(0.,uq-1.)/14.;int br=int(misc/8.);float DI=misc-8.*float(br)-2.;vec3 n=a.xyz;
   if(br>0){vec3 s=vec3(0.);for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++){if(abs(dx)>br||abs(dy)>br)continue;ivec2 q=p+ivec2(dx,dy);vec4 qb=g1(q);
     if(qb.x<9.5||qb.z!=b.z)continue;vec4 qa=g0(q);if(abs(qa.w-a.w)>3.)continue;s+=qa.xyz;}n=normalize(s);}
   float sh=und?0.:max(m==${MI.volcR}?0.:shadowAt(p,a.w,transpose(mat3(uVc))*n),cloudAt(p,a.w)*.8)*uShS;/* the volcano's rock takes no cast sun shadow (its own coarse self-shadow cut hard dark shapes across it): only its facing and the clouds */
@@ -446,6 +448,9 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy),L=lat();
   int lv=clamp(int(floor(I*float(nr)+BY[(L.x&1)+((L.y&1)<<1)])),0,nr-1);col=texelFetch(tMat,ivec2(lv,m),0).rgb;
   if(!und){bool no=noOl(m);for(int k=0;k<4;k++){vec4 qb=g1(p+NB[k]);if(qb.x>9.5&&qb.y!=b.y&&g0(p+NB[k]).w<a.w-2.4){if(!no){col=m==${MI.volcR}?texelFetch(tMat,ivec2(max(lv-2,0),m),0).rgb*.8:oT.rgb;break;}int m2=(int(qb.x+.5)-10)%1000;/* the volcano's outlines follow its shading: two shades darker than the face, so lighter in the sun, still darker than the darkest shadow */if(!noOl(m2)){col=texelFetch(tMat,ivec2(7,m2),0).rgb;break;}}}}
   else{float a=smoothstep(0.,.6,ud);col*=mix(vec3(.86,.96,1.06),vec3(.3,.58,1.05),a);col=mix(col,vec3(.08,.27,.52),.16+.52*smoothstep(.05,1.,ud));
+   /* fading away: toward the sea's own colour at this pixel. Only its green is kept (tOv's alpha); the deep water's red is
+      all but constant and its blue follows the green (FS_GROUND's ramp, row 14) (dg300) */
+   if(fdl>0.&&uLay==0){float g=texelFetch(tOv,p,0).a,x=max(0.,g-.282);vec3 sc=vec3(.105,g,min(1.,.573+x*(1.25-2.1*x)))*mix(vec3(1.),uShC,max(shadowAt(p,dd,vec3(0.,1.,0.)),cloudAt(p,dd)*.8)*uShS);col=mix(col,sc,fdl/31.);}
    /* the surface's whitecaps, wave lines, foam and wakes stay on top of it (dg225) */if(uLay==0){vec3 ov=texelFetch(tOv,p,0).rgb;col=col*(1.-max(ov.r,max(ov.g,ov.b)))+ov;}}/* under the water: red and green fade first with depth, so it goes blue, then a deep blue haze over it; the creature's shading and markings stay (dg220) *//* under the water: tinted toward the sea and darker the deeper, keeping the creature's own shading and markings (not a flat silhouette; dg216b) *//* under the water: tinted toward the sea and darker the deeper, so a swimmer far down still reads as a dark shape (dg210) */
   col=tintc(col,tn);al=FA[tn>>2];}
  if(dd<1e8)col=fogMix(col,p,dd);
