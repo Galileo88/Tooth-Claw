@@ -28,7 +28,7 @@ const solo=id=>id==='hand'||!!TOOLS[id]||!!WEAR[id]||id==='raft'||id==='gcanoe'|
 const axeHeld=()=>{const h=held();return h==='axe'||h==='baxe'||h==='iaxe'};
 /* each waterskin holds 6 drinks (dg278; was 3) */
 const FCAP=()=>6*Math.max(1,P.flask|0);
-const slotLbl=(w,i,id)=>id==='flask'?String(P.flaskW||0):id&&TOOLS[id]&&P[id]>1?String(P[id]):id&&WEAR[id]&&P.inv[id]>1?String(P.inv[id]):id==='raft'&&P.raft>1?String(P.raft):id&&!solo(id)?String(slotN(w,i)):'';
+const slotLbl=(w,i,id)=>id==='flask'?(P.flask>1?String(P.flask):'')/* how many waterskins; the drinks are the blue bar (dg305) */:id&&TOOLS[id]&&P[id]>1?String(P[id]):id&&WEAR[id]&&P.inv[id]>1?String(P.inv[id]):id==='raft'&&P.raft>1?String(P.raft):id&&!solo(id)?String(slotN(w,i)):'';
 const STACK=30,slotsNeeded=id=>id==='map'?0:/* the map has its own button by the clock */solo(id)?(hbHas(id)?1:0):Math.ceil(Math.max(0,P.inv[id]||0)/STACK);
 const occOf=id=>P.slots.filter(x=>x===id).length+P.bag.filter(x=>x===id).length;
 function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P.inv[k]>=0))P.inv[k]=0;
@@ -100,7 +100,7 @@ function act(){const id=held()||'fist';
  if(id==='torch'){plantTorch();return}
  if(id==='hoe'&&P.hoe){tillAhead();return}
  if(id==='shovel'&&P.shovel){shovelAhead();return}
- if(id==='gcanoe'){const t=gcTarget();if(t&&t.k==='gcl')gcUse(t);return}
+ if(id==='gcanoe'){const t=gcTarget();if(t&&t.k==='gcl')gcUse(t);else if(!t&&!tabNear())gcUse({k:'gcl'})/* says where to launch it */;return}
  if(id==='raft'){const c=raftCtx();if(c==='Board'){if(!P.raftLock){packRaft();P.cd=.3}}else if(c){raftAct();P.cd=.3}return}
  if(fam(id)==='spear'&&!fightNow()&&spearFish())return;
  const fw=TOOLS[id]&&P[id]?id:'fist',w=TW[fw];P.tool=fw;P.cd=w[2];P.atk=.3;P.atkD=fam(fw)==='spear'&&spearDown()?1:0;swingSnd(fw);
@@ -128,7 +128,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch')return{k:'raftctx',label:'Launch raft'};
+function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
  /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
  {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}

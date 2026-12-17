@@ -191,17 +191,23 @@ function tabOpen(p){if(!p||state!=='play')return;faceTo(p);const fresh=!p.rd;p.r
  $('tabov').classList.add('on');tabShow();nSnd('ui_select',.4);requestAnimationFrame(tabSpin)}
 /* a stone as a picture, painted face and all (the journal's Story pages and grid: dg277) */
 const TBU={},tabImg=(ti,side)=>{const k=ti+'|'+(side?1:0);if(TBU[k])return TBU[k];const c=mkC(146,204);tabFace(c,ti,side?1:0);return TBU[k]=c.toDataURL()};
-const TBS={},TBC=[[92,84,74],[124,115,102],[150,141,126],[172,163,147],[192,184,167],[210,203,187]];/* pale stone, so the paint stands out (dg267) */
+const TBS={},TBK=72,TBC=[[92,84,74],[124,115,102],[150,141,126],[172,163,147],[192,184,167],[210,203,187]];/* pale stone, so the paint stands out (dg267) */
 function tabStone(ti,side){const key=ti+'|'+side;if(TBS[key])return TBS[key];const W=146,H=204,cv=mkC(W,H),g=cv.getContext('2d'),im=g.createImageData(W,H),O=im.data,sd=ti*7+side*3+11;
  const C=TBC;
  const inS=(x,y)=>{const u=(x-W/2)/(W/2-4),v=(y-H/2)/(H/2-4),p=v<0?2.2:4.5,n=(vn3(x*.09,y*.09,sd)-.5)*.16+(fHash(x>>1,y>>1,sd)>.93?.05:0);return Math.pow(Math.abs(u),p)+Math.pow(Math.abs(v),p)<1-n};
- const M=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)M[y*W+x]=inS(x,y)?1:0;
+ const M0=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++)M0[y*W+x]=inS(x,y)?1:0;
+ /* the outline (dg306): rays out from the middle give a smooth outline; the face fills it and reaches a little past it,
+    and the side wall (tabEdge) stands right on it, so there is no gap or dark seam where they meet */
+ const cx=W/2,cy=H/2,P=side?tabStone(ti,0)._P.map(([x,y])=>[W-x,y])/* the back is seen turned round: the front's outline mirrored */:[];if(!side)for(let k=0;k<TBK;k++){const a=k/TBK*TAU,dx=Math.cos(a),dy=Math.sin(a);let r=0;
+  for(let q=1;q<Math.max(W,H);q+=.5){const x=Math.round(cx+dx*q),y=Math.round(cy+dy*q);if(x<0||y<0||x>=W||y>=H||!M0[y*W+x])break;r=q}P.push([cx+dx*(r+.5),cy+dy*(r+.5)])}
+ const pc=mkC(W,H),pg2=pc.getContext('2d');pg2.beginPath();P.forEach(([x,y],k)=>{const ex=x+(x-cx)/Math.hypot(x-cx,y-cy)*.6,ey=y+(y-cy)/Math.hypot(x-cx,y-cy)*.6;k?pg2.lineTo(ex,ey):pg2.moveTo(ex,ey)});pg2.closePath();pg2.fill();
+ const PA=pg2.getImageData(0,0,W,H).data,M=new Uint8Array(W*H);for(let k=0;k<W*H;k++)M[k]=PA[k*4+3]>100?1:0;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(!M[k])continue;
   const edge=!M[k-1]||!M[k+1]||!M[k-W]||!M[k+W],e2=!M[k-2]||!M[k+2]||!M[k-2*W]||!M[k+2*W],u=(x-W/2)/W,v=(y-H/2)/H;
   let t=3.2+(vn3(x*.05,y*.05,sd+1)-.5)*1.3+(vn3(x*.16,y*.16,sd+2)-.5)*.7-(side?-u:u)*.9-v*1.1;
   /* no rim: the face meets the edge flush (dg271) */const h=fHash(x,y,sd+4);if(h>.975)t+=1;else if(h<.02)t-=1;
   const c=C[Math.max(0,Math.min(5,Math.round(t)))],o=k*4;O[o]=c[0];O[o+1]=c[1];O[o+2]=c[2];O[o+3]=255}
- g.putImageData(im,0,0);
+ g.putImageData(im,0,0);cv._P=P;/* its outline, for the side wall */
  return TBS[key]=cv}
 /* the painting on one face: deep red ochre, solid, a little uneven, with a darker rim, straight on the stone (dg267) */
 function tabFace(cv,ti,side){const g=cv.getContext('2d'),e=side?tabBack(ti):JRI['s:'+ti];g.imageSmoothingEnabled=false;g.clearRect(0,0,cv.width,cv.height);g.drawImage(tabStone(ti,side),0,0);
@@ -212,24 +218,35 @@ function tabFace(cv,ti,side){const g=cv.getContext('2d'),e=side?tabBack(ti):JRI[
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(!M2[i])continue;const o=i*4,k=.84+fHash(x>>1,y>>1,sd+5)*.24;let a=.7+fHash(x,y,sd+9)*.26;if(fHash(x,y,sd+13)>.93)a*=.3;
   D[o]=D[o]*(1-a)+150*k*a;D[o+1]=D[o+1]*(1-a)+38*k*a;D[o+2]=D[o+2]*(1-a)+22*k*a}
  g.putImageData(d,ox,oy)}
-/* the edge: slices of the stone's outline stacked front to back, in the same stone as the faces (dg270): the same few
-   tones, blotches and specks, the noise running through all three directions (along the edge and front to back) so
-   the side is mottled like the faces rather than striped; a shade darker, turned from the light; no rim on a slice
-   (that read as stacked paper) */
-const TBN=22,TBE={};
-function tabEdge(ti){if(TBE[ti])return TBE[ti];const st=tabStone(ti,0),W=st.width,H=st.height,A=st.getContext('2d').getImageData(0,0,W,H).data,L=[],sd=ti*7+11;
- for(let n=0;n<TBN;n++){const u=(n+.5)/TBN*2-1,z=n*(W*.16/TBN),cv=mkC(W,H),g=cv.getContext('2d'),d=g.createImageData(W,H),D=d.data;
-  for(let k=0;k<W*H;k++){if(!A[k*4+3])continue;const x=k%W,y=(k/W)|0;
-   let t=1.9+(vn3(x*.05,y*.05,z*.05+sd+1)-.5)*1.3+(vn3(x*.16,y*.16,z*.16+sd+2)-.5)*.7-(y/H-.5)*1.1-u*u*.4;const h=fHash(x+n*131,y,sd+4);if(h>.975)t+=1;else if(h<.02)t-=1;
-   const c=TBC[Math.max(0,Math.min(5,Math.round(t)))];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=255}g.putImageData(d,0,0);L.push(cv)}
- return TBE[ti]=L}
+/* the edge (dg305): a wall standing round the stone's outline, front face to back, like a real slab's side. It used to be
+   22 flat slices stacked front to back, which showed as thin layers with gaps when the stone was turned edge-on. The outline
+   is found by rays out from the middle (the stone is round enough for that); each short piece of the wall is a little
+   canvas in the same stone as the faces (TBC tones, mottled, specks), the mottling running on round the wall and through
+   it, a shade darker, and lit by which way that piece faces (light from the top left) */
+const TBE={};
+function tabEdge(ti){if(TBE[ti])return TBE[ti];const st=tabStone(ti,0),W=st.width,H=st.height,P=st._P,sd=ti*7+11,TH=Math.round(W*.16);
+ const S=[];let cum=0;
+ for(let k=0;k<TBK;k++){const a=P[k],b=P[(k+1)%TBK],ex=b[0]-a[0],ey=b[1]-a[1],L=Math.hypot(ex,ey),nx=ey/L,ny=-ex/L,lit=-(nx*-.6+ny*-.8)/* outward normal vs light */;
+  const w=Math.max(2,Math.ceil(L+1.5)),cv=mkC(w,TH),g=cv.getContext('2d'),d=g.createImageData(w,TH),D=d.data;
+  for(let y=0;y<TH;y++)for(let x=0;x<w;x++){const u=cum+x,z=y;
+   let t=2.1+(vn3(u*.05,z*.05,sd+1)-.5)*1.3+(vn3(u*.16,z*.16,sd+2)-.5)*.7-lit*.7;const h=fHash(Math.round(u),z,sd+4);if(h>.975)t+=1;else if(h<.02)t-=1;
+   const c=TBC[Math.max(0,Math.min(5,Math.round(t)))],o=(y*w+x)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
+  g.putImageData(d,0,0);S.push({cv,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,w,a:Math.atan2(ey,ex)});cum+=L}
+ return TBE[ti]={S,W,H,TH}}
 function tabShow(){if(!TB)return;const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
- for(const c of[...R.querySelectorAll('.tbs')])c.remove();const L=tabEdge(ti);
- for(let i=0;i<TBN;i++){const c=document.createElement('canvas');c.className='tbs';c.width=L[0].width;c.height=L[0].height;c.getContext('2d').drawImage(L[i],0,0);R.insertBefore(c,$('tbCvB'))}tabLay()}
-/* where each layer sits: the thickness is a sixth of the stone's width */
-function tabLay(){const R=$('tbRot'),w=R.offsetWidth||200,T=w*.16,S=[...R.querySelectorAll('.tbs')];
- $('tbCv').style.transform=`translateZ(${T/2}px)`;$('tbCvB').style.transform=`rotateY(180deg) translateZ(${T/2}px)`;
- S.forEach((c,i)=>{const u=(i+.5)/S.length*2-1;c.style.transform=`translateZ(${(u*T/2*.97).toFixed(2)}px)`})}/* a straight extrusion: every slice the face's own size, so there's no lip (dg271) */
+ for(const c of[...R.querySelectorAll('.tbs,.tbi')])c.remove();const E=tabEdge(ti);
+ /* two plain stone layers just inside the faces (dg306): at some angles a hairline crack opens where the wall meets a face,
+    and it showed the dark backdrop through it; now it shows stone */
+ for(const z of[1,-1]){const c=document.createElement('canvas'),st=tabStone(ti,0);c.className='tbi';c.width=st.width;c.height=st.height;const g=c.getContext('2d');g.drawImage(st,0,0);
+  g.globalCompositeOperation='source-atop';g.fillStyle='rgba(60,52,44,.25)';g.fillRect(0,0,c.width,c.height);c._z=z;R.insertBefore(c,$('tbCvB'))}
+ for(const q of E.S){const c=document.createElement('canvas');c.className='tbs';c.width=q.cv.width;c.height=q.cv.height;c.getContext('2d').drawImage(q.cv,0,0);c._q=q;R.insertBefore(c,$('tbCvB'))}
+ R._E=E;tabLay()}
+/* where everything sits: the faces a thickness apart (a sixth of the stone's width), the wall pieces standing between them */
+function tabLay(){const R=$('tbRot'),w=R.offsetWidth||200,E=R._E,sc=E?w/E.W:1,T=E?E.TH*sc:w*.16;
+ $('tbCv').style.transform=`translateZ(${(T/2).toFixed(2)}px)`;$('tbCvB').style.transform=`rotateY(180deg) translateZ(${(T/2).toFixed(2)}px)`;
+ for(const c of R.querySelectorAll('.tbi'))c.style.transform=`translateZ(${(c._z*(T/2-1.5)).toFixed(2)}px)`;
+ for(const c of R.querySelectorAll('.tbs')){const q=c._q;if(!q)continue;const cw=q.w*sc;
+  const Tw=T+2;/* a touch deeper than the stone so it tucks under both faces: no hairline crack where they meet */Object.assign(c.style,{width:cw.toFixed(2)+'px',height:Tw.toFixed(2)+'px',left:(q.mx*sc-cw/2).toFixed(2)+'px',top:(q.my*sc-Tw/2).toFixed(2)+'px',transform:`rotateZ(${q.a.toFixed(4)}rad) rotateX(90deg)`})}}
 /* spinning: dragged, flung (it slows to a stop), steered by a stick or the arrows, or eased toward a goal (opening,
    Turn) */
 function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
@@ -266,7 +283,7 @@ const gcFull=p=>(p.lj|0)>=30&&(p.lb|0)>=30&&(p.lw|0)>=5;
 function gcLaunchSpot(){if(P.swim||P.riding||P.inTar)return null;if(tile(Math.floor(P.x),Math.floor(P.y))!==1)return null;
  const sp=seaSpot();return sp&&isSea(sp[0],sp[1])?sp:null}
 function gcTarget(){if(P.riding)return null;
- if(held()==='gcanoe'&&P.gcanoe>0){const sp=gcLaunchSpot();return sp?{k:'gcl',sp,label:'Launch the Great Canoe'}:{k:'gcl',label:'Launch it from a beach'}}
+ if(held()==='gcanoe'&&P.gcanoe>0){const sp=gcLaunchSpot();if(sp)return{k:'gcl',sp,label:'Launch the Great Canoe'}}/* away from the sea: nothing here, so the Use button stays free for other things (dg306); the hint comes last in lmTarget */
  for(const r of RAFTS)if(r.gc&&!gcFull(r)&&Math.abs(r.x-P.x)<2.2&&Math.abs(r.y-P.y)<2.2&&Math.hypot(r.x-P.x,r.y-P.y)<2)
   return{k:'gcld',p:r,label:'Load the canoe',hint:`Jerky ${r.lj|0}/30 · Flatbread ${r.lb|0}/30 · Waterskins ${r.lw|0}/5`};
  return null}
