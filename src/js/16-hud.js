@@ -129,7 +129,7 @@ const DID=()=>P.did||(P.did={}),madeOr=id=>!!((P.made&&P.made[id])||owns(id)||P.
 const UNL={club:()=>1,knife:()=>1,cord:S=>S.fiber,torch:S=>S.fiber,fire:S=>S.log,bench:S=>S.log,axe:S=>S.log,lean:S=>S.log&&S.fiber,
  spear:(S,D)=>D.bench,pick:(S,D)=>D.bench,seat:(S,D)=>D.fire,basket:(S,D)=>D.full,bow:()=>P.kills>0,arrow:()=>P.kills>0,
  sickle:(S,D)=>(D.berries|0)>=5,hoe:S=>S.bseed||S.wseed,shovel:S=>S.tseed,/* not coconuts: you start with one */fwp:(S,D)=>D.fireOut,
- spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick||P.ipick),mallet:(S,D)=>D.wallHit,
+ spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick||P.ipick),mallet:(S,D)=>D.bench,
  dry:S=>S.raw,cairn:(S,D)=>D.map2,nbox:S=>S.egg,trap:S=>S.fish,rack:S=>S.fur,raft:()=>dayN>=4,gcanoe:()=>!!(TABP[9]&&TABP[9].rd)/* the last painted stone read (31) */,
  bclub:S=>S.bone&&madeOr('club'),bknife:S=>S.bone&&madeOr('knife'),bspear:S=>S.bone&&madeOr('spear'),baxe:S=>S.bone&&madeOr('axe'),
  bpick:S=>S.bone&&madeOr('pick'),bbow:S=>S.bone&&madeOr('bow'),barrow:S=>S.bone&&(madeOr('bbow')||madeOr('arrow')),bmeal:(S,D)=>S.bone&&D.plant,

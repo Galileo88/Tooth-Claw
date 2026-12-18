@@ -3073,7 +3073,7 @@ const REC=[
  {id:'bbow',g:'tools',n:'Bone bow',bone:1,d:'A bow stiffened with bone. Arrows hit half as hard again.',c:{wood:3,bone:2,cord:2},once:1},
  {id:'mallet',g:'tools',n:'Stone mallet',d:'A heavy stone on a handle. Hit your own damaged walls and gates to repair them.',c:{stone:3,wood:2,cord:1},once:1},
  {id:'sickle',g:'tools',n:'Stone sickle',d:'A curved flint blade. Cuts a bush down in one go for all its berries and double the fiber; the bush is gone for good.',c:{stone:2,wood:2,cord:1},once:1},
- {id:'hoe',g:'tools',n:'Hoe',d:'A stone blade on a long handle. Swing it at open ground to till a patch of farmland, where you can plant berry or wheat seeds.',c:{wood:3,stone:2,cord:1},once:1},
+ {id:'hoe',g:'tools',n:'Hoe',d:'Till the highlighted tile. Use the hoe again to restore the ground and recover any planted seed.',c:{wood:3,stone:2,cord:1},once:1},
  {id:'shovel',g:'tools',n:'Shovel',d:'A wooden spade carved from a log. Plants tree seeds in open ground (coconuts in sand) and digs out stumps.',c:{log:1,wood:2,cord:1},once:1},
  {id:'bow',g:'tools',n:'Bow',d:'Shoots at whatever you face, from a safe distance. Needs arrows.',c:{wood:3,cord:2},once:1},
  {id:'arrow',g:'tools',n:'Arrows',d:'Four flint-tipped arrows. Some can be picked up again after a shot.',c:{wood:1,stone:1,fiber:1},out:4},
@@ -6062,7 +6062,7 @@ function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
  const ax=sc.x-P.x,ay=sc.y-P.y,q=Math.hypot(ax,ay)||1;sc.tx=sc.x+ax/q*3.5;sc.ty=sc.y+ay/q*3.5;sc.wt=1.5;sc.scare=1.5;wear(id);return true}
-function useBtn(){const t=iTarget();if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
+function useBtn(){const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
 function act(){const id=held()||'fist';
  if(FOODS[id]){startEat(id);return}
  if(id==='heal'){startEat('heal');return}
@@ -6102,7 +6102,10 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
+function iTarget(){if(!P.alive||placing)return null;
+ /* While aiming the hoe, a nearby seed prompt must not take over the highlighted tile. */
+ if(hoeReady())return tillTarget();
+ const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
  /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
  {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
@@ -6319,11 +6322,30 @@ function felledM(p,md,fa,W,ang=0){if(!p.fT||!md)return;const age=now-p.fT;if(age
    land's kind in 3 days, and digs out stumps. The sickle cuts tall grass for wheat seeds; it grows back in 2 days */
 const FARM_T=2*CYCLE,SAP_T=3*CYCLE,FARMS=[],SAPS=[];
 const tileAhead=()=>{const x=Math.floor(P.x+Math.cos(P.ang)*.9)+.5,y=Math.floor(P.y+Math.sin(P.ang)*.9)+.5;return[x,y]};
-const farmAt=(x,y)=>FARMS.find(f=>Math.abs(f.x-x)<.1&&Math.abs(f.y-y)<.1);
+const farmAt=(x,y)=>pg[Math.floor(y)*N+Math.floor(x)]?.find(p=>p.k==='farm');
+const hoeReady=()=>held()==='hoe'&&P.hoe&&!P.riding&&!P.swim&&!P.climb&&!P.fall&&!P.perch;
 const spotFree=(x,y,r)=>!near(x,y).p.some(q=>!q.taken&&q.k!=='farm'&&Math.hypot(q.x-x,q.y-y)<r+(solidR(q)||.15));
-function tillAhead(){const[x,y]=tileAhead();P.cd=TW.hoe[2];P.atk=.3;swingSnd('axe');
- if(!land(x,y)||!canStand(x,y,.35)||farmAt(x,y)||!spotFree(x,y,.4)||RAFTS.some(q=>Math.hypot(q.x-x,q.y-y)<1.2)){toast("You can't till here");return}
- addProp({k:'farm',x,y,v:0,sh:0,rg:0,t:0,crop:null,g:0});burst(x,y,'#6a4a2a',10,6);puff(x,y,'dust');gatherSnd({k:'rock'});wear('hoe');logEv('tilled farmland')}
+/* The preview, action prompt and swing all use the same tile and eligibility checks. */
+function tillTarget(){
+ const [x,y]=tileAhead(),farm=farmAt(x,y);
+ if(farm){
+  const seed=farm.crop==='wheat'?'wseed':farm.crop==='berry'?'bseed':null,ok=!seed||room(seed)>0;
+  return {k:'till',x,y,farm,seed,ok,label:!ok?'Bag full':seed?'Recover seed':'Undo till',
+   hint:ok&&seed?(seed==='wseed'?'wheat':'berry'):''}}
+ const ok=land(x,y)&&canStand(x,y,.35)&&spotFree(x,y,.4)&&!RAFTS.some(q=>Math.hypot(q.x-x,q.y-y)<1.2);
+ return {k:'till',x,y,ok,label:ok?'Till soil':'Blocked'}}
+function tillAhead(target){
+ if(!hoeReady()||P.grab>0||P.skn>0)return;
+ const {x,y,farm,seed,ok}=target||tillTarget();
+ /* One press, one change. Holding Use must never reverse the previous swing. */
+ P.holdLock=1;P.cd=TW.hoe[2];
+ if(!ok){if(seed)packFull();else toast("You can't till here");return}
+ P.atk=.3;swingSnd('axe');
+ if(farm){
+  delProp(farm);if(seed)give(seed,1);logEv('restored ground')}
+ else{
+  addProp({k:'farm',x,y,v:0,sh:0,rg:0,t:0,crop:null,g:0});wear('hoe');logEv('tilled farmland')}
+ burst(x,y,'#6a4a2a',10,6);puff(x,y,'dust');gatherSnd({k:'rock'})}
 function shovelAhead(){const ax=P.x+Math.cos(P.ang)*.8,ay=P.y+Math.sin(P.ang)*.8;P.cd=TW.shovel[2];P.atk=.3;swingSnd('axe');
  /* a mound of buried meteorite iron in reach: dig into it (29-apex-island) */
  {const mn=near(P.x,P.y).p.find(q=>q.k==='imnd'&&Math.hypot(q.x-ax,q.y-ay)<1);if(mn){digMound(mn);return}}
@@ -7864,6 +7886,16 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'rack':if(MD.rack){pushM(MD.rack,p.fur>0?1:p.lth>0?2:0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),6)}break;
  case'lean':pushM(p.tent&&MD.tent?MD.tent:MD.lean,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),16);break}}
 let GHC=null;
+/* Project the corners at the soil model's height, so the outline rotates with the map. */
+function drawTillTile(t){
+ const {x,y,farm,ok}=t,z=gz(x,y)+.5;
+ const corners=[prj(x-.5,y-.5,z),prj(x+.5,y-.5,z),prj(x+.5,y+.5,z),prj(x-.5,y+.5,z)];
+ const color=!ok?'#ff7563':farm?'#ffce60':'#9af49b';
+ px.save();px.lineJoin='round';px.beginPath();
+ for(const [u,v] of corners)px.lineTo(u,v);
+ px.closePath();px.fillStyle=color;px.globalAlpha=.2;px.fill();
+ px.strokeStyle='#201a11';px.lineWidth=2.5;px.globalAlpha=.8;px.stroke();
+ px.strokeStyle=color;px.lineWidth=1.25;px.globalAlpha=1;px.stroke();px.restore()}
 function ghostM(){R3.gh=null;if(!placing||state!=='play'||!P.alive)return;const r=ghostM0();R3.gh=r;return r}
 function ghostM0(){GHC=[];const r=ghostM1();if(r)r.L=GHC;GHC=null;return r}
 function ghostM1(){const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),fl=ok?16:24;
@@ -8082,6 +8114,7 @@ function render3D(dt){rdt=dt;
   if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
+ if(state==='play'&&P.iT?.k==='till'&&hoeReady()&&!placing)drawTillTile(P.iT);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);
  {const el=$('pick'),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||BH)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
   if(lt){let[X,Y]=prj(lt.x,lt.y,gz(lt.x,lt.y));
@@ -8346,7 +8379,7 @@ const DID=()=>P.did||(P.did={}),madeOr=id=>!!((P.made&&P.made[id])||owns(id)||P.
 const UNL={club:()=>1,knife:()=>1,cord:S=>S.fiber,torch:S=>S.fiber,fire:S=>S.log,bench:S=>S.log,axe:S=>S.log,lean:S=>S.log&&S.fiber,
  spear:(S,D)=>D.bench,pick:(S,D)=>D.bench,seat:(S,D)=>D.fire,basket:(S,D)=>D.full,bow:()=>P.kills>0,arrow:()=>P.kills>0,
  sickle:(S,D)=>(D.berries|0)>=5,hoe:S=>S.bseed||S.wseed,shovel:S=>S.tseed,/* not coconuts: you start with one */fwp:(S,D)=>D.fireOut,
- spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick||P.ipick),mallet:(S,D)=>D.wallHit,
+ spike:()=>dayN>=2,gate:(S,D)=>D.wall,logw:(S,D)=>(D.spikes|0)>=6,stonew:(S,D)=>D.logw&&(P.pick||P.bpick||P.ipick),mallet:(S,D)=>D.bench,
  dry:S=>S.raw,cairn:(S,D)=>D.map2,nbox:S=>S.egg,trap:S=>S.fish,rack:S=>S.fur,raft:()=>dayN>=4,gcanoe:()=>!!(TABP[9]&&TABP[9].rd)/* the last painted stone read (31) */,
  bclub:S=>S.bone&&madeOr('club'),bknife:S=>S.bone&&madeOr('knife'),bspear:S=>S.bone&&madeOr('spear'),baxe:S=>S.bone&&madeOr('axe'),
  bpick:S=>S.bone&&madeOr('pick'),bbow:S=>S.bone&&madeOr('bow'),barrow:S=>S.bone&&(madeOr('bbow')||madeOr('arrow')),bmeal:(S,D)=>S.bone&&D.plant,
@@ -9438,7 +9471,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
- if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&!fightNow()&&!heldOverride(P.iT)?P.iT.label.split(' ').slice(0,2).join(' '):state==='play'&&!placing&&foodHeld()?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||(placing?'Place':'Use');b.classList.toggle('long',rc.length>4)}
+ if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&(P.iT.k==='till'||!fightNow()&&!heldOverride(P.iT))?P.iT.label.split(' ').slice(0,2).join(' '):state==='play'&&!placing&&foodHeld()?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||(placing?'Place':'Use');b.classList.toggle('long',rc.length>4)}
  {const rl=P&&P.riding?(P.row?'Stand':'Row'):'Run',ro=P&&P.riding?!!P.row:runOn;if(hudC.rl!==rl||hudC.ro!==ro){hudC.rl=rl;hudC.ro=ro;const b=$('bRun');b.textContent=rl;b.classList.toggle('on',ro)}}{const hp=BH&&!BH.done?Math.min(1,BH.t/HOLD_T):RH&&!RH.done?Math.min(1,RH.t/HOLD_T):0,b=$('bAct');if(hudC.bh!==hp){hudC.bh=hp;b.classList.toggle('hold',hp>0);b.style.setProperty('--hp',hp.toFixed(2))}}}drawFrost();
   drawClock();drawCompass();
   $('hurt').style.opacity=Math.max(flash,P.alive&&P.hp<25?.3+Math.sin(now*5)*.12:0)}
@@ -11141,7 +11174,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['bow','Shoots arrows at animals from far away.'],['bbow','A strong bow with bone tips.'],
  ['arrow','Stone-tipped arrows for your bow. You can pick some up again.'],['barrow','Bone-tipped arrows. They hit harder, and your bow uses them first.'],
  ['mallet','A heavy stone hammer. Fixes your walls and gates.'],['sickle','A curved stone blade. Cuts grass and bushes for lots of fiber.'],
- ['hoe','Digs up the ground so you can plant seeds.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
+ ['hoe','Till a green tile to plant seeds. Hoe a gold tile to restore the ground and recover the seed.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
  ['torch','Fire on a stick. Carry it at night. Hunters stay away from it.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
  ['map','Your map of the islands, drawn on a hide. It fills in as you explore.']]
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));

@@ -106,7 +106,7 @@ const REC=[
  {id:'bbow',g:'tools',n:'Bone bow',bone:1,d:'A bow stiffened with bone. Arrows hit half as hard again.',c:{wood:3,bone:2,cord:2},once:1},
  {id:'mallet',g:'tools',n:'Stone mallet',d:'A heavy stone on a handle. Hit your own damaged walls and gates to repair them.',c:{stone:3,wood:2,cord:1},once:1},
  {id:'sickle',g:'tools',n:'Stone sickle',d:'A curved flint blade. Cuts a bush down in one go for all its berries and double the fiber; the bush is gone for good.',c:{stone:2,wood:2,cord:1},once:1},
- {id:'hoe',g:'tools',n:'Hoe',d:'A stone blade on a long handle. Swing it at open ground to till a patch of farmland, where you can plant berry or wheat seeds.',c:{wood:3,stone:2,cord:1},once:1},
+ {id:'hoe',g:'tools',n:'Hoe',d:'Till the highlighted tile. Use the hoe again to restore the ground and recover any planted seed.',c:{wood:3,stone:2,cord:1},once:1},
  {id:'shovel',g:'tools',n:'Shovel',d:'A wooden spade carved from a log. Plants tree seeds in open ground (coconuts in sand) and digs out stumps.',c:{log:1,wood:2,cord:1},once:1},
  {id:'bow',g:'tools',n:'Bow',d:'Shoots at whatever you face, from a safe distance. Needs arrows.',c:{wood:3,cord:2},once:1},
  {id:'arrow',g:'tools',n:'Arrows',d:'Four flint-tipped arrows. Some can be picked up again after a shot.',c:{wood:1,stone:1,fiber:1},out:4},

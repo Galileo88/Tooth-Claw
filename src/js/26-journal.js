@@ -79,7 +79,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['bow','Shoots arrows at animals from far away.'],['bbow','A strong bow with bone tips.'],
  ['arrow','Stone-tipped arrows for your bow. You can pick some up again.'],['barrow','Bone-tipped arrows. They hit harder, and your bow uses them first.'],
  ['mallet','A heavy stone hammer. Fixes your walls and gates.'],['sickle','A curved stone blade. Cuts grass and bushes for lots of fiber.'],
- ['hoe','Digs up the ground so you can plant seeds.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
+ ['hoe','Till a green tile to plant seeds. Hoe a gold tile to restore the ground and recover the seed.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
  ['torch','Fire on a stick. Carry it at night. Hunters stay away from it.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
  ['map','Your map of the islands, drawn on a hide. It fills in as you explore.']]
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));

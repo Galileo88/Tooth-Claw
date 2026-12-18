@@ -89,7 +89,7 @@ function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
  const ax=sc.x-P.x,ay=sc.y-P.y,q=Math.hypot(ax,ay)||1;sc.tx=sc.x+ax/q*3.5;sc.ty=sc.y+ay/q*3.5;sc.wt=1.5;sc.scare=1.5;wear(id);return true}
-function useBtn(){const t=iTarget();if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
+function useBtn(){const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
 function act(){const id=held()||'fist';
  if(FOODS[id]){startEat(id);return}
  if(id==='heal'){startEat('heal');return}
@@ -129,7 +129,10 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
+function iTarget(){if(!P.alive||placing)return null;
+ /* While aiming the hoe, a nearby seed prompt must not take over the highlighted tile. */
+ if(hoeReady())return tillTarget();
+ const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
  /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
  {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
@@ -346,11 +349,30 @@ function felledM(p,md,fa,W,ang=0){if(!p.fT||!md)return;const age=now-p.fT;if(age
    land's kind in 3 days, and digs out stumps. The sickle cuts tall grass for wheat seeds; it grows back in 2 days */
 const FARM_T=2*CYCLE,SAP_T=3*CYCLE,FARMS=[],SAPS=[];
 const tileAhead=()=>{const x=Math.floor(P.x+Math.cos(P.ang)*.9)+.5,y=Math.floor(P.y+Math.sin(P.ang)*.9)+.5;return[x,y]};
-const farmAt=(x,y)=>FARMS.find(f=>Math.abs(f.x-x)<.1&&Math.abs(f.y-y)<.1);
+const farmAt=(x,y)=>pg[Math.floor(y)*N+Math.floor(x)]?.find(p=>p.k==='farm');
+const hoeReady=()=>held()==='hoe'&&P.hoe&&!P.riding&&!P.swim&&!P.climb&&!P.fall&&!P.perch;
 const spotFree=(x,y,r)=>!near(x,y).p.some(q=>!q.taken&&q.k!=='farm'&&Math.hypot(q.x-x,q.y-y)<r+(solidR(q)||.15));
-function tillAhead(){const[x,y]=tileAhead();P.cd=TW.hoe[2];P.atk=.3;swingSnd('axe');
- if(!land(x,y)||!canStand(x,y,.35)||farmAt(x,y)||!spotFree(x,y,.4)||RAFTS.some(q=>Math.hypot(q.x-x,q.y-y)<1.2)){toast("You can't till here");return}
- addProp({k:'farm',x,y,v:0,sh:0,rg:0,t:0,crop:null,g:0});burst(x,y,'#6a4a2a',10,6);puff(x,y,'dust');gatherSnd({k:'rock'});wear('hoe');logEv('tilled farmland')}
+/* The preview, action prompt and swing all use the same tile and eligibility checks. */
+function tillTarget(){
+ const [x,y]=tileAhead(),farm=farmAt(x,y);
+ if(farm){
+  const seed=farm.crop==='wheat'?'wseed':farm.crop==='berry'?'bseed':null,ok=!seed||room(seed)>0;
+  return {k:'till',x,y,farm,seed,ok,label:!ok?'Bag full':seed?'Recover seed':'Undo till',
+   hint:ok&&seed?(seed==='wseed'?'wheat':'berry'):''}}
+ const ok=land(x,y)&&canStand(x,y,.35)&&spotFree(x,y,.4)&&!RAFTS.some(q=>Math.hypot(q.x-x,q.y-y)<1.2);
+ return {k:'till',x,y,ok,label:ok?'Till soil':'Blocked'}}
+function tillAhead(target){
+ if(!hoeReady()||P.grab>0||P.skn>0)return;
+ const {x,y,farm,seed,ok}=target||tillTarget();
+ /* One press, one change. Holding Use must never reverse the previous swing. */
+ P.holdLock=1;P.cd=TW.hoe[2];
+ if(!ok){if(seed)packFull();else toast("You can't till here");return}
+ P.atk=.3;swingSnd('axe');
+ if(farm){
+  delProp(farm);if(seed)give(seed,1);logEv('restored ground')}
+ else{
+  addProp({k:'farm',x,y,v:0,sh:0,rg:0,t:0,crop:null,g:0});wear('hoe');logEv('tilled farmland')}
+ burst(x,y,'#6a4a2a',10,6);puff(x,y,'dust');gatherSnd({k:'rock'})}
 function shovelAhead(){const ax=P.x+Math.cos(P.ang)*.8,ay=P.y+Math.sin(P.ang)*.8;P.cd=TW.shovel[2];P.atk=.3;swingSnd('axe');
  /* a mound of buried meteorite iron in reach: dig into it (29-apex-island) */
  {const mn=near(P.x,P.y).p.find(q=>q.k==='imnd'&&Math.hypot(q.x-ax,q.y-ay)<1);if(mn){digMound(mn);return}}
