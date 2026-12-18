@@ -203,7 +203,7 @@ function coatWear(dt){if(!P.coat)return;P.dur=P.dur||{};const b=coatDur();P.dur.
 function skinDone(c){if(!(c.hide>0))return;jrHarv(c);const out=c.furSkin?'fur':'leather';if(room(out)<1){packFull();return}c.hide--;c.jolt=.3;give(out,1);knifeWear();pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
  if(!c.hide){c.skinned=1;puff(c.x,c.y,'dust')}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5}
 function shakePalm(p){faceTo(p);P.shk=SHK_T;P.shkDone=0;P.cd=SHK_T;P.shkP=p;nSnd('tree_shake',.55);leaves(p.x,p.y,3);
- P.shkFn=()=>{if(!(p.co>0))return;const c=cocoAt(p,p.co-1);p.co--;p.sh=.2;leaves(p.x,p.y,4);
+ P.shkFn=()=>{if(!(p.co>0))return;const c=cocoAt(p,p.co-1);svTouch(p);p.co--;p.sh=.2;leaves(p.x,p.y,4);
   /* it lands just past where it hangs, a little toward you (but not on you), on ground you can reach */
   const a0=Math.atan2(P.y-c.y,P.x-c.x);let x=null,y=null;
   for(let t=0;t<16;t++){const a=a0+(R()-.5)*(t<8?2.2:6),r=.2+R()*.35,cx=c.x+Math.cos(a)*r,cy=c.y+Math.sin(a)*r;if(walk(cx,cy)&&Math.hypot(cx-P.x,cy-P.y)>.4){x=cx;y=cy;break}}
@@ -305,11 +305,11 @@ function slotN(w,i){const L=[...P.slots,...P.bag],j=w==='hb'?i:P.slots.length+i,
 let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).full=1;discover()}if(now-pfT<1.2)return;pfT=now;ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room');nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
-function pickLoose(p){if(p.taken)return;if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}p.rg=p.k==='dlog'?DRIFT_RG[0]+R()*(DRIFT_RG[1]-DRIFT_RG[0]):70+R()*50;give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
+function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}p.rg=p.k==='dlog'?DRIFT_RG[0]+R()*(DRIFT_RG[1]-DRIFT_RG[0]):70+R()*50;give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
-function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
+function gather(p,chop){svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
  {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?'torch':null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
  /* an ancient tree (31): a log every ANC_HITS blows, and the hard wood wears the axe twice as fast; never grows back */
  if(p.k==='tree'&&p.ts==='anc'){p.hp--;{const ax=fam(P.tool)==='axe'?P.tool:P.iaxe?'iaxe':P.baxe?'baxe':P.axe?'axe':null;if(ax)wear(ax)}burst(p.x,p.y,'#70422a',6,8);leaves(p.x,p.y,2);if(p.hp%ANC_HITS===0)give('alog',1);
@@ -376,7 +376,7 @@ const TREEB={2:'tree',3:'tree',15:'tree',4:'cyp',5:'pine',7:'pine',6:'dead',8:'d
 function farmTick(dt){for(const f of FARMS.slice()){if(!f.crop){f.t+=dt;if(f.t>=FARM_T){delProp(f);continue}}
   else if(f.g<1){f.g=Math.min(1,f.g+dt/FARM_T*(f.bm?2:1));if(f.crop==='berry'&&f.g>=1){delProp(f);const b=mk('bush',f.x,f.y);b.be=2;addProp(b);puff(f.x,f.y,'dust')}}}
  for(const s of SAPS.slice()){s.g+=dt/SAP_T;if(s.g>=1){delProp(s);const k=s.kind==='palm'?'palm':TREEB[tile(Math.floor(s.x),Math.floor(s.y))]||'tree';const t=mk(k,s.x,s.y);if(t.k==='palm')t.co=1;addProp(t);leaves(s.x,s.y,6)}}}
-function regrow(p){p.fT=0;if(p.k==='stick'||p.k==='stones'||p.k==='dlog')p.taken=0;if(p.k==='tree')p.hp=5;if(p.k==='palm'){p.hp=3;p.co=1}if(p.k==='rock')p.amt=5}
+function regrow(p){svTouch(p);p.fT=0;if(p.k==='stick'||p.k==='stones'||p.k==='dlog')p.taken=0;if(p.k==='tree')p.hp=5;if(p.k==='palm'){p.hp=3;p.co=1}if(p.k==='rock')p.amt=5}
 const WAKE_T=5.5,JUMP_H=11,JUMP_T=.5,JUMP_V=4*JUMP_H/JUMP_T,JUMP_G=8*JUMP_H/(JUMP_T*JUMP_T);
 /* the death screen's first button */
 function deathAct(){if(state!=='dead')return;if(DEATH==='things'){goBack();return}const i=SAVES.lastOf(WSEED);if(i!=null)SAVES.load(i);else start()}
@@ -417,7 +417,7 @@ function goBack(){
  Object.assign(P,{hp:100,sta:100,ex:false,alive:true,dying:0,hurt:0,atk:0,grab:0,skn:0,shk:0,cd:0,kbt:0,stun:0,slp:0,swim:false,wake:WAKE_T,iT:null});
  for(const d of dinos)if(d.tgt===P)setG(d,null);
  hbSync();state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;fadeTo(1,0);fadeTo(0,3.2);
- SAVES.save(svSlot());svMsg='';updInv()}
+ autoSave();updInv()}
 /* picking a bundle up: everything that fits goes back in your pack; a tool you've since made again keeps whichever is
    less worn. Anything that doesn't fit stays in the bundle */
 function takeBundle(p){if(!hasProp(p))return;let left=0;
@@ -451,7 +451,7 @@ function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.
   const i=Math.floor(d.x),j=Math.floor(d.y);if(Math.abs(i-ti)<=RAD&&Math.abs(j-tj)<=RAD&&seen[ix(i,j)])return d}
  return null}
 function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
- if(!isNight()){const ok=SAVES.save(svSlot());toast(ok?'Saved':svMsg);svMsg='';nSnd('save',.5);return}
+ if(!isNight()){const ok=SAVES.save(svSlot());toast(ok?'Saved':svMsg);svMsg='';if(ok)nSnd('save',.5);return}
  if(hunterNear()){toast('Hunters are too close to sleep');nSnd('no_sleep_yet',.45);return}
  P.slp=1.3;P.cd=1.4;P.mv=false;P.iT=null;mtrSleep();P.ang=(p.d||0)*PI/4;$('toast').classList.remove('on');fadeTo(1,1.2)}
 /* asleep under it: the night passes, the fires burn down, and you wake at dawn fully rested, and the game is saved */
@@ -460,7 +460,7 @@ function wakeUp(){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q
  if(p){const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
  const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=Math.max(0,clk-c0);for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(gone,f.fuel),1);f.fuel=Math.max(0,f.fuel-gone)}
  P.hp=100;P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
- SAVES.save(svSlot());svMsg='';fadeTo(0,3.2)}
+ autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
 const DECK_L=.56,DECK_W=.44;
 /* the raft glides on after you stop rowing, slowing to a stop; anything in the way stops it. You move with it */

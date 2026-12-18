@@ -84,7 +84,9 @@ function bakeWater(){const r=mkR(77),ds=[];for(let i=0;i<24;i++)ds.push({x:r()*6
   for(const d of ds){const a=f/8*TAU+d.p,s=Math.sin(a);if(s<-.3)continue;const x=(d.x+Math.round(Math.cos(a)*2)+64)%64;g.fillStyle=d.t?(s>.7?'#86d4e2':'#56b0c8'):'#20708c';g.fillRect(x,d.y,d.l,1);if(x+d.l>64)g.fillRect(x-64,d.y,d.l,1)}
   if(f%3===0){g.fillStyle='#e6fbff';g.fillRect(r()*64|0,r()*32|0,1,1)}WP.push(px.createPattern(cc,'repeat'))}}
 const RACKS=[],TRAPS=[],DRYS=[],RAINS=[],FARMT=new Set();/* tiles under farmland: no grass grows through them */
-function addProp(p){props.push(p);if(p.k==='mtr')MTRS.push(p);if(p.k==='crat')CRATS.push(p);if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);if(p.k==='therm')THERM.push(p);if(p.k==='nbox')NBOXES.push(p);else if(p.k==='hole')HOLES.push(p);else if(p.k==='lean')LEANS.push(p);const k=Math.floor(p.y)*N+Math.floor(p.x);(pg[k]||(pg[k]=[])).push(p);if(p.k==='fire'||p.k==='torch')fires.push(p);if(WALL[p.k])walls.push(p);if(p.k==='raft'){raftP=p;RAFTS.push(p)}if(p.k==='rack')RACKS.push(p);if(p.k==='farm'){FARMS.push(p);FARMT.add(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')SAPS.push(p);if(p.k==='trap')TRAPS.push(p);if(p.k==='dry')DRYS.push(p);if(p.k==='rain')RAINS.push(p);NC.dirty=1;return p}
+function addProp(p){props.push(p);
+ if(svChanged){svTouch(p);if(p._i!=null)svRemoved.delete(p._i)}
+ if(p.k==='imnd')MOUNDS.push(p);if(p.k==='mtr')MTRS.push(p);if(p.k==='crat')CRATS.push(p);if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);if(p.k==='therm')THERM.push(p);if(p.k==='nbox')NBOXES.push(p);else if(p.k==='hole')HOLES.push(p);else if(p.k==='lean')LEANS.push(p);const k=Math.floor(p.y)*N+Math.floor(p.x);(pg[k]||(pg[k]=[])).push(p);if(p.k==='fire'||p.k==='torch')fires.push(p);if(WALL[p.k])walls.push(p);if(p.k==='raft'){raftP=p;RAFTS.push(p)}if(p.k==='rack')RACKS.push(p);if(p.k==='farm'){FARMS.push(p);FARMT.add(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')SAPS.push(p);if(p.k==='trap')TRAPS.push(p);if(p.k==='dry')DRYS.push(p);if(p.k==='rain')RAINS.push(p);NC.dirty=1;return p}
 /* removing something already removed must not splice(-1), which would delete the last item of the list instead */
 /* vines were chosen before the trees and rocks were placed: one with something solid right at its top or its foot
    (you'd have to walk round it to reach the vine) gives way to a clear spare spot. Props aren't touched, so saves
@@ -93,7 +95,9 @@ function vineClear(){if(!VINES.length)return;const solidAt=(x,y)=>{for(let j=Mat
  const clear=v=>!solidAt(v.x-v.nx*.35,v.y-v.ny*.35)&&!solidAt(v.x+v.nx*.6,v.y+v.ny*.6);
  const want=VINES.length,keep=VINES.filter(clear);for(const v of VINES)if(!keep.includes(v))v.c.vine=null;
  for(const v of VRES){if(keep.length>=want)break;if(clear(v)){keep.push(v);v.c.vine=v}}VINES=keep;VRES=VRES.filter(v=>!keep.includes(v)&&clear(v))}/* (the spares left go on to vineTops, 08) */
-function delProp(p){if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);const rm=(A,x)=>{if(!A)return;const i=A.indexOf(x);if(i>=0)A.splice(i,1)};rm(props,p);if(p.k==='mtr')rm(MTRS,p);if(p.k==='crat')rm(CRATS,p);if(p.k==='therm')rm(THERM,p);if(p.k==='nbox')rm(NBOXES,p);else if(p.k==='hole')rm(HOLES,p);else if(p.k==='lean')rm(LEANS,p);rm(pg[Math.floor(p.y)*N+Math.floor(p.x)],p);if(WALL[p.k])rm(walls,p);if(p.k==='fire'||p.k==='torch')rm(fires,p);if(p.k==='raft'){rm(RAFTS,p);if(p===raftP)raftP=RAFTS[RAFTS.length-1]||null}if(p.k==='rack')rm(RACKS,p);if(p.k==='farm'){rm(FARMS,p);FARMT.delete(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')rm(SAPS,p);if(p.k==='trap')rm(TRAPS,p);if(p.k==='dry')rm(DRYS,p);if(p.k==='rain')rm(RAINS,p);NC.dirty=1}
+function delProp(p){if(p.lmc)MTR_HIDDEN.delete(p);
+ if(svChanged){svChanged.delete(p);if(p._i!=null)svRemoved.add(p._i)}
+ if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);const rm=(A,x)=>{if(!A)return;const i=A.indexOf(x);if(i>=0)A.splice(i,1)};rm(props,p);if(p.k==='imnd')rm(MOUNDS,p);if(p.k==='mtr')rm(MTRS,p);if(p.k==='crat')rm(CRATS,p);if(p.k==='therm')rm(THERM,p);if(p.k==='nbox')rm(NBOXES,p);else if(p.k==='hole')rm(HOLES,p);else if(p.k==='lean')rm(LEANS,p);rm(pg[Math.floor(p.y)*N+Math.floor(p.x)],p);if(WALL[p.k])rm(walls,p);if(p.k==='fire'||p.k==='torch')rm(fires,p);if(p.k==='raft'){rm(RAFTS,p);if(p===raftP)raftP=RAFTS[RAFTS.length-1]||null}if(p.k==='rack')rm(RACKS,p);if(p.k==='farm'){rm(FARMS,p);FARMT.delete(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')rm(SAPS,p);if(p.k==='trap')rm(TRAPS,p);if(p.k==='dry')rm(DRYS,p);if(p.k==='rain')rm(RAINS,p);NC.dirty=1}
 /* what's near a point (the camera, or you): trees, rocks and ground decor within NCR tiles, rebuilt as the view moves, so
    work each frame doesn't grow with the size of the world */
 let walls=[],raftP=null,RAFTS=[],MTRS=[],CRATS=[];/* MTRS: fallen meteorites lying in the world; CRATS: the craters they made */const NC={x:-1e9,y:-1e9,p:[],d:[],dirty:1},NCR=46;
@@ -121,7 +125,7 @@ let VSPOT=[],THERM=[],NBOXES=[],HOLES=[],LEANS=[];
 /* is p still in the world? Its own tile's list first (props stay where they were put), and only if it isn't there the
    whole list (a raft that has moved, or a prop that was removed) */
 const hasProp=p=>{if(!p)return false;const L=pg[Math.floor(p.y)*N+Math.floor(p.x)];return !!(L&&L.includes(p))||props.includes(p)};
-function genProps(){props=[];MTRS=[];CRATS=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[];walls=[];raftP=null;RAFTS=[];DS=[];DK=new Int32Array(0);NC.dirty=1;VSPOT=[];THERM=[];
+function genProps(){svChanged=null;MTR_HIDDEN.clear();MOUNDS.length=0;props=[];MTRS=[];CRATS=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[];walls=[];raftP=null;RAFTS=[];DS=[];DK=new Int32Array(0);NC.dirty=1;VSPOT=[];THERM=[];
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,tr=T[k],t=tr===TALL?2:tr;if(!t)continue;
   if(BLK[k])continue;
   const dl=DD[t];if(dl){let r=R();for(const[dk,pr]of dl){if(r<pr){const v=R()*3|0,d={x:i+.2+R()*.6,y:j+.2+R()*.6,k:dk,v,ph:R()*9,fr:dk==='vent'?SPR.vent:dk==='flower'?[SPR.flower[v%4]]:SPR[dk][v%SPR[dk].length]};if(!land(d.x,d.y))break;

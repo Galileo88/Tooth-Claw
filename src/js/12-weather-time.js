@@ -101,8 +101,8 @@ function world(dt){
     each prop counts the time since its last turn, so nothing comes out short) */
  PTT+=dt;{const n=props.length,m=Math.min(n,48+(n>>5),2500);for(let c=0;c<m;c++){if(PRI>=n)PRI=0;const p=props[PRI++],e=PTT-(p.lt??PTT);p.lt=PTT;if(!(e>0))continue;
   if(p.rg>0){p.rg-=e;if(p.rg<=0){if(Math.hypot(p.x-P.x,p.y-P.y)<1.2)p.rg=3;else regrow(p)}}
-  if(p.k==='bush'&&p.be<4&&(p.bt=(p.bt||0)+e)>20){p.be++;p.bt=0}   if(p.k==='bush'&&(p.fib??3)<3&&(p.ft2=(p.ft2||0)+e)>40){p.fib=(p.fib??3)+1;p.ft2=0}
-  if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){p.co++;p.ct=0}}}
+  if(p.k==='bush'&&p.be<4&&(p.bt=(p.bt||0)+e)>20){svTouch(p);p.be++;p.bt=0}   if(p.k==='bush'&&(p.fib??3)<3&&(p.ft2=(p.ft2||0)+e)>40){svTouch(p);p.fib=(p.fib??3)+1;p.ft2=0}
+  if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){svTouch(p);p.co++;p.ct=0}}}
  /* the volcano: a great plume of smoke rising out of the crater, spreading as it climbs and leaning with the wind, far
     above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so
     none sit on the lava) */
@@ -222,9 +222,23 @@ function mtrStart(Lo){if(!mtrHost())return;const ar=[];for(const q of PL.length?
 function mtrJoin(m){mtrBegin(m);MSH.imp=[]}
 /* where one lands: in its area, not on top of anyone; water is fine (a splash); land must be open ground clear of things and
    nothing anyone has built */
+/* Landmark clearing takes props out of pg while keeping them in the world.
+   Include these few hidden props so the same seed still picks the same impacts. */
+const MTR_HIDDEN=new Set();
+function mtrClear(x,y){
+ const blocks=q=>{
+  const dx=Math.abs(q.x-x),dy=Math.abs(q.y-y);
+  if(dx>=3.5||dy>=3.5)return false;
+  if(dx<1.6&&dy<1.6&&(q.k!=='tree'||Math.hypot(dx,dy)<1.6))return true;
+  return (NAMES['k'+q.k]||q.k==='lean'||q.k==='raft'||q.k==='farm')&&Math.hypot(dx,dy)<3.5};
+ for(let j=Math.max(0,Math.floor(y-3.5));j<=Math.min(N-1,Math.floor(y+3.5));j++)
+  for(let i=Math.max(0,Math.floor(x-3.5));i<=Math.min(N-1,Math.floor(x+3.5));i++){
+   const a=pg[j*N+i];if(a&&a.some(blocks))return false}
+ for(const q of MTR_HIDDEN)if(blocks(q))return false;
+ return true}
 function mtrSpot(A){for(let t=0;t<40;t++){const a=R()*TAU,d=Math.sqrt(R())*26,x=A.x+Math.cos(a)*d,y=A.y+Math.sin(a)*d;if(x<3||y<3||x>N-3||y>N-3||(PL.length?PL:[P]).some(q=>q&&Math.hypot(x-q.x,y-q.y)<2.5))continue;
   if(!land(x,y)&&!fordAt(x,y))return{x,y,w:1};
-  if(walk(x,y)&&!props.some(q=>Math.abs(q.x-x)<1.6&&Math.abs(q.y-y)<1.6&&(q.k!=='tree'||Math.hypot(q.x-x,q.y-y)<1.6))&&!props.some(q=>(NAMES['k'+q.k]||q.k==='lean'||q.k==='raft'||q.k==='farm')&&Math.hypot(q.x-x,q.y-y)<3.5))/* nothing you have built is ever hit */return{x,y,w:0}}return null}
+  if(walk(x,y)&&mtrClear(x,y))/* nothing you have built is ever hit */return{x,y,w:0}}return null}
 /* the host sends one down: its line (a little either side of the shower's), how far back and how high it starts, and the
    time it takes, the same on every page */
 function mtrLand(imp){const m={t:'mtl',x:Math.round(imp.x*100)/100,y:Math.round(imp.y*100)/100,w:imp.w?1:0,d:MSH.dir+(R()-.5)*.3,D0:12+R()*5,Tf:2.1+R()*.6};m.Z0=m.D0*MSH.tn*(TU/HU)*(.96+R()*.08);

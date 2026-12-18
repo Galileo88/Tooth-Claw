@@ -22,8 +22,9 @@ function saveLog(){const env=`Terrasaura hitch log\nworld ${WSIZE} ${N}x${N} · 
 /* animal markers, for tracking down drawing problems on a phone: tap the compass five times quickly to turn them on or
    off. Each animal near you gets a ring at its feet and a label: kind, what it's doing, its goal, health. NOT DRAWN (red)
    means it is there but its model put nothing on screen this frame; the count is how many frames that has happened */
-const DBG={on:false,taps:[]};
-/* ---------- debug log: always on. Every frame it notes each hunter or big animal within 14 tiles of you: where it is,
+const DBG={on:false,taps:[],trace:/(?:^|[#&])animaldebug(?:&|$)/.test(location.hash)};
+const traceAnimals=()=>DBG.trace||DBG.on;
+/* ---------- debug log: #animaldebug or compass markers enable frame details. Every frame it notes each hunter or big animal within 14 tiles of you: where it is,
    where it should be on screen, what it is doing, the animation frame picked, and how much of its model was drawn.
    The last 4 seconds are kept; a copy is saved whenever something bites you, when a T-rex near you stops being drawn,
    and when you die. Script errors are caught too. "Copy debug log" (pause and death screens) puts it on the clipboard */
@@ -59,7 +60,7 @@ function logFrame(vw0,vh0){if(!P)return;const rows=[];
   if(d.k==='rex'&&!d.dying&&Math.hypot(d.x-P.x,d.y-P.y)<12){const now0=d.drF===frameNo&&d.drn>0;if(d.wasD&&!now0&&now-LOGR.vT>3){LOGR.vT=now;logInc('T-rex stopped being drawn',vw0,vh0)}d.wasD=now0}}
  LOGR.ring.push(`t${now.toFixed(2)} f${frameNo} you(${P.x.toFixed(1)},${P.y.toFixed(1)}) hp${Math.round(P.hp)} shake${shake.toFixed(2)} flash${flash.toFixed(2)} cam(${Math.round(cam.x)},${Math.round(cam.y)}) yaw${yaw.toFixed(2)} | `+(rows.join(' | ')||'none near'));
  while(LOGR.ring.length>240)LOGR.ring.shift()}
-function logInc(why,vw0,vh0){LOGR.inc.push({why:`${why} (t${now.toFixed(2)} day${dayN} time${time.toFixed(2)})`,frames:LOGR.ring.slice(-120)});if(LOGR.inc.length>6)LOGR.inc.shift();
+function logInc(why,vw0,vh0){if(!traceAnimals()){logEv(why);return}LOGR.inc.push({why:`${why} (t${now.toFixed(2)} day${dayN} time${time.toFixed(2)})`,frames:LOGR.ring.slice(-120)});if(LOGR.inc.length>6)LOGR.inc.shift();
  try{localStorage.setItem('tcDbgLog',logText())}catch(e){}}
 function logText(){let gi='';try{const x=gl&&gl.getExtension('WEBGL_debug_renderer_info');gi=gl?`${x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)} maxTex${gl.getParameter(gl.MAX_TEXTURE_SIZE)} glErr${gl.getError()}`:'no webgl2'}catch(e){gi='gl info failed'}
  const head=`TERRASAURA DEBUG LOG ${new Date().toISOString()}\n${navigator.userAgent}\nscreen ${innerWidth}x${innerHeight} dpr${DPR} S${S} buffer ${pbW}x${pbH} 3D:${R3.ok} ${gi}\nworld ${WSIZE} seed${WSEED} day${dayN} animals${dinos.length}\n`;

@@ -20,10 +20,12 @@ function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)
    trees' depth and cover (FBO.c and FBO.c2, one texel a game pixel) are read back without waiting, a frame or two old,
    and lighting() tests each glowing pixel against them the way the particle shader does (shifted for any camera move) */
 const GLW=[],GDR={st:0,buf:[],sync:null,fmt:0,D:null,FD:null,FA:null,bx:0,by:0,mz:0,w:0,h:0,f:0};
+/* Reuse the CPU copies until the internal render size changes. */
+function glowArray(key,Type,n){const a=GDR[key];return a&&a.length===n?a:(GDR[key]=new Type(n))}
 function glowRead(bx,by,mz){const G=GDR;
  if(G.sync){if(gl.getSyncParameter(G.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const n=G.w*G.h,get=(b,a)=>{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,b);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a)};
-  const A=new Float32Array(n*G.fmt),B=new Float32Array(n*G.fmt),C=new Uint8Array(n*4);get(G.buf[0],A);get(G.buf[1],B);get(G.buf[2],C);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
-  if(G.fmt>1){const a=new Float32Array(n),b=new Float32Array(n);for(let i=0;i<n;i++){a[i]=A[i*G.fmt];b[i]=B[i*G.fmt]}G.D=a;G.FD=b}else{G.D=A;G.FD=B}
+  const A=glowArray('a',Float32Array,n*G.fmt),B=glowArray('b',Float32Array,n*G.fmt),C=glowArray('color',Uint8Array,n*4);get(G.buf[0],A);get(G.buf[1],B);get(G.buf[2],C);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  if(G.fmt>1){const a=glowArray('depth',Float32Array,n),b=glowArray('front',Float32Array,n);for(let i=0;i<n;i++){a[i]=A[i*G.fmt];b[i]=B[i*G.fmt]}G.D=a;G.FD=b}else{G.D=A;G.FD=B}
   G.FA=C;G.bx=G.nbx;G.by=G.nby;G.mz=G.nmz;G.rw=G.w;G.rh=G.h;gl.deleteSync(G.sync);G.sync=null}
  if(!GLW.length){G.D=null;return}if(G.f++%2)return;/* every other frame: the scene behind hardly changes */
  const w=pbW,h=pbH;if(!G.buf.length)for(let i=0;i<3;i++)G.buf.push(gl.createBuffer());
@@ -37,12 +39,14 @@ function glowRead(bx,by,mz){const G=GDR;
 /* is the glowing pixel X,Y (this frame) at depth dd in sight? */
 function glowSeen(X,Y,dd){const G=GDR;if(!G.D)return 1;const x=X+R3.bx-G.bx,y=Y+R3.by-G.by;if(x<0||y<0||x>=G.rw||y>=G.rh)return 1;
  const k=(G.rh-1-y)*G.rw+x,pd=dd-3+(R3.mz-G.mz);if(G.D[k]<pd)return 0;if(G.FA[k*4+3]>127&&G.FD[k]<pd)return 0;return 1}
-const FLR={buf:null,sync:null,ids:[],n:0};
+const FLR={buf:null,sync:null,ids:[],n:0,pixels:new Uint8Array(96*4)};
+const PI2=[];
+let particleData=new Float32Array(12*256);
 function flyRead(offX,offY){
- if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=new Uint8Array(FLR.n*4);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a);
+ if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=FLR.pixels;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a,0,FLR.n*4);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteSync(FLR.sync);FLR.sync=null;for(let i=0;i<FLR.n;i++){const f=FLR.ids[i];if(f)f.vis=a[i*4]>215&&a[i*4+1]>215&&a[i*4+2]>110&&a[i*4+2]<240?1:0}}
  if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,96*4,gl.STREAM_READ)}/* (96: the Tree of Life's swarm, dg264) */
- gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids=[];let i=0;
+ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids.length=0;let i=0;
  for(const f of FLY){if(i>=96)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
   if(cx<0||cy<0||cx>=glc.width||cy>=glc.height)continue;gl.readPixels(cx,cy,1,1,gl.RGBA,gl.UNSIGNED_BYTE,i*4);FLR.ids[i]=f;i++}
  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);FLR.n=i;if(i)FLR.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
@@ -265,7 +269,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
    if(busy)d.eW=0;
    else if(eating){d.eLF=t>.5&&fb>=0?fb:fa;d.eW=Math.min(1,(d.eW||0)+dd/.4);if(d.eW<1){const st=d.mv?Math.floor(((d.wp*8)%8+8)%8):F.idle;fb=d.eLF;fa=st;t=sm(d.eW)}}
    else if(d.eW>0){d.eW=Math.max(0,d.eW-dd/.55);const nf=t>.5&&fb>=0?fb:fa;fa=d.eLF??FL.eat+3;fb=nf;t=1-sm(d.eW)}}}
- d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}
+ if(traceAnimals()){d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}}
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
@@ -273,8 +277,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
-  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
- dbgList(d,L0);
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+ if(L0)dbgList(d,L0);
  if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
  if(!d.sp.aq&&!wet){if(d.sp.fly&&d.alt>=.5&&!d.dying)shadowWing(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?Math.max(24,44-d.alt/7):Math.max(8,15-d.alt/10),d.ang,d.k==='quetz'?.3:.26);
@@ -412,7 +416,7 @@ function render3D(dt){rdt=dt;
  {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
   R3.wo=wo+(sm(tg)-wo)*Math.min(1,dt*(tg>wo?4.5:2.2));if(R3.wo<.003)R3.wo=0}
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
-  if(state==='play')logFrame(pbW,pbH);
+  if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
  for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
  if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
@@ -445,7 +449,10 @@ function render3D(dt){rdt=dt;
   const k=Math.max(1,Math.ceil(Math.max(x1-x0,y1-y0)/SMAPN*4)/4);x0=Math.floor(x0/k)*k;y0=Math.floor(y0/k)*k;const tz=-(z1+300),sx=2/(SMAPN*k);
   Object.assign(SUN,{Lr,Lu,Lb,x0,y0,k,tz,ok:true});
   if(!FBO.sh){const t=mkTex(SMAPN,SMAPN,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),d=gl.createRenderbuffer(),f=gl.createFramebuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,SMAPN,SMAPN);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.sh={f,t,d}}
+   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.sh={f,t,d};
+   /* The new shadow texture is still bound to the active sampler. Detach it before
+      the first cliff draw, which writes to it even before the volcano sets its samplers. */
+   gl.bindTexture(gl.TEXTURE_2D,null)}
   const LVm=new Float32Array([Lr[0],Lu[0],Lb[0],0,Lr[1],Lu[1],Lb[1],0,Lr[2],Lu[2],Lb[2],0,0,0,tz,1]),LPm=new Float32Array([sx,0,0,0,0,sx,0,0,0,0,-1/2500,0,-1-x0*sx,-1-y0*sx,-1,1]);
   gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.sh.f);gl.viewport(0,0,SMAPN,SMAPN);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
@@ -506,12 +513,12 @@ function render3D(dt){rdt=dt;
   {const V=lay===2?M4VP:M4V,L=SUN.L||NOON;gl.uniformMatrix4fv(pr.u.uVc,false,V);gl.uniform3f(pr.u.uLv,dot3(r,L),dot3(u,L),dot3(b,L));
    if(SUN.ok&&FBO.sh){bindT(pr,'tSh',3,FBO.sh.t);gl.uniform3fv(pr.u.uLr,SUN.Lr);gl.uniform3fv(pr.u.uLu,SUN.Lu);gl.uniform3fv(pr.u.uLb,SUN.Lb);gl.uniform2f(pr.u.uLo,SUN.x0,SUN.y0);
     gl.uniform1f(pr.u.uLt,SUN.tz);gl.uniform1f(pr.u.uLk,SUN.k);gl.uniform1i(pr.u.uShN,SMAPN);gl.uniform1f(pr.u.uShS,SUN.st);gl.uniform3f(pr.u.uShC,.62,.66,.84);gl.uniform1f(pr.u.uSlp,Math.min(4,Math.hypot(SUN.Lb[0],SUN.Lb[2])/Math.max(.2,SUN.Lb[1])))}else gl.uniform1f(pr.u.uShS,0)}gl.bindVertexArray(VB.vFull);gl.drawArrays(gl.TRIANGLES,0,3)}
- try{gpuProbe()}catch(e){if(!GPB.er){GPB.er=1;LOGR.err.push('gpuProbe: '+e.message)}}
+ if(traceAnimals())try{gpuProbe()}catch(e){if(!GPB.er){GPB.er=1;LOGR.err.push('gpuProbe: '+e.message)}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
  {const pr=PG.up;gl.useProgram(pr.p);bindT(pr,'tC',0,FBO.c.t[0]);bindT(pr,'tF',1,FBO.c2.t[0]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tCd',3,FBO.c.t[1]);bindT(pr,'tFd',4,FBO.c2.t[1]);bindT(pr,'tPd',5,FBO.c3.t[1]);
   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
- {const PI2=[];const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
+ {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
    if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
@@ -535,7 +542,9 @@ function render3D(dt){rdt=dt;
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
    gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(PI2),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND);flyRead(offX,offY)}glowRead(bx,by,MZ)}
+   if(particleData.length<PI2.length)particleData=new Float32Array(PI2.length*2);
+   particleData.set(PI2);
+   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,particleData,gl.DYNAMIC_DRAW,0,PI2.length);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND);flyRead(offX,offY)}glowRead(bx,by,MZ)}
  gl.bindVertexArray(null);
  /* 2D overlay: particles, floating text, dusk and night light */
  px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pbW,pbH);px.imageSmoothingEnabled=false;

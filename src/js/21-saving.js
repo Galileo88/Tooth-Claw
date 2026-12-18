@@ -27,10 +27,16 @@ const svSame=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.len
    written whole, marked '=' (only the few things you've touched, so saves stay small) */
 const svH=(s,h,m)=>{for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),m);h^=h>>>15}return h>>>0};
 const svFp=c=>{const s=JSON.stringify(c);return[svH(s,0x811c9dc5,16777619),svH(s,0x9747b28c,0x5bd1e995)]};
-function svBase(){const n=props.length;BH0=new Uint32Array(n);BH1=new Uint32Array(n);for(let i=0;i<n;i++){const p=props[i];p._i=i;const f=svFp(svPick(p,SV_PT));BH0[i]=f[0];BH1[i]=f[1]}}
-function svProps(){const ch=[],add=[],have=new Uint8Array(BH0.length);
- for(const p of props){const c=svPick(p,SV_PT);if(p._i==null){add.push(c);continue}have[p._i]=1;const f=svFp(c);if(f[0]===BH0[p._i]&&f[1]===BH1[p._i])continue;c['=']=1;ch.push([p._i,c])}
- const gone=[];for(let i=0;i<BH0.length;i++)if(!have[i])gone.push(i);return{ch,add,gone}}
+/* Track edits for the common harvested resources. New kinds default to the full comparison.
+   Keep changes across saves (each slot is relative to the seed), including co-op edits and regrowth. */
+const SV_RES=new Set(['tree','palm','bush','rock','stick','stones','dlog']);
+let svChanged=null;
+const svRemoved=new Set();
+function svTouch(p){if(svChanged)svChanged.add(p)}
+function svBase(){svChanged=new Set();svRemoved.clear();const n=props.length;BH0=new Uint32Array(n);BH1=new Uint32Array(n);for(let i=0;i<n;i++){const p=props[i];p._i=i;if(!SV_RES.has(p.k))svTouch(p);const f=svFp(svPick(p,SV_PT));BH0[i]=f[0];BH1[i]=f[1]}}
+function svProps(){const ch=[],add=[];
+ for(const p of svChanged){const c=svPick(p,SV_PT);if(p._i==null){add.push(c);continue}const f=svFp(c);if(f[0]===BH0[p._i]&&f[1]===BH1[p._i])continue;c['=']=1;ch.push([p._i,c])}
+ return{ch,add,gone:Array.from(svRemoved)}}
 /* the explored map, run-length coded in 16 steps of brightness */
 function svFog(){const S=FOG.seen;if(!S)return null;const o=[];let v=S[0]>>4,n=0;for(let i=0;i<S.length;i++){const q=S[i]>>4;if(q===v)n++;else{o.push(v,n);v=q;n=1}}o.push(v,n);return o.join(',')}
 function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new Uint8Array(N*N);let k=0;
@@ -53,7 +59,11 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.bu&&o.k==='aurochs'&&!o.b){bullSet(e);e.hp=o.hp}
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
-function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Object.assign({},P.inv);
+/* Only copy persistent player records. Other objects can point into the live world. */
+function svPlayer(){const o=svPick(P,SV_PP);
+ for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
+ return o}
+function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
  return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
@@ -62,7 +72,7 @@ function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Obje
 /* called by newGame once the island is rebuilt from the save's seed */
 function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
- for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;let d=d0;
+ for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
   if(d0['=']){const cur=svPick(p,SV_PT),del=[];d={};for(const k in d0)if(k!=='='&&!svSame(d0[k],cur[k]))d[k]=d0[k];for(const k in cur)if(!(k in d0))del.push(k);if(del.length)d['-']=del}
   const mv='x'in d||'y'in d;if(mv)delProp(p);
@@ -74,7 +84,13 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
  for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
  const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
- Object.assign(P.inv,sp.inv||{});if(sp.slots)P.slots=Array.from({length:8},(_,i)=>sp.slots[i]??null);if(sp.bag)P.bag=Array.from({length:16},(_,i)=>sp.bag[i]??null);
+ /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
+ if(!sp.worn){
+  P.worn.body=[null,'larmor','barmor','iarmor'][sp.armor]||null;
+  P.worn.head=[null,'skull','ihelm'][sp.helm]||null;
+  if(sp.coat)P.worn.back='fcoat';
+  if(sp.bag&&sp.bag.length===20)P.worn.belt='pouch'}
+ Object.assign(P.inv,sp.inv||{});if(sp.slots)P.slots=Array.from({length:8},(_,i)=>sp.slots[i]??null);if(sp.bag)P.bag=Array.from({length:P.worn.belt==='pouch'?20:16},(_,i)=>sp.bag[i]??null);
  P.wake=0;P.alive=true;P.dying=0;P.hurt=0;P.atk=0;P.grab=0;
  clk=sv.clk;time=clkPhase(clk);dayN=sv.day;Object.assign(WX,sv.wx||{});WX.bolt=null;WX.fl=0;
  gid=sv.gid||0;spawnT=sv.spawnT||0;rexRoar=sv.rexRoar||0;BACK={rex:+(sv.back&&sv.back.rex)||0,spino:+(sv.back&&sv.back.spino)||0};kronoSeen=sv.kronoSeen||0;
@@ -91,6 +107,11 @@ function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioCont
  if(placing)endPlace();document.body.classList.remove('bagopen');
  const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv()};
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
+function autoSave(){
+ if(NET.role==='guest')return;
+ const ok=SAVES.save(svSlot());
+ if(!ok)toast(svMsg||"Couldn't autosave. Please save manually.");
+ svMsg=''}
 const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  ready:(()=>{try{localStorage.setItem('dinoIsleT','1');localStorage.removeItem('dinoIsleT');return true}catch(e){return false}})(),
  ids(){return['0','1','2','3']},
@@ -98,7 +119,8 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
  info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
  save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
-  try{localStorage.setItem(SV_KEY(i),JSON.stringify(svMake()))}catch(e){svMsg="Couldn't save: this browser's storage is full or turned off.";return false}
+  let data;try{data=JSON.stringify(svMake())}catch(e){logEv('save failed '+e.message);svMsg="Couldn't prepare the save. Please try again.";return false}
+  try{localStorage.setItem(SV_KEY(i),data)}catch(e){svMsg="Couldn't save. Browser storage is full or disabled.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;
   if(d.size!==WSIZE||d.look!==LOOK){try{sessionStorage.setItem('tcLoad',i)}catch(e){}reloadWith(d.size,d.look);return}

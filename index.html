@@ -4068,7 +4068,9 @@ function bakeWater(){const r=mkR(77),ds=[];for(let i=0;i<24;i++)ds.push({x:r()*6
   for(const d of ds){const a=f/8*TAU+d.p,s=Math.sin(a);if(s<-.3)continue;const x=(d.x+Math.round(Math.cos(a)*2)+64)%64;g.fillStyle=d.t?(s>.7?'#86d4e2':'#56b0c8'):'#20708c';g.fillRect(x,d.y,d.l,1);if(x+d.l>64)g.fillRect(x-64,d.y,d.l,1)}
   if(f%3===0){g.fillStyle='#e6fbff';g.fillRect(r()*64|0,r()*32|0,1,1)}WP.push(px.createPattern(cc,'repeat'))}}
 const RACKS=[],TRAPS=[],DRYS=[],RAINS=[],FARMT=new Set();/* tiles under farmland: no grass grows through them */
-function addProp(p){props.push(p);if(p.k==='mtr')MTRS.push(p);if(p.k==='crat')CRATS.push(p);if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);if(p.k==='therm')THERM.push(p);if(p.k==='nbox')NBOXES.push(p);else if(p.k==='hole')HOLES.push(p);else if(p.k==='lean')LEANS.push(p);const k=Math.floor(p.y)*N+Math.floor(p.x);(pg[k]||(pg[k]=[])).push(p);if(p.k==='fire'||p.k==='torch')fires.push(p);if(WALL[p.k])walls.push(p);if(p.k==='raft'){raftP=p;RAFTS.push(p)}if(p.k==='rack')RACKS.push(p);if(p.k==='farm'){FARMS.push(p);FARMT.add(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')SAPS.push(p);if(p.k==='trap')TRAPS.push(p);if(p.k==='dry')DRYS.push(p);if(p.k==='rain')RAINS.push(p);NC.dirty=1;return p}
+function addProp(p){props.push(p);
+ if(svChanged){svTouch(p);if(p._i!=null)svRemoved.delete(p._i)}
+ if(p.k==='imnd')MOUNDS.push(p);if(p.k==='mtr')MTRS.push(p);if(p.k==='crat')CRATS.push(p);if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);if(p.k==='therm')THERM.push(p);if(p.k==='nbox')NBOXES.push(p);else if(p.k==='hole')HOLES.push(p);else if(p.k==='lean')LEANS.push(p);const k=Math.floor(p.y)*N+Math.floor(p.x);(pg[k]||(pg[k]=[])).push(p);if(p.k==='fire'||p.k==='torch')fires.push(p);if(WALL[p.k])walls.push(p);if(p.k==='raft'){raftP=p;RAFTS.push(p)}if(p.k==='rack')RACKS.push(p);if(p.k==='farm'){FARMS.push(p);FARMT.add(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')SAPS.push(p);if(p.k==='trap')TRAPS.push(p);if(p.k==='dry')DRYS.push(p);if(p.k==='rain')RAINS.push(p);NC.dirty=1;return p}
 /* removing something already removed must not splice(-1), which would delete the last item of the list instead */
 /* vines were chosen before the trees and rocks were placed: one with something solid right at its top or its foot
    (you'd have to walk round it to reach the vine) gives way to a clear spare spot. Props aren't touched, so saves
@@ -4077,7 +4079,9 @@ function vineClear(){if(!VINES.length)return;const solidAt=(x,y)=>{for(let j=Mat
  const clear=v=>!solidAt(v.x-v.nx*.35,v.y-v.ny*.35)&&!solidAt(v.x+v.nx*.6,v.y+v.ny*.6);
  const want=VINES.length,keep=VINES.filter(clear);for(const v of VINES)if(!keep.includes(v))v.c.vine=null;
  for(const v of VRES){if(keep.length>=want)break;if(clear(v)){keep.push(v);v.c.vine=v}}VINES=keep;VRES=VRES.filter(v=>!keep.includes(v)&&clear(v))}/* (the spares left go on to vineTops, 08) */
-function delProp(p){if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);const rm=(A,x)=>{if(!A)return;const i=A.indexOf(x);if(i>=0)A.splice(i,1)};rm(props,p);if(p.k==='mtr')rm(MTRS,p);if(p.k==='crat')rm(CRATS,p);if(p.k==='therm')rm(THERM,p);if(p.k==='nbox')rm(NBOXES,p);else if(p.k==='hole')rm(HOLES,p);else if(p.k==='lean')rm(LEANS,p);rm(pg[Math.floor(p.y)*N+Math.floor(p.x)],p);if(WALL[p.k])rm(walls,p);if(p.k==='fire'||p.k==='torch')rm(fires,p);if(p.k==='raft'){rm(RAFTS,p);if(p===raftP)raftP=RAFTS[RAFTS.length-1]||null}if(p.k==='rack')rm(RACKS,p);if(p.k==='farm'){rm(FARMS,p);FARMT.delete(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')rm(SAPS,p);if(p.k==='trap')rm(TRAPS,p);if(p.k==='dry')rm(DRYS,p);if(p.k==='rain')rm(RAINS,p);NC.dirty=1}
+function delProp(p){if(p.lmc)MTR_HIDDEN.delete(p);
+ if(svChanged){svChanged.delete(p);if(p._i!=null)svRemoved.add(p._i)}
+ if((p.k==='tree'||p.k==='palm')&&TC.size)tcDirty(p);const rm=(A,x)=>{if(!A)return;const i=A.indexOf(x);if(i>=0)A.splice(i,1)};rm(props,p);if(p.k==='imnd')rm(MOUNDS,p);if(p.k==='mtr')rm(MTRS,p);if(p.k==='crat')rm(CRATS,p);if(p.k==='therm')rm(THERM,p);if(p.k==='nbox')rm(NBOXES,p);else if(p.k==='hole')rm(HOLES,p);else if(p.k==='lean')rm(LEANS,p);rm(pg[Math.floor(p.y)*N+Math.floor(p.x)],p);if(WALL[p.k])rm(walls,p);if(p.k==='fire'||p.k==='torch')rm(fires,p);if(p.k==='raft'){rm(RAFTS,p);if(p===raftP)raftP=RAFTS[RAFTS.length-1]||null}if(p.k==='rack')rm(RACKS,p);if(p.k==='farm'){rm(FARMS,p);FARMT.delete(Math.floor(p.y)*N+Math.floor(p.x))}if(p.k==='sap')rm(SAPS,p);if(p.k==='trap')rm(TRAPS,p);if(p.k==='dry')rm(DRYS,p);if(p.k==='rain')rm(RAINS,p);NC.dirty=1}
 /* what's near a point (the camera, or you): trees, rocks and ground decor within NCR tiles, rebuilt as the view moves, so
    work each frame doesn't grow with the size of the world */
 let walls=[],raftP=null,RAFTS=[],MTRS=[],CRATS=[];/* MTRS: fallen meteorites lying in the world; CRATS: the craters they made */const NC={x:-1e9,y:-1e9,p:[],d:[],dirty:1},NCR=46;
@@ -4105,7 +4109,7 @@ let VSPOT=[],THERM=[],NBOXES=[],HOLES=[],LEANS=[];
 /* is p still in the world? Its own tile's list first (props stay where they were put), and only if it isn't there the
    whole list (a raft that has moved, or a prop that was removed) */
 const hasProp=p=>{if(!p)return false;const L=pg[Math.floor(p.y)*N+Math.floor(p.x)];return !!(L&&L.includes(p))||props.includes(p)};
-function genProps(){props=[];MTRS=[];CRATS=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[];walls=[];raftP=null;RAFTS=[];DS=[];DK=new Int32Array(0);NC.dirty=1;VSPOT=[];THERM=[];
+function genProps(){svChanged=null;MTR_HIDDEN.clear();MOUNDS.length=0;props=[];MTRS=[];CRATS=[];NBOXES=[];HOLES=[];LEANS=[];pg=[];fires=[];decor=[];walls=[];raftP=null;RAFTS=[];DS=[];DK=new Int32Array(0);NC.dirty=1;VSPOT=[];THERM=[];
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,tr=T[k],t=tr===TALL?2:tr;if(!t)continue;
   if(BLK[k])continue;
   const dl=DD[t];if(dl){let r=R();for(const[dk,pr]of dl){if(r<pr){const v=R()*3|0,d={x:i+.2+R()*.6,y:j+.2+R()*.6,k:dk,v,ph:R()*9,fr:dk==='vent'?SPR.vent:dk==='flower'?[SPR.flower[v%4]]:SPR[dk][v%SPR[dk].length]};if(!land(d.x,d.y))break;
@@ -4767,12 +4771,16 @@ function spawnGroup(k,n,far,at){const s=SP[k];if(!SPR[k])return false;far=(far||
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
 function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
-function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):2;reseed(WSEED);
- EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();genLandmarks();volcClear();apxGen();storyGen();EDGE_DEEP=true;
+function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):3;reseed(WSEED);
+ EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
+ /* A candidate route must use vines that actually survive the step-off check. */
+ P=mkP();if(LMV>=3)vineTops();
+ genLandmarks();volcClear();apxGen();LMRCH=null;storyGen();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
- P=mkP();vineTops();
+ /* Repair existing Apex routes in place after all original indices have been assigned. */
+ if(LMV<3){vineTops();lmReach(LMS.filter(l=>l.t==='rook'&&l.isl===4),true)}
  FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
@@ -4782,7 +4790,7 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
  for(let i=0;i<gN(4);i++)spawnFlock(i<2);
  /* each tile's list of things exactly as long as it is (lists grown one push at a time keep room for ~17) */
  pg.forEach((L,k)=>{pg[k]=L.slice()});
- PL=[P];updInv()}
+ initExploration();PL=[P];updInv()}
 /* ---------- players (co-op, step 2) ----------
    PL lists every player in the world, this device's first (PL[0]); outside a creature's update P is always PL[0].
    The host runs every creature: for each one's update P is set to its focus player (focusP: the nearest player still
@@ -6152,7 +6160,7 @@ function coatWear(dt){if(!P.coat)return;P.dur=P.dur||{};const b=coatDur();P.dur.
 function skinDone(c){if(!(c.hide>0))return;jrHarv(c);const out=c.furSkin?'fur':'leather';if(room(out)<1){packFull();return}c.hide--;c.jolt=.3;give(out,1);knifeWear();pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
  if(!c.hide){c.skinned=1;puff(c.x,c.y,'dust')}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5}
 function shakePalm(p){faceTo(p);P.shk=SHK_T;P.shkDone=0;P.cd=SHK_T;P.shkP=p;nSnd('tree_shake',.55);leaves(p.x,p.y,3);
- P.shkFn=()=>{if(!(p.co>0))return;const c=cocoAt(p,p.co-1);p.co--;p.sh=.2;leaves(p.x,p.y,4);
+ P.shkFn=()=>{if(!(p.co>0))return;const c=cocoAt(p,p.co-1);svTouch(p);p.co--;p.sh=.2;leaves(p.x,p.y,4);
   /* it lands just past where it hangs, a little toward you (but not on you), on ground you can reach */
   const a0=Math.atan2(P.y-c.y,P.x-c.x);let x=null,y=null;
   for(let t=0;t<16;t++){const a=a0+(R()-.5)*(t<8?2.2:6),r=.2+R()*.35,cx=c.x+Math.cos(a)*r,cy=c.y+Math.sin(a)*r;if(walk(cx,cy)&&Math.hypot(cx-P.x,cy-P.y)>.4){x=cx;y=cy;break}}
@@ -6254,11 +6262,11 @@ function slotN(w,i){const L=[...P.slots,...P.bag],j=w==='hb'?i:P.slots.length+i,
 let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).full=1;discover()}if(now-pfT<1.2)return;pfT=now;ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room');nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
-function pickLoose(p){if(p.taken)return;if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}p.rg=p.k==='dlog'?DRIFT_RG[0]+R()*(DRIFT_RG[1]-DRIFT_RG[0]):70+R()*50;give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
+function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}p.rg=p.k==='dlog'?DRIFT_RG[0]+R()*(DRIFT_RG[1]-DRIFT_RG[0]):70+R()*50;give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
-function gather(p,chop){if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
+function gather(p,chop){svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
  {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?'torch':null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
  /* an ancient tree (31): a log every ANC_HITS blows, and the hard wood wears the axe twice as fast; never grows back */
  if(p.k==='tree'&&p.ts==='anc'){p.hp--;{const ax=fam(P.tool)==='axe'?P.tool:P.iaxe?'iaxe':P.baxe?'baxe':P.axe?'axe':null;if(ax)wear(ax)}burst(p.x,p.y,'#70422a',6,8);leaves(p.x,p.y,2);if(p.hp%ANC_HITS===0)give('alog',1);
@@ -6325,7 +6333,7 @@ const TREEB={2:'tree',3:'tree',15:'tree',4:'cyp',5:'pine',7:'pine',6:'dead',8:'d
 function farmTick(dt){for(const f of FARMS.slice()){if(!f.crop){f.t+=dt;if(f.t>=FARM_T){delProp(f);continue}}
   else if(f.g<1){f.g=Math.min(1,f.g+dt/FARM_T*(f.bm?2:1));if(f.crop==='berry'&&f.g>=1){delProp(f);const b=mk('bush',f.x,f.y);b.be=2;addProp(b);puff(f.x,f.y,'dust')}}}
  for(const s of SAPS.slice()){s.g+=dt/SAP_T;if(s.g>=1){delProp(s);const k=s.kind==='palm'?'palm':TREEB[tile(Math.floor(s.x),Math.floor(s.y))]||'tree';const t=mk(k,s.x,s.y);if(t.k==='palm')t.co=1;addProp(t);leaves(s.x,s.y,6)}}}
-function regrow(p){p.fT=0;if(p.k==='stick'||p.k==='stones'||p.k==='dlog')p.taken=0;if(p.k==='tree')p.hp=5;if(p.k==='palm'){p.hp=3;p.co=1}if(p.k==='rock')p.amt=5}
+function regrow(p){svTouch(p);p.fT=0;if(p.k==='stick'||p.k==='stones'||p.k==='dlog')p.taken=0;if(p.k==='tree')p.hp=5;if(p.k==='palm'){p.hp=3;p.co=1}if(p.k==='rock')p.amt=5}
 const WAKE_T=5.5,JUMP_H=11,JUMP_T=.5,JUMP_V=4*JUMP_H/JUMP_T,JUMP_G=8*JUMP_H/(JUMP_T*JUMP_T);
 /* the death screen's first button */
 function deathAct(){if(state!=='dead')return;if(DEATH==='things'){goBack();return}const i=SAVES.lastOf(WSEED);if(i!=null)SAVES.load(i);else start()}
@@ -6366,7 +6374,7 @@ function goBack(){
  Object.assign(P,{hp:100,sta:100,ex:false,alive:true,dying:0,hurt:0,atk:0,grab:0,skn:0,shk:0,cd:0,kbt:0,stun:0,slp:0,swim:false,wake:WAKE_T,iT:null});
  for(const d of dinos)if(d.tgt===P)setG(d,null);
  hbSync();state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;fadeTo(1,0);fadeTo(0,3.2);
- SAVES.save(svSlot());svMsg='';updInv()}
+ autoSave();updInv()}
 /* picking a bundle up: everything that fits goes back in your pack; a tool you've since made again keeps whichever is
    less worn. Anything that doesn't fit stays in the bundle */
 function takeBundle(p){if(!hasProp(p))return;let left=0;
@@ -6400,7 +6408,7 @@ function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.
   const i=Math.floor(d.x),j=Math.floor(d.y);if(Math.abs(i-ti)<=RAD&&Math.abs(j-tj)<=RAD&&seen[ix(i,j)])return d}
  return null}
 function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
- if(!isNight()){const ok=SAVES.save(svSlot());toast(ok?'Saved':svMsg);svMsg='';nSnd('save',.5);return}
+ if(!isNight()){const ok=SAVES.save(svSlot());toast(ok?'Saved':svMsg);svMsg='';if(ok)nSnd('save',.5);return}
  if(hunterNear()){toast('Hunters are too close to sleep');nSnd('no_sleep_yet',.45);return}
  P.slp=1.3;P.cd=1.4;P.mv=false;P.iT=null;mtrSleep();P.ang=(p.d||0)*PI/4;$('toast').classList.remove('on');fadeTo(1,1.2)}
 /* asleep under it: the night passes, the fires burn down, and you wake at dawn fully rested, and the game is saved */
@@ -6409,7 +6417,7 @@ function wakeUp(){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q
  if(p){const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
  const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=Math.max(0,clk-c0);for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(gone,f.fuel),1);f.fuel=Math.max(0,f.fuel-gone)}
  P.hp=100;P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
- SAVES.save(svSlot());svMsg='';fadeTo(0,3.2)}
+ autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
 const DECK_L=.56,DECK_W=.44;
 /* the raft glides on after you stop rowing, slowing to a stop; anything in the way stops it. You move with it */
@@ -6623,8 +6631,8 @@ function world(dt){
     each prop counts the time since its last turn, so nothing comes out short) */
  PTT+=dt;{const n=props.length,m=Math.min(n,48+(n>>5),2500);for(let c=0;c<m;c++){if(PRI>=n)PRI=0;const p=props[PRI++],e=PTT-(p.lt??PTT);p.lt=PTT;if(!(e>0))continue;
   if(p.rg>0){p.rg-=e;if(p.rg<=0){if(Math.hypot(p.x-P.x,p.y-P.y)<1.2)p.rg=3;else regrow(p)}}
-  if(p.k==='bush'&&p.be<4&&(p.bt=(p.bt||0)+e)>20){p.be++;p.bt=0}   if(p.k==='bush'&&(p.fib??3)<3&&(p.ft2=(p.ft2||0)+e)>40){p.fib=(p.fib??3)+1;p.ft2=0}
-  if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){p.co++;p.ct=0}}}
+  if(p.k==='bush'&&p.be<4&&(p.bt=(p.bt||0)+e)>20){svTouch(p);p.be++;p.bt=0}   if(p.k==='bush'&&(p.fib??3)<3&&(p.ft2=(p.ft2||0)+e)>40){svTouch(p);p.fib=(p.fib??3)+1;p.ft2=0}
+  if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){svTouch(p);p.co++;p.ct=0}}}
  /* the volcano: a great plume of smoke rising out of the crater, spreading as it climbs and leaning with the wind, far
     above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so
     none sit on the lava) */
@@ -6744,9 +6752,23 @@ function mtrStart(Lo){if(!mtrHost())return;const ar=[];for(const q of PL.length?
 function mtrJoin(m){mtrBegin(m);MSH.imp=[]}
 /* where one lands: in its area, not on top of anyone; water is fine (a splash); land must be open ground clear of things and
    nothing anyone has built */
+/* Landmark clearing takes props out of pg while keeping them in the world.
+   Include these few hidden props so the same seed still picks the same impacts. */
+const MTR_HIDDEN=new Set();
+function mtrClear(x,y){
+ const blocks=q=>{
+  const dx=Math.abs(q.x-x),dy=Math.abs(q.y-y);
+  if(dx>=3.5||dy>=3.5)return false;
+  if(dx<1.6&&dy<1.6&&(q.k!=='tree'||Math.hypot(dx,dy)<1.6))return true;
+  return (NAMES['k'+q.k]||q.k==='lean'||q.k==='raft'||q.k==='farm')&&Math.hypot(dx,dy)<3.5};
+ for(let j=Math.max(0,Math.floor(y-3.5));j<=Math.min(N-1,Math.floor(y+3.5));j++)
+  for(let i=Math.max(0,Math.floor(x-3.5));i<=Math.min(N-1,Math.floor(x+3.5));i++){
+   const a=pg[j*N+i];if(a&&a.some(blocks))return false}
+ for(const q of MTR_HIDDEN)if(blocks(q))return false;
+ return true}
 function mtrSpot(A){for(let t=0;t<40;t++){const a=R()*TAU,d=Math.sqrt(R())*26,x=A.x+Math.cos(a)*d,y=A.y+Math.sin(a)*d;if(x<3||y<3||x>N-3||y>N-3||(PL.length?PL:[P]).some(q=>q&&Math.hypot(x-q.x,y-q.y)<2.5))continue;
   if(!land(x,y)&&!fordAt(x,y))return{x,y,w:1};
-  if(walk(x,y)&&!props.some(q=>Math.abs(q.x-x)<1.6&&Math.abs(q.y-y)<1.6&&(q.k!=='tree'||Math.hypot(q.x-x,q.y-y)<1.6))&&!props.some(q=>(NAMES['k'+q.k]||q.k==='lean'||q.k==='raft'||q.k==='farm')&&Math.hypot(q.x-x,q.y-y)<3.5))/* nothing you have built is ever hit */return{x,y,w:0}}return null}
+  if(walk(x,y)&&mtrClear(x,y))/* nothing you have built is ever hit */return{x,y,w:0}}return null}
 /* the host sends one down: its line (a little either side of the shower's), how far back and how high it starts, and the
    time it takes, the same on every page */
 function mtrLand(imp){const m={t:'mtl',x:Math.round(imp.x*100)/100,y:Math.round(imp.y*100)/100,w:imp.w?1:0,d:MSH.dir+(R()-.5)*.3,D0:12+R()*5,Tf:2.1+R()*.6};m.Z0=m.D0*MSH.tn*(TU/HU)*(.96+R()*.08);
@@ -7495,10 +7517,12 @@ function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)
    trees' depth and cover (FBO.c and FBO.c2, one texel a game pixel) are read back without waiting, a frame or two old,
    and lighting() tests each glowing pixel against them the way the particle shader does (shifted for any camera move) */
 const GLW=[],GDR={st:0,buf:[],sync:null,fmt:0,D:null,FD:null,FA:null,bx:0,by:0,mz:0,w:0,h:0,f:0};
+/* Reuse the CPU copies until the internal render size changes. */
+function glowArray(key,Type,n){const a=GDR[key];return a&&a.length===n?a:(GDR[key]=new Type(n))}
 function glowRead(bx,by,mz){const G=GDR;
  if(G.sync){if(gl.getSyncParameter(G.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const n=G.w*G.h,get=(b,a)=>{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,b);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a)};
-  const A=new Float32Array(n*G.fmt),B=new Float32Array(n*G.fmt),C=new Uint8Array(n*4);get(G.buf[0],A);get(G.buf[1],B);get(G.buf[2],C);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
-  if(G.fmt>1){const a=new Float32Array(n),b=new Float32Array(n);for(let i=0;i<n;i++){a[i]=A[i*G.fmt];b[i]=B[i*G.fmt]}G.D=a;G.FD=b}else{G.D=A;G.FD=B}
+  const A=glowArray('a',Float32Array,n*G.fmt),B=glowArray('b',Float32Array,n*G.fmt),C=glowArray('color',Uint8Array,n*4);get(G.buf[0],A);get(G.buf[1],B);get(G.buf[2],C);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
+  if(G.fmt>1){const a=glowArray('depth',Float32Array,n),b=glowArray('front',Float32Array,n);for(let i=0;i<n;i++){a[i]=A[i*G.fmt];b[i]=B[i*G.fmt]}G.D=a;G.FD=b}else{G.D=A;G.FD=B}
   G.FA=C;G.bx=G.nbx;G.by=G.nby;G.mz=G.nmz;G.rw=G.w;G.rh=G.h;gl.deleteSync(G.sync);G.sync=null}
  if(!GLW.length){G.D=null;return}if(G.f++%2)return;/* every other frame: the scene behind hardly changes */
  const w=pbW,h=pbH;if(!G.buf.length)for(let i=0;i<3;i++)G.buf.push(gl.createBuffer());
@@ -7512,12 +7536,14 @@ function glowRead(bx,by,mz){const G=GDR;
 /* is the glowing pixel X,Y (this frame) at depth dd in sight? */
 function glowSeen(X,Y,dd){const G=GDR;if(!G.D)return 1;const x=X+R3.bx-G.bx,y=Y+R3.by-G.by;if(x<0||y<0||x>=G.rw||y>=G.rh)return 1;
  const k=(G.rh-1-y)*G.rw+x,pd=dd-3+(R3.mz-G.mz);if(G.D[k]<pd)return 0;if(G.FA[k*4+3]>127&&G.FD[k]<pd)return 0;return 1}
-const FLR={buf:null,sync:null,ids:[],n:0};
+const FLR={buf:null,sync:null,ids:[],n:0,pixels:new Uint8Array(96*4)};
+const PI2=[];
+let particleData=new Float32Array(12*256);
 function flyRead(offX,offY){
- if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=new Uint8Array(FLR.n*4);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a);
+ if(FLR.sync){if(gl.getSyncParameter(FLR.sync,gl.SYNC_STATUS)!==gl.SIGNALED)return;const a=FLR.pixels;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,a,0,FLR.n*4);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteSync(FLR.sync);FLR.sync=null;for(let i=0;i<FLR.n;i++){const f=FLR.ids[i];if(f)f.vis=a[i*4]>215&&a[i*4+1]>215&&a[i*4+2]>110&&a[i*4+2]<240?1:0}}
  if(!FLY.length)return;if(!FLR.buf){FLR.buf=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);gl.bufferData(gl.PIXEL_PACK_BUFFER,96*4,gl.STREAM_READ)}/* (96: the Tree of Life's swarm, dg264) */
- gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids=[];let i=0;
+ gl.bindBuffer(gl.PIXEL_PACK_BUFFER,FLR.buf);FLR.ids.length=0;let i=0;
  for(const f of FLY){if(i>=96)break;if(!(f.b>.2)||f.sx==null)continue;const cx=Math.floor((f.sx+.5)*S-offX),cy=glc.height-1-Math.floor((f.sy+.5)*S-offY);
   if(cx<0||cy<0||cx>=glc.width||cy>=glc.height)continue;gl.readPixels(cx,cy,1,1,gl.RGBA,gl.UNSIGNED_BYTE,i*4);FLR.ids[i]=f;i++}
  gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);FLR.n=i;if(i)FLR.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)}
@@ -7740,7 +7766,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
    if(busy)d.eW=0;
    else if(eating){d.eLF=t>.5&&fb>=0?fb:fa;d.eW=Math.min(1,(d.eW||0)+dd/.4);if(d.eW<1){const st=d.mv?Math.floor(((d.wp*8)%8+8)%8):F.idle;fb=d.eLF;fa=st;t=sm(d.eW)}}
    else if(d.eW>0){d.eW=Math.max(0,d.eW-dd/.55);const nf=t>.5&&fb>=0?fb:fa;fa=d.eLF??FL.eat+3;fb=nf;t=1-sm(d.eW)}}}
- d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}
+ if(traceAnimals()){d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}}
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
@@ -7748,8 +7774,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
-  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=[nI,nI2,nI3];d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
- dbgList(d,L0);
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+ if(L0)dbgList(d,L0);
  if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
  if(!d.sp.aq&&!wet){if(d.sp.fly&&d.alt>=.5&&!d.dying)shadowWing(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?Math.max(24,44-d.alt/7):Math.max(8,15-d.alt/10),d.ang,d.k==='quetz'?.3:.26);
@@ -7887,7 +7913,7 @@ function render3D(dt){rdt=dt;
  {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
   R3.wo=wo+(sm(tg)-wo)*Math.min(1,dt*(tg>wo?4.5:2.2));if(R3.wo<.003)R3.wo=0}
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
-  if(state==='play')logFrame(pbW,pbH);
+  if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
  for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
  if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
@@ -7920,7 +7946,10 @@ function render3D(dt){rdt=dt;
   const k=Math.max(1,Math.ceil(Math.max(x1-x0,y1-y0)/SMAPN*4)/4);x0=Math.floor(x0/k)*k;y0=Math.floor(y0/k)*k;const tz=-(z1+300),sx=2/(SMAPN*k);
   Object.assign(SUN,{Lr,Lu,Lb,x0,y0,k,tz,ok:true});
   if(!FBO.sh){const t=mkTex(SMAPN,SMAPN,gl.RGBA32F,gl.RGBA,gl.FLOAT,null),d=gl.createRenderbuffer(),f=gl.createFramebuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,SMAPN,SMAPN);
-   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.sh={f,t,d}}
+   gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);FBO.sh={f,t,d};
+   /* The new shadow texture is still bound to the active sampler. Detach it before
+      the first cliff draw, which writes to it even before the volcano sets its samplers. */
+   gl.bindTexture(gl.TEXTURE_2D,null)}
   const LVm=new Float32Array([Lr[0],Lu[0],Lb[0],0,Lr[1],Lu[1],Lb[1],0,Lr[2],Lu[2],Lb[2],0,0,0,tz,1]),LPm=new Float32Array([sx,0,0,0,0,sx,0,0,0,0,-1/2500,0,-1-x0*sx,-1-y0*sx,-1,1]);
   gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.sh.f);gl.viewport(0,0,SMAPN,SMAPN);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
@@ -7981,12 +8010,12 @@ function render3D(dt){rdt=dt;
   {const V=lay===2?M4VP:M4V,L=SUN.L||NOON;gl.uniformMatrix4fv(pr.u.uVc,false,V);gl.uniform3f(pr.u.uLv,dot3(r,L),dot3(u,L),dot3(b,L));
    if(SUN.ok&&FBO.sh){bindT(pr,'tSh',3,FBO.sh.t);gl.uniform3fv(pr.u.uLr,SUN.Lr);gl.uniform3fv(pr.u.uLu,SUN.Lu);gl.uniform3fv(pr.u.uLb,SUN.Lb);gl.uniform2f(pr.u.uLo,SUN.x0,SUN.y0);
     gl.uniform1f(pr.u.uLt,SUN.tz);gl.uniform1f(pr.u.uLk,SUN.k);gl.uniform1i(pr.u.uShN,SMAPN);gl.uniform1f(pr.u.uShS,SUN.st);gl.uniform3f(pr.u.uShC,.62,.66,.84);gl.uniform1f(pr.u.uSlp,Math.min(4,Math.hypot(SUN.Lb[0],SUN.Lb[2])/Math.max(.2,SUN.Lb[1])))}else gl.uniform1f(pr.u.uShS,0)}gl.bindVertexArray(VB.vFull);gl.drawArrays(gl.TRIANGLES,0,3)}
- try{gpuProbe()}catch(e){if(!GPB.er){GPB.er=1;LOGR.err.push('gpuProbe: '+e.message)}}
+ if(traceAnimals())try{gpuProbe()}catch(e){if(!GPB.er){GPB.er=1;LOGR.err.push('gpuProbe: '+e.message)}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
  {const pr=PG.up;gl.useProgram(pr.p);bindT(pr,'tC',0,FBO.c.t[0]);bindT(pr,'tF',1,FBO.c2.t[0]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tCd',3,FBO.c.t[1]);bindT(pr,'tFd',4,FBO.c2.t[1]);bindT(pr,'tPd',5,FBO.c3.t[1]);
   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
- {const PI2=[];const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
+ {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
    if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
@@ -8010,7 +8039,9 @@ function render3D(dt){rdt=dt;
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
    gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(PI2),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND);flyRead(offX,offY)}glowRead(bx,by,MZ)}
+   if(particleData.length<PI2.length)particleData=new Float32Array(PI2.length*2);
+   particleData.set(PI2);
+   gl.bindBuffer(gl.ARRAY_BUFFER,VB.ptI);gl.bufferData(gl.ARRAY_BUFFER,particleData,gl.DYNAMIC_DRAW,0,PI2.length);gl.bindVertexArray(VB.vPt);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,PI2.length/12);gl.disable(gl.BLEND);flyRead(offX,offY)}glowRead(bx,by,MZ)}
  gl.bindVertexArray(null);
  /* 2D overlay: particles, floating text, dusk and night light */
  px.setTransform(1,0,0,1,0,0);px.clearRect(0,0,pbW,pbH);px.imageSmoothingEnabled=false;
@@ -8173,7 +8204,7 @@ const FOG={seen:null,x:-99,y:-99,dirty:1,cv:null,im:null},FOGC=[20,44,54];
 function fogTick(){if(!P)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99;FOG.dirty=1}
  if(Math.hypot(P.x-FOG.x,P.y-FOG.y)<.6)return;FOG.x=P.x;FOG.y=P.y;const R=P.riding?16:13,S=FOG.seen;
  for(let j=Math.max(0,Math.floor(P.y-R));j<=Math.min(N-1,Math.ceil(P.y+R));j++)for(let i=Math.max(0,Math.floor(P.x-R));i<=Math.min(N-1,Math.ceil(P.x+R));i++){
-  const d=Math.hypot(i+.5-P.x,j+.5-P.y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;if(v>S[k]){S[k]=v;FOG.dirty=1}}}
+  const d=Math.hypot(i+.5-P.x,j+.5-P.y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;revealTile(S,k,v)}}
 const seenAt=(x,y)=>WSET.map==='rev'||!FOG.seen||FOG.seen[Math.floor(y)*N+Math.floor(x)]>128;
 function fogImg(){if(!FOG.cv){FOG.cv=mkC(N,N);FOG.im=FOG.cv.getContext('2d').createImageData(N,N)}
  if(FOG.dirty){const D=FOG.im.data,S=WSET.map==='rev'?null:FOG.seen;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,a=S?S[k]/255:1;
@@ -8746,7 +8777,7 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
 function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
 function start(){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(start);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
- const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;SAVES.save(svSlot());svMsg='';
+ const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;autoSave();
   if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
 /* the fallback for a creature sound with no recording: silent (every sound is a recording) */
@@ -9251,8 +9282,9 @@ function saveLog(){const env=`Terrasaura hitch log\nworld ${WSIZE} ${N}x${N} · 
 /* animal markers, for tracking down drawing problems on a phone: tap the compass five times quickly to turn them on or
    off. Each animal near you gets a ring at its feet and a label: kind, what it's doing, its goal, health. NOT DRAWN (red)
    means it is there but its model put nothing on screen this frame; the count is how many frames that has happened */
-const DBG={on:false,taps:[]};
-/* ---------- debug log: always on. Every frame it notes each hunter or big animal within 14 tiles of you: where it is,
+const DBG={on:false,taps:[],trace:/(?:^|[#&])animaldebug(?:&|$)/.test(location.hash)};
+const traceAnimals=()=>DBG.trace||DBG.on;
+/* ---------- debug log: #animaldebug or compass markers enable frame details. Every frame it notes each hunter or big animal within 14 tiles of you: where it is,
    where it should be on screen, what it is doing, the animation frame picked, and how much of its model was drawn.
    The last 4 seconds are kept; a copy is saved whenever something bites you, when a T-rex near you stops being drawn,
    and when you die. Script errors are caught too. "Copy debug log" (pause and death screens) puts it on the clipboard */
@@ -9288,7 +9320,7 @@ function logFrame(vw0,vh0){if(!P)return;const rows=[];
   if(d.k==='rex'&&!d.dying&&Math.hypot(d.x-P.x,d.y-P.y)<12){const now0=d.drF===frameNo&&d.drn>0;if(d.wasD&&!now0&&now-LOGR.vT>3){LOGR.vT=now;logInc('T-rex stopped being drawn',vw0,vh0)}d.wasD=now0}}
  LOGR.ring.push(`t${now.toFixed(2)} f${frameNo} you(${P.x.toFixed(1)},${P.y.toFixed(1)}) hp${Math.round(P.hp)} shake${shake.toFixed(2)} flash${flash.toFixed(2)} cam(${Math.round(cam.x)},${Math.round(cam.y)}) yaw${yaw.toFixed(2)} | `+(rows.join(' | ')||'none near'));
  while(LOGR.ring.length>240)LOGR.ring.shift()}
-function logInc(why,vw0,vh0){LOGR.inc.push({why:`${why} (t${now.toFixed(2)} day${dayN} time${time.toFixed(2)})`,frames:LOGR.ring.slice(-120)});if(LOGR.inc.length>6)LOGR.inc.shift();
+function logInc(why,vw0,vh0){if(!traceAnimals()){logEv(why);return}LOGR.inc.push({why:`${why} (t${now.toFixed(2)} day${dayN} time${time.toFixed(2)})`,frames:LOGR.ring.slice(-120)});if(LOGR.inc.length>6)LOGR.inc.shift();
  try{localStorage.setItem('tcDbgLog',logText())}catch(e){}}
 function logText(){let gi='';try{const x=gl&&gl.getExtension('WEBGL_debug_renderer_info');gi=gl?`${x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)} maxTex${gl.getParameter(gl.MAX_TEXTURE_SIZE)} glErr${gl.getError()}`:'no webgl2'}catch(e){gi='gl info failed'}
  const head=`TERRASAURA DEBUG LOG ${new Date().toISOString()}\n${navigator.userAgent}\nscreen ${innerWidth}x${innerHeight} dpr${DPR} S${S} buffer ${pbW}x${pbH} 3D:${R3.ok} ${gi}\nworld ${WSIZE} seed${WSEED} day${dayN} animals${dinos.length}\n`;
@@ -9551,7 +9583,7 @@ function touchLayout(){const B=document.body,t=B.classList.contains('touch'),hud
  if(t)bagAlign()
  /* held upright: pause, and wait for the phone to turn */
  if(t&&innerHeight>innerWidth&&state==='play')pause()}
-try{new ResizeObserver(()=>touchLayout()).observe($('hotbar'))}catch(e){}
+try{new ResizeObserver(()=>requestAnimationFrame(touchLayout)).observe($('hotbar'))}catch(e){}
 /* and checked once a second while playing on a touch screen (the hotbar can move without changing size) */
 setInterval(()=>{if(document.body.classList.contains('touch')&&(state==='play'||state==='bag'||state==='craft'))bagAlign()},1000);addEventListener('resize',()=>touchLayout());
 setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
@@ -9572,7 +9604,7 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* the best day is still recorded (dinoIsleBest) but no longer shown on the main menu */
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */
-function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'');location.reload()}
+function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');location.reload()}
 /* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
    your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
    the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */
@@ -9727,10 +9759,16 @@ const svSame=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.len
    written whole, marked '=' (only the few things you've touched, so saves stay small) */
 const svH=(s,h,m)=>{for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),m);h^=h>>>15}return h>>>0};
 const svFp=c=>{const s=JSON.stringify(c);return[svH(s,0x811c9dc5,16777619),svH(s,0x9747b28c,0x5bd1e995)]};
-function svBase(){const n=props.length;BH0=new Uint32Array(n);BH1=new Uint32Array(n);for(let i=0;i<n;i++){const p=props[i];p._i=i;const f=svFp(svPick(p,SV_PT));BH0[i]=f[0];BH1[i]=f[1]}}
-function svProps(){const ch=[],add=[],have=new Uint8Array(BH0.length);
- for(const p of props){const c=svPick(p,SV_PT);if(p._i==null){add.push(c);continue}have[p._i]=1;const f=svFp(c);if(f[0]===BH0[p._i]&&f[1]===BH1[p._i])continue;c['=']=1;ch.push([p._i,c])}
- const gone=[];for(let i=0;i<BH0.length;i++)if(!have[i])gone.push(i);return{ch,add,gone}}
+/* Track edits for the common harvested resources. New kinds default to the full comparison.
+   Keep changes across saves (each slot is relative to the seed), including co-op edits and regrowth. */
+const SV_RES=new Set(['tree','palm','bush','rock','stick','stones','dlog']);
+let svChanged=null;
+const svRemoved=new Set();
+function svTouch(p){if(svChanged)svChanged.add(p)}
+function svBase(){svChanged=new Set();svRemoved.clear();const n=props.length;BH0=new Uint32Array(n);BH1=new Uint32Array(n);for(let i=0;i<n;i++){const p=props[i];p._i=i;if(!SV_RES.has(p.k))svTouch(p);const f=svFp(svPick(p,SV_PT));BH0[i]=f[0];BH1[i]=f[1]}}
+function svProps(){const ch=[],add=[];
+ for(const p of svChanged){const c=svPick(p,SV_PT);if(p._i==null){add.push(c);continue}const f=svFp(c);if(f[0]===BH0[p._i]&&f[1]===BH1[p._i])continue;c['=']=1;ch.push([p._i,c])}
+ return{ch,add,gone:Array.from(svRemoved)}}
 /* the explored map, run-length coded in 16 steps of brightness */
 function svFog(){const S=FOG.seen;if(!S)return null;const o=[];let v=S[0]>>4,n=0;for(let i=0;i<S.length;i++){const q=S[i]>>4;if(q===v)n++;else{o.push(v,n);v=q;n=1}}o.push(v,n);return o.join(',')}
 function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new Uint8Array(N*N);let k=0;
@@ -9753,7 +9791,11 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.bu&&o.k==='aurochs'&&!o.b){bullSet(e);e.hp=o.hp}
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
-function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Object.assign({},P.inv);
+/* Only copy persistent player records. Other objects can point into the live world. */
+function svPlayer(){const o=svPick(P,SV_PP);
+ for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
+ return o}
+function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
  return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
@@ -9762,7 +9804,7 @@ function svMake(){const pr=svProps(),dn=svDinos(),P0=svPick(P,SV_PP);P0.inv=Obje
 /* called by newGame once the island is rebuilt from the save's seed */
 function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
- for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;let d=d0;
+ for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
   if(d0['=']){const cur=svPick(p,SV_PT),del=[];d={};for(const k in d0)if(k!=='='&&!svSame(d0[k],cur[k]))d[k]=d0[k];for(const k in cur)if(!(k in d0))del.push(k);if(del.length)d['-']=del}
   const mv='x'in d||'y'in d;if(mv)delProp(p);
@@ -9774,7 +9816,13 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
  for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
  const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
- Object.assign(P.inv,sp.inv||{});if(sp.slots)P.slots=Array.from({length:8},(_,i)=>sp.slots[i]??null);if(sp.bag)P.bag=Array.from({length:16},(_,i)=>sp.bag[i]??null);
+ /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
+ if(!sp.worn){
+  P.worn.body=[null,'larmor','barmor','iarmor'][sp.armor]||null;
+  P.worn.head=[null,'skull','ihelm'][sp.helm]||null;
+  if(sp.coat)P.worn.back='fcoat';
+  if(sp.bag&&sp.bag.length===20)P.worn.belt='pouch'}
+ Object.assign(P.inv,sp.inv||{});if(sp.slots)P.slots=Array.from({length:8},(_,i)=>sp.slots[i]??null);if(sp.bag)P.bag=Array.from({length:P.worn.belt==='pouch'?20:16},(_,i)=>sp.bag[i]??null);
  P.wake=0;P.alive=true;P.dying=0;P.hurt=0;P.atk=0;P.grab=0;
  clk=sv.clk;time=clkPhase(clk);dayN=sv.day;Object.assign(WX,sv.wx||{});WX.bolt=null;WX.fl=0;
  gid=sv.gid||0;spawnT=sv.spawnT||0;rexRoar=sv.rexRoar||0;BACK={rex:+(sv.back&&sv.back.rex)||0,spino:+(sv.back&&sv.back.spino)||0};kronoSeen=sv.kronoSeen||0;
@@ -9791,6 +9839,11 @@ function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioCont
  if(placing)endPlace();document.body.classList.remove('bagopen');
  const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv()};
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
+function autoSave(){
+ if(NET.role==='guest')return;
+ const ok=SAVES.save(svSlot());
+ if(!ok)toast(svMsg||"Couldn't autosave. Please save manually.");
+ svMsg=''}
 const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  ready:(()=>{try{localStorage.setItem('dinoIsleT','1');localStorage.removeItem('dinoIsleT');return true}catch(e){return false}})(),
  ids(){return['0','1','2','3']},
@@ -9798,7 +9851,8 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
  info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
  save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
-  try{localStorage.setItem(SV_KEY(i),JSON.stringify(svMake()))}catch(e){svMsg="Couldn't save: this browser's storage is full or turned off.";return false}
+  let data;try{data=JSON.stringify(svMake())}catch(e){logEv('save failed '+e.message);svMsg="Couldn't prepare the save. Please try again.";return false}
+  try{localStorage.setItem(SV_KEY(i),data)}catch(e){svMsg="Couldn't save. Browser storage is full or disabled.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
  load(i){i=String(i);if(!ready){PENDLOAD=i;return}const d=this.read(i);if(!d)return;
   if(d.size!==WSIZE||d.look!==LOOK){try{sessionStorage.setItem('tcLoad',i)}catch(e){}reloadWith(d.size,d.look);return}
@@ -10231,14 +10285,14 @@ function lmUnder(x,y,rx,ry,ang){const c=Math.cos(ang),s=Math.sin(ang),R0=Math.ma
 /* clearing the ground: what was there stays in the list of things the world made, it just isn't anywhere: no longer on
    its tile, so it is neither drawn nor in the way. grass: also hide the grass and reeds (bones keep theirs, growing up
    through them) */
-function lmClear(x,y,rx,ry,ang,grass){for(const p of lmUnder(x,y,rx,ry,ang)){if(!LMCLR.has(p.k))continue;const k=Math.floor(p.y)*N+Math.floor(p.x),L=pg[k];if(L){const i=L.indexOf(p);if(i>=0)L.splice(i,1)}p.lmc=1}
+function lmClear(x,y,rx,ry,ang,grass){for(const p of lmUnder(x,y,rx,ry,ang)){if(!LMCLR.has(p.k))continue;const k=Math.floor(p.y)*N+Math.floor(p.x),L=pg[k];if(L){const i=L.indexOf(p);if(i>=0)L.splice(i,1)}p.lmc=1;MTR_HIDDEN.add(p)}
  if(grass){const c=Math.cos(ang),s=Math.sin(ang),R0=Math.max(rx,ry)+1;for(let j=Math.max(0,Math.floor(y-R0));j<=Math.min(N-1,Math.floor(y+R0));j++)for(let q=dgLo(j*N+Math.max(0,Math.floor(x-R0))),e=dgLo(j*N+Math.min(N-1,Math.floor(x+R0))+1);q<e;q++){const d=DS[q],dx=d.x-x,dy=d.y-y,u=(c*dx+s*dy)/(rx+.3),v=(-s*dx+c*dy)/(ry+.3);if(u*u+v*v<1)d.lmc=1}}
  NC.dirty=1}
-function lmGround(LR,q,bio,rx,ry,far){const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*1.25;
+function lmGround(LR,q,bio,rx,ry,far,needRoute=false){const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*1.25;
  for(const strict of[true,false]){let best=null,bn=1e9,found=0;
   for(let t=0;t<8000&&found<14;t++){const a=LR()*TAU,d=Math.sqrt(LR())*R0,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5,an=LR()*TAU;
    if(x<8||y<8||x>N-8||y>N-8)continue;const b=tile(Math.floor(x),Math.floor(y));if(!b||(strict&&bio&&!bio.includes(b)))continue;
-   if(islOf(x,y)!==q||lmNoGo(x,y)||!far(x,y))continue;const n=lmFit(x,y,rx,ry,an);if(n<0)continue;found++;if(n<bn){bn=n;best=[x,y,an]}}
+   if(islOf(x,y)!==q||lmNoGo(x,y)||!far(x,y)||needRoute&&LMRCH&&!LMRCH(x,y))continue;const n=lmFit(x,y,rx,ry,an);if(n<0)continue;found++;if(n<bn){bn=n;best=[x,y,an]}}
   if(best)return best}return null}
 function lmHigh(LR,q,far,rook,bio){if(!PHG)return null;const s=ISL[q],cx=s.x*N,cy=s.y*N,R0=s.r*N*1.25,r=rook?1.9:1.5,C=[];let top=-1;
  const st=Math.max(1,Math.floor(N/450));
@@ -10262,24 +10316,39 @@ function genLandmarks(){LMS=[];ROOKS=[];SVINES=[];GEYS=[];LMI=null;LMC=null;LMP.
    /* nothing grows on the crust or in the mud right round a pool */
    for(const q of[pl,...pl.sub,...(pl.gx!=null?[{x:pl.gx,y:pl.gy,r:.6}]:[])]){const R=q.r+(t==='spring'?3.6:2.2);lmClear(q.x,q.y,R,R,0,true)}}
   else{for(const q of isl){if(at)break;at=t==='look'?lmHigh(LR,q,far,0,bio):t==='rook'?lmHigh(LR,q,far,1,bio):lmGround(LR,q,bio,LMR[t][0],LMR[t][1],far)}
-   if(!at&&(t==='look'||t==='rook'))for(const q of isl){if(at)break;at=lmGround(LR,q,[7,8,6],1.8,1.8,far)}
+   if(!at&&(t==='look'||t==='rook'))for(const q of isl){if(at)break;at=lmGround(LR,q,[7,8,6],1.8,1.8,far,LMV>=3)}
    if(!at)return;const cw=t==='rook'?1.2:t==='look'?.9:0;lmClear(at[0],at[1],LMR[t][0]+cw,LMR[t][1]+cw,at[2],t==='rook'||t==='look')}
   const L={id:LMS.length,t,x:at[0],y:at[1],isl:islOf(at[0],at[1]),nm:name(t),ang:at[2]};LMS.push(L);lmBuild(L,LR)});
- lmMoreLooks(LR,far,name);LMRCH=null;lmReach()}
+ lmMoreLooks(LR,far,name);lmReach()}
 /* a cliff face a vine could go on to get down from high ground (dg322): not a side or back piece, not tiny, no vine yet,
    not in a gully; one level tall; its top on ground in the set given (any of the open tiles just behind it), open
    ground at its foot at its own height, a clear top to step off onto, no vine within 3 tiles and nothing solid at
    either end. Gives its foot and top heights */
 const lmTk=(x,y)=>Math.floor(y)*N+Math.floor(x);
 const lmSolid=(x,y)=>{for(let j=Math.floor(y)-2;j<=Math.floor(y)+2;j++)for(let i=Math.floor(x)-2;i<=Math.floor(x)+2;i++){const L=pg[j*N+i];if(L)for(const o of L){const r=solidR(o);if(r&&Math.hypot(o.x-x,o.y-y)<r+.5)return true}}return false};
-function lmVineFace(c,on){if(c.side||c.back||c.vine||Math.hypot(c.bx-c.ax,c.by-c.ay)<.7||rampZone(c.x,c.y))return null;
+function lmVineFace(c,on,strict=LMV>=3){if(c.side||c.back||c.vine||Math.hypot(c.bx-c.ax,c.by-c.ay)<.7||rampZone(c.x,c.y))return null;
  if(on&&![.4,.8,1.2].some(d=>on.has(lmTk(c.x-c.nx*d,c.y-c.ny*d))))return null;
  const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1);if(h1-h0>CTH*1.5)return null;
  const fx=c.x+c.nx*.55,fy=c.y+c.ny*.55;if(!walk(fx,fy)||Math.abs(cliffH(fx,fy)-h0)>4)return null;
- if(![.3,.45,.6,.75].every(d=>{const x=c.x-c.nx*d,y=c.y-c.ny*d;return walk(x,y)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-h1)<4}))return null;
+ if(strict){
+  /* The player can walk in from the lip. Check the actual landing instead of
+     rejecting an entire cliff because the first fraction of a tile is steep. */
+  const top=vineTop({x:c.x,y:c.y,nx:c.nx,ny:c.ny,h1});
+  if(!top||lmSolid(top.x,top.y)||!pStand(fx,fy))return null;
+  const ends=lmVineEnds(c,true);
+  if(!ends||on&&(!on.has(ends[0])||on.has(ends[1])))return null;
+ }else if(![.3,.45,.6,.75].every(d=>{const x=c.x-c.nx*d,y=c.y-c.ny*d;return walk(x,y)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-h1)<4}))return null;
  if(VINES.some(v=>Math.hypot(v.x-c.x,v.y-c.y)<3)||lmSolid(c.x-c.nx*.35,c.y-c.ny*.35)||lmSolid(fx,fy))return null;return{h0,h1}}
 /* the ends of a vine (or a face that could have one): the first open tile above its top and at its foot */
-function lmVineEnds(v){const t=[.4,.7,1,1.3].map(d=>[v.x-v.nx*d,v.y-v.ny*d]).find(([x,y])=>walk(x,y)),f=[.55,.8,1.1,1.4].map(d=>[v.x+v.nx*d,v.y+v.ny*d]).find(([x,y])=>walk(x,y));return t&&f?[lmTk(...t),lmTk(...f)]:null}
+function lmVineEnds(v,strict=LMV>=3){
+ if(strict){
+  const h0=v.h0??v.h0o??v.lv*CTH,h1=v.h1??v.h1o??(v.lv+(v.tall||1))*CTH;
+  const end=(h,sign)=>{for(const d of [.4,.55,.8,1.1,1.4,1.75]){
+   const k=lmTk(v.x+v.nx*d*sign,v.y+v.ny*d*sign);
+   if(Math.abs(CTHt[k]-h)<6&&walk(k%N+.5,(k/N|0)+.5))return k}
+   return -1};
+  const a=end(h1,-1),b=end(h0,1);return a>=0&&b>=0?[a,b]:null}
+ const t=[.4,.7,1,1.3].map(d=>[v.x-v.nx*d,v.y-v.ny*d]).find(([x,y])=>walk(x,y)),f=[.55,.8,1.1,1.4].map(d=>[v.x+v.nx*d,v.y+v.ny*d]).find(([x,y])=>walk(x,y));return t&&f?[lmTk(...t),lmTk(...f)]:null}
 /* new worlds (LMV 2): a lookout or rookery only goes where you can get to it: on ground joined to the low ground by
    walking (ramps), by vines, or by faces lmReach could put a vine on. The ground is split into pieces once (union-find
    over the tiles), and LMRCH(x,y) says whether a spot's piece is joined to low ground */
@@ -10297,21 +10366,24 @@ function lmReachMap(){if(!PHG||!CTHt)return null;const n=N*N,par=new Int32Array(
    faces; existing vines count both ways): if that never reaches the low ground, a vine is put on a face of that high
    ground, one level tall, foot on open ground, top on the same ground the spire stands on. Then again from there, until
    it connects (two levels: two vines), at most 4. Nothing is moved, so saved worlds still line up */
-function lmReach(){if(!PHG||!CTHt)return;const lowH=CTH*.5,st=new Map();
+function lmReach(sites=LMS,strict=LMV>=3){if(!PHG||!CTHt)return;const lowH=CTH*.5,st=new Map();
  /* a vine joins the first open tile above its top to the first open tile at its foot (both ways) */
- const link=v=>{const e=lmVineEnds(v);if(!e)return;const[a,b]=e;(st.get(a)||st.set(a,[]).get(a)).push(b);(st.get(b)||st.set(b,[]).get(b)).push(a)};for(const v of VINES)link(v);
+ const link=v=>{const e=lmVineEnds(v,strict);if(!e)return;const[a,b]=e;(st.get(a)||st.set(a,[]).get(a)).push(b);(st.get(b)||st.set(b,[]).get(b)).push(a)};for(const v of VINES)link(v);
  const ok=k=>walk(k%N+.5,(k/N|0)+.5);
  const fill=seeds=>{const seen=new Set(),q=[];for(const k of seeds)if(ok(k)&&!seen.has(k)){seen.add(k);q.push(k)}
-  for(let h=0;h<q.length;h++){const k=q[h];if(CTHt[k]<lowH)return{low:1,seen};if(seen.size>60000)return{low:1,seen};const i=k%N,j=k/N|0;
+  for(let h=0;h<q.length;h++){const k=q[h];if(CTHt[k]<lowH)return{low:1,seen};if(seen.size>60000&&!strict)return{low:1,seen};const i=k%N,j=k/N|0;
    for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<1||nj<1||ni>N-2||nj>N-2)continue;const nk=nj*N+ni;if(seen.has(nk)||!ok(nk)||Math.abs(CTHt[k]-CTHt[nk])>26)continue;
     if(di&&dj&&(!ok(j*N+ni)||!ok(nj*N+i)))continue;seen.add(nk);q.push(nk)}
    const E=st.get(k);if(E)for(const nk of E)if(!seen.has(nk)&&ok(nk)){seen.add(nk);q.push(nk)}}
   return{low:0,seen}};
- let added=0;for(const L of LMS){if(L.t!=='look'&&L.t!=='rook')continue;
-  const seeds=[];for(let a=0;a<16;a++)for(const r of[1.6,2.2,2.9]){const x=L.x+Math.cos(a*PI/8)*r,y=L.y+Math.sin(a*PI/8)*r;if(walk(x,y))seeds.push(Math.floor(y)*N+Math.floor(x))}
+ let added=0;for(const L of sites){if(L.t!=='look'&&L.t!=='rook')continue;
+  /* On Apex, start on the actual nest tile. A tile below the lip can be two steps
+     away horizontally but on the wrong side of a cliff. */
+  const apex=L.isl===4&&L.t==='rook';
+  const seeds=apex?[lmTk(L.x,L.y)]:[];if(!apex)for(let a=0;a<16;a++)for(const r of[1.6,2.2,2.9]){const x=L.x+Math.cos(a*PI/8)*r,y=L.y+Math.sin(a*PI/8)*r;if(walk(x,y))seeds.push(Math.floor(y)*N+Math.floor(x))}
   L.rc=0;for(let tries=0;tries<=4;tries++){const R=fill(seeds);if(R.low){L.rc=tries+1;break}if(tries===4)break;
    /* a face whose top is on this ground: the lowest foot first, then the nearest the spire */
-   let best=null,bs=1e9;for(const c of CLS){const f=lmVineFace(c,R.seen);if(!f)continue;const{h0,h1}=f;
+   let best=null,bs=1e9;for(const c of CLS){const f=lmVineFace(c,R.seen,strict);if(!f)continue;const{h0,h1}=f;
     const sc=h0*10+Math.hypot(c.x-L.x,c.y-L.y);if(sc<bs){bs=sc;best={c,h0,h1}}}
    if(!best){logEv('lookout '+L.nm+': no face for a vine, it may be out of reach');break}
    const{c,h0,h1}=best,v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1,lk:1};VINES.push(v);c.vine=v;added++;link(v)}}
@@ -10368,7 +10440,7 @@ CAUSE.tar='Swallowed by the tar pit.';CAUSE.scald='Scalded in a hot spring.';
 /* the map round x,y uncovered out to R tiles */
 function fogReveal(x,y,R){if(!FOG.seen)FOG.seen=new Uint8Array(N*N);const S=FOG.seen;
  for(let j=Math.max(0,Math.floor(y-R));j<=Math.min(N-1,Math.ceil(y+R));j++)for(let i=Math.max(0,Math.floor(x-R));i<=Math.min(N-1,Math.ceil(x+R));i++){const d=Math.hypot(i+.5-x,j+.5-y)/R;if(d>=1)continue;
-  const v=Math.min(255,Math.round((1-d)*4*255)),k=j*N+i;if(v>S[k])S[k]=v}FOG.dirty=1}
+  const v=Math.min(255,Math.round((1-d)*4*255)),k=j*N+i;revealTile(S,k,v)}}
 let lmT=0,lmCT=0;const ROOKT=new Map(),LURE=new Map();
 /* you in a pool (called from the player's update while in water): in the tar you're held fast, struggling, and it pulls
    you under bit by bit; in the spring the warm shallows soak the cold out of you, but the deep water over the vent
@@ -10494,8 +10566,19 @@ function lmMap(g,at,F){if(!LMS.length||!P)return;const fs=Math.round(13*F);
   g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(L.nm,Math.round(X),ty);g.fillStyle='#f3d6b0';g.fillText(L.nm,Math.round(X),ty);g.textAlign='left'}}
 /* how much of each of the five islands (Apex Island its own, dg304) you have seen: land you could stand on, islets counting with the big island
    they lie by */
-function islSeen(){const NI=ISLS.length;if(!LMI){LMI=new Uint8Array(N*N).fill(255);LMC=new Array(NI).fill(0);for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){const q=islMap(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++}}
- const s=new Array(NI).fill(0),S=FOG.seen;if(S)for(let k=0;k<N*N;k++){const q=LMI[k];if(q<NI&&S[k]>128)s[q]++}return s.map((v,q)=>LMC[q]?v/LMC[q]:0)}
+let explored=[];
+/* Build the island totals once during loading, after restoring any saved fog. */
+function initExploration(){
+ const S=FOG.seen;LMI=new Uint8Array(N*N).fill(255);
+ LMC=ISLS.map(()=>0);explored=ISLS.map(()=>0);
+ for(let k=0;k<N*N;k++)if(T[k]&&!BLK[k]){
+  const q=islMap(k%N+.5,((k/N)|0)+.5);LMI[k]=q;LMC[q]++;
+  if(S&&S[k]>128)explored[q]++}}
+function revealTile(S,k,v){
+ if(v<=S[k])return;
+ if(v>128&&S[k]<=128&&LMI&&LMI[k]<explored.length)explored[LMI[k]]++;
+ S[k]=v;FOG.dirty=1}
+function islSeen(){return explored.map((v,q)=>LMC[q]?v/LMC[q]:0)}
 function mapStats(){const el=$('mapSt');if(!el||!P)return;const f=islSeen(),pc=v=>Math.min(100,Math.floor(v*100+.0001)),seen=f.map((v,q)=>[v,q]).filter(([v])=>v>.002),un=f.length-seen.length;
  const fd=LMS.filter(L=>lmGot(L.id)).length;
  el.innerHTML='<p class="lbl">Explored</p>'+seen.map(([v,q])=>`<div class="mi"><span>${ISLS[q]}</span><b>${v>=.97?'Mapped':pc(v)+'%'}</b></div>`).join('')+
@@ -11366,7 +11449,7 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
 function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
  const place=()=>hudFit();
- addEventListener('resize',place);try{new ResizeObserver(place).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
+ addEventListener('resize',place);try{new ResizeObserver(()=>requestAnimationFrame(place)).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
  const ic=()=>{const I=ICO&&ICO.map;if(I){$('bMapI').innerHTML=`<img src="${I.u}" alt="">`}else setTimeout(ic,500)};ic()}}
 /* ===== Co-op (step 3a): hosting, joining, seeing each other; the host's creatures, time and weather on guests =====
    One player hosts their world: their game runs it (creatures, spawning, time, weather) and sends each guest what is
@@ -11653,7 +11736,7 @@ function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))ret
 function netWSet(r,c0,chg){if(chg&&NET.tomb){const t=NET.tomb.get(r);if(t!=null){if(performance.now()-t<5000)return;NET.tomb.delete(r)}}const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
  let p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
- const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
+ svTouch(p);const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
  for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p)}
 function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);
  for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p))delProp(p);if(typeof r==='string')NET.byN.delete(r)}}
@@ -11702,7 +11785,7 @@ function netSndPlay(e){NET.rpl=1;try{const t=e[0];
  else if(t==='s')sfxAt(e[1],e[2],e[3],e[4]);else if(t==='a')nSndAt(e[1],e[2],e[3],e[4],e[5])}catch(_){}NET.rpl=0}
 const netSndNear=(e,x,y)=>{const ex=e[0]==='p'?e[4]:e[0]==='v'?e[4]:e[2],ey=e[0]==='p'?e[5]:e[0]==='v'?e[5]:e[3];return Math.abs(ex-x)<40&&Math.abs(ey-y)<40};
 /* a friend's character is kept in the host's world (their pack, health, journal) and handed back when they come again */
-const netMe=()=>{const s=svPick(P,SV_PP);s.inv=Object.assign({},P.inv);return s};
+const netMe=()=>svPlayer();
 {const m0=svMake;svMake=function(){const s=m0();const mp=NET.mps&&NET.mps.seed===WSEED?Object.assign({},NET.mps.m):{};
  for(const p of PL)if(p.remote&&p.pid&&p.sv)mp[p.pid]=p.sv;for(const id in NET.left)if(NET.left[id].sv)mp[id]=NET.left[id].sv;
  if(Object.keys(mp).length)s.mp=mp;if(NET.death0!=null)s.death=NET.death0;return s}}
@@ -11761,10 +11844,10 @@ addEventListener('keydown',e=>{if(!ASK||e.repeat||/^(INPUT|TEXTAREA)$/.test((e.t
 /* maps: sent whole once on banding, merged (each place the better seen of the two); then each device sees round its bandmates */
 function netSendFog(to){const f=svFog();if(!f)return;if(NET.role==='host'){const w=NET.conns.find(c=>c.pid===to);if(w)w.send({t:'fog',f})}else if(NET.hc)NET.hc.send({t:'fog',to,f})}
 function netFogMerge(str){if(!str)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99}const S=FOG.seen,a=str.split(',').map(Number);let k=0;
- for(let i=0;i+1<a.length;i+=2){const v=a[i]*17,n=a[i+1];if(v>0)for(let j=k,e=Math.min(S.length,k+n);j<e;j++)if(S[j]<v)S[j]=v;k+=n}FOG.dirty=1}
+ for(let i=0;i+1<a.length;i+=2){const v=a[i]*17,n=a[i+1];if(v>0)for(let j=k,e=Math.min(S.length,k+n);j<e;j++)revealTile(S,j,v);k+=n}}
 function netFogAt(x,y){if(!FOG.seen)return;const R=13,S=FOG.seen;
  for(let j=Math.max(0,Math.floor(y-R));j<=Math.min(N-1,Math.ceil(y+R));j++)for(let i=Math.max(0,Math.floor(x-R));i<=Math.min(N-1,Math.ceil(x+R));i++){
-  const d=Math.hypot(i+.5-x,j+.5-y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;if(v>S[k]){S[k]=v;FOG.dirty=1}}}
+  const d=Math.hypot(i+.5-x,j+.5-y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;revealTile(S,k,v)}}
 /* the big map: your bandmates, by name */
 function netMapMarks(g,at,F){if(!NET.role)return;netSpotMarks(g,at,F);for(const p of bandMates()){const[X,Y]=at(p._x??p.x,p._y??p.y),r=Math.max(4,5*F);
  g.beginPath();g.arc(Math.round(X),Math.round(Y),r,0,TAU);g.lineWidth=3;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#7fd0ff';g.fill();
@@ -12287,25 +12370,39 @@ function apxGen(){if(!CRT)return;const r=mkR((WSEED^0x5ea1f00d)|0),C=CRT,Rn=C.Rn
  {const nb=Math.round(5*sq),got=[];for(const p of shuffle(props.filter(p=>p.k==='rock'&&!p.rs&&!p.lmc&&crtZone(p.x,p.y)))){if(got.length>=nb)break;
    if(!spaced(got,p.x,p.y,Rn*.22))continue;p.rs='rockI';p.amt=APX_FE;got.push(p)}}
  /* mounds of buried iron on the low ground */
- for(let i=0,n=Math.round(4*sq),t=0;i<n&&t<4000;t++){const s=apxSpot(r,1.2);if(!s||!spaced(MNDS(),s[0],s[1],Rn*.15))continue;apxMound(s[0],s[1],r);i++}
+ for(let i=0,n=Math.round(4*sq),t=0;i<n&&t<4000;t++){const s=apxSpot(r,1.2);if(!s||!spaced(MOUNDS,s[0],s[1],Rn*.15))continue;apxMound(s[0],s[1],r);i++}
  /* the screaming egg sites */
  if(PHG){const nm=['Shrieking Ledge','Wailing Crag'],at=[];
-  for(let n=0;n<2;n++){const s=apxHigh(r,at,Rn);if(!s)break;at.push(s);lmClear(s[0],s[1],LMR.rook[0]+1.2,LMR.rook[1]+1.2,s[2],true);
-   const L={id:LMS.length,t:'rook',x:s[0],y:s[1],isl:4,nm:nm[n],ang:s[2]};LMS.push(L);lmBuild(L,r);ROOKS[ROOKS.length-1].nq=1}}}
-const MNDS=()=>props.filter(p=>p.k==='imnd');
+  for(let n=0;n<2;n++){const s=apxHigh(r,at,Rn,nm[n]);if(!s)break;at.push(s);lmClear(s[0],s[1],LMR.rook[0]+1.2,LMR.rook[1]+1.2,s[2],true);
+   const L={id:LMS.length,t:'rook',x:s[0],y:s[1],isl:4,nm:nm[n],ang:s[2]};LMS.push(L);lmBuild(L,r);ROOKS[ROOKS.length-1].nq=1;
+   if(LMV>=3)L.rc=s[3]}}}
+const MOUNDS=[];
 /* a spot for a mound: the isle's low ground (badlands floor or rocky ground off the cliff tops), dry and clear */
 function apxSpot(r,clear){const C=CRT,a=r()*TAU,d=(.46+r()*.66)*C.Rn,x=C.x+Math.cos(a)*d,y=C.y+Math.sin(a)*d,t=tile(Math.floor(x),Math.floor(y));
  if(!crtZone(x,y)||(t!==6&&t!==7)||!canStand(x,y,.5)||(PHG&&cliffH(x,y)>6)||!spotFree(x,y,clear)||rampZone(x,y))return null;return[x,y]}
 function apxMound(x,y,r){return addProp({k:'imnd',x,y,v:r()*12|0,sh:0,rg:0,hp:3,ang:r()*TAU})}
-/* a cliff top on the rim with a long drop close by, open enough for a rookery, away from the other one */
-function apxHigh(r,at,Rn){const C=CRT,L=[],st=Math.max(1,Math.floor(N/450));
+/* Layout 3 checks routes before clearing a site. Prefer the rim, then a reachable
+   shelf, then open ground on the island. Older worlds must keep their prop indices. */
+function apxHigh(r,at,Rn,nm){const C=CRT,L=[],shelves=[],ground=[],st=Math.max(1,Math.floor(N/450));
  for(let j=Math.floor(C.y-Rn*1.1);j<C.y+Rn*1.1;j+=st)for(let i=Math.floor(C.x-Rn*1.1);i<C.x+Rn*1.1;i+=st){const x=i+.5,y=j+.5;if(x<8||y<8||x>N-8||y>N-8||!crtZone(x,y)||!walk(x,y))continue;
-  const h=gz(x,y);if(h<CTH-6)continue;let e=0;for(let a=0;a<12&&!e;a++)for(const f of[2.4,3.2,4])if(gz(x+Math.cos(a*PI/6)*f,y+Math.sin(a*PI/6)*f)<h-20){e=1;break}if(e)L.push([x,y])}
- shuffle2(L,r);for(const[x,y]of L.slice(0,900)){if(at.some(q=>Math.hypot(q[0]-x,q[1]-y)<Rn*.7))continue;const an=r()*TAU;if(lmFit(x,y,LMR.rook[0],LMR.rook[1],an)>=0)return[x,y,an]}return null}
+  const h=gz(x,y);if(h<CTH-6){if(LMV>=3&&land(x,y))ground.push([x,y]);continue}let e=0;for(let a=0;a<12&&!e;a++)for(const f of[2.4,3.2,4])if(gz(x+Math.cos(a*PI/6)*f,y+Math.sin(a*PI/6)*f)<h-20){e=1;break}if(e)L.push([x,y]);else if(LMV>=3)shelves.push([x,y])}
+ let blocked=false;
+ for(const pool of LMV>=3?[L,shelves,ground]:[L]){
+  /* Do not add a second lowland nest where there never was a second cliff site. */
+  if(pool===ground&&at.length&&!blocked)break;
+  shuffle2(pool,r);for(const[x,y]of pool.slice(0,900)){
+   if(at.some(q=>Math.hypot(q[0]-x,q[1]-y)<Rn*.7))continue;
+   const an=r()*TAU;if(lmFit(x,y,LMR.rook[0],LMR.rook[1],an)<0)continue;
+   if(LMV<3)return[x,y,an];
+   blocked=true;if(LMRCH&&!LMRCH(x,y))continue;
+   const start=VINES.length,site={t:'rook',isl:4,x,y,nm};lmReach([site]);
+   if(site.rc)return[x,y,an,site.rc];
+   while(VINES.length>start)VINES.pop().c.vine=null}}
+ return null}
 function shuffle2(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 /* ---- iron: mining a boulder, digging a mound, a shower burying more ---- */
-function mineIron(p){if(!(p.amt>0))return;if(room('miron')<1){p.sh=.15;packFull();return}p.amt--;give('miron',1);jrSee('m:rock');burst(p.x,p.y,'#4c505a',7,6);burst(p.x,p.y,'#c8d2de',3,4);
+function mineIron(p){if(!(p.amt>0))return;if(room('miron')<1){p.sh=.15;packFull();return}svTouch(p);p.amt--;give('miron',1);jrSee('m:rock');burst(p.x,p.y,'#4c505a',7,6);burst(p.x,p.y,'#c8d2de',3,4);
  if(!P.apxF){P.apxF=1;toast('Meteorite iron, fused into the rock')}if(p.amt<=0){p.rg=0;puff(p.x,p.y,'dust')}}
 function digMound(p){if(!hasProp(p))return;P.cd=TW.shovel[2];P.atk=.3;swingSnd('axe');
  if((p.hp|0)<=1&&room('miron')<1){packFull();return}
@@ -12316,8 +12413,8 @@ function digMound(p){if(!hasProp(p))return;P.cd=TW.shovel[2];P.atk=.3;swingSnd('
 /* a meteor shower buries a few more on the isle, away from everyone (the host makes them; they reach the others as
    world things) */
 function apxBury(){if(!CRT||!mtrHost())return;const r=R,cap=Math.round(8*Math.sqrt(WSC));let n=2+Math.floor(R()*2);
- for(let t=0;t<600&&n>0&&MNDS().length<cap;t++){const s=apxSpot(r,1.2);if(!s||!spaced2(s[0],s[1]))continue;apxMound(s[0],s[1],r);n--}}
-const spaced2=(x,y)=>MNDS().every(q=>Math.hypot(q.x-x,q.y-y)>CRT.Rn*.12)&&(PL.length?PL:[P]).every(q=>!q||q.x==null||Math.hypot(q.x-x,q.y-y)>20);
+ for(let t=0;t<600&&n>0&&MOUNDS.length<cap;t++){const s=apxSpot(r,1.2);if(!s||!spaced2(s[0],s[1]))continue;apxMound(s[0],s[1],r);n--}}
+const spaced2=(x,y)=>MOUNDS.every(q=>Math.hypot(q.x-x,q.y-y)>CRT.Rn*.12)&&(PL.length?PL:[P]).every(q=>!q||q.x==null||Math.hypot(q.x-x,q.y-y)>20);
 
 /* ---- its animals ---- */
 /* kind, how many in the group, apex (bsz: drawn bigger; hp: times its kind's), shore: lives by the lagoon */
@@ -12811,7 +12908,7 @@ function endBack(){cineClear();const ov=$('endov');ov.classList.remove('on','rol
  P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=a;P.rvx=P.rvy=0;P.row=0;P.riding=1;P.swim=false;P.iv=1;P.cd=.5;END=null;state='play';
  [cam.x,cam.y]=scrF(P);camInit=false;fadeTo(1,0);fadeTo(0,1.6)}
 function endKeep(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();toast('Your canoe is back where you launched it')}
-function endMenu(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();try{SAVES.save(svSlot());svMsg=''}catch(e){}toTitle()}
+function endMenu(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();autoSave();toTitle()}
 function endSkip(){if(END&&END.ph==='roll'&&END.skip){uiSnd('click');muStop(3);endThanks()}}
 /* keys and pad while the ending plays (19-input) */
 function endKey(e){if(!END)return;if(END.ph==='thx'){if(e.code==='Enter'||e.code==='Space'){const f=document.activeElement;if(f&&(f.id==='endKeep'||f.id==='endMenu'))f.click();else endKeep()}

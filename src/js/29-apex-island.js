@@ -75,25 +75,39 @@ function apxGen(){if(!CRT)return;const r=mkR((WSEED^0x5ea1f00d)|0),C=CRT,Rn=C.Rn
  {const nb=Math.round(5*sq),got=[];for(const p of shuffle(props.filter(p=>p.k==='rock'&&!p.rs&&!p.lmc&&crtZone(p.x,p.y)))){if(got.length>=nb)break;
    if(!spaced(got,p.x,p.y,Rn*.22))continue;p.rs='rockI';p.amt=APX_FE;got.push(p)}}
  /* mounds of buried iron on the low ground */
- for(let i=0,n=Math.round(4*sq),t=0;i<n&&t<4000;t++){const s=apxSpot(r,1.2);if(!s||!spaced(MNDS(),s[0],s[1],Rn*.15))continue;apxMound(s[0],s[1],r);i++}
+ for(let i=0,n=Math.round(4*sq),t=0;i<n&&t<4000;t++){const s=apxSpot(r,1.2);if(!s||!spaced(MOUNDS,s[0],s[1],Rn*.15))continue;apxMound(s[0],s[1],r);i++}
  /* the screaming egg sites */
  if(PHG){const nm=['Shrieking Ledge','Wailing Crag'],at=[];
-  for(let n=0;n<2;n++){const s=apxHigh(r,at,Rn);if(!s)break;at.push(s);lmClear(s[0],s[1],LMR.rook[0]+1.2,LMR.rook[1]+1.2,s[2],true);
-   const L={id:LMS.length,t:'rook',x:s[0],y:s[1],isl:4,nm:nm[n],ang:s[2]};LMS.push(L);lmBuild(L,r);ROOKS[ROOKS.length-1].nq=1}}}
-const MNDS=()=>props.filter(p=>p.k==='imnd');
+  for(let n=0;n<2;n++){const s=apxHigh(r,at,Rn,nm[n]);if(!s)break;at.push(s);lmClear(s[0],s[1],LMR.rook[0]+1.2,LMR.rook[1]+1.2,s[2],true);
+   const L={id:LMS.length,t:'rook',x:s[0],y:s[1],isl:4,nm:nm[n],ang:s[2]};LMS.push(L);lmBuild(L,r);ROOKS[ROOKS.length-1].nq=1;
+   if(LMV>=3)L.rc=s[3]}}}
+const MOUNDS=[];
 /* a spot for a mound: the isle's low ground (badlands floor or rocky ground off the cliff tops), dry and clear */
 function apxSpot(r,clear){const C=CRT,a=r()*TAU,d=(.46+r()*.66)*C.Rn,x=C.x+Math.cos(a)*d,y=C.y+Math.sin(a)*d,t=tile(Math.floor(x),Math.floor(y));
  if(!crtZone(x,y)||(t!==6&&t!==7)||!canStand(x,y,.5)||(PHG&&cliffH(x,y)>6)||!spotFree(x,y,clear)||rampZone(x,y))return null;return[x,y]}
 function apxMound(x,y,r){return addProp({k:'imnd',x,y,v:r()*12|0,sh:0,rg:0,hp:3,ang:r()*TAU})}
-/* a cliff top on the rim with a long drop close by, open enough for a rookery, away from the other one */
-function apxHigh(r,at,Rn){const C=CRT,L=[],st=Math.max(1,Math.floor(N/450));
+/* Layout 3 checks routes before clearing a site. Prefer the rim, then a reachable
+   shelf, then open ground on the island. Older worlds must keep their prop indices. */
+function apxHigh(r,at,Rn,nm){const C=CRT,L=[],shelves=[],ground=[],st=Math.max(1,Math.floor(N/450));
  for(let j=Math.floor(C.y-Rn*1.1);j<C.y+Rn*1.1;j+=st)for(let i=Math.floor(C.x-Rn*1.1);i<C.x+Rn*1.1;i+=st){const x=i+.5,y=j+.5;if(x<8||y<8||x>N-8||y>N-8||!crtZone(x,y)||!walk(x,y))continue;
-  const h=gz(x,y);if(h<CTH-6)continue;let e=0;for(let a=0;a<12&&!e;a++)for(const f of[2.4,3.2,4])if(gz(x+Math.cos(a*PI/6)*f,y+Math.sin(a*PI/6)*f)<h-20){e=1;break}if(e)L.push([x,y])}
- shuffle2(L,r);for(const[x,y]of L.slice(0,900)){if(at.some(q=>Math.hypot(q[0]-x,q[1]-y)<Rn*.7))continue;const an=r()*TAU;if(lmFit(x,y,LMR.rook[0],LMR.rook[1],an)>=0)return[x,y,an]}return null}
+  const h=gz(x,y);if(h<CTH-6){if(LMV>=3&&land(x,y))ground.push([x,y]);continue}let e=0;for(let a=0;a<12&&!e;a++)for(const f of[2.4,3.2,4])if(gz(x+Math.cos(a*PI/6)*f,y+Math.sin(a*PI/6)*f)<h-20){e=1;break}if(e)L.push([x,y]);else if(LMV>=3)shelves.push([x,y])}
+ let blocked=false;
+ for(const pool of LMV>=3?[L,shelves,ground]:[L]){
+  /* Do not add a second lowland nest where there never was a second cliff site. */
+  if(pool===ground&&at.length&&!blocked)break;
+  shuffle2(pool,r);for(const[x,y]of pool.slice(0,900)){
+   if(at.some(q=>Math.hypot(q[0]-x,q[1]-y)<Rn*.7))continue;
+   const an=r()*TAU;if(lmFit(x,y,LMR.rook[0],LMR.rook[1],an)<0)continue;
+   if(LMV<3)return[x,y,an];
+   blocked=true;if(LMRCH&&!LMRCH(x,y))continue;
+   const start=VINES.length,site={t:'rook',isl:4,x,y,nm};lmReach([site]);
+   if(site.rc)return[x,y,an,site.rc];
+   while(VINES.length>start)VINES.pop().c.vine=null}}
+ return null}
 function shuffle2(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 /* ---- iron: mining a boulder, digging a mound, a shower burying more ---- */
-function mineIron(p){if(!(p.amt>0))return;if(room('miron')<1){p.sh=.15;packFull();return}p.amt--;give('miron',1);jrSee('m:rock');burst(p.x,p.y,'#4c505a',7,6);burst(p.x,p.y,'#c8d2de',3,4);
+function mineIron(p){if(!(p.amt>0))return;if(room('miron')<1){p.sh=.15;packFull();return}svTouch(p);p.amt--;give('miron',1);jrSee('m:rock');burst(p.x,p.y,'#4c505a',7,6);burst(p.x,p.y,'#c8d2de',3,4);
  if(!P.apxF){P.apxF=1;toast('Meteorite iron, fused into the rock')}if(p.amt<=0){p.rg=0;puff(p.x,p.y,'dust')}}
 function digMound(p){if(!hasProp(p))return;P.cd=TW.shovel[2];P.atk=.3;swingSnd('axe');
  if((p.hp|0)<=1&&room('miron')<1){packFull();return}
@@ -104,8 +118,8 @@ function digMound(p){if(!hasProp(p))return;P.cd=TW.shovel[2];P.atk=.3;swingSnd('
 /* a meteor shower buries a few more on the isle, away from everyone (the host makes them; they reach the others as
    world things) */
 function apxBury(){if(!CRT||!mtrHost())return;const r=R,cap=Math.round(8*Math.sqrt(WSC));let n=2+Math.floor(R()*2);
- for(let t=0;t<600&&n>0&&MNDS().length<cap;t++){const s=apxSpot(r,1.2);if(!s||!spaced2(s[0],s[1]))continue;apxMound(s[0],s[1],r);n--}}
-const spaced2=(x,y)=>MNDS().every(q=>Math.hypot(q.x-x,q.y-y)>CRT.Rn*.12)&&(PL.length?PL:[P]).every(q=>!q||q.x==null||Math.hypot(q.x-x,q.y-y)>20);
+ for(let t=0;t<600&&n>0&&MOUNDS.length<cap;t++){const s=apxSpot(r,1.2);if(!s||!spaced2(s[0],s[1]))continue;apxMound(s[0],s[1],r);n--}}
+const spaced2=(x,y)=>MOUNDS.every(q=>Math.hypot(q.x-x,q.y-y)>CRT.Rn*.12)&&(PL.length?PL:[P]).every(q=>!q||q.x==null||Math.hypot(q.x-x,q.y-y)>20);
 
 /* ---- its animals ---- */
 /* kind, how many in the group, apex (bsz: drawn bigger; hp: times its kind's), shore: lives by the lagoon */

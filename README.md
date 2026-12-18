@@ -124,3 +124,4 @@ The sounds come from licensed libraries for use inside this game only. They are 
 - `size=small|medium|large|xl` builds that size when going straight into a game
 - `nocliffs` turns cliffs off (for testing); worlds from saves made before cliffs stay flat anyway
 - `perf` shows the performance readout
+- `animaldebug` enables detailed creature logs and T-rex GPU checks. Tapping the compass five times also enables these checks while animal markers are visible.

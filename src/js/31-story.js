@@ -401,7 +401,7 @@ function endBack(){cineClear();const ov=$('endov');ov.classList.remove('on','rol
  P.x=P.rx=x;P.y=P.ry=y;P.ra=P.ang=a;P.rvx=P.rvy=0;P.row=0;P.riding=1;P.swim=false;P.iv=1;P.cd=.5;END=null;state='play';
  [cam.x,cam.y]=scrF(P);camInit=false;fadeTo(1,0);fadeTo(0,1.6)}
 function endKeep(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();toast('Your canoe is back where you launched it')}
-function endMenu(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();try{SAVES.save(svSlot());svMsg=''}catch(e){}toTitle()}
+function endMenu(){if(!END||END.ph!=='thx')return;uiSnd('click');endBack();autoSave();toTitle()}
 function endSkip(){if(END&&END.ph==='roll'&&END.skip){uiSnd('click');muStop(3);endThanks()}}
 /* keys and pad while the ending plays (19-input) */
 function endKey(e){if(!END)return;if(END.ph==='thx'){if(e.code==='Enter'||e.code==='Space'){const f=document.activeElement;if(f&&(f.id==='endKeep'||f.id==='endMenu'))f.click();else endKeep()}

@@ -204,7 +204,7 @@ function touchLayout(){const B=document.body,t=B.classList.contains('touch'),hud
  if(t)bagAlign()
  /* held upright: pause, and wait for the phone to turn */
  if(t&&innerHeight>innerWidth&&state==='play')pause()}
-try{new ResizeObserver(()=>touchLayout()).observe($('hotbar'))}catch(e){}
+try{new ResizeObserver(()=>requestAnimationFrame(touchLayout)).observe($('hotbar'))}catch(e){}
 /* and checked once a second while playing on a touch screen (the hotbar can move without changing size) */
 setInterval(()=>{if(document.body.classList.contains('touch')&&(state==='play'||state==='bag'||state==='craft'))bagAlign()},1000);addEventListener('resize',()=>touchLayout());
 setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
@@ -225,7 +225,7 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* the best day is still recorded (dinoIsleBest) but no longer shown on the main menu */
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */
-function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'');location.reload()}
+function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');location.reload()}
 /* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
    your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
    the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */

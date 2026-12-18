@@ -552,5 +552,5 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
 function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
  const place=()=>hudFit();
- addEventListener('resize',place);try{new ResizeObserver(place).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
+ addEventListener('resize',place);try{new ResizeObserver(()=>requestAnimationFrame(place)).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
  const ic=()=>{const I=ICO&&ICO.map;if(I){$('bMapI').innerHTML=`<img src="${I.u}" alt="">`}else setTimeout(ic,500)};ic()}}

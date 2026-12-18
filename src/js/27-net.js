@@ -283,7 +283,7 @@ function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))ret
 function netWSet(r,c0,chg){if(chg&&NET.tomb){const t=NET.tomb.get(r);if(t!=null){if(performance.now()-t<5000)return;NET.tomb.delete(r)}}const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
  let p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
- const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
+ svTouch(p);const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
  for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p)}
 function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);
  for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p))delProp(p);if(typeof r==='string')NET.byN.delete(r)}}
@@ -332,7 +332,7 @@ function netSndPlay(e){NET.rpl=1;try{const t=e[0];
  else if(t==='s')sfxAt(e[1],e[2],e[3],e[4]);else if(t==='a')nSndAt(e[1],e[2],e[3],e[4],e[5])}catch(_){}NET.rpl=0}
 const netSndNear=(e,x,y)=>{const ex=e[0]==='p'?e[4]:e[0]==='v'?e[4]:e[2],ey=e[0]==='p'?e[5]:e[0]==='v'?e[5]:e[3];return Math.abs(ex-x)<40&&Math.abs(ey-y)<40};
 /* a friend's character is kept in the host's world (their pack, health, journal) and handed back when they come again */
-const netMe=()=>{const s=svPick(P,SV_PP);s.inv=Object.assign({},P.inv);return s};
+const netMe=()=>svPlayer();
 {const m0=svMake;svMake=function(){const s=m0();const mp=NET.mps&&NET.mps.seed===WSEED?Object.assign({},NET.mps.m):{};
  for(const p of PL)if(p.remote&&p.pid&&p.sv)mp[p.pid]=p.sv;for(const id in NET.left)if(NET.left[id].sv)mp[id]=NET.left[id].sv;
  if(Object.keys(mp).length)s.mp=mp;if(NET.death0!=null)s.death=NET.death0;return s}}
@@ -391,10 +391,10 @@ addEventListener('keydown',e=>{if(!ASK||e.repeat||/^(INPUT|TEXTAREA)$/.test((e.t
 /* maps: sent whole once on banding, merged (each place the better seen of the two); then each device sees round its bandmates */
 function netSendFog(to){const f=svFog();if(!f)return;if(NET.role==='host'){const w=NET.conns.find(c=>c.pid===to);if(w)w.send({t:'fog',f})}else if(NET.hc)NET.hc.send({t:'fog',to,f})}
 function netFogMerge(str){if(!str)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99}const S=FOG.seen,a=str.split(',').map(Number);let k=0;
- for(let i=0;i+1<a.length;i+=2){const v=a[i]*17,n=a[i+1];if(v>0)for(let j=k,e=Math.min(S.length,k+n);j<e;j++)if(S[j]<v)S[j]=v;k+=n}FOG.dirty=1}
+ for(let i=0;i+1<a.length;i+=2){const v=a[i]*17,n=a[i+1];if(v>0)for(let j=k,e=Math.min(S.length,k+n);j<e;j++)revealTile(S,j,v);k+=n}}
 function netFogAt(x,y){if(!FOG.seen)return;const R=13,S=FOG.seen;
  for(let j=Math.max(0,Math.floor(y-R));j<=Math.min(N-1,Math.ceil(y+R));j++)for(let i=Math.max(0,Math.floor(x-R));i<=Math.min(N-1,Math.ceil(x+R));i++){
-  const d=Math.hypot(i+.5-x,j+.5-y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;if(v>S[k]){S[k]=v;FOG.dirty=1}}}
+  const d=Math.hypot(i+.5-x,j+.5-y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;revealTile(S,k,v)}}
 /* the big map: your bandmates, by name */
 function netMapMarks(g,at,F){if(!NET.role)return;netSpotMarks(g,at,F);for(const p of bandMates()){const[X,Y]=at(p._x??p.x,p._y??p.y),r=Math.max(4,5*F);
  g.beginPath();g.arc(Math.round(X),Math.round(Y),r,0,TAU);g.lineWidth=3;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#7fd0ff';g.fill();
