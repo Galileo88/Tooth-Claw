@@ -48,7 +48,6 @@
 /* every row's buttons on the same four columns,so a two- or three-button row lines up under the four-button ones */
 .mopts .segs{display:grid;grid-template-columns:repeat(4,1fr)}
 /* phones have no XL world size: New Game's rows are 3 wide there, and the panel narrower to match */
-#newgame:not(:has([data-size="xl"])) .mopts .segs{grid-template-columns:repeat(3,1fr)}#newgame:not(:has([data-size="xl"])) .mpanel{width:680px!important}
 @media(max-height:620px){.mopts{row-gap:9px;column-gap:14px}}
 @media(max-height:460px){.mopts{row-gap:6px;column-gap:12px}}
 @media(max-height:315px){.mopts{row-gap:4px}}
@@ -127,7 +126,7 @@
 
 #options [data-op][hidden]{display:none!important}
 /* Options: every tab the same size (it scrolls inside), the Player tab in ordinary-sized text */
-#options .mpanel{width:760px!important}
+#options .mpanel{width:1060px!important}
 /* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
    outline isn't cut off (dg202) */
 #options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
@@ -147,11 +146,6 @@
 #options #ctlRows .row span:last-child{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .seg:disabled{opacity:.55;cursor:default}
 /* World settings (New Game and Options, Game): one setting a row in both, so none get lost beside another (dg201b) */
-#newgame .mopts>div:not(.wsw):not(.wsr) .segs,.mopts .wsr.full .segs{grid-column:2/-1}
-.mopts .wsw,.mopts .wsr{display:contents}
-#newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
-/* Options, Game: one setting a row (it scrolls on a small screen) */
-#options [data-op=game]{align-content:start}
 #optTabs .tab[hidden]{display:none!important}
 .mb.prs{border-image-source:var(--m-sel);color:#fff4dc;transform:translateY(2px)}
 .ctip{position:fixed;z-index:99;transform:translate(-50%,-100%);pointer-events:none;padding:4px 10px;background:#2a231c;border:2px solid #6b5a44;color:#fff4dc;font-size:16px;white-space:nowrap;animation:ctip 1.3s ease-out forwards}
@@ -160,7 +154,7 @@ body.pad #coPCcopy{display:none}
 /* Options: a tab's content sits in the middle of the space under the tabs (from the top when there's more than fits) */
 #options [data-op=pl]{display:flex;flex-direction:column}
 #options [data-op=pl]::before,#options [data-op=pl]::after{content:'';flex:1 1 0}/* equal spacers above and below: centred, and from the top when it doesn't fit */
-#options [data-op=snd],#options [data-op=game]{align-content:safe center}
+
 #options [data-op=pl] .cost:empty{display:none}
 
 /* Options, Controls (dg202): every key the same width, its action beside it in at most two lines that fit the row */
@@ -186,3 +180,51 @@ body.pad #coPCcopy{display:none}
 .cwr{display:flex;gap:8px;align-items:stretch}.cwr .cwb{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:.35em;padding-left:14px;padding-right:14px}
 .cwr .cwn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cwr .cwd{flex:none;white-space:nowrap;opacity:.85}
 .cwr [data-cwx]{flex:none;width:auto;min-width:96px;padding-left:12px;padding-right:12px;white-space:nowrap}
+
+/* the C layout (dg318): New Game and Options, World as groups in three columns (Player in two). Each setting is one
+   row: its name, then a ‹ value › picker or an on / off switch. The lines between columns and under the group names
+   are the same carved line */
+#newgame .mpanel{width:1060px}
+@media(max-height:620px){#options .mpanel{width:980px!important}#newgame .mpanel{width:980px}}
+@media(max-height:460px) and (orientation:landscape){#options .mpanel{width:900px!important}#newgame .mpanel{width:900px}}
+.ohd{display:flex;align-items:center;gap:18px}.ohd h2{flex:none;margin:0!important}.ohd .tabs{flex:1;margin:0!important}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));--pw:190px;--cln:rgba(20,14,10,.5);--cll:rgba(255,236,200,.08)}
+.cgrid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ccol{display:flex;flex-direction:column;gap:var(--cgap,6px);min-width:0;padding:0 var(--cpx,18px)}
+.ccol:first-child{padding-left:0}.ccol:last-child{padding-right:0}
+.ccol+.ccol{border-left:2px solid var(--cln);box-shadow:inset 1px 0 0 var(--cll)}
+.cgh{margin:0;padding-bottom:3px;font-size:var(--cgs,16px);letter-spacing:.12em;text-transform:uppercase;color:#e8a96c;text-shadow:0 2px 0 #1b1611;border-bottom:2px solid var(--cln);box-shadow:0 1px 0 var(--cll)}
+.ccol .cgh:not(:first-child){margin-top:var(--cgt,12px)}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:var(--ch,46px)}
+.cl{margin:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cls,20px);color:#e6dcc4;text-shadow:0 2px 0 #1b1611}
+.pick{flex:0 1 var(--pw);min-width:calc(var(--ch,46px)*2.6);display:flex;height:100%}.crow .cl{flex-shrink:0;max-width:62%}
+.pick .pkb{flex:none;width:calc(var(--ch,46px)*.85);height:100%;padding:0;display:flex;align-items:center;justify-content:center}
+.pick .pkb svg{width:calc(var(--ch,46px)*.2);height:auto;display:block}.pick .pkb.nx svg{transform:scaleX(-1)}
+.pkv{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;margin:0 -2px;font-weight:400;font-size:var(--cvs,18px);color:#fff4dc;text-shadow:0 2px 0 #1b1611;white-space:nowrap;overflow:hidden;background:#2a221a;box-shadow:inset 0 3px 0 rgba(0,0,0,.35),inset 0 -2px 0 rgba(255,236,200,.06)}
+.crow .tog{flex:none;width:calc(var(--ch,46px)*2.3);height:100%;padding:0;position:relative}
+/* the switch: a stone nub that slides, with the word beside it (Off, or On in the orange) */
+.tog::before{content:'Off';position:absolute;top:50%;right:9%;transform:translateY(-50%);font-size:var(--cvs,18px);line-height:1;color:#b9ab8e}
+.tog.on::before{content:'On';right:auto;left:11%;color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
+.tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
+.tog.on i{left:53%;background-color:#c68b52}
+#ngWS,#optWS{min-height:0}
+#ngNote{margin:0;text-align:center}
+#options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
+/* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
+.cgrid.c1{grid-template-columns:minmax(0,1fr)}
+#optSnd .cgrid{width:min(100%,540px);margin:0 auto;--pw:360px;--cgt:18px;--ch:56px;--cls:22px;--cvs:20px;--cgap:8px}
+@media(max-height:620px){#optSnd .cgrid{--ch:46px;--cls:19px;--cvs:17px;--cgap:6px}}
+@media(max-height:620px){#optSnd .cgrid{width:min(100%,470px);--pw:310px}}
+@media(max-height:460px) and (orientation:landscape){#optSnd .cgrid{width:min(100%,390px);--pw:260px;--ch:38px;--cls:16px;--cvs:15px;--cgap:5px;--cgt:10px}}
+@media(max-height:400px) and (orientation:landscape){#optSnd .cgrid{--ch:32px;--cgt:6px}}#optSnd .crow .cl{max-width:40%}
+.pkv .vm{display:flex;align-items:flex-end;gap:calc(var(--ch,46px)*.08);height:calc(var(--ch,46px)*.42);margin-right:calc(var(--ch,46px)*.3)}
+.pkv .vm i{width:calc(var(--ch,46px)*.16);background:#4d4237;box-shadow:0 2px 0 #1b1611}.pkv .vm i:nth-child(1){height:45%}.pkv .vm i:nth-child(2){height:72%}.pkv .vm i:nth-child(3){height:100%}
+.pkv .vm i.on{background:#e8a96c}
+#optWSn{margin:0}
+/* Player */
+#optPl .ccol{gap:6px}#optPl .cl{font-size:var(--cls,20px);margin-top:4px}#optPl .msub.small{font-size:16px}
+#optPl .cline{display:flex;gap:8px}#optPl .cline>.cocodein,#optPl .cline>.pcw{flex:1;min-width:0}
+@media(max-height:620px){.cgrid{--ch:40px;--pw:180px;--cls:18px;--cvs:17px;--cgs:14px;--cgap:4px;--cgt:9px}}
+@media(max-height:460px) and (orientation:landscape){.cgrid{--ch:30px;--pw:142px;--cls:15px;--cvs:14px;--cgs:12px;--cgap:3px;--cgt:6px;--cpx:12px}.crow{gap:6px}.ohd{gap:12px}#optPl .msub.small{font-size:13px}}
+@media(max-height:460px) and (orientation:landscape) and (max-width:760px){.cgrid{--pw:126px;--cls:13px;--cvs:12px;--cpx:8px}.cgrid:not(.c1):not(.c2){grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,.85fr)}#optPl .cocodein{font-size:15px!important;letter-spacing:1px!important}}
+@media(max-height:315px) and (orientation:landscape){.cgrid{--ch:26px}}

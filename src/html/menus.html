@@ -17,15 +17,10 @@
   </div>
 </section>
 <section id="newgame" class="ov menu">
-  <div class="tablet mpanel" style="width:840px">
+  <div class="tablet mpanel">
     <h2>New Game</h2>
-    <div class="mbody mscroll mopts">
-    <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
-    <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
-    <div id="ngDeath"><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
-    <div id="ngWS" class="wsw"></div>
-    <p id="ngNote" class="msub" style="grid-column:1/-1;margin:0"></p>
-    </div>
+    <div id="ngWS" class="mbody mscroll"></div>
+    <p id="ngNote" class="msub small"></p>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
   </div>
 </section>
@@ -61,18 +56,10 @@
   </div>
 </section>
 <section id="options" class="ov menu">
-  <div class="tablet mpanel" style="width:860px">
-    <h2>Options</h2>
-    <div class="tabs" role="tablist" id="optTabs"><button class="tab on" data-otab="snd" role="tab">Sound</button><button class="tab" data-otab="game" role="tab">Game</button><button class="tab" data-otab="ctl" role="tab">Controls</button><button class="tab" data-otab="pl" role="tab">Player</button></div>
-    <div class="mbody mscroll mopts" data-op="snd">
-    <div><p class="lbl">Master</p><div class="segs" role="radiogroup" aria-label="Master volume"><button class="seg" data-vol="m:0" role="radio">Off</button><button class="seg" data-vol="m:1" role="radio">Low</button><button class="seg" data-vol="m:2" role="radio">Med</button><button class="seg" data-vol="m:3" role="radio">High</button></div></div>
-    <div><p class="lbl">Music</p><div class="segs" role="radiogroup" aria-label="Music volume"><button class="seg" data-vol="mu:0" role="radio">Off</button><button class="seg" data-vol="mu:1" role="radio">Low</button><button class="seg" data-vol="mu:2" role="radio">Med</button><button class="seg" data-vol="mu:3" role="radio">High</button></div></div>
-    <div><p class="lbl">Effects</p><div class="segs" role="radiogroup" aria-label="Effects volume"><button class="seg" data-vol="fx:0" role="radio">Off</button><button class="seg" data-vol="fx:1" role="radio">Low</button><button class="seg" data-vol="fx:2" role="radio">Med</button><button class="seg" data-vol="fx:3" role="radio">High</button></div></div>
-    <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
-    </div>
-    <div class="mbody mscroll mopts" data-op="game" hidden>
-    <div id="optWS" class="wsw"></div><p id="optWSn" class="msub" style="grid-column:1/-1;margin:0"></p>
-    </div>
+  <div class="tablet mpanel">
+    <div class="ohd"><h2>Options</h2><div class="tabs" role="tablist" id="optTabs"><button class="tab on" data-otab="snd" role="tab">Sound</button><button class="tab" data-otab="game" role="tab">World</button><button class="tab" data-otab="ctl" role="tab">Controls</button><button class="tab" data-otab="pl" role="tab">Player</button></div></div>
+    <div class="mbody mscroll" data-op="snd"><div id="optSnd"></div></div>
+    <div class="mbody mscroll" data-op="game" hidden><div id="optWS"></div><p id="optWSn" class="msub small"></p></div>
     <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
     <div id="ctlRows" class="recess mscroll" role="tabpanel"></div></div>
     <div class="mbody mscroll" data-op="pl" hidden><div id="optPl"></div><p class="msub cost"></p></div>

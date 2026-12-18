@@ -26,11 +26,32 @@ let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=J
 /* world settings: one a row on New Game and in Options (dg201b); the 4th element marks a row that spans every column */
 const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],['lmq','Landmarks on map',[[0,'Off'],[1,'On']]],
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
-function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
+/* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
+   (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
+const CG_X={size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Player',[['man','Man'],['woman','Woman']]],death:['When you die',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
+const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
+const CG_NG=[[['Island',['dif','size','day']],['You',['look','death']]],[['Danger',['dmg','aw','inf']],['Friends',['pvp','nm']]],[['Map',['map','comp','lmq']]]];
+const CG_OP=[[['Island',['dif','day']],['Friends',['pvp','nm']]],[['Danger',['dmg','aw','inf']]],[['Map',['map','comp','lmq']]]];
+const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v1H2zM1 1h2v1H1zM0 2h2v1H0zM0 3h1v1H0zM0 4h2v1H0zM1 5h2v1H1zM2 6h2v1H2z"/></svg>';
+const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
+function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
+const cgTog=k=>{const o=cgDef(k)[1];return o.length===2&&o.every(([v])=>v===0||v===1)};
+function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
+function cgVal(k,ng){return k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
+function cgSync(root,ng,lock){if(!root)return;
+ for(const e of root.querySelectorAll('[data-pv]')){const k=e.dataset.pv,o=cgDef(k)[1].find(([v])=>String(v)===String(cgVal(k,ng)));if(k[1]==='.'){const n=+cgVal(k,ng);e.innerHTML='<span class="vm">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>'+(o?o[1]:'')}else e.textContent=o?o[1]:''}
+ for(const b of root.querySelectorAll('[data-tg]')){const on=!!+cgVal(b.dataset.tg,ng);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}
+ for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock}
+/* a picker's arrow: the next (or last) choice; Custom difficulty is only ever reached by changing a setting */
+function cgStep(k,d,ng){const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=String(cgVal(k,ng));let i=o.findIndex(([v])=>String(v)===cur);
+ /* volume stops at Off and High; everything else goes round */
+ if(k[1]==='.'){volSet(k.slice(2),Math.max(0,Math.min(3,i+d)));optSync();return}if(i<0)i=d>0?-1:o.length;
+ const v=o[(i+d+o.length)%o.length][0];if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
+function cgFlip(k,ng){wsPick(k,+cgVal(k,ng)?0:1,ng)}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
-function wsSegs(root,T,lock){for(const b of root.querySelectorAll('[data-ws]')){const[k,v]=b.dataset.ws.split(':'),on=String(T[k])===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}}
-for(const id of ['ngWS','optWS']){const e=$(id);if(e)e.innerHTML=wsHTML()}
+{const a=$('ngWS'),b=$('optWS'),c=$('optSnd');if(a)a.innerHTML=cgHTML(CG_NG);if(b)b.innerHTML=cgHTML(CG_OP);if(c)c.innerHTML=cgHTML(CG_SND)}
+
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
    one, every save of that world is deleted (see die) */
 const svSlot=()=>'0';
@@ -52,12 +73,12 @@ function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelecto
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
 setInterval(fitTitle,1500);{const t=document.getElementById('title');if(t)new MutationObserver(()=>setTimeout(fitTitle,0)).observe(t,{attributes:true,attributeFilter:['class']})}
-function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
-function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
+function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'World size, player and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['X (inventory)','Move to bag / hotbar'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['Start','Pause']],

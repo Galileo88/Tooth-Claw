@@ -130,6 +130,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.pk){const[k,d]=b.dataset.pk.split(':');cgStep(k,+d,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.tg){cgFlip(b.dataset.tg,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.ws){const[k,v]=b.dataset.ws.split(':');wsPick(k,/^\d$/.test(v)?+v:v,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.otab)optTab(b.dataset.otab);
  else if(b.dataset.tab)ctlTab(b.dataset.tab);

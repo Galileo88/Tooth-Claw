@@ -681,15 +681,10 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
   </div>
 </section>
 <section id="newgame" class="ov menu">
-  <div class="tablet mpanel" style="width:840px">
+  <div class="tablet mpanel">
     <h2>New Game</h2>
-    <div class="mbody mscroll mopts">
-    <div><p class="lbl">World size</p><div class="segs" role="radiogroup" aria-label="World size"><button class="seg" data-size="small" role="radio">Small</button><button class="seg" data-size="medium" role="radio">Medium</button><button class="seg" data-size="large" role="radio">Large</button><button class="seg" data-size="xl" role="radio">X-Large</button></div></div>
-    <div><p class="lbl">Player</p><div class="segs" role="radiogroup" aria-label="Player"><button class="seg" data-look="man" role="radio">Man</button><button class="seg" data-look="woman" role="radio">Woman</button></div></div>
-    <div id="ngDeath"><p class="lbl">When you die</p><div class="segs" role="radiogroup" aria-label="When you die"><button class="seg" data-death="reload" role="radio">Reload save</button><button class="seg" data-death="things" role="radio">Drop bag</button><button class="seg" data-death="perma" role="radio">Permadeath</button></div></div>
-    <div id="ngWS" class="wsw"></div>
-    <p id="ngNote" class="msub" style="grid-column:1/-1;margin:0"></p>
-    </div>
+    <div id="ngWS" class="mbody mscroll"></div>
+    <p id="ngNote" class="msub small"></p>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
   </div>
 </section>
@@ -725,18 +720,10 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
   </div>
 </section>
 <section id="options" class="ov menu">
-  <div class="tablet mpanel" style="width:860px">
-    <h2>Options</h2>
-    <div class="tabs" role="tablist" id="optTabs"><button class="tab on" data-otab="snd" role="tab">Sound</button><button class="tab" data-otab="game" role="tab">Game</button><button class="tab" data-otab="ctl" role="tab">Controls</button><button class="tab" data-otab="pl" role="tab">Player</button></div>
-    <div class="mbody mscroll mopts" data-op="snd">
-    <div><p class="lbl">Master</p><div class="segs" role="radiogroup" aria-label="Master volume"><button class="seg" data-vol="m:0" role="radio">Off</button><button class="seg" data-vol="m:1" role="radio">Low</button><button class="seg" data-vol="m:2" role="radio">Med</button><button class="seg" data-vol="m:3" role="radio">High</button></div></div>
-    <div><p class="lbl">Music</p><div class="segs" role="radiogroup" aria-label="Music volume"><button class="seg" data-vol="mu:0" role="radio">Off</button><button class="seg" data-vol="mu:1" role="radio">Low</button><button class="seg" data-vol="mu:2" role="radio">Med</button><button class="seg" data-vol="mu:3" role="radio">High</button></div></div>
-    <div><p class="lbl">Effects</p><div class="segs" role="radiogroup" aria-label="Effects volume"><button class="seg" data-vol="fx:0" role="radio">Off</button><button class="seg" data-vol="fx:1" role="radio">Low</button><button class="seg" data-vol="fx:2" role="radio">Med</button><button class="seg" data-vol="fx:3" role="radio">High</button></div></div>
-    <div><p class="lbl">Ambience</p><div class="segs" role="radiogroup" aria-label="Ambience volume"><button class="seg" data-vol="amb:0" role="radio">Off</button><button class="seg" data-vol="amb:1" role="radio">Low</button><button class="seg" data-vol="amb:2" role="radio">Med</button><button class="seg" data-vol="amb:3" role="radio">High</button></div></div>
-    </div>
-    <div class="mbody mscroll mopts" data-op="game" hidden>
-    <div id="optWS" class="wsw"></div><p id="optWSn" class="msub" style="grid-column:1/-1;margin:0"></p>
-    </div>
+  <div class="tablet mpanel">
+    <div class="ohd"><h2>Options</h2><div class="tabs" role="tablist" id="optTabs"><button class="tab on" data-otab="snd" role="tab">Sound</button><button class="tab" data-otab="game" role="tab">World</button><button class="tab" data-otab="ctl" role="tab">Controls</button><button class="tab" data-otab="pl" role="tab">Player</button></div></div>
+    <div class="mbody mscroll" data-op="snd"><div id="optSnd"></div></div>
+    <div class="mbody mscroll" data-op="game" hidden><div id="optWS"></div><p id="optWSn" class="msub small"></p></div>
     <div data-op="ctl" hidden><div class="tabs" role="tablist" id="ctlTabs"><button class="tab on" data-tab="kb" role="tab">Keyboard</button><button class="tab" data-tab="gp" role="tab">Gamepad</button><button class="tab" data-tab="tc" role="tab">Touch</button></div>
     <div id="ctlRows" class="recess mscroll" role="tabpanel"></div></div>
     <div class="mbody mscroll" data-op="pl" hidden><div id="optPl"></div><p class="msub cost"></p></div>
@@ -9636,11 +9623,32 @@ let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=J
 /* world settings: one a row on New Game and in Options (dg201b); the 4th element marks a row that spans every column */
 const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],['lmq','Landmarks on map',[[0,'Off'],[1,'On']]],
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
-function wsHTML(){return WS_ROWS.map(([k,l,o,f])=>`<div class="wsr${f?' full':''}"><p class="lbl">${l}</p><div class="segs" role="radiogroup" aria-label="${l}">${o.map(([v,t])=>`<button class="seg" data-ws="${k}:${v}" role="radio">${t}</button>`).join('')}</div></div>`).join('')}
+/* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
+   (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
+const CG_X={size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Player',[['man','Man'],['woman','Woman']]],death:['When you die',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
+const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
+const CG_NG=[[['Island',['dif','size','day']],['You',['look','death']]],[['Danger',['dmg','aw','inf']],['Friends',['pvp','nm']]],[['Map',['map','comp','lmq']]]];
+const CG_OP=[[['Island',['dif','day']],['Friends',['pvp','nm']]],[['Danger',['dmg','aw','inf']]],[['Map',['map','comp','lmq']]]];
+const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v1H2zM1 1h2v1H1zM0 2h2v1H0zM0 3h1v1H0zM0 4h2v1H0zM1 5h2v1H1zM2 6h2v1H2z"/></svg>';
+const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
+function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
+const cgTog=k=>{const o=cgDef(k)[1];return o.length===2&&o.every(([v])=>v===0||v===1)};
+function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
+function cgVal(k,ng){return k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
+function cgSync(root,ng,lock){if(!root)return;
+ for(const e of root.querySelectorAll('[data-pv]')){const k=e.dataset.pv,o=cgDef(k)[1].find(([v])=>String(v)===String(cgVal(k,ng)));if(k[1]==='.'){const n=+cgVal(k,ng);e.innerHTML='<span class="vm">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>'+(o?o[1]:'')}else e.textContent=o?o[1]:''}
+ for(const b of root.querySelectorAll('[data-tg]')){const on=!!+cgVal(b.dataset.tg,ng);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}
+ for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock}
+/* a picker's arrow: the next (or last) choice; Custom difficulty is only ever reached by changing a setting */
+function cgStep(k,d,ng){const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=String(cgVal(k,ng));let i=o.findIndex(([v])=>String(v)===cur);
+ /* volume stops at Off and High; everything else goes round */
+ if(k[1]==='.'){volSet(k.slice(2),Math.max(0,Math.min(3,i+d)));optSync();return}if(i<0)i=d>0?-1:o.length;
+ const v=o[(i+d+o.length)%o.length][0];if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
+function cgFlip(k,ng){wsPick(k,+cgVal(k,ng)?0:1,ng)}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
-function wsSegs(root,T,lock){for(const b of root.querySelectorAll('[data-ws]')){const[k,v]=b.dataset.ws.split(':'),on=String(T[k])===v;b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}}
-for(const id of ['ngWS','optWS']){const e=$(id);if(e)e.innerHTML=wsHTML()}
+{const a=$('ngWS'),b=$('optWS'),c=$('optSnd');if(a)a.innerHTML=cgHTML(CG_NG);if(b)b.innerHTML=cgHTML(CG_OP);if(c)c.innerHTML=cgHTML(CG_SND)}
+
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
    one, every save of that world is deleted (see die) */
 const svSlot=()=>'0';
@@ -9662,12 +9670,12 @@ function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelecto
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
 setInterval(fitTitle,1500);{const t=document.getElementById('title');if(t)new MutationObserver(()=>setTimeout(fitTitle,0)).observe(t,{attributes:true,attributeFilter:['class']})}
-function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);wsSegs($('newgame'),NG.ws);for(const b of $('newgame').querySelectorAll('.seg:not([data-ws])')){const on=b.dataset.size?b.dataset.size===NG.size:b.dataset.death?b.dataset.death===NG.death:b.dataset.look===NG.look;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)}
+function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
-function optSync(){for(const b of $('options').querySelectorAll('.seg:not([data-ws])')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';wsSegs(w,WSET,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'';n.style.display=n.textContent?'':'none'}}
+function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'World size, player and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['X (inventory)','Move to bag / hotbar'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['Start','Pause']],
@@ -9813,6 +9821,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
  else if(b.dataset.vol){const[k,i]=b.dataset.vol.split(':');volSet(k,+i);optSync();if(k!=='mu'&&k!=='amb')nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.zoom){setZoom(+b.dataset.zoom);optSync()}
  else if(b.dataset.sprint){SPRINT_INF=b.dataset.sprint==='1';try{localStorage.setItem('dinoIsleSprint',SPRINT_INF?'1':'0')}catch(e){}optSync();nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.pk){const[k,d]=b.dataset.pk.split(':');cgStep(k,+d,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
+ else if(b.dataset.tg){cgFlip(b.dataset.tg,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.ws){const[k,v]=b.dataset.ws.split(':');wsPick(k,/^\d$/.test(v)?+v:v,!!b.closest('#newgame'));nSnd('ui_select',.5,undefined,.06)}
  else if(b.dataset.otab)optTab(b.dataset.otab);
  else if(b.dataset.tab)ctlTab(b.dataset.tab);
@@ -11857,7 +11867,10 @@ function nmTags(){const box=$('nmTags');if(!box)return;const L=state==='play'&&N
   const x=p._x,y=p._y,[X,Y]=prj(x,y,gz(x,y)+(p.jz||0)),sx=(X*S-(R3.offX||0))/DPR,sy=((Y-25)*S-(R3.offY||0))/DPR,t=p.pnm||'A player';
   if(e.textContent!==t)e.textContent=t;e.style.display='';e.style.transform=`translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`}}
 /* Options, Player: your name (and the tag friends know you by) and your player code */
-function optPlSync(){const b=$('optPl');if(!b)return;b.innerHTML=netNameHTML()+netCodeHTML();netBandBind();netCodeBind();{const c=$('coTagCopy');if(c)c.onclick=e=>{if(!NTAGN)return;btnPress(c,e.detail>0);clCopy(netTag(),null,c)}}netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
+/* Options, Player in the C layout (dg318): you on the left, your player code on the right */
+function optPlSync(){const b=$('optPl');if(!b)return;
+ b.innerHTML=`<div class="cgrid c2"><div class="ccol"><p class="cgh">You</p><p class="cl">Name</p><div class="cline"><input id="coName" class="cocodein" maxlength="${NNMAX}" autocomplete="off" value="${esc(NNAME)}"></div><p class="cl">Player tag</p><div class="cline"><div id="coTag" class="cocodein cotag">${NTAGN?esc(netTag()):'Getting it…'}</div><button class="mb" id="coTagCopy"${NTAGN?'':' disabled'}>Copy</button></div><p class="msub small">Give your tag to friends so they can find you.</p></div>`+
+  `<div class="ccol"><p class="cgh">Player code</p><p class="cl">Your code</p><div class="cline"><div class="pcw"><div id="coPCv" class="cocodein cotag">${netPStars()}</div><button class="pceye" id="coPCshow" aria-label="Show my code">${PCEYE(0)}</button></div><button class="mb" id="coPCcopy">Copy</button></div><p class="cl">Code from another device</p><div class="cline"><input id="coPC" class="cocodein" maxlength="14" autocomplete="off" autocapitalize="characters" placeholder="PLAYER CODE"><button class="mb" id="coPCgo">Use</button></div></div></div>`;netBandBind();netCodeBind();{const c=$('coTagCopy');if(c)c.onclick=e=>{if(!NTAGN)return;btnPress(c,e.detail>0);clCopy(netTag(),null,c)}}netStatus(NET.status);if(CL.tagOk!==NNAME+'_'+NTAGN&&!CL.tagBusy)clClaimTag()}
 /* after a reload into the host's world size, join again by itself */
 addEventListener('error',e=>{try{if(BOOT.on&&(BOOT.hold||NET.role))$('bootTip').textContent='Error: '+String(e.message||e.error||'?').slice(0,120)}catch(_){}});
 /* read once as the page starts: the page being left (still running for a moment while a slow phone reloads) must not take it */
@@ -12894,7 +12907,6 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 /* every row's buttons on the same four columns,so a two- or three-button row lines up under the four-button ones */
 .mopts .segs{display:grid;grid-template-columns:repeat(4,1fr)}
 /* phones have no XL world size: New Game's rows are 3 wide there, and the panel narrower to match */
-#newgame:not(:has([data-size="xl"])) .mopts .segs{grid-template-columns:repeat(3,1fr)}#newgame:not(:has([data-size="xl"])) .mpanel{width:680px!important}
 @media(max-height:620px){.mopts{row-gap:9px;column-gap:14px}}
 @media(max-height:460px){.mopts{row-gap:6px;column-gap:12px}}
 @media(max-height:315px){.mopts{row-gap:4px}}
@@ -12973,7 +12985,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 
 #options [data-op][hidden]{display:none!important}
 /* Options: every tab the same size (it scrolls inside), the Player tab in ordinary-sized text */
-#options .mpanel{width:760px!important}
+#options .mpanel{width:1060px!important}
 /* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
    outline isn't cut off (dg202) */
 #options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
@@ -12993,11 +13005,6 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 #options #ctlRows .row span:last-child{white-space:normal;line-height:1.05;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .seg:disabled{opacity:.55;cursor:default}
 /* World settings (New Game and Options, Game): one setting a row in both, so none get lost beside another (dg201b) */
-#newgame .mopts>div:not(.wsw):not(.wsr) .segs,.mopts .wsr.full .segs{grid-column:2/-1}
-.mopts .wsw,.mopts .wsr{display:contents}
-#newgame .wsw .segs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
-/* Options, Game: one setting a row (it scrolls on a small screen) */
-#options [data-op=game]{align-content:start}
 #optTabs .tab[hidden]{display:none!important}
 .mb.prs{border-image-source:var(--m-sel);color:#fff4dc;transform:translateY(2px)}
 .ctip{position:fixed;z-index:99;transform:translate(-50%,-100%);pointer-events:none;padding:4px 10px;background:#2a231c;border:2px solid #6b5a44;color:#fff4dc;font-size:16px;white-space:nowrap;animation:ctip 1.3s ease-out forwards}
@@ -13006,7 +13013,7 @@ body.pad #coPCcopy{display:none}
 /* Options: a tab's content sits in the middle of the space under the tabs (from the top when there's more than fits) */
 #options [data-op=pl]{display:flex;flex-direction:column}
 #options [data-op=pl]::before,#options [data-op=pl]::after{content:'';flex:1 1 0}/* equal spacers above and below: centred, and from the top when it doesn't fit */
-#options [data-op=snd],#options [data-op=game]{align-content:safe center}
+
 #options [data-op=pl] .cost:empty{display:none}
 
 /* Options, Controls (dg202): every key the same width, its action beside it in at most two lines that fit the row */
@@ -13032,6 +13039,54 @@ body.pad #coPCcopy{display:none}
 .cwr{display:flex;gap:8px;align-items:stretch}.cwr .cwb{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;gap:.35em;padding-left:14px;padding-right:14px}
 .cwr .cwn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cwr .cwd{flex:none;white-space:nowrap;opacity:.85}
 .cwr [data-cwx]{flex:none;width:auto;min-width:96px;padding-left:12px;padding-right:12px;white-space:nowrap}
+
+/* the C layout (dg318): New Game and Options, World as groups in three columns (Player in two). Each setting is one
+   row: its name, then a ‹ value › picker or an on / off switch. The lines between columns and under the group names
+   are the same carved line */
+#newgame .mpanel{width:1060px}
+@media(max-height:620px){#options .mpanel{width:980px!important}#newgame .mpanel{width:980px}}
+@media(max-height:460px) and (orientation:landscape){#options .mpanel{width:900px!important}#newgame .mpanel{width:900px}}
+.ohd{display:flex;align-items:center;gap:18px}.ohd h2{flex:none;margin:0!important}.ohd .tabs{flex:1;margin:0!important}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));--pw:190px;--cln:rgba(20,14,10,.5);--cll:rgba(255,236,200,.08)}
+.cgrid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ccol{display:flex;flex-direction:column;gap:var(--cgap,6px);min-width:0;padding:0 var(--cpx,18px)}
+.ccol:first-child{padding-left:0}.ccol:last-child{padding-right:0}
+.ccol+.ccol{border-left:2px solid var(--cln);box-shadow:inset 1px 0 0 var(--cll)}
+.cgh{margin:0;padding-bottom:3px;font-size:var(--cgs,16px);letter-spacing:.12em;text-transform:uppercase;color:#e8a96c;text-shadow:0 2px 0 #1b1611;border-bottom:2px solid var(--cln);box-shadow:0 1px 0 var(--cll)}
+.ccol .cgh:not(:first-child){margin-top:var(--cgt,12px)}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:10px;height:var(--ch,46px)}
+.cl{margin:0;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--cls,20px);color:#e6dcc4;text-shadow:0 2px 0 #1b1611}
+.pick{flex:0 1 var(--pw);min-width:calc(var(--ch,46px)*2.6);display:flex;height:100%}.crow .cl{flex-shrink:0;max-width:62%}
+.pick .pkb{flex:none;width:calc(var(--ch,46px)*.85);height:100%;padding:0;display:flex;align-items:center;justify-content:center}
+.pick .pkb svg{width:calc(var(--ch,46px)*.2);height:auto;display:block}.pick .pkb.nx svg{transform:scaleX(-1)}
+.pkv{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;margin:0 -2px;font-weight:400;font-size:var(--cvs,18px);color:#fff4dc;text-shadow:0 2px 0 #1b1611;white-space:nowrap;overflow:hidden;background:#2a221a;box-shadow:inset 0 3px 0 rgba(0,0,0,.35),inset 0 -2px 0 rgba(255,236,200,.06)}
+.crow .tog{flex:none;width:calc(var(--ch,46px)*2.3);height:100%;padding:0;position:relative}
+/* the switch: a stone nub that slides, with the word beside it (Off, or On in the orange) */
+.tog::before{content:'Off';position:absolute;top:50%;right:9%;transform:translateY(-50%);font-size:var(--cvs,18px);line-height:1;color:#b9ab8e}
+.tog.on::before{content:'On';right:auto;left:11%;color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
+.tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
+.tog.on i{left:53%;background-color:#c68b52}
+#ngWS,#optWS{min-height:0}
+#ngNote{margin:0;text-align:center}
+#options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
+/* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
+.cgrid.c1{grid-template-columns:minmax(0,1fr)}
+#optSnd .cgrid{width:min(100%,540px);margin:0 auto;--pw:360px;--cgt:18px;--ch:56px;--cls:22px;--cvs:20px;--cgap:8px}
+@media(max-height:620px){#optSnd .cgrid{--ch:46px;--cls:19px;--cvs:17px;--cgap:6px}}
+@media(max-height:620px){#optSnd .cgrid{width:min(100%,470px);--pw:310px}}
+@media(max-height:460px) and (orientation:landscape){#optSnd .cgrid{width:min(100%,390px);--pw:260px;--ch:38px;--cls:16px;--cvs:15px;--cgap:5px;--cgt:10px}}
+@media(max-height:400px) and (orientation:landscape){#optSnd .cgrid{--ch:32px;--cgt:6px}}#optSnd .crow .cl{max-width:40%}
+.pkv .vm{display:flex;align-items:flex-end;gap:calc(var(--ch,46px)*.08);height:calc(var(--ch,46px)*.42);margin-right:calc(var(--ch,46px)*.3)}
+.pkv .vm i{width:calc(var(--ch,46px)*.16);background:#4d4237;box-shadow:0 2px 0 #1b1611}.pkv .vm i:nth-child(1){height:45%}.pkv .vm i:nth-child(2){height:72%}.pkv .vm i:nth-child(3){height:100%}
+.pkv .vm i.on{background:#e8a96c}
+#optWSn{margin:0}
+/* Player */
+#optPl .ccol{gap:6px}#optPl .cl{font-size:var(--cls,20px);margin-top:4px}#optPl .msub.small{font-size:16px}
+#optPl .cline{display:flex;gap:8px}#optPl .cline>.cocodein,#optPl .cline>.pcw{flex:1;min-width:0}
+@media(max-height:620px){.cgrid{--ch:40px;--pw:180px;--cls:18px;--cvs:17px;--cgs:14px;--cgap:4px;--cgt:9px}}
+@media(max-height:460px) and (orientation:landscape){.cgrid{--ch:30px;--pw:142px;--cls:15px;--cvs:14px;--cgs:12px;--cgap:3px;--cgt:6px;--cpx:12px}.crow{gap:6px}.ohd{gap:12px}#optPl .msub.small{font-size:13px}}
+@media(max-height:460px) and (orientation:landscape) and (max-width:760px){.cgrid{--pw:126px;--cls:13px;--cvs:12px;--cpx:8px}.cgrid:not(.c1):not(.c2){grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,.85fr)}#optPl .cocodein{font-size:15px!important;letter-spacing:1px!important}}
+@media(max-height:315px) and (orientation:landscape){.cgrid{--ch:26px}}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and
