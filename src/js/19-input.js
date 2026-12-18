@@ -185,10 +185,10 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  GP.lx=GP.ly=GP.rx=GP.ry=GP.turn=0;GP.act=GP.run=false;
  if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(14))openMap();if(pr(15))openMap('journal');if(pr(12))zoomStep();/* D-pad down: drop what's in your hand, no hold */if(pr(13)&&!placing&&!HOLD)dropSlot('hb',P.sel);
   GP.act=b(2);GP.inter=false;if(pr(2))actQ=true;if(pr(7))useQ=true;if(pr(0)){if(placing)actQ=true;else jumpQ=true}GP.run=b(6);if(P&&P.riding){if(pr(10)||pr(6))rowToggle()}else if(pr(10))setRun(!runOn);
-  /* placing: RB turns the piece; otherwise LB / RB step through the hotbar */
-  if(placing){if(pr(1))endPlace();else if(pr(5))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
+  /* Bumpers always change slots. Y rotates the preview while placing. */
+  if(placing){if(pr(1))endPlace();else if(pr(3))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
   if(HOLD&&HOLD.src==='padB'&&!b(1))holdEnd();
-  GP.turn=0;GP.rx=rx;if(pr(4)&&!placing)selStep(-1);if(pr(5)&&!placing)selStep(1);if(pr(9))pause()}
+  GP.turn=0;GP.rx=rx;if(pr(4))selStep(-1);else if(pr(5))selStep(1);if(pr(9))pause()}
  else if(state==='map'){const pt=t=>mapTab===t?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab(t));/* D-pad left = map, right = journal: the open one closes */if(pr(14))pt('map');else if(pr(15))pt('journal');else if(pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(0)||pr(2))jrTurn();if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}

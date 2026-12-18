@@ -47,6 +47,14 @@ function svDinos(){const L=dinos.filter(d=>!d.dead&&!d.dying&&d.hp>0),ix=new Map
   if(d.baby){o.b=1;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
   return o});return{out,ix}}
+/* Older saves can leave swimmers too close to shore to take a step.
+   Find clear water on the same side of the crater rim, once on load. */
+function restoreSwimmer(d){
+ if(swimOkD(d,d.x,d.y))return;
+ for(let r=.5;r<N;r+=.5)for(let i=0;i<24;i++){
+  const a=i*TAU/24,x=d.x+Math.cos(a)*r,y=d.y+Math.sin(a)*r;
+  if(swimOk(x,y,d.sp,d.bsz||1)&&inLagoon(x,y)===!!d.isl&&OCN[Math.floor(y)*N+Math.floor(x)]){
+   d.x=d.tx=x;d.y=d.ty=y;return}}}
 /* a creature rebuilt as the spawner builds one, then given its saved state */
 function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.y,q=o.k==='quetz';
  const e={k:o.k,sp:s,x,y,r:s.r,hp:o.hp,g:o.g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:o.a,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
@@ -94,7 +102,7 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  P.wake=0;P.alive=true;P.dying=0;P.hurt=0;P.atk=0;P.grab=0;
  clk=sv.clk;time=clkPhase(clk);dayN=sv.day;Object.assign(WX,sv.wx||{});WX.bolt=null;WX.fl=0;
  gid=sv.gid||0;spawnT=sv.spawnT||0;rexRoar=sv.rexRoar||0;BACK={rex:+(sv.back&&sv.back.rex)||0,spino:+(sv.back&&sv.back.spino)||0};kronoSeen=sv.kronoSeen||0;
- const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e)dinos.push(e);
+ const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
  drops=(sv.drops||[]).map(o=>Object.assign({},o));

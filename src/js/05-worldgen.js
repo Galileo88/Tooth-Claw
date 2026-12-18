@@ -1,7 +1,8 @@
 ------ world generation ---------- */
 const tile=(i,j)=>i<0||j<0||i>=N||j>=N?0:T[j*N+i];
 const sdw=(i,j)=>i<0||j<0||i>=N||j>=N?-4:SDT[j*N+i];
-const SDw=(x,y)=>{const fx=x-.5,fy=y-.5,i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j,a=sdw(i,j),b=sdw(i+1,j),c=sdw(i,j+1),d=sdw(i+1,j+1);return a+(b-a)*ax+(c-a)*ay+(a-b-c+d)*ax*ay+SHN(x,y)};
+const shoreDistance=(x,y)=>{const fx=x-.5,fy=y-.5,i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j,a=sdw(i,j),b=sdw(i+1,j),c=sdw(i,j+1),d=sdw(i+1,j+1);return a+(b-a)*ax+(c-a)*ay+(a-b-c+d)*ax*ay};
+const SDw=(x,y)=>shoreDistance(x,y)+SHN(x,y);
 const land=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=N||j>=N)return false;const k=j*N+i;return NEAR&&NEAR[k]?SDw(x,y)>0:T[k]>0};
 /* walkable land excludes mountain peaks; the sea surface sits CLIFF px below the land */
 /* view rotation: the camera can turn in 90 degree steps; world (x,y) <-> view (vx,vy) */

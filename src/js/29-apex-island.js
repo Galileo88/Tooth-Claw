@@ -138,7 +138,7 @@ function apxManage(){if(!CRT||!P||!SPR.rex)return;if(Math.hypot(P.x-CRT.x,P.y-CR
 function apxSpawn(a){const C=CRT,s=SP[a.k],far=16*SPF/15;
  for(let t=0;t<80;t++){const an=R()*TAU,d=(a.sea?R()*.42:a.shore?.42+R()*.14:.46+R()*.66)*C.Rn,x=C.x+Math.cos(an)*d,y=C.y+Math.sin(an)*d,pd=nearPD(x,y);
   if(pd<far||pd>SPN||!crtZone(x,y)||(a.sea&&!inLagoon(x,y)))continue;
-  ISLSP=1;let ok=false;const k0=dinos.length;try{ok=spawnGroup(a.k,a.n(),0,[x,y])}finally{ISLSP=0}if(!ok)continue;
+  ISLSP=1;let ok=false;const k0=dinos.length;try{ok=spawnGroup(a.k,a.n(),0,[x,y],a.bz)}finally{ISLSP=0}if(!ok)continue;
   for(let i=k0;i<dinos.length;i++){const e=dinos[i];e.isl=1;if(a.ap&&!e.baby){e.apex=1;e.bsz=a.bz;e.hp=s.hp*a.hk}}
   logEv('apex island: '+a.k+' x'+(dinos.length-k0));return true}
  return false}

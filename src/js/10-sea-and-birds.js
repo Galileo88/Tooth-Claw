@@ -30,27 +30,26 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  /* a kronosaurus only goes for an elasmosaurus when it is very hungry */
  if(k==='krono'&&d.hun>.92)for(const o of dinos)if((o.k==='elasmo'||o.k==='leeds')&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
 /* ---------- the Leedsichthys and the fish (dg203) ----------
-   A school it can reach: some spot within 3 tiles of it has room for the great fish (the schools keep near the coasts) */
-function leedsSpot(sc,r){for(const q of[0,1.5,3])for(let a=0;a<(q?8:1);a++){const x=sc.x+Math.cos(a*PI/4)*q,y=sc.y+Math.sin(a*PI/4)*q;if(swimOk(x,y,r))return[x,y]}return null}
-function leedsSchool(d,R0=30){let b=null,bd=R0;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&leedsSpot(sc,d.r)){bd=q;b=sc}}return b}
+   A school it can reach: some spot within 3.5 tiles of it has room for the great fish (the schools keep near the coasts) */
+function leedsSpot(sc){for(const q of[0,1.5,3,3.5])for(let a=0;a<(q?8:1);a++){const x=sc.x+Math.cos(a*PI/4)*q,y=sc.y+Math.sin(a*PI/4)*q;if(swimOk(x,y,SP.leeds))return[x,y]}return null}
+function leedsSchool(d,R0=30){let b=null,bd=R0;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&leedsSpot(sc)){bd=q;b=sc}}return b}
 /* swim through the school: head for the fish (or as near as there's room), mouth first; every fish that comes within
    the gape is swallowed, one at a time, with a little splash. Fish don't flee it (updFish), it's too slow to bother */
 function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+Math.sin(d.ang)*d.r*1.2;d.st='wander';
  if((d.ft-=dt)<=0){let b=-1,bd=1.7;sc.f.forEach((f,i)=>{const q=Math.hypot(f.x-mx,f.y-my);if(q<bd){bd=q;b=i}});
   if(b>=0){sc.f.splice(b,1);d.hun=Math.max(0,d.hun-HUN.leeds.b);d.ft=.7;burst(mx,my,'#cfe8ee',4,2,.8)}}
  /* aim a little past the middle of the school, so it cruises through rather than stopping on it */
- const p=swimOk(sc.x,sc.y,d.r)?[sc.x,sc.y]:leedsSpot(sc,d.r)||[sc.x,sc.y],ax=p[0]-d.x,ay=p[1]-d.y,q=Math.hypot(ax,ay)||1;
+ const p=leedsSpot(sc)||[sc.x,sc.y],ax=p[0]-d.x,ay=p[1]-d.y,q=Math.hypot(ax,ay)||1;
  const gx=q<2?d.x+Math.cos(d.ang)*3:p[0]+ax/q*2,gy=q<2?d.y+Math.sin(d.ang)*3:p[1]+ay/q*2;return[gx,gy,q<4?s.wsp:s.spd*.8]}
 /* where one turns up: never just anywhere. Each check (manage, every few seconds) with none about, it comes in from the
    open water beside a school it can reach, out of sight of you, and makes for the fish */
 function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.length)continue;const pd=Math.hypot(sc.x-P.x,sc.y-P.y);if(pd<far||pd>SPN)continue;
   for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far)continue;
-   if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc,L.r))setG(L,'fish',sc,40);return true}}}return false}
+   if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc))setG(L,'fish',sc,40);return true}}}return false}
 /* where a long sea animal's body is, for your blows and arrows (dg208): a line from its tail to the tip of its head
    (tiles from its middle: [ahead, behind, half its thickness], measured off the models), not a circle round its middle,
    so you can strike the head or tail and not only the middle. Anything else: its circle (d.r) as before */
-const BODY={krono:[2.6,2.1,.6],elasmo:[1.75,1.55,.45],leeds:[2.3,2.8,.7]};
-function bodyGap(d,x,y){const g=Math.hypot(d.x-x,d.y-y)-d.r,b=BODY[d.k];if(!b)return g;const s=d.bsz||1,c=Math.cos(d.ang),n=Math.sin(d.ang),dx=x-d.x,dy=y-d.y,u=Math.max(-b[1]*s,Math.min(b[0]*s,dx*c+dy*n));return Math.min(g,Math.hypot(dx-c*u,dy-n*u)-b[2]*s)}/* the nearer of its old circle and the head-to-tail line: never shorter reach than before (dg209) */
+function bodyGap(d,x,y){const g=Math.hypot(d.x-x,d.y-y)-d.r,b=SP[d.k]?.body;if(!b)return g;const s=d.bsz||1,c=Math.cos(d.ang),n=Math.sin(d.ang),dx=x-d.x,dy=y-d.y,u=Math.max(-b[1]*s,Math.min(b[0]*s,dx*c+dy*n));return Math.min(g,Math.hypot(dx-c*u,dy-n*u)-b[2]*s)}/* the nearer of its old circle and the head-to-tail line: never shorter reach than before (dg209) */
 /* ---------- under the water (dg210) ----------
    d.dep: 0 at the surface (as they always swam) to 1 cruising deep (D below, in the model's own units); drawn lower and
    darker through the water, with no wake. A kronosaurus or elasmosaurus holds its breath (air, seconds) and comes up to
@@ -97,12 +96,15 @@ function gulp(d,sc){const s=d.sp,mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+
  sc.f.sort((a,b)=>Math.hypot(a.x-mx,a.y-my)-Math.hypot(b.x-mx,b.y-my));
  while(n<3&&sc.f.length&&Math.hypot(sc.f[0].x-mx,sc.f[0].y-my)<R0){sc.f.shift();n++;d.hun=Math.max(0,d.hun-(d.k==='krono'?.1:.12))}
  if(n)burst(mx,my,'#cfe8ee',4,3,1);return n}
-/* ---------- fish: schools of 6-12 flocking in the shallows and along the coasts ---------- */
 function coastDist(x,y){for(let r=1;r<=10;r++)for(let a=0;a<8;a++)if(land(x+Math.cos(a*PI/4)*r,y+Math.sin(a*PI/4)*r))return r;return 11}
-/* fish keep off the shallows: each fish stays ~2 tiles out from the waterline, and a school picks spots further out still;
-   a fish that does find itself too shallow may only move deeper */
-const fishW=(x,y)=>sea(x,y)&&-SDw(x,y)>.6,fishGo=(x0,y0,x,y)=>fishW(x,y)||(sea(x,y)&&SDw(x,y)<SDw(x0,y0));
-const fishOk=(x,y)=>sea(x,y)&&-SDw(x,y)>1.2&&coastDist(x,y)<=9;
+/* Schools stay close enough for spear fishing while wading. The centre
+   leaves room for individual fish circling it or fleeing a predator. */
+const fishDepth=(x,y)=>x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5&&!fordAt(x,y)?-SDw(x,y):-Infinity;
+const fishW=(x,y)=>fishDepth(x,y)>SHALLOWS+.2;
+function fishGo(x0,y0,x,y,margin=.2){
+ const depth=fishDepth(x,y);
+ return depth>SHALLOWS+margin||depth>0&&depth>fishDepth(x0,y0)}
+const fishOk=(x,y)=>fishDepth(x,y)>SHALLOWS+.9&&coastDist(x,y)<=9;
 function spawnSchool(near){for(let t=0;t<80;t++){const a=R()*TAU,r=(near?6:16*SPF/15)+R()*(near?48:SPN+16-16*SPF/15),x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
   if(x<3||y<3||x>N-3||y>N-3||!OCN[Math.floor(y)*N+Math.floor(x)]||!fishOk(x,y))continue;const cd=coastDist(x,y);if(cd<2||cd>8)continue;
   const n=6+(R()*7|0),sc={x,y,tx:x,ty:y,wt:0,f:[]};for(let i=0;i<n;i++){const fx=x+(R()-.5)*1.2,fy=y+(R()-.5)*1.2;if(fishW(fx,fy))sc.f.push({x:fx,y:fy,vx:0,vy:0,a:R()*TAU,ph:R()*9,o:R()*TAU,or:.25+R()*.45})}
@@ -120,7 +122,7 @@ function updFish(dt){for(const sc of schools){
   else if(sc.scare>0){sc.scare-=dt;sp=2.4}
   else if(raftPull(sc,dt)){}
   else if((sc.wt-=dt)<=0||Math.hypot(sc.tx-sc.x,sc.ty-sc.y)<.5){sc.wt=4+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=1.5+R()*5,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(fishOk(x,y)){sc.tx=x;sc.ty=y;break}}}
-  const ax=sc.tx-sc.x,ay=sc.ty-sc.y,q=Math.hypot(ax,ay);if(q>.1){const nx=sc.x+ax/q*sp*dt,ny=sc.y+ay/q*sp*dt;if(fishGo(sc.x,sc.y,nx,ny)&&(-SDw(nx,ny)>1||SDw(nx,ny)<SDw(sc.x,sc.y))){sc.x=nx;sc.y=ny}else sc.wt=0}
+  const ax=sc.tx-sc.x,ay=sc.ty-sc.y,q=Math.hypot(ax,ay);if(q>.1){const nx=sc.x+ax/q*sp*dt,ny=sc.y+ay/q*sp*dt;if(fishGo(sc.x,sc.y,nx,ny,.75)){sc.x=nx;sc.y=ny}else sc.wt=0}
   /* each fish: keep to its own spot round the middle (which slowly turns), not too close to the next one */
   for(const f of sc.f){f.o+=dt*.6;const gx=sc.x+Math.cos(f.o)*f.or,gy=sc.y+Math.sin(f.o)*f.or;let vx=(gx-f.x)*2.2,vy=(gy-f.y)*2.2;
    for(const g of sc.f){if(g===f)continue;const ex=f.x-g.x,ey=f.y-g.y,e=Math.hypot(ex,ey);if(e<.22&&e>1e-4){vx+=ex/e*.8;vy+=ey/e*.8}}
@@ -221,8 +223,16 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
    b.wp+=dt*(fk.st==='flee'?4.6:3.2)}}
  if(flocks.some(fk=>nearPD(fk.x,fk.y)>DESP+4))flocks=flocks.filter(fk=>nearPD(fk.x,fk.y)<=DESP+4)}
-function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimOkD(d,tx,ty,d.r)&&swimLine(d.x,d.y,tx,ty,d.r)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
+function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimLine(d,tx,ty)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
 function wake(d){const a=d.ang+PI+(R()-.5)*1.2,r=d.r*(.9+R()*.8);parts.push({x:d.x+Math.cos(a)*r,y:d.y+Math.sin(a)*r,z:0,vx:0,vy:0,vz:0,g:0,l:.45+R()*.4,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.3?2:1,pt:1})}
+/* A clear destination can still sit beyond a bump in the shoreline.
+   Check the first part of the turn too, and keep turning the same way
+   while blocked so a head-on approach never oscillates in place. */
+function swimHeading(d,want,look){
+ for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3,3]){
+  const a=want+o*d.side,c=Math.cos(a),s=Math.sin(a);
+  if(swimOkD(d,d.x+c*look,d.y+s*look)&&swimOkD(d,d.x+c*.35,d.y+s*.35))return a}
+ d.wt=0;return d.ang+1.2*d.side}
 function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d.bored=(d.bored||0)-dt;d.bite=Math.max(0,d.bite-dt);
  if(d.dying){d.dying+=dt;if(R()<dt*8)wake(d);if(d.dying>1.6){d.dead=true;anyDead=true}return}
  /* sea creatures only go after you when you're out on the raft; on land you're out of their world */
@@ -265,22 +275,18 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
  if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
     go (around anything in the way, looking a body length ahead) and slowing in a tight turn, so it sweeps round in an
     arc instead of sliding sideways or spinning on the spot like the smaller swimmers */
-  const want=Math.atan2(gy-d.y,gx-d.x),la=d.r+2;let a0=null;
-  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3]){const a=want+o*d.side;if(swimOkD(d,d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
-  if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
+  const a0=swimHeading(d,Math.atan2(gy-d.y,gx-d.x),d.r+2);
   turn(d,a0,dt,s.tr);const df=Math.abs(((a0-d.ang)%TAU+TAU*1.5)%TAU-PI),v=sp*Math.max(.35,Math.cos(Math.min(df,1.35)));
-  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOkD(d,nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0}
+  const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOkD(d,nx,ny)){d.x=nx;d.y=ny}else{d.wt=0}
   sp=0;tg=null}
  /* a kronosaurus or an elasmosaurus (dg224; Tavis: they stopped and turned on the spot): like the great fish it swims
     forward along the way it faces, turning toward where it wants to go along an arc about its own size (never tighter
     than about 1.6 body radii at speed), easing off a little in a tight turn rather than stopping, and speeding up and
     slowing down gradually (d.cvel). Looking ahead (further the faster it goes), it bears off round anything in the way */
- if(d.k!=='leeds'&&(sp||tg!==null||d.cvel>.05)){const v0=d.cvel||0,Rt=d.r*1.6*(d.bsz||1),want=sp?Math.atan2(gy-d.y,gx-d.x):tg!==null?tg:d.ang,la=d.r+1.2+v0*.5;let a0=null;
-  for(const o of[0,.35,-.35,.7,-.7,1.1,-1.1,1.6,-1.6,2.3,-2.3,3]){const a=want+o*d.side;if(swimOkD(d,d.x+Math.cos(a)*la,d.y+Math.sin(a)*la,d.r)){a0=a;break}}
-  if(a0===null){d.wt=0;d.side=-d.side;a0=d.ang+1.2*d.side}
+ if(d.k!=='leeds'&&(sp||tg!==null||d.cvel>.05)){const v0=d.cvel||0,Rt=d.r*1.6*(d.bsz||1),want=sp?Math.atan2(gy-d.y,gx-d.x):tg!==null?tg:d.ang,a0=swimHeading(d,want,d.r+1.2+v0*.5);
   const df=Math.abs(angD(a0,d.ang)),vt=sp*Math.max(.45,Math.cos(Math.min(df,1.3)));d.cvel=v0+Math.max(-2.2*dt,Math.min(1.6*dt,vt-v0));
   turn(d,a0,dt,Math.min(s.tr,Math.max(.55,(d.cvel+.3)/Rt)));
-  const nx=d.x+Math.cos(d.ang)*d.cvel*dt,ny=d.y+Math.sin(d.ang)*d.cvel*dt;if(swimOkD(d,nx,ny,d.r)){d.x=nx;d.y=ny}else{d.side=-d.side;d.wt=0;d.cvel*=.5}
+  const nx=d.x+Math.cos(d.ang)*d.cvel*dt,ny=d.y+Math.sin(d.ang)*d.cvel*dt;if(swimOkD(d,nx,ny)){d.x=nx;d.y=ny}else{d.wt=0;d.cvel*=.5}
   tg=null;sp=0}
  seaDepth(d,dt,dist,pl);
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*.2;d.run=false;if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}

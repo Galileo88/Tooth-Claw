@@ -278,12 +278,12 @@ function craft1(id){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!has(r.c
  return true}
 /* build preview */
 let placing=null;
-/* items with a facing: it starts the way you face, then stays put, turned an eighth at a time with R / RB */
+/* items with a facing: it starts the way you face, then stays put, turned an eighth at a time with R / Y */
 const ROTS={lean:1,tent:1,basket:1,rack:1,trap:1,seat:1,cairn:1,nbox:1,fwp:1,dry:1,rain:1,bench:1},canRot=id=>WALL[id]||ROTS[id];
 function startPlace(id){logEv('placing '+id);placing={id,rot:ROTS[id]?((Math.round((P.ang+PI)/(PI/4))%8)+8)%8:0};setPlaceUI(true)}
 function endPlace(){placing=null;setPlaceUI(false)}
 function setPlaceUI(on){document.body.classList.toggle('placing',on);const sp=on&&placing&&canRot(placing.id);$('bAct').textContent=on?'Place':'Use';hudC.rc=null;$('bEat').textContent='Rotate';$('bEat').style.display=sp?'':'none';$('bCraft').textContent='Cancel';$('bCraft').setAttribute('aria-label','Cancel');$('bEat').dataset.pad='(Y)';$('bCraft').dataset.pad=on?'(B)':'(Y)';
- const kh=$('keys');setPlaceUI.h=setPlaceUI.h||kh.innerHTML;kh.innerHTML=on?`<span class="kb">F, Space or click place${sp?' · R rotate':''} · Esc cancel</span><span class="gp">X or A place${sp?' · RB rotate':''} · B cancel</span>`:setPlaceUI.h}
+ const kh=$('keys');setPlaceUI.h=setPlaceUI.h||kh.innerHTML;kh.innerHTML=on?`<span class="kb">F, Space or click place${sp?' · R rotate':''} · Esc cancel</span><span class="gp">X or A place${sp?' · Y rotate':''} · B cancel</span>`:setPlaceUI.h}
 function placeSpot(){const a=P.ang,c=Math.cos(a),n=Math.sin(a);
  if(!WALL[placing.id]){let di=Math.round(c),dj=Math.round(n);if(!di&&!dj)di=1;const i=Math.floor(P.x)+di,j=Math.floor(P.y)+dj;
   /* a lean-to turns its open side toward you (one of eight ways) */
@@ -292,8 +292,8 @@ function placeSpot(){const a=P.ang,c=Math.cos(a),n=Math.sin(a);
  const eX=(()=>{const ex=Math.round(qx),j=Math.floor(qy);return{e:'X',i:ex,j,x:ex,y:j+.5,dir:c>=0?0:4,ax:ex,ay:j,bx:ex,by:j+1}})(),
   eY=(()=>{const ey=Math.round(qy),i=Math.floor(qx);return{e:'Y',i,j:ey,x:i+.5,y:ey,dir:n>=0?2:6,ax:i,ay:ey,bx:i+1,by:ey}})();
  /* wall runs: aimed within about a tile of the open end of a wall it can join, the piece carries the run
-    straight on; R / RB takes the corner there instead. Spike walls join spike walls, log and stone walls join each other,
-    gates join anything. Away from any wall it takes the edge you face, and R / RB flips it */
+    straight on; R / Y takes the corner there instead. Spike walls join spike walls, log and stone walls join each other,
+    gates join anything. Away from any wall it takes the edge you face, and R / Y flips it */
  const sn=wallSnap(qx,qy,c,n);if(sn)return sn;
  let vx=Math.abs(c)>=Math.abs(n);if(placing.rot%2)vx=!vx;return vx?eX:eY}
 const WGRP=k=>k==='spike'?'s':k==='gate'?'g':'w',wJoin=(a,b)=>a==='g'||b==='g'||a===b;
