@@ -15,7 +15,7 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 /* three equal squares: Use in the corner,Run to its left,Craft above it; Rotate above Run,only while placing a wall.
    Use shows what it will do when your hands are free and something is in front of you (Pick up, Drink, Chop...) */
 #btns{width:192px;height:192px}
-#bRun,#bCraft,#bEat,#bJump{width:92px;height:92px;font-size:19px}
+#bRun,#bCraft,#bEat,#bJump{width:92px;height:92px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:19px}
 #bRun{right:100px;bottom:0}
 #bCraft{right:0;bottom:100px}
 #bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump{display:none!important}
@@ -24,7 +24,7 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 #keys{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:7px 12px;font-size:15px;max-width:calc(100vw - 420px)}
 @media(max-width:760px){#keys{display:none}}
 @media(max-height:520px){#pad{height:52%;width:46%}#base{width:96px;height:96px;margin:-48px 0 0 -48px}#knob{width:50px;height:50px;margin:-25px 0 0 -25px}
- #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump{width:76px;height:76px;font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump{right:0;bottom:84px}#bAct.long{font-size:14px}}
+ #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump{width:76px;height:76px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump{right:0;bottom:84px}#bAct.long{font-size:14px}}
 /* desktop: the buttons stack in a column at the bottom right,clear of the centred hotbar; the action (Chop, Pick up...) on top */
 body:not(.touch) #btns{width:auto;height:auto;display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px}
 body:not(.touch) #btns .rb{position:static;width:auto;min-width:118px;height:44px;padding:0 16px}
@@ -56,22 +56,20 @@ body:not(.touch) #mapw .sq{display:none}
 #vitals{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);transform:translateX(-50%);width:min(560px,calc(100vw - 20px));display:grid;grid-template-columns:1fr 1fr;gap:0 18px;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
 #vitals .bar{margin-top:4px}
 .hs.e{background:#08110d;opacity:.8}
-#hbName{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);font-size:17px;font-weight:700;color:var(--gold);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .2s steps(3);pointer-events:none;white-space:nowrap}
+#hbName{z-index:4;width:max-content;transform:translate(-50%,-100%);font-size:17px;font-weight:700;color:var(--gold);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .2s steps(3);pointer-events:none;white-space:nowrap}
 #hbName.on{opacity:1}
 #keys{display:none}
-@media(max-width:760px),(max-height:520px){.hs{width:42px;height:42px}.hs img{max-width:30px;max-height:30px}.hs .n{font-size:13px}#hbName{bottom:76px}}
+@media(max-width:760px),(max-height:520px){.hs{width:42px;height:42px}.hs img{max-width:30px;max-height:30px}.hs .n{font-size:13px}}
 @media(max-width:440px){#hotbar{gap:3px;padding:4px}.hs{width:calc((100vw - 44px)/9);height:calc((100vw - 44px)/9);border-width:2px}.hs img{max-width:70%;max-height:70%}.hs .k{font-size:10px}.hs .n{font-size:12px}}
 
 /* touch layout: one status card top-left (day, then the bars inside it),map and pause top-right. The hotbar runs
    along the top in portrait,and sits between the thumbs at the bottom in landscape,sized to fit the gap */
 body.touch #mapw{flex-direction:column;align-items:flex-end}
 @media(max-height:520px){body.touch #mapw{flex-direction:row-reverse;align-items:flex-start}}
-body.touch #hbName{left:auto;right:max(12px,env(safe-area-inset-right));transform:none}
 @media(max-height:520px){
  body.touch #hotbar{gap:4px;padding:4px}
  body.touch .hs{width:clamp(30px,calc((100vw - 460px)/8),42px);height:clamp(30px,calc((100vw - 460px)/8),42px);border-width:2px}
- body.touch .hs img{max-width:72%;max-height:72%}
- body.touch #hbName{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px)}}
+ body.touch .hs img{max-width:72%;max-height:72%}}
 /* HUD corners: health and stamina top left,the sky clock top centre,the map top right (portrait phones put the
    three in a row under the hotbar, which runs along the top there) */
 #vitals{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));bottom:auto;transform:none;width:auto;display:flex;flex-direction:column;gap:4px;padding:0;
@@ -98,7 +96,7 @@ body.touch #vitals canvas{width:285px;height:27px}body.touch #vitals{gap:5px}bod
 body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:none!important}
 /* phones: the hotbar and the Bag button sit together at the bottom,between the joystick and the action buttons */
 body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
-#bBag{position:fixed;z-index:3;min-height:0;padding:0 10px;font-size:15px}
+#bBag{position:fixed;z-index:3;min-height:0;padding:0 10px}
 /* portrait is not supported: phones held upright get asked to turn sideways,and the game waits */
 #rot{position:fixed;inset:0;z-index:2147483600;/* above the studio logo and splash (#boot) too */display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
 #rot canvas{width:96px;height:96px;image-rendering:pixelated}

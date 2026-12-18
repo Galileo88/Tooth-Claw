@@ -153,11 +153,11 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrCats .jc{display:flex;flex-direction:column;align-items:center}#jrCats .jc small{font:700 12px/1.2 'Barlow',sans-serif;margin:2px 0 0;color:#8a7e66}/* the count under the name (dg281) */
 #jrCats .jc.on{color:#f3d6b0;border-bottom-color:#b4482a}
 #jrnl .jbody{flex:1 1 auto;min-height:0;display:flex;gap:22px}
-#jrGrid{flex:1 1 60%;min-width:0;display:grid;grid-template-columns:repeat(var(--jc,5),1fr);gap:2px 6px;align-content:space-evenly;justify-items:center;padding:0 4px;overflow:hidden}
-#jrGrid .jg{background:none;border:2px solid transparent;border-radius:3px;padding:2px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#e2d6b8}
+#jrGrid{flex:1 1 60%;min-width:0;display:grid;grid-template-columns:repeat(var(--jc,5),minmax(0,1fr));gap:2px 6px;align-content:space-evenly;justify-items:center;padding:0 4px;overflow:hidden}
+#jrGrid .jg{min-width:0;max-width:100%;background:none;border:2px solid transparent;border-radius:3px;padding:2px 2px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;color:#e2d6b8}
 #jrGrid .jg img{width:var(--jw,144px);height:calc(var(--jw,144px)*52/72);image-rendering:pixelated}
 #jrGrid .jg .jq{display:flex;align-items:center;justify-content:center;width:var(--jw,144px);height:calc(var(--jw,144px)*52/72);font:400 clamp(24px,calc(var(--jw,144px)*.5),72px)/1 'Kindlewild',sans-serif;color:rgba(178,74,42,.35)}
-#jrGrid .jg span{font:600 14px/1.15 'Barlow',sans-serif;text-align:center;min-height:14px}
+#jrGrid .jg span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 14px/1.15 'Barlow',sans-serif;text-align:center;min-height:14px}
 #jrGrid .jg.on{border-color:rgba(206,148,76,.7);background:rgba(10,8,6,.22)}
 #jrGrid .jg:hover{background:rgba(10,8,6,.14)}
 #jrPage{flex:1 1 40%;min-width:0;padding:0 4px 8px 20px;border-left:2px solid #1f1a15;box-shadow:inset 2px 0 0 #4a4239}
@@ -174,7 +174,9 @@ section#mapov{background-color:#16100b;background-position:center;background-siz
 #jrPage .jb{flex:0 0 auto;display:inline-flex;gap:3px}
 #jrPage .jb i{width:10px;height:14px;border:2px solid #8a7e66;border-radius:2px;opacity:.5}#jrPage .jb i.on{background:#b4482a;border-color:#6e2414;opacity:1}
 @media(max-width:700px),(max-height:520px){#jrnl .jin{left:22px;right:22px;top:50px;bottom:14px}#jrnl h2{font-size:28px}#jrCats .jc{font-size:17px}#jrCats{gap:2px 12px;margin:3px 0 4px}
-#jrGrid .jg span{font-size:10px}
+#jrGrid{column-gap:2px}
+ #jrGrid .jg{width:100%;padding:0;container-type:inline-size}
+ #jrGrid .jg span{font-size:10px;font-size:clamp(8px,29cqw,10px);min-height:12px}
  #jrPage h3{font-size:22px}#jrPage .jd{font-size:12px;margin-bottom:4px}#jrPage .jr{font-size:11px;padding:3px 0}#jrPage .jr b{width:62px;font-size:14px}#jrPage .jart img,#jrPage .jart.jq{max-width:220px}#mTabs .tab{height:34px;font-size:16px}}
 #mapov #bigmap{position:fixed;inset:0;width:100vw;height:100vh}@supports(height:100dvh){#mapov #bigmap{height:100dvh}}
 
@@ -234,7 +236,7 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 /* three equal squares: Use in the corner,Run to its left,Craft above it; Rotate above Run,only while placing a wall.
    Use shows what it will do when your hands are free and something is in front of you (Pick up, Drink, Chop...) */
 #btns{width:192px;height:192px}
-#bRun,#bCraft,#bEat,#bJump{width:92px;height:92px;font-size:19px}
+#bRun,#bCraft,#bEat,#bJump{width:92px;height:92px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:19px}
 #bRun{right:100px;bottom:0}
 #bCraft{right:0;bottom:100px}
 #bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump{display:none!important}
@@ -243,7 +245,7 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 #keys{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:7px 12px;font-size:15px;max-width:calc(100vw - 420px)}
 @media(max-width:760px){#keys{display:none}}
 @media(max-height:520px){#pad{height:52%;width:46%}#base{width:96px;height:96px;margin:-48px 0 0 -48px}#knob{width:50px;height:50px;margin:-25px 0 0 -25px}
- #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump{width:76px;height:76px;font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump{right:0;bottom:84px}#bAct.long{font-size:14px}}
+ #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump{width:76px;height:76px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump{right:0;bottom:84px}#bAct.long{font-size:14px}}
 /* desktop: the buttons stack in a column at the bottom right,clear of the centred hotbar; the action (Chop, Pick up...) on top */
 body:not(.touch) #btns{width:auto;height:auto;display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px}
 body:not(.touch) #btns .rb{position:static;width:auto;min-width:118px;height:44px;padding:0 16px}
@@ -275,22 +277,20 @@ body:not(.touch) #mapw .sq{display:none}
 #vitals{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 74px);transform:translateX(-50%);width:min(560px,calc(100vw - 20px));display:grid;grid-template-columns:1fr 1fr;gap:0 18px;pointer-events:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.55))}
 #vitals .bar{margin-top:4px}
 .hs.e{background:#08110d;opacity:.8}
-#hbName{left:50%;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 76px);transform:translateX(-50%);font-size:17px;font-weight:700;color:var(--gold);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .2s steps(3);pointer-events:none;white-space:nowrap}
+#hbName{z-index:4;width:max-content;transform:translate(-50%,-100%);font-size:17px;font-weight:700;color:var(--gold);text-shadow:2px 2px 0 #000;opacity:0;transition:opacity .2s steps(3);pointer-events:none;white-space:nowrap}
 #hbName.on{opacity:1}
 #keys{display:none}
-@media(max-width:760px),(max-height:520px){.hs{width:42px;height:42px}.hs img{max-width:30px;max-height:30px}.hs .n{font-size:13px}#hbName{bottom:76px}}
+@media(max-width:760px),(max-height:520px){.hs{width:42px;height:42px}.hs img{max-width:30px;max-height:30px}.hs .n{font-size:13px}}
 @media(max-width:440px){#hotbar{gap:3px;padding:4px}.hs{width:calc((100vw - 44px)/9);height:calc((100vw - 44px)/9);border-width:2px}.hs img{max-width:70%;max-height:70%}.hs .k{font-size:10px}.hs .n{font-size:12px}}
 
 /* touch layout: one status card top-left (day, then the bars inside it),map and pause top-right. The hotbar runs
    along the top in portrait,and sits between the thumbs at the bottom in landscape,sized to fit the gap */
 body.touch #mapw{flex-direction:column;align-items:flex-end}
 @media(max-height:520px){body.touch #mapw{flex-direction:row-reverse;align-items:flex-start}}
-body.touch #hbName{left:auto;right:max(12px,env(safe-area-inset-right));transform:none}
 @media(max-height:520px){
  body.touch #hotbar{gap:4px;padding:4px}
  body.touch .hs{width:clamp(30px,calc((100vw - 460px)/8),42px);height:clamp(30px,calc((100vw - 460px)/8),42px);border-width:2px}
- body.touch .hs img{max-width:72%;max-height:72%}
- body.touch #hbName{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px)}}
+ body.touch .hs img{max-width:72%;max-height:72%}}
 /* HUD corners: health and stamina top left,the sky clock top centre,the map top right (portrait phones put the
    three in a row under the hotbar, which runs along the top there) */
 #vitals{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));bottom:auto;transform:none;width:auto;display:flex;flex-direction:column;gap:4px;padding:0;
@@ -317,7 +317,7 @@ body.touch #vitals canvas{width:285px;height:27px}body.touch #vitals{gap:5px}bod
 body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:none!important}
 /* phones: the hotbar and the Bag button sit together at the bottom,between the joystick and the action buttons */
 body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
-#bBag{position:fixed;z-index:3;min-height:0;padding:0 10px;font-size:15px}
+#bBag{position:fixed;z-index:3;min-height:0;padding:0 10px}
 /* portrait is not supported: phones held upright get asked to turn sideways,and the game waits */
 #rot{position:fixed;inset:0;z-index:2147483600;/* above the studio logo and splash (#boot) too */display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a14;color:var(--ink);font-size:20px;text-align:center;padding:24px}
 #rot canvas{width:96px;height:96px;image-rendering:pixelated}
@@ -6046,9 +6046,17 @@ function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P
   const free=L=>L.indexOf(null);
   while(have<need){let e=free(a),L=a;if(e<0){e=free(b);L=b}if(e<0)break;L[e]=id;have++;if(L===A&&e===P.sel)hbFlash(hbName(id))}}
  scSync();const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
-let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
+/* The stone frame changes height with the layout. Use its top edge
+   and the slot index, since the selected class may still be updating. */
+function positionHotbarName(){
+ const e=$('hbName');if(!P||!e.classList.contains('on'))return;
+ const bar=$('hotbar'),slot=bar.querySelector('[data-i="'+P.sel+'"]');if(!slot)return;
+ const r=slot.getBoundingClientRect(),pad=e.getBoundingClientRect().width/2+6;
+ e.style.left=Math.max(pad,Math.min(innerWidth-pad,r.left+r.width/2))+'px';
+ e.style.top=bar.getBoundingClientRect().top-5+'px'}
+let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');positionHotbarName();clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
 function selectIdx(i){if(!P||(state!=='play'&&state!=='bag'))return;i=(i%8+8)%8;const ch=P.sel!==i;P.sel=i;const id=held();P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';
- if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));uiSnd('hotbar')}updInv()}
+ if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));else $('hbName').classList.remove('on');uiSnd('hotbar')}updInv()}
 const selStep=d=>selectIdx(P.sel+d),selectId=id=>{const i=P.slots.indexOf(id);if(i>=0)selectIdx(i)};
 function setTool(t){if(t==='fist'){return}P.tool=t;const i=P.slots.indexOf(t);if(i>=0&&P.sel!==i){P.sel=i;hbFlash(hbName(t))}updInv()}
 /* food heals: [health, stamina]. Cooked meat heals most; raw meat barely */
@@ -9748,14 +9756,14 @@ addEventListener('gamepaddisconnected',()=>{if(inMode==='pad'){if(state==='play'
 addEventListener('mousemove',e=>{if(inMode==='pad'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>4))setMode('kb')});
 function setTouch(on){document.body.classList.toggle('touch',on);if(on)requestAnimationFrame(homeStick);touchLayout()}
 function bagAlign(){const hb=$('hotbar'),bg=$('bBag'),r=hb.getBoundingClientRect();if(!r.height)return;bg.style.left=r.right+8+'px';bg.style.top='auto';bg.style.height=bg.style.width=r.height+'px';bg.style.padding='0';bg.style.boxSizing='border-box';/* square, like Jump, Run and Use (dg321) */
- let b=parseFloat(bg.style.bottom);if(!(b>=0))b=innerHeight-r.bottom;const d=bg.getBoundingClientRect().bottom-r.bottom;if(Math.abs(d)>.5||!bg.style.bottom.endsWith('px'))bg.style.bottom=(b+d)+'px';$('hbName').style.left=(r.left+r.right)/2+'px'}
+ let b=parseFloat(bg.style.bottom);if(!(b>=0))b=innerHeight-r.bottom;const d=bg.getBoundingClientRect().bottom-r.bottom;if(Math.abs(d)>.5||!bg.style.bottom.endsWith('px'))bg.style.bottom=(b+d)+'px'}
 /* hudFit owns the top row. Size it as soon as the game unhides the HUD, before
    the first paint, and use the same sizing on resize and input changes. */
 function fitGameHUD(){
  if(!ready||state==='title')return;
  hudFit();
  if(document.body.classList.contains('touch'))bagAlign();
- else $('hbName').style.left=''}
+ positionHotbarName()}
 function touchLayout(){const t=document.body.classList.contains('touch');
  fitGameHUD();
  /* held upright: pause, and wait for the phone to turn */
@@ -11671,19 +11679,21 @@ function jrPage(e){if(!e)return'';
  return`<div class="jart${e.apex?' apex':''}"><img src="${jrArt(e,160,112)}" alt=""></div><h3>${e.n}</h3><p class="jd">${e.d}</p>${rows}`}
 function jrRender(){if(!jrDirty)return;jrDirty=0;const L=jrList();if(!jrSel||!jrIn(JRI[jrSel],jrCat))jrSel=L[0].id;
  $('jrCats').innerHTML=JRG.map(([g,t])=>{const all=JRE.filter(e=>jrIn(e,g)),n=all.filter(e=>jrHas(e.id)).length;return`<button class="jc${g===jrCat?' on':''}" data-jc="${g}">${t}<small>${n}/${all.length}</small></button>`}).join('');
- $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
+ $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?(e.id==='c:compy'?'Compy':e.n):f?'?':''}</span></button>`}).join('');
  $('jrPage').innerHTML=jrPage(JRI[jrSel]);jrFit();const sn=JRE.filter(e=>jrHas(e.id)).length;$('jrN').textContent=sn+' of '+JRE.length+' learned'}
 /* size the grid's paintings so the whole category fits without scrolling: try every column count, keep the largest */
-function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth-8/* its side padding */,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
- for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=(W-(c-1)*6)/c-10/* the column gaps too, so the gold frame of a picked cell is never cut off (dg309) */,ch=H/r-26,w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
+function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth-8/* its side padding */,H=G.clientHeight;if(!W||!H)return;const compact=matchMedia('(max-width:700px),(max-height:520px)').matches;
+ const gap=compact?2:6,frame=compact?4:8,caption=compact?12:17;
+ let best=0,bc=1;
+ for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=(W-(c-1)*gap)/c-frame/* the column gaps too, so the gold frame of a picked cell is never cut off (dg309) */,ch=(H-(r-1)*2)/r-caption-(compact?4:10),w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
  /* the exact best size and the column count that gave it (no rounding down to steps, which left rows bunched at the top) */
- best=Math.max(36,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
+ best=Math.max(1,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
 {const G=$('jrGrid');if(G)try{new ResizeObserver(()=>{if(state==='map'&&mapTab==='journal')jrFit()}).observe(G)}catch(e){}}
 addEventListener('resize',()=>{if(state!=='map')return;if(mapTab==='journal')jrFit();else{$('mapov').style.backgroundImage=`url(${jrHide()})`;drawBigMap()}});
 function jrPick(id){if(!JRI[id])return;if(id!==jrSel)JST=0;jrSel=id;jrDirty=1;jrRender()}
 function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.length)%JRG.length][0];jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}
 function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGrid'),first=g.querySelector('.jg');if(!first)return;
- const cols=Math.max(1,Math.round(g.clientWidth/first.offsetWidth)),j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
+ const cols=Number(g.style.getPropertyValue('--jc'))||1,j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
 function setMapTab(t){mapTab=t;if(t==='journal'){JNEW=0;mapDot()}const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
  if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}
@@ -13557,9 +13567,9 @@ body.pad #coPCcopy{display:none}
  body.touch .hs{width:clamp(28px,calc((100vw - 400px) / 8),36px);height:clamp(28px,calc((100vw - 400px) / 8),36px);border-width:5px;border-image-width:5px}
  body.touch .hs .k{font-size:9px;left:1px;top:-3px}
  body.touch .hs .n{font-size:11px;right:0;bottom:-3px}
- body.touch #bBag{font-size:13px;padding:0 7px;border-width:6px;border-image-width:6px}
+ body.touch #bBag{padding:0 7px;border-width:6px;border-image-width:6px}
  body.touch #btns{width:146px;height:146px;bottom:max(6px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
- body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bJump{width:70px;height:70px;font-size:16px;border-width:7px;border-image-width:7px}
+ body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bJump{width:70px;height:70px;border-width:7px;border-image-width:7px}
  body.touch #bAct{font-size:20px}
  body.touch #bAct.long{font-size:13px}
  body.touch #bRun{right:76px;bottom:0}
@@ -13567,7 +13577,6 @@ body.pad #coPCcopy{display:none}
  body.touch #bEat{right:76px;bottom:76px}body.touch #bJump{right:0;bottom:76px}
  body.touch #base{width:80px;height:80px;margin:-40px 0 0 -40px}
  body.touch #knob{width:42px;height:42px;margin:-21px 0 0 -21px}
- body.touch #hbName{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 44px)}
 }
 </style>
 <style id="ochre-panels">

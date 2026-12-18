@@ -49,9 +49,17 @@ function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P
   const free=L=>L.indexOf(null);
   while(have<need){let e=free(a),L=a;if(e<0){e=free(b);L=b}if(e<0)break;L[e]=id;have++;if(L===A&&e===P.sel)hbFlash(hbName(id))}}
  scSync();const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
-let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
+/* The stone frame changes height with the layout. Use its top edge
+   and the slot index, since the selected class may still be updating. */
+function positionHotbarName(){
+ const e=$('hbName');if(!P||!e.classList.contains('on'))return;
+ const bar=$('hotbar'),slot=bar.querySelector('[data-i="'+P.sel+'"]');if(!slot)return;
+ const r=slot.getBoundingClientRect(),pad=e.getBoundingClientRect().width/2+6;
+ e.style.left=Math.max(pad,Math.min(innerWidth-pad,r.left+r.width/2))+'px';
+ e.style.top=bar.getBoundingClientRect().top-5+'px'}
+let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');positionHotbarName();clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
 function selectIdx(i){if(!P||(state!=='play'&&state!=='bag'))return;i=(i%8+8)%8;const ch=P.sel!==i;P.sel=i;const id=held();P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';
- if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));uiSnd('hotbar')}updInv()}
+ if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));else $('hbName').classList.remove('on');uiSnd('hotbar')}updInv()}
 const selStep=d=>selectIdx(P.sel+d),selectId=id=>{const i=P.slots.indexOf(id);if(i>=0)selectIdx(i)};
 function setTool(t){if(t==='fist'){return}P.tool=t;const i=P.slots.indexOf(t);if(i>=0&&P.sel!==i){P.sel=i;hbFlash(hbName(t))}updInv()}
 /* food heals: [health, stamina]. Cooked meat heals most; raw meat barely */

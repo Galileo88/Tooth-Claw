@@ -508,19 +508,21 @@ function jrPage(e){if(!e)return'';
  return`<div class="jart${e.apex?' apex':''}"><img src="${jrArt(e,160,112)}" alt=""></div><h3>${e.n}</h3><p class="jd">${e.d}</p>${rows}`}
 function jrRender(){if(!jrDirty)return;jrDirty=0;const L=jrList();if(!jrSel||!jrIn(JRI[jrSel],jrCat))jrSel=L[0].id;
  $('jrCats').innerHTML=JRG.map(([g,t])=>{const all=JRE.filter(e=>jrIn(e,g)),n=all.filter(e=>jrHas(e.id)).length;return`<button class="jc${g===jrCat?' on':''}" data-jc="${g}">${t}<small>${n}/${all.length}</small></button>`}).join('');
- $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?e.n:f?'?':''}</span></button>`}).join('');
+ $('jrGrid').innerHTML=L.map(e=>{const s=jrHas(e.id),f=jrSeenOnly(e.id);return`<button class="jg${s?'':' un'}${f?' jfaint':''}${e.id===jrSel?' on':''}" data-je="${e.id}" title="${s?e.n:f?'Seen, not learned':'Not found yet'}">${s||f?`<img src="${e.g==='story'?tabImg(+e.k,0):jrArt(e,72,52)}"${e.g==='story'?' class="jsti"':''} alt="">`:'<b class="jq">?</b>'}<span>${s?(e.id==='c:compy'?'Compy':e.n):f?'?':''}</span></button>`}).join('');
  $('jrPage').innerHTML=jrPage(JRI[jrSel]);jrFit();const sn=JRE.filter(e=>jrHas(e.id)).length;$('jrN').textContent=sn+' of '+JRE.length+' learned'}
 /* size the grid's paintings so the whole category fits without scrolling: try every column count, keep the largest */
-function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth-8/* its side padding */,H=G.clientHeight;if(!W||!H)return;let best=0,bc=1;
- for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=(W-(c-1)*6)/c-10/* the column gaps too, so the gold frame of a picked cell is never cut off (dg309) */,ch=H/r-26,w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
+function jrFit(){const G=$('jrGrid'),n=jrList().length,W=G.clientWidth-8/* its side padding */,H=G.clientHeight;if(!W||!H)return;const compact=matchMedia('(max-width:700px),(max-height:520px)').matches;
+ const gap=compact?2:6,frame=compact?4:8,caption=compact?12:17;
+ let best=0,bc=1;
+ for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=(W-(c-1)*gap)/c-frame/* the column gaps too, so the gold frame of a picked cell is never cut off (dg309) */,ch=(H-(r-1)*2)/r-caption-(compact?4:10),w=Math.min(cw,ch*72/52);if(w>best+.5){best=w;bc=c}}
  /* the exact best size and the column count that gave it (no rounding down to steps, which left rows bunched at the top) */
- best=Math.max(36,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
+ best=Math.max(1,Math.min(216,Math.floor(best)));G.style.setProperty('--jw',best+'px');G.style.setProperty('--jc',bc)}
 {const G=$('jrGrid');if(G)try{new ResizeObserver(()=>{if(state==='map'&&mapTab==='journal')jrFit()}).observe(G)}catch(e){}}
 addEventListener('resize',()=>{if(state!=='map')return;if(mapTab==='journal')jrFit();else{$('mapov').style.backgroundImage=`url(${jrHide()})`;drawBigMap()}});
 function jrPick(id){if(!JRI[id])return;if(id!==jrSel)JST=0;jrSel=id;jrDirty=1;jrRender()}
 function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.length)%JRG.length][0];jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}
 function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGrid'),first=g.querySelector('.jg');if(!first)return;
- const cols=Math.max(1,Math.round(g.clientWidth/first.offsetWidth)),j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
+ const cols=Number(g.style.getPropertyValue('--jc'))||1,j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
 function setMapTab(t){mapTab=t;if(t==='journal'){JNEW=0;mapDot()}const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
  if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}

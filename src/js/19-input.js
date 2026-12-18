@@ -209,14 +209,14 @@ addEventListener('gamepaddisconnected',()=>{if(inMode==='pad'){if(state==='play'
 addEventListener('mousemove',e=>{if(inMode==='pad'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>4))setMode('kb')});
 function setTouch(on){document.body.classList.toggle('touch',on);if(on)requestAnimationFrame(homeStick);touchLayout()}
 function bagAlign(){const hb=$('hotbar'),bg=$('bBag'),r=hb.getBoundingClientRect();if(!r.height)return;bg.style.left=r.right+8+'px';bg.style.top='auto';bg.style.height=bg.style.width=r.height+'px';bg.style.padding='0';bg.style.boxSizing='border-box';/* square, like Jump, Run and Use (dg321) */
- let b=parseFloat(bg.style.bottom);if(!(b>=0))b=innerHeight-r.bottom;const d=bg.getBoundingClientRect().bottom-r.bottom;if(Math.abs(d)>.5||!bg.style.bottom.endsWith('px'))bg.style.bottom=(b+d)+'px';$('hbName').style.left=(r.left+r.right)/2+'px'}
+ let b=parseFloat(bg.style.bottom);if(!(b>=0))b=innerHeight-r.bottom;const d=bg.getBoundingClientRect().bottom-r.bottom;if(Math.abs(d)>.5||!bg.style.bottom.endsWith('px'))bg.style.bottom=(b+d)+'px'}
 /* hudFit owns the top row. Size it as soon as the game unhides the HUD, before
    the first paint, and use the same sizing on resize and input changes. */
 function fitGameHUD(){
  if(!ready||state==='title')return;
  hudFit();
  if(document.body.classList.contains('touch'))bagAlign();
- else $('hbName').style.left=''}
+ positionHotbarName()}
 function touchLayout(){const t=document.body.classList.contains('touch');
  fitGameHUD();
  /* held upright: pause, and wait for the phone to turn */
