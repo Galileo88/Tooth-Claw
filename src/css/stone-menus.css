@@ -72,7 +72,8 @@
 .seg,.tab{flex:1;height:50px;padding:0;border:10px solid transparent;border-image:var(--m-dark) 30 fill / 10px repeat;background:none;image-rendering:pixelated;font:400 23px/1 'Tooth and Claw Carved',sans-serif;color:#d9cfb8;text-shadow:0 2px 0 #1b1611;cursor:pointer;white-space:nowrap}
 .tab{height:48px;font-size:21px}
 .seg.on,.tab.on{border-image-source:var(--m-sel);color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
-.seg.kf,.tab.kf{outline:3px solid #f2b552;outline-offset:2px}
+/* no yellow box round the button you are on (dg319, Tavis: "annoying"). With a controller it is lit a little brighter instead */
+body.pad .seg.kf,body.pad .tab.kf{filter:brightness(1.35)}
 .recess{background:#2c261f;border:2px solid #1b1611;box-shadow:inset 0 4px 0 #1f1a15,inset 4px 0 0 #1f1a15,inset 0 -2px 0 #4a4239,inset -2px 0 0 #4a4239}
 #ctlRows{height:296px;padding:8px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-content:start}
 #ctlRows .row{display:flex;flex-wrap:nowrap;align-items:center;gap:16px;height:54px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239}

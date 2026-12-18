@@ -9626,7 +9626,7 @@ const WS_ROWS=[['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['norma
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
 /* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
    (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
-const CG_X={size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Player',[['man','Man'],['woman','Woman']]],death:['When you die',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
+const CG_X={size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
 const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
 const CG_NG=[[['Island',['dif','size','day']],['You',['look','death']]],[['Danger',['dmg','aw','inf']],['Friends',['pvp','nm']]],[['Map',['map','comp','lmq']]]];
 const CG_OP=[[['Island',['dif','day']],['Friends',['pvp','nm']]],[['Danger',['dmg','aw','inf']]],[['Map',['map','comp','lmq']]]];
@@ -9676,7 +9676,7 @@ function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
 let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
-function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'World size, player and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
+function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
  gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['X (inventory)','Move to bag / hotbar'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['Start','Pause']],
@@ -12963,7 +12963,8 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 .seg,.tab{flex:1;height:50px;padding:0;border:10px solid transparent;border-image:var(--m-dark) 30 fill / 10px repeat;background:none;image-rendering:pixelated;font:400 23px/1 'Tooth and Claw Carved',sans-serif;color:#d9cfb8;text-shadow:0 2px 0 #1b1611;cursor:pointer;white-space:nowrap}
 .tab{height:48px;font-size:21px}
 .seg.on,.tab.on{border-image-source:var(--m-sel);color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
-.seg.kf,.tab.kf{outline:3px solid #f2b552;outline-offset:2px}
+/* no yellow box round the button you are on (dg319, Tavis: "annoying"). With a controller it is lit a little brighter instead */
+body.pad .seg.kf,body.pad .tab.kf{filter:brightness(1.35)}
 .recess{background:#2c261f;border:2px solid #1b1611;box-shadow:inset 0 4px 0 #1f1a15,inset 4px 0 0 #1f1a15,inset 0 -2px 0 #4a4239,inset -2px 0 0 #4a4239}
 #ctlRows{height:296px;padding:8px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:36px;align-content:start}
 #ctlRows .row{display:flex;flex-wrap:nowrap;align-items:center;gap:16px;height:54px;border-bottom:2px solid #1f1a15;box-shadow:0 2px 0 #4a4239}
