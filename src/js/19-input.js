@@ -190,7 +190,7 @@ addEventListener('gamepaddisconnected',()=>{if(inMode==='pad'){if(state==='play'
 addEventListener('mousemove',e=>{if(inMode==='pad'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>4))setMode('kb')});
 function setTouch(on){document.body.classList.toggle('touch',on);if(on)requestAnimationFrame(homeStick);touchLayout()}
 /* on touch screens the bars live inside the status card; in portrait the card, map and item name sit below the hotbar */
-function bagAlign(){const hb=$('hotbar'),bg=$('bBag'),r=hb.getBoundingClientRect();if(!r.height)return;bg.style.left=r.right+8+'px';bg.style.top='auto';bg.style.height=r.height+'px';bg.style.boxSizing='border-box';
+function bagAlign(){const hb=$('hotbar'),bg=$('bBag'),r=hb.getBoundingClientRect();if(!r.height)return;bg.style.left=r.right+8+'px';bg.style.top='auto';bg.style.height=bg.style.width=r.height+'px';bg.style.padding='0';bg.style.boxSizing='border-box';/* square, like Jump, Run and Use (dg321) */
  let b=parseFloat(bg.style.bottom);if(!(b>=0))b=innerHeight-r.bottom;const d=bg.getBoundingClientRect().bottom-r.bottom;if(Math.abs(d)>.5||!bg.style.bottom.endsWith('px'))bg.style.bottom=(b+d)+'px';$('hbName').style.left=(r.left+r.right)/2+'px'}
 function touchLayout(){const B=document.body,t=B.classList.contains('touch'),hud=$('hud'),vi=$('vitals'),mw=$('mapw'),hn=$('hbName'),bg=$('bBag');
  if(vi.parentNode===hud)hud.after(vi);hud.style.top=vi.style.top=mw.style.top=hn.style.top=hud.style.left=hn.style.left='';
@@ -213,6 +213,15 @@ function resize(){DPR=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight
  ovI=ovX.createImageData(pbW,pbH);ov32=new Uint32Array(ovI.data.buffer);LVb=new Uint8Array(pbW*pbH);WMb=new Uint8Array(pbW*pbH);
  if(document.body.classList.contains('touch'))homeStick()}
 addEventListener('resize',()=>{resize();r3Resize()});resize();
+/* iOS can hand the page back after a long idle (or after the phone was turned while away) with no resize event, or with
+   one fired before the new size is known: the HUD stayed laid out for the wrong size, too big, until the next tap
+   (dg321). Any change of size is caught here and every resize handler is run again; coming back to the page always
+   runs them again too */
+{let LW=innerWidth,LH=innerHeight,LD=devicePixelRatio;const chk=f=>{if(f||innerWidth!==LW||innerHeight!==LH||devicePixelRatio!==LD){LW=innerWidth;LH=innerHeight;LD=devicePixelRatio;dispatchEvent(new Event('resize'))}};
+ addEventListener('resize',()=>{LW=innerWidth;LH=innerHeight;LD=devicePixelRatio});setInterval(()=>chk(),500);
+ const again=()=>{for(const t of[80,400,1200])setTimeout(()=>chk(1),t)};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)again()});addEventListener('pageshow',again);addEventListener('focus',again);addEventListener('orientationchange',again);
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(chk,60))}
 /* the best day is still recorded (dinoIsleBest) but no longer shown on the main menu */
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */

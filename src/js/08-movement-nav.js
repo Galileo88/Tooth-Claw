@@ -48,7 +48,7 @@ function vineTop(v){const open=(x,y)=>{const m=.22;return pOk(x,y)&&pOk(x+m,y)&&
  const run=d=>[0,.1,.2,.3].every(e=>open(v.x-v.nx*(d+e),v.y-v.ny*(d+e)));
  for(let d=.25;d<=1.8;d+=.05)if(run(d))return{x:v.x-v.nx*d,y:v.y-v.ny*d,walk:1};
  for(const d of[.25,.35,.5,.7]){const x=v.x-v.nx*d,y=v.y-v.ny*d;if(pStand(x,y)&&Math.abs(cliffH(x,y)-v.h1)<6)return{x,y}}return null}
-function vineTops(){if(!VINES.length||P.riding)return;const want=VINES.length,keep=VINES.filter(v=>v.spire||vineTop(v));for(const v of VINES)if(!keep.includes(v))v.c.vine=null;
+function vineTops(){if(!VINES.length||P.riding)return;const want=VINES.length,keep=VINES.filter(v=>v.spire||v.lk||vineTop(v));for(const v of VINES)if(!keep.includes(v))v.c.vine=null;
  for(const v of VRES){if(keep.length>=want)break;if(vineTop(v)){keep.push(v);v.c.vine=v}}if(keep.length<want)logEv('vines: '+(want-keep.length)+' with no top to step off dropped');VINES=keep;VRES=[]}
 function vineLetGo(push){const C=P.climb,v=C.v,r=C.s||0;P.climb=null;let x1=v.x+v.nx*(.3+r+push),y1=v.y+v.ny*(.3+r+push);if(!pStand(x1,y1)){x1=v.x+v.nx*(.6+r);y1=v.y+v.ny*(.6+r)}
  const w=!land(x1,y1),h1=w?Math.min(v.h0,gz(x1,y1)):cliffH(x1,y1),drop=Math.max(0,C.h-h1);if(drop<1){P.jz=0;P.x=x1;P.y=y1;return}

@@ -325,12 +325,12 @@ function lmHigh(LR,q,far,rook,bio){if(!PHG)return null;const s=ISL[q],cx=s.x*N,c
   C.push([x,y,h,tile(i,j)]);if(h>top)top=h}
  for(const pass of[0,1,2]){const L=C.filter(c=>c[2]>=(pass<2?top-4:CTH-6)&&(!bio||pass>0||bio.includes(c[3])));
   for(let i=L.length-1;i>0;i--){const j=Math.floor(LR()*(i+1));[L[i],L[j]]=[L[j],L[i]]}
-  let best=null,bn=1e9,found=0;for(const c of L.slice(0,600)){const an=LR()*TAU;if(!far(c[0],c[1]))continue;const n=lmFit(c[0],c[1],r,r,an);if(n<0)continue;if(n<bn){bn=n;best=[c[0],c[1],an]}if(++found>=10)break}
+  let best=null,bn=1e9,found=0;for(const c of L.slice(0,600)){const an=LR()*TAU;if(!far(c[0],c[1])||LMRCH&&!LMRCH(c[0],c[1]))continue;const n=lmFit(c[0],c[1],r,r,an);if(n<0)continue;if(n<bn){bn=n;best=[c[0],c[1],an]}if(++found>=10)break}
   if(best)return best}
  return null}
 const LMR={skel:[6.6,2.2],tusk:[4.6,4.6],look:[1.5,1.5],rook:[1.9,1.9]};
 let LMS=[],ROOKS=[],SVINES=[],GEYS=[],LMI=null,LMC=null;const LMP=[];
-function genLandmarks(){LMS=[];ROOKS=[];SVINES=[];GEYS=[];LMI=null;LMC=null;LMP.length=0;
+function genLandmarks(){LMS=[];ROOKS=[];SVINES=[];GEYS=[];LMI=null;LMC=null;LMP.length=0;LMRCH=LMV>=2?lmReachMap():null;
  const LR=mkR((WSEED^0x4c3a91)|0),D=Math.min(46,10+20*Math.sqrt(WSC/1.5)),used={};
  const far=(x,y)=>Math.hypot(x-START[0],y-START[1])>D*.9&&LMS.every(L=>Math.hypot(L.x-x,L.y-y)>D)&&LMPOOL.every(p=>Math.hypot(p.x-x,p.y-y)>D*.7);
  const name=t=>{const L=LMT[t].nm,i=used[t]|0;used[t]=i+1;return L[i%L.length]};
@@ -342,7 +342,57 @@ function genLandmarks(){LMS=[];ROOKS=[];SVINES=[];GEYS=[];LMI=null;LMC=null;LMP.
    if(!at&&(t==='look'||t==='rook'))for(const q of isl){if(at)break;at=lmGround(LR,q,[7,8,6],1.8,1.8,far)}
    if(!at)return;const cw=t==='rook'?1.2:t==='look'?.9:0;lmClear(at[0],at[1],LMR[t][0]+cw,LMR[t][1]+cw,at[2],t==='rook'||t==='look')}
   const L={id:LMS.length,t,x:at[0],y:at[1],isl:islOf(at[0],at[1]),nm:name(t),ang:at[2]};LMS.push(L);lmBuild(L,LR)});
- lmMoreLooks(LR,far,name)}
+ lmMoreLooks(LR,far,name);LMRCH=null;lmReach()}
+/* a cliff face a vine could go on to get down from high ground (dg322): not a side or back piece, not tiny, no vine yet,
+   not in a gully; one level tall; its top on ground in the set given (any of the open tiles just behind it), open
+   ground at its foot at its own height, a clear top to step off onto, no vine within 3 tiles and nothing solid at
+   either end. Gives its foot and top heights */
+const lmTk=(x,y)=>Math.floor(y)*N+Math.floor(x);
+const lmSolid=(x,y)=>{for(let j=Math.floor(y)-2;j<=Math.floor(y)+2;j++)for(let i=Math.floor(x)-2;i<=Math.floor(x)+2;i++){const L=pg[j*N+i];if(L)for(const o of L){const r=solidR(o);if(r&&Math.hypot(o.x-x,o.y-y)<r+.5)return true}}return false};
+function lmVineFace(c,on){if(c.side||c.back||c.vine||Math.hypot(c.bx-c.ax,c.by-c.ay)<.7||rampZone(c.x,c.y))return null;
+ if(on&&![.4,.8,1.2].some(d=>on.has(lmTk(c.x-c.nx*d,c.y-c.ny*d))))return null;
+ const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1);if(h1-h0>CTH*1.5)return null;
+ const fx=c.x+c.nx*.55,fy=c.y+c.ny*.55;if(!walk(fx,fy)||Math.abs(cliffH(fx,fy)-h0)>4)return null;
+ if(![.3,.45,.6,.75].every(d=>{const x=c.x-c.nx*d,y=c.y-c.ny*d;return walk(x,y)&&!onDrop(x,y)&&Math.abs(cliffH(x,y)-h1)<4}))return null;
+ if(VINES.some(v=>Math.hypot(v.x-c.x,v.y-c.y)<3)||lmSolid(c.x-c.nx*.35,c.y-c.ny*.35)||lmSolid(fx,fy))return null;return{h0,h1}}
+/* the ends of a vine (or a face that could have one): the first open tile above its top and at its foot */
+function lmVineEnds(v){const t=[.4,.7,1,1.3].map(d=>[v.x-v.nx*d,v.y-v.ny*d]).find(([x,y])=>walk(x,y)),f=[.55,.8,1.1,1.4].map(d=>[v.x+v.nx*d,v.y+v.ny*d]).find(([x,y])=>walk(x,y));return t&&f?[lmTk(...t),lmTk(...f)]:null}
+/* new worlds (LMV 2): a lookout or rookery only goes where you can get to it: on ground joined to the low ground by
+   walking (ramps), by vines, or by faces lmReach could put a vine on. The ground is split into pieces once (union-find
+   over the tiles), and LMRCH(x,y) says whether a spot's piece is joined to low ground */
+let LMRCH=null;
+function lmReachMap(){if(!PHG||!CTHt)return null;const n=N*N,par=new Int32Array(n);for(let k=0;k<n;k++)par[k]=k;
+ const fd=k=>{while(par[k]!==k){par[k]=par[par[k]];k=par[k]}return k},un=(a,b)=>{a=fd(a);b=fd(b);if(a!==b)par[a]=b};
+ const ok=new Uint8Array(n);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++)if(walk(i+.5,j+.5))ok[j*N+i]=1;
+ for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;if(!ok[k])continue;if(ok[k+1]&&Math.abs(CTHt[k]-CTHt[k+1])<=26)un(k,k+1);if(ok[k+N]&&Math.abs(CTHt[k]-CTHt[k+N])<=26)un(k,k+N)}
+ for(const v of VINES){const e=lmVineEnds(v);if(e)un(e[0],e[1])}
+ for(const c of CLS)if(lmVineFace(c,null)){const e=lmVineEnds(c);if(e)un(e[0],e[1])}
+ const low=new Uint8Array(n);for(let k=0;k<n;k++)if(ok[k]&&CTHt[k]<CTH*.5)low[fd(k)]=1;
+ return(x,y)=>{const k=lmTk(x,y);if(ok[k])return!!low[fd(k)];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]]){const q=lmTk(x+dx,y+dy);if(ok[q])return!!low[fd(q)]}return false}}
+/* every lookout (and rookery) must be one you can get to (dg322, Tavis: a spire on a second level with no way up was no
+   use). From its foot, walk out the way the player can (no step of more than 26 between tiles, so up ramps but not up
+   faces; existing vines count both ways): if that never reaches the low ground, a vine is put on a face of that high
+   ground, one level tall, foot on open ground, top on the same ground the spire stands on. Then again from there, until
+   it connects (two levels: two vines), at most 4. Nothing is moved, so saved worlds still line up */
+function lmReach(){if(!PHG||!CTHt)return;const lowH=CTH*.5,st=new Map();
+ /* a vine joins the first open tile above its top to the first open tile at its foot (both ways) */
+ const link=v=>{const e=lmVineEnds(v);if(!e)return;const[a,b]=e;(st.get(a)||st.set(a,[]).get(a)).push(b);(st.get(b)||st.set(b,[]).get(b)).push(a)};for(const v of VINES)link(v);
+ const ok=k=>walk(k%N+.5,(k/N|0)+.5);
+ const fill=seeds=>{const seen=new Set(),q=[];for(const k of seeds)if(ok(k)&&!seen.has(k)){seen.add(k);q.push(k)}
+  for(let h=0;h<q.length;h++){const k=q[h];if(CTHt[k]<lowH)return{low:1,seen};if(seen.size>60000)return{low:1,seen};const i=k%N,j=k/N|0;
+   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<1||nj<1||ni>N-2||nj>N-2)continue;const nk=nj*N+ni;if(seen.has(nk)||!ok(nk)||Math.abs(CTHt[k]-CTHt[nk])>26)continue;
+    if(di&&dj&&(!ok(j*N+ni)||!ok(nj*N+i)))continue;seen.add(nk);q.push(nk)}
+   const E=st.get(k);if(E)for(const nk of E)if(!seen.has(nk)&&ok(nk)){seen.add(nk);q.push(nk)}}
+  return{low:0,seen}};
+ let added=0;for(const L of LMS){if(L.t!=='look'&&L.t!=='rook')continue;
+  const seeds=[];for(let a=0;a<16;a++)for(const r of[1.6,2.2,2.9]){const x=L.x+Math.cos(a*PI/8)*r,y=L.y+Math.sin(a*PI/8)*r;if(walk(x,y))seeds.push(Math.floor(y)*N+Math.floor(x))}
+  L.rc=0;for(let tries=0;tries<=4;tries++){const R=fill(seeds);if(R.low){L.rc=tries+1;break}if(tries===4)break;
+   /* a face whose top is on this ground: the lowest foot first, then the nearest the spire */
+   let best=null,bs=1e9;for(const c of CLS){const f=lmVineFace(c,R.seen);if(!f)continue;const{h0,h1}=f;
+    const sc=h0*10+Math.hypot(c.x-L.x,c.y-L.y);if(sc<bs){bs=sc;best={c,h0,h1}}}
+   if(!best){logEv('lookout '+L.nm+': no face for a vine, it may be out of reach');break}
+   const{c,h0,h1}=best,v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1,lk:1};VINES.push(v);c.vine=v;added++;link(v)}}
+ if(added)logEv('lookouts: '+added+' vines added so each can be reached')}
 /* more lookouts, spread out so that between them their views cover most of the land. One at a time, each goes where it
    would show the most land no lookout shows yet (counted on a coarse grid; where you start counts as seen, a little way
    round), on the highest open ground in that spot. Stops at the cap for the world's size, or when another would show
@@ -359,7 +409,7 @@ function lmMoreLooks(LR,far,name){const R=Math.round(46*Math.pow(WSC,.7)),c=Math
   for(const[g,i,j]of C.slice(0,40)){if(g<disc*.18)break;
    /* the spot: the highest tiles in this cell that a spire fits on, clear of the other landmarks */
    const S=[];for(let v=0;v<c;v+=1)for(let u=0;u<c;u+=1){const x=Math.floor(i*c+u)+.5,y=Math.floor(j*c+v)+.5;if(x<8||y<8||x>N-8||y>N-8||!walk(x,y))continue;S.push([x,y,gz(x,y)])}
-   S.sort((a,b)=>b[2]-a[2]);for(const t of S.slice(0,60)){if(!far(t[0],t[1]))continue;const an=LR()*TAU;if(lmFit(t[0],t[1],1.5,1.5,an)>=0){at=[t[0],t[1],an];break}}
+   S.sort((a,b)=>b[2]-a[2]);for(const t of S.slice(0,60)){if(!far(t[0],t[1])||LMRCH&&!LMRCH(t[0],t[1]))continue;const an=LR()*TAU;if(lmFit(t[0],t[1],1.5,1.5,an)>=0){at=[t[0],t[1],an];break}}
    if(at)break;bad.add(j*G+i)}
   if(!at)break;lmClear(at[0],at[1],2.4,2.4,at[2],true);cover(at[0],at[1],R);
   const L={id:LMS.length,t:'look',x:at[0],y:at[1],isl:LMV&&crtZone(at[0],at[1])?4:islOf(at[0],at[1]),nm:name('look'),ang:at[2]};LMS.push(L);lmBuild(L,LR)}}
