@@ -411,6 +411,82 @@ function lmReach(sites=LMS,strict=LMV>=3){if(!PHG||!CTHt)return;const lowH=CTH*.
    if(!best){logEv('lookout '+L.nm+': no face for a vine, it may be out of reach');break}
    const{c,h0,h1}=best,v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1,lk:1};VINES.push(v);c.vine=v;added++;link(v)}}
  if(added)logEv('lookouts: '+added+' vines added so each can be reached')}
+/* Check the finished world, not the coarse layout map above. The latter intentionally stays
+   unchanged so a save's landmark ids, positions and generated prop indices still line up.
+   A half-tile route must have continuous standing room, and vines must connect their real
+   grab/step-off positions, not merely the tiles nearest a wall. Only add vines on a proven
+   route to low ground; search even if the old check gave the site rc=1. */
+function lmVerifyRoutes(sites=LMS){
+ if(!PHG||!CTHt)return;
+ const n=2*N,low=CTH*.14,steps=[[1,0],[-1,0],[0,1],[0,-1]],key=(x,y)=>Math.floor(y*2)*n+Math.floor(x*2),
+  xy=k=>[(k%n+.5)/2,(Math.floor(k/n)+.5)/2];
+ /* The same body clearance and prop radii as walking. A conservative route never uses
+    the hidden cliff band, jumping, swimming or a one-way drop as a shortcut. */
+ const stand=(x,y)=>{if(x<1||y<1||x>N-1||y>N-1||!canStand(x,y,.22))return false;
+  const i=Math.floor(x),j=Math.floor(y);
+  for(let v=j-2;v<=j+2;v++)for(let u=i-2;u<=i+2;u++)for(const p of pg[v*N+u]||[]){
+   let r=solidR(p);if(!r)continue;if(p.k==='tree'||p.k==='palm')r*=.55;
+   const[a,b]=cpt(p,x,y);if(Math.hypot(x-a,y-b)<r+.22)return false}
+  return true};
+ const segment=(x,y,X,Y)=>{let h=cliffH(x,y);const m=Math.max(1,Math.ceil(Math.hypot(X-x,Y-y)/.125));
+  for(let i=1;i<=m;i++){const a=x+(X-x)*i/m,b=y+(Y-y)*i/m,H=cliffH(a,b);if(!stand(a,b)||Math.abs(H-h)>7)return false;h=H}return true};
+ const attach=(x,y)=>{const a=[];if(!stand(x,y))return a;
+  for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const k=key(x+i*.5,y+j*.5),[X,Y]=xy(k);if(segment(x,y,X,Y))a.push(k)}return a};
+ /* At the foot the actual climb code allows entry at sd < .9 and lands at
+    the first standable point of .5/.65/.85 on descent. Require that point. */
+ const foot=v=>{for(const d of [.5,.65,.85]){const x=v.x+v.nx*d,y=v.y+v.ny*d;
+  if(pStand(x,y)){if(Math.abs(cliffH(x,y)-v.h0)>=6)return[];return attach(x,y)}}return[]};
+ const ends=v=>{const t=vineTop(v);if(!t)return null;const a=attach(t.x,t.y),b=foot(v);return a.length&&b.length?[a,b]:null};
+ const links=new Map(),potential=new Map();
+ const link=(map,a,b,v)=>{for(const k of a){let L=map.get(k);if(!L)map.set(k,L=[]);for(const q of b)L.push({q,v})}};
+ for(const v of VINES){const e=ends(v);if(e){link(links,e[0],e[1],v);link(links,e[1],e[0],v)}}
+ /* Only consider cliff faces near the explored high ground. This avoids
+    scanning every wall in a large world to repair one isolated plateau. */
+ const tested=new Set();
+ const prepare=k=>{const[x,y]=xy(k);for(let j=Math.max(0,Math.floor((y-3)/8));j<=Math.min(CLW-1,Math.floor((y+3)/8));j++)
+  for(let i=Math.max(0,Math.floor((x-3)/8));i<=Math.min(CLW-1,Math.floor((x+3)/8));i++)
+   for(const c of CLB[j*CLW+i]){if(tested.has(c)||Math.abs(c.x-x)>3||Math.abs(c.y-y)>3)continue;tested.add(c);
+    if(c.side||c.back||c.vine||Math.hypot(c.bx-c.ax,c.by-c.ay)<.7||rampZone(c.x,c.y))continue;
+    const h0=c.h0o??c.lv*CTH,h1=c.h1o??c.lv*CTH+CTH*(c.tall||1);if(h1-h0>CTH*1.5||h1-h0<CTH*.5)continue;
+    const v={c,x:c.x,y:c.y,nx:c.nx,ny:c.ny,h0,h1,lk:1},e=ends(v);if(e){link(potential,e[0],e[1],v);link(potential,e[1],e[0],v)}}};
+ /* Walk out from the landmark to low ground. Existing vines cost no new
+    construction; expand across a possible vine only when ordinary routes
+    are exhausted. Remember the vine chain so dead ends never modify the map. */
+ const search=(seeds,repair)=>{const seen=new Map(),Q=[];
+  const add=(k,chain)=>{if(!seen.has(k)){seen.set(k,chain);Q.push(k)}};for(const k of seeds)add(k,[]);
+  let h=0,front=0;
+  for(;;){
+   for(;h<Q.length;h++){const k=Q[h],[x,y]=xy(k),chain=seen.get(k);if(land(x,y)&&cliffH(x,y)<low)return chain;
+    for(const[dx,dy]of steps){const q=k+dx+dy*n;if(!seen.has(q)&&segment(x,y,x+dx*.5,y+dy*.5))add(q,chain)}
+    for(const e of links.get(k)||[])add(e.q,chain)}
+   if(!repair)return null;
+   const end=Q.length;for(let i=front;i<end;i++)prepare(Q[i]);for(;front<end;front++){const k=Q[front],chain=seen.get(k);for(const e of potential.get(k)||[]){
+    if(!seen.has(e.q)&&chain.length<4)add(e.q,chain.includes(e.v)?chain:chain.concat(e.v))}}
+   if(Q.length===end)return null
+  }};
+ let added=0;
+ for(const L of sites){if(L.t!=='look'&&L.t!=='rook')continue;
+  /* A lookout must actually connect to its own climbing vine, not to a
+     lower tile on the other side of the surrounding cliff. */
+  const v=L.t==='look'?SVINES.find(v=>v.spire.lm===L.id):null;
+  const find=seeds=>{let route=search(seeds,false);if(!route&&seeds.length)route=search(seeds,true);return route};
+  let route=find(v?foot(v):attach(L.x,L.y));
+  if(!route&&v){
+   /* The spire itself can face a drop even on a reachable plateau. Turn
+      only that prop in place, in deterministic increments, to put the
+      climbing vine on a safe approach. Leave the site's id/position alone. */
+   const p=v.spire,ang=p.ang,old={x:v.x,y:v.y,nx:v.nx,ny:v.ny,h0:v.h0,tx:v.tx,ty:v.ty};
+   const aim=a=>{p.ang=a;const b=lmPt(p,17,0),t=lmPt(p,5,0);
+    Object.assign(v,{x:b[0],y:b[1],nx:Math.cos(a),ny:Math.sin(a),h0:gz(b[0],b[1]),tx:t[0],ty:t[1]})};
+   for(let i=1;i<=8&&!route;i++)for(const s of [1,-1]){aim(ang+s*i*PI/8);if(Math.abs(v.h0-gz(p.x,p.y))<6)route=find(foot(v));if(route)break}
+   if(!route){p.ang=ang;Object.assign(v,old)}
+  }
+  L.rc=route?1:0;
+  if(!route){logEv('landmark '+L.nm+': no verified route to low ground');continue}
+  for(const v of route){if(v.c.vine)continue;const e=ends(v);if(!e)continue;VINES.push(v);v.c.vine=v;link(links,e[0],e[1],v);link(links,e[1],e[0],v);added++}
+ }
+ if(added)logEv('landmark routes: '+added+' verified access vines added')
+}
 /* more lookouts, spread out so that between them their views cover most of the land. One at a time, each goes where it
    would show the most land no lookout shows yet (counted on a coarse grid; where you start counts as seen, a little way
    round), on the highest open ground in that spot. Stops at the cap for the world's size, or when another would show
