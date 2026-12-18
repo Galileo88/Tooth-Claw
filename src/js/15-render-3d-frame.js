@@ -580,12 +580,12 @@ function render3D(dt){rdt=dt;
  if(state!=='title')drawBolt();
  if(state==='play'&&P.iT?.k==='till'&&hoeReady()&&!placing)drawTillTile(P.iT);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);
- {const el=$('pick'),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||BH)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
+ {const el=$('pick'),hp=pickupProgress(),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||hp>0)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
   if(lt){let[X,Y]=prj(lt.x,lt.y,gz(lt.x,lt.y));
    /* keep it off the player: anchored 10px above the thing, but never lower than just over the player's head (the player
       stands about 30px tall), and when the thing is right beside the player it goes over the head */
    Y-=10;{const[PX,PY]=prj(P.x,P.y,gz(P.x,P.y)),top=PY-(P.jz||0)-33;if(lt===P||(Math.abs(X-PX)<26&&Y>top))Y=Math.min(Y,top),X=lt===P?PX:X}
-   const key=inMode==='pad'?'X':'F',hp=BH&&BH.p===it.p?Math.min(1,BH.t/HOLD_T):RH&&!RH.done&&it.k==='raftctx'?Math.min(1,RH.t/HOLD_T):0,txt=`<b>${key}</b> ${it.label}`+(it.hint?` <span class="ph">· ${it.hint}</span>`:'')+(hp?`<i class="hbar" style="width:${Math.round(hp*20)*5}%"></i>`:'');
+   const key=inMode==='pad'?'X':'F',txt=`<b>${key}</b> ${it.label}`+(it.hint?` <span class="ph">· ${it.hint}</span>`:'')+(hp?`<i class="hbar" style="width:${Math.round(hp*20)*5}%"></i>`:'');
    if(hudC.pk!==txt){el.innerHTML=txt;hudC.pk=txt}el.style.left=((X*S-offX)/DPR).toFixed(1)+'px';el.style.top=((Y*S-offY)/DPR).toFixed(1)+'px'}
   if(hudC.pkOn!==!!lt){hudC.pkOn=!!lt;el.classList.toggle('on',!!lt)}}
  if(DBG.on&&state!=='title')drawDbg(c,offX,offY);

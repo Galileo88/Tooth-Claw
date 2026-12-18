@@ -50,7 +50,13 @@ require('./game-fixture.cjs')(`
     const fire=place('fire',{x:P.x+.85,fuel:0,ck:['broth'],ckT:4.5,dn:['meat']});
     delProp(f);delProp(pile);
     P.iT=iTarget();assert.equal(P.iT.p,fire);
-    keys.KeyF=true;interact();basketHold(HOLD_T+.01);
+    assert.equal(DROP_T,1000);assert.equal(DROP_SHOW,400);
+    keys.KeyF=true;interact();basketHold(.4);
+    assert.equal(pickupProgress(),0,'no bar during the first 400 ms');
+    basketHold(.3);assert.ok(Math.abs(pickupProgress()-.5)<.001,'half full at 700 ms');
+    basketHold(.29);assert.ok(!BH.done&&hasProp(fire),'still holding at 990 ms');
+    basketHold(.01);assert.ok(BH.done,'pickup at one second');
+    assert.equal(pickupProgress(),0,'completed holds hide the bar');
     assert.ok(P.grab>0);P.grabFn();P.grabFn();keys.KeyF=false;basketHold(.01);
     assert.ok(!hasProp(fire)&&!fires.includes(fire)&&hasProp(tent));
     assert.equal(P.inv.kfire,1);assert.equal(svPlayer().packedFires.length,1);

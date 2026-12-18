@@ -361,7 +361,14 @@ function openBasket(p){if(state!=='play')return;BOX=p;openBag()}
 /* tap the interact button on a basket to open it; hold it (HOLD_T) to pick the basket up, which only works when it's
    empty. The hold is tracked here while the button stays down and you stay by the same basket */
 let bTip=0;const basketTip=()=>{if(!bTip){bTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to open the basket; hold it to pick an empty basket back up`),400)}};
-const HOLD_T=.6;let BH=null,RH=null,mouseL=false;
+/* Shared by pickup and inventory drop. Game time is in seconds. */
+const HOLD_T=1,HOLD_SHOW=.4;let BH=null,RH=null,mouseL=false;
+/* Ignore the tap window visually. The pickup itself still counts from button down. */
+function pickupProgress(){
+ const h=BH||RH;
+ if(!h||h.done||h.t<=HOLD_SHOW||state!=='play'||!holdDown())return 0;
+ if(BH?P.iT?.p!==BH.p:P.iT?.k!=='raftctx')return 0;
+ return Math.min(1,(h.t-HOLD_SHOW)/(HOLD_T-HOLD_SHOW))}
 /* a moored raft: tap Use / F / X to board it, hold it to pack the raft up (phones have only the one button) */
 function raftHold(dt){if(!RH)return;const ok=state==='play'&&P.alive&&!placing&&raftCtx()==='Board';
  if(!ok){RH=null;return}

@@ -251,7 +251,7 @@ function reloadWith(z,l){
 /* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
    your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
    the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */
-let HOLD=null,HOLD_DONE=-1e9;const DROP_T=1000,DROP_SHOW=400;
+let HOLD=null,HOLD_DONE=-1e9;const DROP_T=HOLD_T*1000,DROP_SHOW=HOLD_SHOW*1000;
 const dropOk=(w,i)=>{if((w!=='hb'&&w!=='bag')||(w==='hb'&&i===0))return false;const id=(w==='hb'?P.slots:P.bag)[i];return!!id&&id!=='map'&&id!=='raft'};
 function holdOff(){if(!HOLD)return;clearTimeout(HOLD.t);clearTimeout(HOLD.s);if(HOLD.g)HOLD.g.remove();HOLD=null}
 /* let go: held long enough (even if a busy frame kept the timer waiting) drops it, otherwise nothing */
