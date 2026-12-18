@@ -12610,7 +12610,7 @@ function tabTurn(){if(state!=='tablet'||!TB)return;uiSnd('click');const base=Mat
  const up=()=>{if(!TB||!TB.drag)return;if(performance.now()-TB.drag.t>90)TB.vx=TB.vy=0;TB.drag=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  addEventListener('resize',()=>{if(state==='tablet')tabLay()})}
 function tabClose(){if(state!=='tablet')return;const t=TB;TB=null;state='play';$('tabov').classList.remove('on');hudC.rc=null;
- if(t&&t.fresh&&!P.tabTip){P.tabTip=1;toast('Turn the stone over to see where the next one is!')}}
+ /* (the 'Turn the stone over' tip after closing a stone is gone: Tavis, dg317) */}
 /* until each is painted (part 2): a placeholder front, and on the back the next place's own journal painting */
 for(let i=0;i<TABN;i++){JPIC['st_'+i]=JPIC['st_'+i]||JPIC.st_ph;const nx=TABAT[i+1];JPIC['sb_'+i]=JPIC['sb_'+i]||(nx==='spring'?JPIC.sbx_spring:nx&&nx!=='edge'&&JPIC['l_'+nx]||JPIC.sbx_beach)}
 $('tbTurn').addEventListener('click',tabTurn);$('tbClose').addEventListener('click',tabClose);
