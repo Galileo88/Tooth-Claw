@@ -50,7 +50,7 @@ function cgStep(k,d,ng){const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=Stri
 function cgFlip(k,ng){wsPick(k,+cgVal(k,ng)?0:1,ng)}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
-{const a=$('ngWS'),b=$('optWS'),c=$('optSnd');if(a)a.innerHTML=cgHTML(CG_NG);if(b)b.innerHTML=cgHTML(CG_OP);if(c)c.innerHTML=cgHTML(CG_SND)}
+{const a=$('ngWS'),b=$('optWS'),c=$('optSnd');if(a){a.innerHTML=cgHTML(CG_NG);/* the permadeath note sits in the empty space under Map, so the panel never changes height (dg320) */const n=$('ngNote'),c=a.querySelector('.ccol:last-child');if(n&&c)c.append(n)}if(b)b.innerHTML=cgHTML(CG_OP);if(c)c.innerHTML=cgHTML(CG_SND)}
 
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
    one, every save of that world is deleted (see die) */

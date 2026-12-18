@@ -209,7 +209,7 @@ body.pad #coPCcopy{display:none}
 .tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
 .tog.on i{left:53%;background-color:#c68b52}
 #ngWS,#optWS{min-height:0}
-#ngNote{margin:0;text-align:center}
+#ngNote{margin:auto 0;padding:0 6px;text-align:center;line-height:1.25}
 #options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
 /* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
 .cgrid.c1{grid-template-columns:minmax(0,1fr)}

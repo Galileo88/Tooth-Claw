@@ -9647,7 +9647,7 @@ function cgStep(k,d,ng){const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=Stri
 function cgFlip(k,ng){wsPick(k,+cgVal(k,ng)?0:1,ng)}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
-{const a=$('ngWS'),b=$('optWS'),c=$('optSnd');if(a)a.innerHTML=cgHTML(CG_NG);if(b)b.innerHTML=cgHTML(CG_OP);if(c)c.innerHTML=cgHTML(CG_SND)}
+{const a=$('ngWS'),b=$('optWS'),c=$('optSnd');if(a){a.innerHTML=cgHTML(CG_NG);/* the permadeath note sits in the empty space under Map, so the panel never changes height (dg320) */const n=$('ngNote'),c=a.querySelector('.ccol:last-child');if(n&&c)c.append(n)}if(b)b.innerHTML=cgHTML(CG_OP);if(c)c.innerHTML=cgHTML(CG_SND)}
 
 /* where a world saves itself (the lean-to, waking): Autosave. A permadeath world saves like any other; when you die in
    one, every save of that world is deleted (see die) */
@@ -13068,7 +13068,7 @@ body.pad #coPCcopy{display:none}
 .tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
 .tog.on i{left:53%;background-color:#c68b52}
 #ngWS,#optWS{min-height:0}
-#ngNote{margin:0;text-align:center}
+#ngNote{margin:auto 0;padding:0 6px;text-align:center;line-height:1.25}
 #options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
 /* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
 .cgrid.c1{grid-template-columns:minmax(0,1fr)}
