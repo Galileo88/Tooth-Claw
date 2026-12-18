@@ -5,8 +5,17 @@ const $=id=>document.getElementById(id);
 let RS=mkR((Math.random()*2**31)|0);const R=()=>RS(),reseed=s=>{RS=mkR(s)},newSeed=()=>(Math.random()*2**31)|0;let WSEED=0,BH0=new Uint32Array(0),BH1=new Uint32Array(0);
 const cv=$('cv'),c=cv.getContext('2d'),pb=mkC(8,8),px=pb.getContext('2d'),ovC=mkC(8,8),ovX=ovC.getContext('2d');
 /* world size, picked on the title screen (picking one reloads the page): small is the original island */
-/* phones and tablets (touch is the main pointer): no X-Large there (tried: not stable enough on a phone) */
-const MOBILE=(()=>{try{return matchMedia('(pointer:coarse)').matches}catch(e){return false}})();
+/* A phone can report its primary pointer late during a reload. A touchscreen
+   with no hovering pointer is enough to start with the mobile controls. */
+function touchFirst(){
+ return matchMedia('(pointer:coarse)').matches||
+  (navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches)}
+/* A size or character change reloads the page. Carry the controls used to
+   select the game across that one navigation, even if input detection is late. */
+const MOBILE=(()=>{
+ let touch=false;
+ try{touch=sessionStorage.getItem('tcTouch')==='1';sessionStorage.removeItem('tcTouch')}catch(e){}
+ return touch||touchFirst()})();
 /* SIZE_PICK: the size last picked on New Game (lit there next time). WSIZE: the world this page builds. Going straight
    into a game (New Game at another size, or loading a save of another size, reloads the page with tcAutoStart/tcLoad
    set) builds that game's size; otherwise the page is the main menu, whose background is always a quick Small world */
@@ -137,7 +146,7 @@ const REC=[
  {id:'ihelm',g:'supplies',n:'Iron helmet',iron:1,d:'A cap of meteorite iron. Creature attacks do 25% less damage, on top of any armour. Worn on the head.',c:{miron:3,leather:1},once:1},
  {id:'barmor',g:'supplies',n:'Bone armour',bone:1,d:'Leather armour plated with bone. Creature attacks do half damage. Worn on the body.',c:{leather:4,bone:5,cord:2},once:1},
  {id:'flask',g:'supplies',n:'Waterskin',d:'Fill it at fresh water for six drinks on the go.',c:{leather:2,cord:1},once:1},
- {id:'torch',g:'supplies',st:'hand',n:'Torch',d:'Light to carry at night, or plant in the ground. Burns for a few minutes; hunters keep their distance.',c:{wood:1,fiber:2}},
+ {id:'torch',g:'supplies',st:'hand',n:'Torch',d:'Carry or plant to keep hunters away. Once a planted torch burns out, collect the stick.',c:{wood:1,fiber:2}},
  {id:'cord',g:'supplies',st:'hand',n:'Cordage',d:'Plant fibre twisted into a cord, for lashing and bowstrings.',c:{fiber:2}},
  {id:'raft',g:'build',n:'Raft',d:'Paddle across the sea to the other islands. Kronosaurus hunt open water.',c:{log:8,stone:1,cord:3},once:1},
  /* the Great Canoe (31, dg288): shown once the last painted stone is read */

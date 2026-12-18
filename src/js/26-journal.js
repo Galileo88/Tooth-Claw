@@ -42,7 +42,7 @@ const JRE=[];
  ['pine','Pine','A tall tree that stays green all year. Chop it for logs.',['pine'],'log,wood,tseed'],
  ['cyp','Swamp cypress','A tree that grows in swamps, with its roots in the water.',['cyp'],'log,wood,tseed'],
  ['palm','Palm','Shake it for coconuts, or chop it for logs.',['palm'],'coco,log,wood'],
- ['anc','Ancient tree','A giant old tree on the green island. Its wood is very hard: bring more than one axe!',['anc'],'alog,wood'],
+ ['anc','Ancient tree','A giant of the warmer forests. Its hard wood wears out axes fast!',['anc'],'alog,wood'],
  ['dead','Dead tree','A bare, grey tree. It still gives good wood.',['dead'],'log,wood,tseed'],
  ['spine','Snow pine','A pine tree that grows in the snow.',['spine'],'log,wood,tseed'],
  ['bush','Berry bush','Pick its berries. Cut it with a sickle to get even more.',['bush'],'berry,fiber,bseed'],
@@ -61,7 +61,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
 /* materials */
-[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Chopped from the giant old trees on the green island. Very hard and very strong.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
+[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Use like regular logs. They burn twice as long. Save 30 for the Great Canoe.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
  ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
@@ -552,5 +552,5 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
 function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
  const place=()=>hudFit();
- addEventListener('resize',place);try{new ResizeObserver(()=>requestAnimationFrame(place)).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
+ try{new ResizeObserver(()=>requestAnimationFrame(place)).observe($('hud'))}catch(e){}setInterval(place,1000);setTimeout(place,0);
  const ic=()=>{const I=ICO&&ICO.map;if(I){$('bMapI').innerHTML=`<img src="${I.u}" alt="">`}else setTimeout(ic,500)};ic()}}

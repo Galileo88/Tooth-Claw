@@ -123,7 +123,8 @@ function act(){const id=held()||'fist';
    bush), and the bar stops refilling for a second after each. With too little left you still swing, at half speed */
 let DISC_T=0;const SWING_STA=4;function swingSta(w){if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
-const LBL={torch:'Take torch',tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
+const torchPickup=p=>p.fuel>0?'torch':'wood';
+const LBL={tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
 const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe')&&(p.k!=='rock'||fam(held())==='pick');
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
@@ -154,7 +155,7 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
  {let bc=null,bd=.75;for(const p of near(P.x,P.y).p)if(p.k==='cairn'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.42-P.r;if(q<bd){bd=q;bc=p}}if(bc)return{k:'cairn',p:bc,label:'Rename '+(bc.nm||'cairn'),hint:'hold: pick up'}}
  {let bs=null,bd=.7;for(const p of near(P.x,P.y).p)if(p.k==='seat'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.35-P.r;if(q<bd){bd=q;bs=p}}if(bs)return{k:'seat',p:bs,label:'Sit',hint:'hold: pick up'}}
  {let bw=null,bd=.8;for(const p of near(P.x,P.y).p)if(p.k==='fwp'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.4-P.r;if(q<bd){bd=q;bw=p}}
-  if(bw){const n=bw.logs|0;return{k:'fwp',p:bw,label:P.inv.log>0&&n<FWP_N?'Stack logs':n?`Take logs (${n})`:'Firewood pile: empty',hint:'hold: pick up'}}}
+  if(bw){const n=bw.logs|0;return{k:'fwp',p:bw,label:logCount()>0&&n<FWP_N?'Stack logs':n?`Take logs (${n})`:'Firewood pile: empty',hint:'hold: pick up'}}}
  {let bd2=null,bd=.8;for(const r of DRYS){const q=Math.hypot(r.x-P.x,r.y-P.y)-.35-P.r;if(q<bd){bd=q;bd2=r}}
   if(bd2){const r=bd2,dn=(r.dm|0)+(r.df|0),w=(r.hang||[]).length,hs=held(),can=w+dn<DRY_N&&(P.inv.raw>0||P.inv.fish>0);
    if(dn)return{k:'dry',p:r,label:`Take dried food (${dn})`,hint:'hold: pick up'};
@@ -180,7 +181,7 @@ function iTarget(){if(!P.alive||placing)return null;const rc=raftCtx();if(held()
  /* any campfire, lit or out: everything about it (fuel, relighting, cooking) is in its menu */
  {const f=nearCamp(P.x,P.y,1.15);if(f)return{k:'fire',p:f,label:'Use campfire'}}
  let bp=null,bd=9;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L){if(!useful(p)||!toolFits(p))continue;const[qx,qy]=cpt(p,P.x,P.y),dd=Math.hypot(qx-P.x,qy-P.y)-(solidR(p)||.25)-P.r+(WALL[p.k]?.2:0);if(dd<.55&&dd<bd){bd=dd;bp=p}}}
- if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):LBL[bp.k]||'Use'};
+ if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):bp.k==='torch'?(torchPickup(bp)==='wood'?'Take stick':'Take torch'):LBL[bp.k]||'Use'};
  /* grass: cut a tuft for fiber; it grows back */
  {let bg=null,bd=.75;for(let j=tj-1;j<=tj+1;j++)for(let dq=dgLo(j*N+ti-1),dqe=dgLo(j*N+ti+2);dq<dqe;dq++){{const d=DS[dq];if(!GRASS[d.k]||grassCut(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q<bd){bd=q;bg=d}}}
   if(bg)return{k:'grass',d:bg,label:'Cut grass'}}
@@ -309,8 +310,8 @@ function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miro
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
-function gather(p,chop){svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
- {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?'torch':null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
+function gather(p,chop){if(p.k==='torch'&&!hasProp(p))return;svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
+ {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?torchPickup(p):null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
  /* an ancient tree (31): a log every ANC_HITS blows, and the hard wood wears the axe twice as fast; never grows back */
  if(p.k==='tree'&&p.ts==='anc'){p.hp--;{const ax=fam(P.tool)==='axe'?P.tool:P.iaxe?'iaxe':P.baxe?'baxe':P.axe?'axe':null;if(ax)wear(ax)}burst(p.x,p.y,'#70422a',6,8);leaves(p.x,p.y,2);if(p.hp%ANC_HITS===0)give('alog',1);
   if(!P.ancTip){P.ancTip=1;toast('This old tree is very hard. It wears out your axe fast!')}
@@ -319,7 +320,7 @@ function gather(p,chop){svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog
  else if(p.k==='palm'){if(p.co>0&&!chop){p.co--;give('coco',1);jrSee('p:palm')}else{p.hp--;give('log',m);if(p.hp<=0){jrSee('p:palm');give('wood',1);p.rg=0;if(p.co>0){give('coco',p.co);p.co=0}fell(p)}}leaves(p.x,p.y,3)}
  else if(p.k==='rock'&&p.rs==='rockI')mineIron(p);
  else if(p.k==='rock'){const n=Math.min(p.amt,m);p.amt-=n;give('stone',n);jrSee('m:rock');burst(p.x,p.y,'#c4c8cc',7,6);if(p.amt<=0){p.rg=150;puff(p.x,p.y,'dust')}}
- else if(p.k==='torch'){if(hasProp(p)){delProp(p);give('torch',1)}}
+ else if(p.k==='torch'){delProp(p);give(torchPickup(p),1)}
  else if(p.k==='bush'&&P.tool==='sickle'){jrSee('p:bush');const b=p.be|0,f=(p.fib??3)*2;if(b)give('berry',b);if(f)give('fiber',f);give('bseed',1+(R()<.5?1:0));if(R()<.5)give('wood',1);
   burst(p.x,p.y,'#8a9a3a',10,8);leaves(p.x,p.y,6);puff(p.x,p.y,'dust');delProp(p);/* cut down: wild bushes don't grow back */}
  else if(p.k==='bush'){jrSee('p:bush');if(p.be>0){const n=Math.min(p.be,2);p.be-=n;if(!p.be){const D=P.did||(P.did={});D.berries=(D.berries|0)+1}give('berry',n);if(R()<.3)give('bseed',1);burst(p.x,p.y,'#d8263a',4,6)}else{p.fib=(p.fib??3)-1;give('fiber',1);if(R()<.25&&room('wood')>0)give('wood',1);/* now and then a stick too */burst(p.x,p.y,'#8a9a3a',4,5)}leaves(p.x,p.y,2)}

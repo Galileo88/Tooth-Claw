@@ -1,0 +1,47 @@
+/* Run with node tests/campfire.cjs [seed] [size]. */
+require('./game-fixture.cjs')(`
+  const giants=props.filter(p=>p.ts==='anc');
+  assert.ok(giants.some(p=>islOf(p.x,p.y)!==3),'ancient trees outside the green isle');
+  assert.ok(!giants.some(p=>frozenZone(p.x,p.y)||[9,10,11].includes(tile(p.x|0,p.y|0))));
+  for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
+  texts=[];parts=[];dinos=[];
+  svBase();
+  Object.assign(P.inv,{raw:2,fish:2,grain:2,berry:3,fiber:1,egg:1,alog:6,log:1,stone:8});
+  P.flask=1;P.flaskW=2;updInv();
+  assert.equal(craft1('fire'),true);
+  assert.equal(P.inv.log,0);
+  assert.equal(P.inv.alog,5,'prefer ordinary logs, then substitute ancient logs');
+  assert.equal(has({alog:6}),false);
+  const place=(k,fields)=>addProp({k,x:P.x+.4,y:P.y,sh:0,rg:0,ph:0,...fields});
+  const f=place('fire',{fuel:0}),pile=place('fwp',{logs:0});
+  P.inv.log=1;fwpTap(pile);P.grabFn();
+  assert.equal(pile.logs,6);assert.equal(pile.alogs,5);
+  assert.ok(svProps().add.some(p=>p.k==='fwp'&&p.logs===6&&p.alogs===5));
+  assert.equal(logFuel(popLog(pile)),45);
+  assert.equal(logFuel(popLog(pile)),90);
+  fwpTap(pile);P.grabFn();
+  assert.equal(P.inv.alog,4);assert.equal(pile.logs,0);
+  CFIRE=f;craftMode='fire';
+  stageFood('raw',3);assert.equal(mealPreview().meal.id,'meat');
+  stageFood('water',0);assert.equal(mealPreview().meal.id,'broth');
+  assert.equal(craft1('broth'),'station');
+  assert.equal(P.inv.raw,2);assert.equal(P.flaskW,2);
+  addFuel('alog');assert.equal(f.fuel,90);assert.equal(P.inv.alog,3);
+  assert.equal(craft1('meat'),false,'cannot cook a subset');
+  assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
+  for(const r of fireRecipes.filter(r=>r.id!=='broth')){
+    for(const [k,n] of Object.entries(r.c))for(let i=0;i<n;i++)stageFood(k);
+    assert.equal(mealPreview().meal.id,r.id);
+    assert.equal(craft1(r.id),true);assert.ok(!ingredients.some(Boolean))}
+  cookTick(f,90,1);assert.equal(f.dn.length,7);
+  fireTake(f);assert.ok(fireRecipes.every(r=>P.inv[r.id]===1));
+  const torch=place('torch',{fuel:.01}),lit=place('torch',{fuel:30});
+  world(.05);assert.equal(torch.fuel,0);assert.ok(hasProp(torch));
+  assert.equal(torchPickup(lit),'torch');assert.equal(torchPickup(torch),'wood');
+  assert.ok(svProps().add.some(p=>p.k==='torch'&&p.fuel===0));
+  const sticks=P.inv.wood;gather(torch);gather(torch);assert.equal(P.inv.wood,sticks+1);
+  autoSave=()=>{}; // No browser storage in the test harness.
+  clk=phaseClk(.76);wakeUp();assert.equal(lit.fuel,0);gather(lit);
+  assert.equal(P.inv.wood,sticks+2);assert.equal(P.inv.torch,0);
+  console.log('PASS',seed,size,giants.length,'ancient trees, mixed logs, campfire recipes and torch recovery');
+`);

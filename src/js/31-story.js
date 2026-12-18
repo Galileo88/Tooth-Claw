@@ -6,7 +6,7 @@
    in the list, just nowhere) */
 /* (their names and what they are: in LMT, 23, which the journal reads before this file loads) */
 const LIFE_R=2.6;/* the ground it needs, tiles (its roots reach about this far) */
-function storyGen(){const r=mkR((WSEED^0x7ee11fe)|0);lifeGen(r);ancGen(mkR((WSEED^0x5a1c0de)|0));tabGen(mkR((WSEED^0x7ab1e75)|0));ancScat(mkR((WSEED^0x5ca77e5)|0))}/* new generation goes last, so saved props keep their numbers */
+function storyGen(){const r=mkR((WSEED^0x7ee11fe)|0);lifeGen(r);ancGen(mkR((WSEED^0x5a1c0de)|0));tabGen(mkR((WSEED^0x7ab1e75)|0));ancScat(mkR((WSEED^0x5ca77e5)|0));ancForests(mkR((WSEED^0x45f07e5)|0))}/* new generation goes last, so saved props keep their numbers */
 let LIFEP=null;/* the Tree of Life's prop: flyers keep above its crown (canopyAt, 10) */
 function lifeGen(r){LIFEP=null;
  if(VOLC){const id=LMS.length;LMS.push({id,t:'volc',x:VOLC.x,y:VOLC.y,isl:2,nm:LMT.volc.nm[(r()*3)|0],ang:0})}
@@ -29,9 +29,9 @@ function lifeGen(r){LIFEP=null;
 /* ---------- the ancient forest (dg261): giant old trees spread over the green isle, far taller than the forest round
    them (about twice a broadleaf's height) but well short of the Tree of Life. They are trees like any other (k 'tree',
    kind 'anc'), in groves, so chopping, falling and stumps all work as usual, but: only an axe chops them; every ANC_HITS blows
-   give one ancient log; the wood is so hard each blow wears the axe twice; and they never grow back. A fixed number in
-   each world: about 20 on the biggest, fewer on smaller ones, with more logs each, so every world holds about ANC_LOGS
-   logs in all (the great canoe needs 30). Added after everything else, like the tree, so old saves still line up */
+   give one ancient log; the wood is so hard each blow wears the axe twice; and they never grow back. The original groves have
+   about 20 on the biggest, fewer on smaller ones, with more logs each, so the groves supply about ANC_LOGS
+   logs (the great canoe needs 30). Added after everything else, like the tree, so old saves still line up */
 const ANC_HITS=4,ANC_LOGS=60;
 function ancGen(r){const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s.r*N,E0=R0*1.4;
  let land=0;for(let j=Math.max(0,Math.floor(cy-E0));j<Math.min(N,Math.ceil(cy+E0));j++)for(let i=Math.max(0,Math.floor(cx-E0));i<Math.min(N,Math.ceil(cx+E0));i++)if(tile(i,j)&&islOf(i+.5,j+.5)===q)land++;
@@ -67,6 +67,35 @@ function ancScat(r){const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s
   return trees(x,y)>=6&&lmFit(x,y,1,1,0)>=0};
  for(let t=0;t<9000&&got.length<want;t++){const a=r()*TAU,d=Math.sqrt(r())*R0*1.2,x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(ok(x,y))got.push([x,y])}
  for(const[x,y]of got){lmClear(x,y,1,1,0,false);addProp({k:'tree',ts:'anc',x,y,v:(r()*12)|0,ph:r()*7,sh:0,rg:0,hp,sz:.95+r()*.2})}}
+/* Promote a living tree in each wooded patch, preserving prop indices and the other seed streams.
+   Existing groves keep their original yield and positions. No giants on the frozen isle. */
+function ancForests(r){
+ const span=24,cols=Math.ceil(N/span),patches=new Map(),giants=[];
+ for(const p of props){
+  if(p.k!=='tree'||p.lmc||p.hp<=0)continue;
+  if(p.ts==='anc'){giants.push(p);continue}
+  if(p.ts==='dead'||p.ts==='spine')continue;
+  const b=tile(Math.floor(p.x),Math.floor(p.y));
+  if(b!==2&&b!==3&&b!==4&&b!==5&&b!==7&&b!==TALL)continue;
+  const cell=Math.floor(p.y/span)*cols+Math.floor(p.x/span);
+  if(!patches.has(cell))patches.set(cell,[]);
+  patches.get(cell).push(p)}
+ const hp=giants[0]?.hp||ANC_HITS*3;
+ function wooded(x,y){
+  let count=0;
+  for(let j=Math.floor(y-4);j<=y+4;j++)for(let i=Math.floor(x-4);i<=x+4;i++){
+   const L=pg[j*N+i];if(!L)continue;
+   for(const p of L)if(p.k==='tree'&&p.ts!=='dead'&&(p.x-x)**2+(p.y-y)**2<16&&++count>=6)return true}
+  return false}
+ const close=(L,x,y,d)=>L.some(p=>(p.x-x)**2+(p.y-y)**2<d*d);
+ for(const candidates of patches.values()){
+  for(let t=0;t<16&&candidates.length;t++){
+   const i=Math.floor(r()*candidates.length),p=candidates[i],{x,y}=p;
+   candidates[i]=candidates[candidates.length-1];candidates.pop();
+   if(x<10||y<10||x>N-10||y>N-10||frozenZone(x,y)||lmNoGo(x,y))continue;
+   if(close(giants,x,y,12)||close(LMS,x,y,10)||close(LMPOOL,x,y,6)||close(TABP,x,y,5)||Math.hypot(P.x-x,P.y-y)<6)continue;
+   if(!wooded(x,y)||lmFit(x,y,1,1,0)<0)continue;
+   p.ts='anc';p.hp=hp;p.sz=.95+r()*.2;giants.push(p);break}}}
 mat('abark',['#26140c','#3c2014','#56301c','#704226','#8a5630','#a46c3e'],'#140a06');
 mat('aleaf',['#0c2418','#123420','#1a4628','#245a30','#327038','#468846','#62a256'],'#071510');
 TRUNKM.add('abark');

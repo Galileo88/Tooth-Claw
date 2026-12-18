@@ -4,7 +4,8 @@ addEventListener('keydown',e=>{if(state==='ending'){endKey(e);return}if(state===
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
  if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
- else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat&&cSel)craft(cSel)}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
+ else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat){if(craftMode==='fire')useCraftFocus();else if(cSel)craft(cSel)}}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);
+  if(craftMode==='fire')UNAV.el?.focus({preventScroll:true})}
  else if(state==='map'&&e.code==='Tab'){e.preventDefault();if(!e.repeat)mapTabStep()}
  else if(state==='map'&&mapTab==='journal'&&/^(Enter|NumpadEnter|Space|KeyT)$/.test(e.code)){e.preventDefault();if(!e.repeat)jrTurn()}
  else if(state==='map'&&mapTab==='journal'&&/^(KeyQ|KeyE|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){e.preventDefault();const c=e.code;if(c==='KeyQ')jrStepCat(-1);else if(c==='KeyE')jrStepCat(1);else jrMove(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
@@ -21,16 +22,25 @@ let JRS=0,whT=0;cv.addEventListener('wheel',e=>{if(state!=='play')return;e.preve
 $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.target.closest('.hs');if(b){selectIdx(+b.dataset.i);b.blur()}});
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
-{const box=$('bag'),down=e=>{if(state==='craft'){const el=e.target.closest('[data-iv]');if(el){e.preventDefault();craftSlot(el,e.shiftKey&&e.button===0)}return}if(state!=='bag')return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag)dragOn(el,e)};
+{const box=$('bag'),down=e=>{if(state==='craft'){const el=e.target.closest('[data-iv]');if(el&&e.button===0){e.preventDefault();
+   if(craftMode==='fire'&&!e.shiftKey){if(!e.isPrimary)return;const k=cookItem(el);if(!k)return;
+    if(!cookItems.has(k)){stageFood(k);return}
+    dragOn(el,e);DRG.food=k;DRG.pointer=e.pointerId}
+   else craftSlot(el,e.shiftKey)}return}if(state!=='bag')return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag)dragOn(el,e)};
  box.addEventListener('pointerdown',down);$('hotbar').addEventListener('pointerdown',down);$('cBag').addEventListener('pointerdown',down);
  /* drag: let go over another slot to drop it there */
- addEventListener('pointerup',e=>{const g=DRG;dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
+ addEventListener('pointerup',e=>{const g=DRG;if(g&&g.food){
+   if(e.pointerId!==g.pointer)return;dragOff();if(state!=='craft'||craftMode!=='fire')return;
+   const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ingredient]');
+   if(target)stageFood(g.food,+target.dataset.ingredient);else if(!g.mv)stageFood(g.food);
+   return}
+  dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
   if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el);
   /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
   else if(!el&&g&&g.mv){ivPick=null;updInv()}});
  addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
- addEventListener('pointermove',e=>{if(!DRG)return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
-  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('#bag [data-iv],#hotbar [data-iv]');if(g.ov!==el){if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
+ addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
+  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv]');if(g.ov!==el){if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='play'||state==='craft')&&!yawDrag){yawDrag={id:e.pointerId,x:e.clientX,t:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}P.turnTip=1;e.preventDefault()}return}if(inMode==='pad')setMode('kb');if(e.button===0&&state==='play')actQ=true;
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
@@ -76,9 +86,15 @@ $('jrnl').addEventListener('click',e=>{const c=e.target.closest('[data-jc]'),g=e
 $('nmOk').addEventListener('click',()=>nameDone(1));
 document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||!NM)return;NM.mode=b.dataset.m;uiSnd('click');nmModeUI()});$('nmCancel').addEventListener('click',()=>nameDone(0));
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
-/* bench and campfire: pick a recipe, switch tabs, tap the result slot to make it, tap the log slot to add fuel */
+/* Recipe selection belongs to the bench. Campfire slots hold individual ingredients. */
 $('cRec').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-id]');if(!t)return;if(t.dataset.t!=null){const d=+t.dataset.t-cTab;if(d)craftTab(d)}else craftPick(t.dataset.id)});
-$('cDet').addEventListener('click',e=>{const t=e.target.closest('[data-mk],[data-fuel],[data-id],[data-take],[data-pg]');if(!t)return;if(t.dataset.pg){fPage=(fPage||0)+1;uiSnd('click');renderCraft();return}if(t.dataset.take){if(CFIRE)fireTake(CFIRE)}else if(t.dataset.mk){const r=REC.find(q=>q.id===t.dataset.mk);craft(t.dataset.mk,t.dataset.all&&r?Math.max(1,canN(r)):1)}else if(t.dataset.fuel)addFuel();else craftPick(t.dataset.id)});
+$('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||state!=='craft')return;
+ const d=t.dataset;
+ if(d.ingredient!=null){if(ingredients[d.ingredient]){ingredients[d.ingredient]=null;uiSnd('click');renderFire();craftNav(0,0)}}
+ else if(d.cook){const {meal}=mealPreview();if(meal)craft(meal.id)}
+ else if(d.take){if(CFIRE)fireTake(CFIRE)}
+ else if(d.fuel)addFuel(d.fuel);
+ else if(d.mk)craft(d.mk)});
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
 /* hand crafting in the inventory: pick a recipe, tap the result slot to make it */
 function hcTap(t){if(t.dataset.hcm){handMake(t.dataset.hcm);return}if(t.dataset.hc){hcSel=t.dataset.hc;uiSnd('click');renderHandCraft()}}
@@ -135,8 +151,10 @@ function navMove(L,el,dx,dy,grid){const b=navStep(L,el,dx,dy,grid);if(!b)return 
  if(dy){if(UNAV.ax==null)UNAV.ax=r.left+r.width/2;UNAV.ay=null}else{if(UNAV.ay==null)UNAV.ay=r.top+r.height/2;UNAV.ax=null}navSet(b,1);return b}
 /* the white outline on the inventory / bench / campfire button the cursor is on: only while playing on a pad */
 function navPaint(el){for(const e of document.querySelectorAll('.gsel'))if(e!==el)e.classList.remove('gsel');if(el)el.classList.toggle('gsel',inMode==='pad');if(inMode==='pad')slotTip(el)}
-const CRQ='#cRec .hs[data-id],#cRec .tab,#cDet .res,#cDet .mkb,#cDet .fuel,#cDet .rdy,#cDet .rg .hs,#cBag .hs,#hotbar .hs';
-/* bench and campfire: moving onto a recipe picks it. After a tab change the tile you were on is gone: the cursor goes to
+const CRQ='#cRec .hs[data-id],#cRec .tab,#cDet button:enabled,#cBag .hs,#hotbar .hs';
+function useCraftFocus(){const el=craftNav(0,0);if(!el)return;
+ const id=el.dataset.id;if(el.dataset.iv)craftSlot(el);else if(id&&id!==cSel)craftPick(id);else if(id)craft(cSel);else el.click()}
+/* bench: moving onto a recipe picks it. After a tab change the tile you were on is gone: the cursor goes to
    the recipe now picked */
 function craftNav(dx,dy){if(!$('craft').classList.contains('on'))return null;const L=[...document.querySelectorAll(CRQ)].filter(e=>e.offsetParent);if(!L.length){navPaint(null);return null}
  if(UNAV.scr==='craft'&&UNAV.el&&!UNAV.el.isConnected&&UNAV.el.dataset.id&&!L.some(e=>navKey(e)===UNAV.key)){UNAV.el=null;UNAV.key=''}
@@ -184,30 +202,31 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
-  if(pr(0)){const el=craftNav(0,0);if(el){const id=el.dataset.id;if(el.dataset.iv)craftSlot(el);else if(id&&id!==cSel)craftPick(id);else if(id)craft(cSel,1);else el.click()}}else if(pr(2)){const el=craftNav(0,0);if(el&&el.dataset.iv)craftSlot(el,1);else if(craftMode==='fire')addFuel()}else if(pr(1)||pr(3)||pr(9))closeCraft()}
+  if(pr(0))useCraftFocus();else if(pr(2)){const el=craftNav(0,0);if(el&&el.dataset.iv)craftSlot(el,1);else if(craftMode==='fire')addFuel()}else if(pr(1)||pr(3)||pr(9))closeCraft()}
  GP.prev=B.map((_,i)=>b(i))}
 addEventListener('gamepaddisconnected',()=>{if(inMode==='pad'){if(state==='play')pause();setMode('kb')}});
 addEventListener('mousemove',e=>{if(inMode==='pad'&&(Math.abs(e.movementX)+Math.abs(e.movementY)>4))setMode('kb')});
 function setTouch(on){document.body.classList.toggle('touch',on);if(on)requestAnimationFrame(homeStick);touchLayout()}
-/* on touch screens the bars live inside the status card; in portrait the card, map and item name sit below the hotbar */
 function bagAlign(){const hb=$('hotbar'),bg=$('bBag'),r=hb.getBoundingClientRect();if(!r.height)return;bg.style.left=r.right+8+'px';bg.style.top='auto';bg.style.height=bg.style.width=r.height+'px';bg.style.padding='0';bg.style.boxSizing='border-box';/* square, like Jump, Run and Use (dg321) */
  let b=parseFloat(bg.style.bottom);if(!(b>=0))b=innerHeight-r.bottom;const d=bg.getBoundingClientRect().bottom-r.bottom;if(Math.abs(d)>.5||!bg.style.bottom.endsWith('px'))bg.style.bottom=(b+d)+'px';$('hbName').style.left=(r.left+r.right)/2+'px'}
-function touchLayout(){const B=document.body,t=B.classList.contains('touch'),hud=$('hud'),vi=$('vitals'),mw=$('mapw'),hn=$('hbName'),bg=$('bBag');
- if(vi.parentNode===hud)hud.after(vi);hud.style.top=vi.style.top=mw.style.top=hn.style.top=hud.style.left=hn.style.left='';
- {const dp=Math.min(3,devicePixelRatio||1),k=t?Math.max(2,Math.round((innerHeight<=520?1.6:2.35)*dp))/dp:0,sz=(e,w,h)=>{e.style.width=k?w*k+'px':'';e.style.height=k?h*k+'px':''};
-  /* the bars' canvases are 95 wide: 81 of bar, a 2px gap, the 11px sprint chevrons (outline included), 1px spare. At 81
-     the chevrons were squashed, at 92 their tip was cut off */sz($('cvHp'),95,9);sz($('cvSta'),95,9);sz($('clock'),44,15);sz($('cmp'),64,11)}
- /* the Bag button sits on the hotbar's line: the same bottom edge (anchored the same way, so it stays put however the
-    hotbar moves) and the same height */
- /* placed from where the hotbar actually is on screen, then
-    corrected by whatever is still off, rather than copied from the hotbar's CSS (which the phone resolved differently) */
- if(t)bagAlign()
+/* hudFit owns the top row. Size it as soon as the game unhides the HUD, before
+   the first paint, and use the same sizing on resize and input changes. */
+function fitGameHUD(){
+ if(!ready||state==='title')return;
+ hudFit();
+ if(document.body.classList.contains('touch'))bagAlign();
+ else $('hbName').style.left=''}
+function touchLayout(){const t=document.body.classList.contains('touch');
+ fitGameHUD();
  /* held upright: pause, and wait for the phone to turn */
  if(t&&innerHeight>innerWidth&&state==='play')pause()}
 try{new ResizeObserver(()=>requestAnimationFrame(touchLayout)).observe($('hotbar'))}catch(e){}
 /* and checked once a second while playing on a touch screen (the hotbar can move without changing size) */
 setInterval(()=>{if(document.body.classList.contains('touch')&&(state==='play'||state==='bag'||state==='craft'))bagAlign()},1000);addEventListener('resize',()=>touchLayout());
-setTouch(matchMedia('(pointer:coarse)').matches);addEventListener('touchstart',()=>{if(!document.body.classList.contains('touch'))setTouch(true)},{passive:true});
+setTouch(MOBILE);
+function useTouch(){if(!document.body.classList.contains('touch'))setTouch(true)}
+addEventListener('touchstart',useTouch,{passive:true,capture:true});
+matchMedia('(pointer:coarse)').addEventListener?.('change',e=>{if(e.matches&&inMode!=='pad')useTouch()});
 function resize(){DPR=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
  {const b=Math.max(2,Math.round(DPR*Math.sqrt(W*H)/400)),zi=Math.max(0,ZOOMS.indexOf(ZOOM));S=Math.max(2,b+Math.max(zi,Math.round(b*(ZOOM-1))))}pbW=Math.ceil(cv.width/S)+2;pbH=Math.ceil(cv.height/S)+2;pb.width=ovC.width=pbW;pb.height=ovC.height=pbH;
  ovI=ovX.createImageData(pbW,pbH);ov32=new Uint32Array(ovI.data.buffer);LVb=new Uint8Array(pbW*pbH);WMb=new Uint8Array(pbW*pbH);
@@ -225,7 +244,9 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* the best day is still recorded (dinoIsleBest) but no longer shown on the main menu */
 /* world size buttons: the current size is lit; picking another saves it and reloads the page, which builds the new world */
 /* the player buttons work the same way */
-function reloadWith(z,l){try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');location.reload()}
+function reloadWith(z,l){
+ try{if(document.body.classList.contains('touch'))sessionStorage.setItem('tcTouch','1')}catch(e){}
+ try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');location.reload()}
 /* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
    your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
    the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */
@@ -253,7 +274,7 @@ function holdStart(w,i,src,x,y){holdOff();if(!dropOk(w,i))return;const h={w,i,sr
 /* dragging a thing in the bag: a copy of its slot, a little bigger, under your finger or the mouse; where it came from
    dims and the slot it's over lights up (the drop itself is the pick-and-place above) */
 let DRG=null;
-function dragOn(el0,e){dragOff();/* picking it up redraws the slots: measure the new one */const el=document.querySelector(`#bag [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"],#hotbar [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"]`)||el0,r=el.getBoundingClientRect(),g=document.createElement('div');g.id='dragIc';g.className='hs pk';g.innerHTML=el.innerHTML;
+function dragOn(el0,e){dragOff();/* picking it up redraws the slots: measure the new one */const el=el0.isConnected?el0:document.querySelector(`#bag [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"],#hotbar [data-iv="${el0.dataset.iv}"][data-i="${el0.dataset.i}"]`)||el0,r=el.getBoundingClientRect(),g=document.createElement('div');g.id='dragIc';g.className='hs pk';g.innerHTML=el.innerHTML;
  g.style.width=r.width+'px';g.style.height=r.height+'px';g.style.left=e.clientX+'px';g.style.top=e.clientY+'px';document.body.appendChild(g);document.body.classList.add('dragging');
  DRG={g,x0:e.clientX,y0:e.clientY,mv:0,ov:null}}
 function dragOff(){if(!DRG)return;DRG.g.remove();if(DRG.ov)DRG.ov.classList.remove('dov');DRG=null;document.body.classList.remove('dragging')}
