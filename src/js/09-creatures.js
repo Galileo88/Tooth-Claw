@@ -148,6 +148,8 @@ function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.s
  svBase();reseed(newSeed());placing=null;setPlaceUI(false);
  /* Repair existing Apex routes in place after all original indices have been assigned. */
  if(LMV<3){vineTops();lmReach(LMS.filter(l=>l.t==='rook'&&l.isl===4),true)}
+ /* Verify every layout version in place, with the real cliff-edge movement rules enabled. */
+ lmVerifyRoutes();
  FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
