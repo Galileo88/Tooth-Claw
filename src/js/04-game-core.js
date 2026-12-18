@@ -110,7 +110,7 @@ const REC=[
  {id:'shovel',g:'tools',n:'Shovel',d:'A wooden spade carved from a log. Plants tree seeds in open ground (coconuts in sand) and digs out stumps.',c:{log:1,wood:2,cord:1},once:1},
  {id:'bow',g:'tools',n:'Bow',d:'Shoots at whatever you face, from a safe distance. Needs arrows.',c:{wood:3,cord:2},once:1},
  {id:'arrow',g:'tools',n:'Arrows',d:'Four flint-tipped arrows. Some can be picked up again after a shot.',c:{wood:1,stone:1,fiber:1},out:4},
- {id:'fire',g:'build',st:'hand',n:'Campfire',d:'Light, warmth and cooking. Hunters keep away. A ring of stones around a stack of logs. Goes to your hotbar to place.',c:{stone:4,log:2}},
+ {id:'fire',g:'build',st:'hand',n:'Campfire',d:'Light, warmth and cooking. Keeps hunters away. Hold Use to pack it up. Fuel and food stay with the fire.',c:{stone:4,log:2}},
  {id:'bench',g:'build',st:'hand',n:'Craft bench',d:'A split-log workbench. Stand at it to make everything beyond the basics. Goes to your hotbar to place; hold to pick it up.',c:{log:3,wood:2}},
  {id:'spike',g:'build',n:'Spike wall',d:'Hurts anything that pushes on it.',c:{log:3}},
  {id:'logw',g:'build',st:'bench',n:'Log wall',d:'Thick logs packed upright and lashed. It doesn\'t hurt what pushes on it, but it takes three times the punishment of a spike wall. Mend it with the stone mallet.',c:{log:4,cord:2}},

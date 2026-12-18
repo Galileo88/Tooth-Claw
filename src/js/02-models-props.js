@@ -354,24 +354,33 @@ function cairnM(k=1){const L=[[0,4.3,7,1.9],[2.6,3.1,5,1.6],[4.9,1.9,4,1.35],[6.
   if(l<3){const q=hsh3(9,l,3);E([0,(y+1.6)*k,0],[sz*1.1*k,sz*.85*k,sz*1.1*k],Ry(q*3),'stone',6)}});
  /* the capstone: a flat slab stood on end */
  E([0,10.6*k,0],[1.5*k,2.4*k,.75*k],Ry(.3),'mstone',3)}
+/* Stretched hide, with a flat arched doorway on the +x face. The entrance, seams
+   and ochre band are all surface colour, so they never change the silhouette. */
+function tentM(k=1){
+ const cx=-8,H=30,R=13.6,slope=R/H;
+ const skin=pc=>{
+  const x=pc[0]/k-cx,y=pc[1]/k,z=pc[2]/k,a=Math.atan2(z,x);
+  const door=Math.hypot(z,Math.max(0,y-9)*.75);
+  if(x>0&&door<4.6)return door<3.9?['eye',-.4]:['belt',.06];
+  const seam=a*8/TAU+.5+.025*Math.sin(y*.42+2*a),panel=Math.floor(seam),u=seam-panel;
+  const shade=.08*(hsh(panel,19)-.5)+.055*Math.sin(x*.47+y*.18)*Math.cos(z*.38);
+  if(y<1.1)return['belt',.12];
+  if(Math.abs(y-8.4-.35*Math.sin(3*a))<.8)return['ochre',shade];
+  if(y<24&&Math.min(u,1-u)<.045)return[null,shade-(Math.floor(y*.55)%2?.18:.09)];
+  return[null,shade]};
+ /* Each overlapping section is tangent to the same cone. Deep sections keep
+    the surface normals nearly continuous instead of forming horizontal ridges. */
+ for(let i=0;i<18;i++){
+  const y=.7+i*1.57,r=R-y*slope,b=Math.min(3+y*.55,(H-y)*.92);
+  const s=(r+Math.sqrt(r*r+4*slope*slope*b*b))*.5,w=Math.sqrt(r*s);
+  E(scl([cx,y-slope*b*b/s,0],k),scl([b,w,w],k),Rz(PI/2),'leather',1,skin)}
+ for(let i=0;i<6;i++){
+  const a=i*TAU/6+.17,h=37+3*hsh(i,6),pole=(d,y)=>scl([cx+d*Math.cos(a),y,d*Math.sin(a)],k);
+  seg(pole(2.2,23),pole(-3.6,h),.74*k,'woodE',3)}
+ E(scl([cx,28,0],k),scl([1.9,1,1.9],k),ID,'cord',3)}
 /* the lean-to: two forked uprights at the open front with a ridge pole lashed across them, rafters from the ridge back
    down to the ground, fresh fronds laid over them in overlapping rows, and dry grass for bedding underneath. The open
    side faces +x. k scales it (1 in the world, small for the icon) */
-/* hide tent: a tipi of poles covered in stitched hides, seams
-   running up to the top, a band of red-ochre painting round it, poles crossing out of the smoke hole, and the door
-   flap tied back on the front (+x, the lean-to's open side) showing the dark inside */
-function tentM(k=1){const cx=-8*k,H=30*k,R0=13*k,n=14,rr=h=>R0*(1-h/H)+.6*k;
- const tp=(pc)=>{const a=Math.atan2(pc[2],pc[0]-cx),f=((a/(TAU/9))%1+1)%1;return[null,(f<.07?-.3:0)+(hsh3(pc[0]*.8|0,pc[1]*.8|0,pc[2]*.8|0)-.5)*.12]};
- for(let i=0;i<n;i++){const h=(i+.5)*H/n*.92;E([cx,h,0],[rr(h),H/n*.75,rr(h)],ID,'leather',1,tp)}
- E([cx,9*k,0],[rr(9*k)+.25*k,1.1*k,rr(9*k)+.25*k],ID,'ochre',2);
- for(let i=0;i<9;i++){const a=i/9*TAU+.17,b=[cx+Math.cos(a)*R0*1.02,0,Math.sin(a)*R0*1.02],t=[cx-Math.cos(a)*3.4*k,H+10*k,-Math.sin(a)*3.4*k];seg(b,t,.7*k,'woodE',3)}
- /* the doorway: an oval hole a little above the ground, as on a real tipi, dark inside,
-    with a raised hide rim laced round its edge so the edge catches the light */
- {const sl=Math.atan2(R0,H),tl=[-Math.sin(sl),Math.cos(sl),0],h0=8*k,dH=6.2*k,dW=3.6*k,r0=rr(h0),c0=[cx+r0,h0,0],
-   on=(u,v,o)=>[c0[0]+tl[0]*u+Math.cos(sl)*o,c0[1]+tl[1]*u+Math.sin(sl)*o,v];
-  E(on(0,0,-.15*k),[1.3*k,dH,dW],Rz(-sl),'eye',4);E(on(-dH*.55,0,-.6*k),[1.1*k,dH*.35,dW*.8],Rz(-sl),'belt',4);
-  for(let i=0;i<18;i++){const a=i/18*TAU,u=Math.sin(a)*(dH+.55*k),v=Math.cos(a)*(dW+.55*k);E(on(u,v,.25*k),[.7*k,.75*k,.75*k],Rz(-sl),i%3?'leather':'cord',4)}}
- for(const y of[4,8,12])E([cx+R0*(1-y*k/H)+.3*k,y*k,-1.8*k],[.4*k,.4*k,.4*k],ID,'cord',4)}
 function leanM(k=1){const F=6*k,B=-22*k,H=16*k,W=18*k,v=(x,y,z)=>[x,y,z];
  for(const s of[-1,1]){const z=W*s;seg(v(F,0,z),v(F+.6*k,H+2*k,z),1.4*k,'wood',1,barkPat);
   seg(v(F+.6*k,H+1*k,z),v(F+1.8*k,H+4*k,z+s*.6*k),.55*k,'wood',1);seg(v(F+.6*k,H+1*k,z),v(F-.7*k,H+3.6*k,z-s*.5*k),.5*k,'wood',1)}

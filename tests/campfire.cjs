@@ -43,5 +43,28 @@ require('./game-fixture.cjs')(`
   autoSave=()=>{}; // No browser storage in the test harness.
   clk=phaseClk(.76);wakeUp();assert.equal(lit.fuel,0);gather(lit);
   assert.equal(P.inv.wood,sticks+2);assert.equal(P.inv.torch,0);
-  console.log('PASS',seed,size,giants.length,'ancient trees, mixed logs, campfire recipes and torch recovery');
+  // A hold targets the closer structure and preserves food even when the fire is out.
+  {
+    P=mkP();state='play';CFIRE=null;updInv();
+    const tent=place('lean',{tent:1,x:P.x-1.25,d:0});
+    const fire=place('fire',{x:P.x+.85,fuel:0,ck:['broth'],ckT:4.5,dn:['meat']});
+    delProp(f);delProp(pile);
+    P.iT=iTarget();assert.equal(P.iT.p,fire);
+    keys.KeyF=true;interact();basketHold(HOLD_T+.01);
+    assert.ok(P.grab>0);P.grabFn();P.grabFn();keys.KeyF=false;basketHold(.01);
+    assert.ok(!hasProp(fire)&&!fires.includes(fire)&&hasProp(tent));
+    assert.equal(P.inv.kfire,1);assert.equal(svPlayer().packedFires.length,1);
+    assert.equal(iTarget().p,tent);
+    const bag=place('basket',{bx:''});
+    const slot=P.slots.indexOf('kfire');
+    getBox(bag)[0]=packTake('hb',slot);saveBox(bag);delete bag.box;
+    packPut('hb',slot,getBox(bag)[0]);hbSync();
+    assert.ok(dropSlot('hb',slot));takeBundle(props.find(p=>p.k==='bundle'));
+    assert.deepEqual(unpackFire(),{fuel:0,ckT:4.5,ck:['broth'],dn:['meat']});
+    assert.deepEqual(unpackFire(),{fuel:100},'newly crafted campfire');
+    const litFire=place('fire',{fuel:42});
+    P.inv.kfire=0;P.inv.wood=STACK*23;hbSync();P.grab=0;
+    takeKit(litFire,'fire');assert.ok(hasProp(litFire));assert.equal(P.grab,0);
+  }
+  console.log('PASS',seed,size,giants.length,'ancient trees, mixed logs, campfire recipes, pickup and torch recovery');
 `);

@@ -176,13 +176,13 @@ function iTarget(){if(!P.alive||placing)return null;
    const sd=(hs==='bseed'||hs==='wseed')&&P.inv[hs]>0?hs:P.inv.wseed>0?'wseed':P.inv.bseed>0?'bseed':null;
    if(sd)return{k:'farm',p:f,label:sd==='wseed'?'Plant wheat':'Plant berries',sd}}}
  {let bb=null,bd=.8;for(const p of near(P.x,P.y).p)if(p.k==='bench'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.4-P.r;if(q<bd){bd=q;bb=p}}if(bb)return{k:'bench',p:bb,label:'Craft',hint:'hold: pick up'}}
- if(!P.swim){const lp=nearLean();if(lp)return{k:'lean',p:lp,label:isNight()?'Sleep':'Save',hint:'hold: pick up'}}
+ /* When a shelter and a fire are both in reach, use the closer one. */
+ const camp=nearCamp(P.x,P.y,1.15),lp=!P.swim&&nearLean();
+ if(lp&&(!camp||Math.hypot(lp.x-P.x,lp.y-P.y)<Math.hypot(camp.x-P.x,camp.y-P.y)))
+  return{k:'lean',p:lp,label:isNight()?'Sleep':'Save',hint:'hold: pick up'};
  if(lt)return{k:'loose',p:lt,label:'Pick up '+(lt.k==='mtr'?'meteorite':lt.k==='arrow'?'arrow':lt.k==='stick'?'stick':lt.k==='dlog'?'driftwood':lt.k==='coco'?'coconut':'stones')};
+ if(camp)return{k:'fire',p:camp,label:camp.dn?.length?'Take food':'Use campfire',hint:'hold: pick up'};
  /* chopping and mining are only offered with the right tool in hand: an axe for trees and palm trunks, a pick for rock */
- /* cooked food waiting on a campfire (lit or not): take it first */
- {const f=fires.find(q=>q.k==='fire'&&q.dn&&q.dn.length&&Math.hypot(q.x-P.x,q.y-P.y)<1.15);if(f)return{k:'fire',p:f,label:'Take food',hint:'hold: use campfire'}}
- /* any campfire, lit or out: everything about it (fuel, relighting, cooking) is in its menu */
- {const f=nearCamp(P.x,P.y,1.15);if(f)return{k:'fire',p:f,label:'Use campfire'}}
  let bp=null,bd=9;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L){if(!useful(p)||!toolFits(p))continue;const[qx,qy]=cpt(p,P.x,P.y),dd=Math.hypot(qx-P.x,qy-P.y)-(solidR(p)||.25)-P.r+(WALL[p.k]?.2:0);if(dd<.55&&dd<bd){bd=dd;bp=p}}}
  if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):bp.k==='torch'?(torchPickup(bp)==='wood'?'Take stick':'Take torch'):LBL[bp.k]||'Use'};
  /* grass: cut a tuft for fiber; it grows back */
@@ -412,17 +412,19 @@ function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='h
  const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};
  if(B_TOOLS.includes(id)){if(!P[id])return false;b['t_'+id]=P[id]|0||1;if(P.dur&&P.dur[id]!=null){b['u_'+id]=P.dur[id];delete P.dur[id]}P[id]=0}
  else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
- else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
+ else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;if(id==='kfire')movePackedFires(P,b,n);P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
  L[i]=null;
  /* join a bundle already lying within reach rather than scattering a new one per drop (a tool or flask the bundle
     already holds gets its own, so no wear or water is lost) */
  {let hb=null,hd=1.5;for(const p of near(P.x,P.y).p)if(p.k==='bundle'&&!NDEL.has(p)){const q=Math.hypot(p.x-P.x,p.y-P.y);if(q<hd){hd=q;hb=p}}
   if(hb&&!Object.keys(b).some(k=>k[0]==='t'&&k[1]==='_'&&hb[k])){for(const k in b)if(/^[btu]_|^fw$/.test(k))hb[k]=k[0]==='b'&&k[1]==='_'?(hb[k]||0)+b[k]:b[k];
+   if(b.b_kfire)movePackedFires(b,hb,b.b_kfire);
    hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}}
  let sp=null;for(let r=.5;r<=3&&!sp;r+=.4)for(let a=0;a<12&&!sp;a++){const x=P.x+Math.cos(P.ang+a/12*TAU)*r,y=P.y+Math.sin(P.ang+a/12*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
  if(sp){b.x=sp[0];b.y=sp[1]}addProp(b);hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}
 function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};let n=0;
  for(const k in P.inv)if(P.inv[k]>0){b['b_'+k]=P.inv[k];P.inv[k]=0;n++}
+ if(b.b_kfire)movePackedFires(P,b,b.b_kfire);
  for(const t of B_TOOLS)if(P[t]){b['t_'+t]=P[t]|0||1;if(P.dur&&P.dur[t]!=null)b['u_'+t]=P.dur[t];P[t]=0;n++}
  if(P.flask){b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0;n++}
  if(P.raft){b.t_raft=P.raft|0||1;P.raft=0;n++}
@@ -445,7 +447,7 @@ function goBack(){
    less worn. Anything that doesn't fit stays in the bundle */
 function takeBundle(p){if(!hasProp(p))return;let left=0;
  for(const k of Object.keys(p)){
-  if(k.startsWith('b_')){const id=k.slice(2),n=p[k],a=Math.min(n,room(id));if(a>0){P.inv[id]=(P.inv[id]||0)+a;hbSync()}if(a<n){p[k]=n-a;left++}else delete p[k]}
+  if(k.startsWith('b_')){const id=k.slice(2),n=p[k],a=Math.min(n,room(id));if(a>0){if(id==='kfire')movePackedFires(p,P,a);P.inv[id]=(P.inv[id]||0)+a;hbSync()}if(a<n){p[k]=n-a;left++}else delete p[k]}
   else if(k.startsWith('t_')){const id=k.slice(2);
    if(id==='flask'){const cn=p[k]|0||1;if(P.flask){P.flask+=cn;P.flaskW=Math.min(FCAP(),(P.flaskW||0)+(p.fw||0))}else if(room('flask')){P.flask=cn;P.flaskW=p.fw||0}else{left++;continue}delete p.fw}
    else if(id==='gcanoe'){const cn=p[k]|0||1;if(!P.gcanoe&&!room('gcanoe')){left++;continue}P.gcanoe=(P.gcanoe|0)+cn}

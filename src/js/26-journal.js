@@ -90,7 +90,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['ihelm','An iron cap. Animals hurt you a quarter less.'],['iarmor','Leather armour under an iron breastplate. Animals do only a third of their damage.']]
  .forEach(([k,d])=>JRE.push({id:'g:'+k,g:'gear',k,n:NAMES[k],d,src:{ico:k}}));
 /* things you build: learned the first time you place one (the raft when you make it) */
-[['fire','Light, warmth and cooking. Hunters stay away from it.'],['bench','A work table. Stand at it to make better things.'],
+[['fire','Light, warmth and cooking. Tap to cook or collect food. Hold Use to pack up the fire.'],['bench','A work table. Stand at it to make better things.'],
  ['spike','Sharp stakes. They hurt anything that pushes on them.'],['logw','A strong wall of logs.'],['stonew','The strongest wall. Mend it with the stone mallet.'],
  ['gate','A gate in your wall. It opens for you, not for animals.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['rack','Hang fur on it and it turns into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],

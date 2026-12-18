@@ -93,6 +93,7 @@ $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t|
  if(d.ingredient!=null){if(ingredients[d.ingredient]){ingredients[d.ingredient]=null;uiSnd('click');renderFire();craftNav(0,0)}}
  else if(d.cook){const {meal}=mealPreview();if(meal)craft(meal.id)}
  else if(d.take){if(CFIRE)fireTake(CFIRE)}
+ else if(d.packFire&&CFIRE)takeKit(CFIRE,'fire');
  else if(d.fuel)addFuel(d.fuel);
  else if(d.mk)craft(d.mk)});
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
