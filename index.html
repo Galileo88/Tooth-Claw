@@ -8511,44 +8511,55 @@ function makeSurvivalIcons(){
  const icons={
   food:variants(survivalShapes.food,levels),water:variants(survivalShapes.water,levels),
   temperature:variants(survivalShapes.temperature,['blue','green','orange']),
-  sleep:variants(survivalShapes.sleep,['green']),
+  sleep:variants(survivalShapes.sleep,['green','yellow']),
   // Remove the star and shorten the upper tip to leave room for the Zs.
   tired:variants(survivalShapes.sleep.map((row,i)=>i<8?row.slice(0,7)+'.....':row),['yellow','orange','red','purple']),
   z:maskIcon(['####','..#.','.#..','####'],'#fff4ce','#fff4ce','#fff4ce')};
  // Replace the scale marks with a warning beside the thermometer stem.
  const stem=['..###..','..###..','..###..','..###..','..###..','..###..','..###..',
   '.#####.','#######','#######','.#####.','..###..'];
- icons.stem=variants(stem,['deepBlue','red']);
+ icons.stem=variants(stem,['blue','deepBlue','orange','red']);
  icons.heat=maskIcon(['...#...','...##..','..###..','#.####.','######.','#######','.#####.'],
   '#ff8725','#ffce56','#e44119');
  icons.cold=maskIcon(['#..#..#','.#.#.#.','..###..','#######','..###..','.#.#.#.','#..#..#'],
   '#96e6ff','#e5fbff','#50afff');
  return icons}
+// Blend matching silhouettes so their pixel outlines and highlights stay crisp.
+const needStops=[[0,'grey'],[1,'red'],[10,'red'],[25,'orange'],[50,'yellow'],[100,'green']],
+ sleepStops=[[0,'green'],[100,'yellow'],[150,'orange'],[200,'red'],[300,'purple']],
+ coldStops=[[0,'green'],[50,'blue'],[100,'deepBlue']],
+ heatStops=[[0,'green'],[50,'orange'],[100,'red']];
 function drawNeed(cv,label,kind,value){
  const percent=Math.ceil(Math.max(0,Math.min(100,value)));
- const color=percent===0?'grey':percent<=10?'red':percent<=25?'orange':percent<=50?'yellow':'green';
- paintNeed(cv,kind,color,label+' '+percent+'%')}
+ paintNeed(cv,kind,needStops,percent,label+' '+percent+'%')}
 function drawSleep(cv,days){
- const cap=restCap();
- if(cap<100)return paintNeed(cv,'tired',cap===50?'purple':'red','Sleep: '+(100-cap)+'% health and stamina penalty','',3);
- if(days>=1.5)return paintNeed(cv,'tired','orange','Sleep: Exhausted','',2);
- if(days>=1)return paintNeed(cv,'tired','yellow','Sleep: Tired','',1);
- paintNeed(cv,'sleep','green','Sleep: Rested')}
+ const cap=restCap(),zs=cap<100?3:days>=1.5?2:days>=1?1:0;
+ const status=zs===3?(100-cap)+'% health and stamina penalty':zs===2?'Exhausted':zs?'Tired':'Rested';
+ paintNeed(cv,zs?'tired':'sleep',sleepStops,Math.round(days*100),'Sleep: '+status,'',zs)}
 function drawTemperature(cv,exposure){
  const n=Math.round(Math.abs(exposure)*100),cold=exposure<0;
- if(!n)return paintNeed(cv,'temperature','green','Comfortable');
- if(n<50)return paintNeed(cv,'temperature',cold?'blue':'orange',(cold?'Cold ':'Hot ')+n+'%');
- paintNeed(cv,'stem',cold?'deepBlue':'red',(cold?'Freezing ':'Overheating ')+n+'%',cold?'cold':'heat')}
-function paintNeed(cv,kind,color,title,warning='',zs=0){
- if(cv.title===title)return;
- cv.title=title;cv.setAttribute('aria-label',title);
- if(cv.dataset.color===color&&cv.dataset.warning===warning&&cv.dataset.zs===String(zs))return;
+ const warning=n<50?'':cold?'cold':'heat';
+ const label=warning?(cold?'Freezing ':'Overheating '):(cold?'Cold ':'Hot ');
+ paintNeed(cv,warning?'stem':'temperature',cold?coldStops:heatStops,n,n?label+n+'%':'Comfortable',warning)}
+function paintNeed(cv,kind,stops,value,title,warning='',zs=0){
+ if(cv.title===title&&cv.hudValue===value)return;
+ cv.hudValue=value;
+ if(cv.title!==title){cv.title=title;cv.setAttribute('aria-label',title)}
+ let i=1;
+ while(i<stops.length-1&&value>stops[i][0])i++;
+ const [a,from]=stops[i-1],[b,to]=stops[i];
+ const mix=from===to?0:Math.min(1,Math.max(0,(value-a)/(b-a)));
+ const color=mix===1?to:from;
  cv.dataset.color=color;cv.dataset.warning=warning;cv.dataset.zs=String(zs);
  const width=warning||zs?18:14;
  if(cv.width!==width)cv.width=width;
  const g=cv.getContext('2d'),art=hudC.needArt;
  g.clearRect(0,0,width,14);
  g.drawImage(art[kind][color],0,0);
+ if(mix>0&&mix<1){
+  g.globalAlpha=mix;
+  g.drawImage(art[kind][to],0,0);
+  g.globalAlpha=1}
  if(warning)g.drawImage(art[warning],9,1);
  if(zs)g.drawImage(art.z,5,3);
  if(zs>=2)g.drawImage(art.z,11,0);

@@ -15,23 +15,30 @@ require('./game-fixture.cjs')(`
  const icons=hudC.needIcons;
  assert.deepEqual(Object.values(icons).map(cv=>cv.title),['Hunger 50%','Thirst 0%','Comfortable','Sleep: Rested']);
  assert.ok(Object.values(icons).every(cv=>cv.width===14&&cv.height===14));
- // Each icon stays whole and only redraws when the displayed color changes.
+ // Blending changes the entire sprite and never fades warning marks.
+ const calls=[],ctx={globalAlpha:1,clearRect(){},drawImage(img){assert.ok(img);calls.push([img,this.globalAlpha])}};
+ const preview=()=>({dataset:{},setAttribute(){},getContext:()=>ctx});
  for(const kind of ['food','water']){
-  const calls=[];
-  const cv={dataset:{},setAttribute(){},getContext:()=>({clearRect(){},drawImage:(...a)=>calls.push(a)})};
-  let previous;
-  for(const [percent,color] of [[100,'green'],[51,'green'],[50,'yellow'],[26,'yellow'],[25,'orange'],
-    [11,'orange'],[10,'red'],[1,'red'],[0.1,'red'],[0,'grey'],[100,'green']]){
+  const cv=preview(),art=hudC.needArt[kind];
+  for(const [percent,color] of [[100,'green'],[50,'yellow'],[25,'orange'],[10,'red'],[.1,'red'],[0,'grey'],[100,'green']]){
    calls.length=0;drawNeed(cv,kind,kind,percent);
    assert.equal(cv.title,kind+' '+Math.ceil(percent)+'%');
-   assert.equal(cv.dataset.color,color);
-   assert.deepEqual(calls,color===previous?[]:[[hudC.needArt[kind][color],0,0]]);
-   previous=color}}
- for(const [n,color,warning] of [[-1,'deepBlue','cold'],[-.5,'deepBlue','cold'],[-.49,'blue',''],
-   [0,'green',''],[.49,'orange',''],[.5,'red','heat'],[1,'red','heat'],[0,'green','']]){
+   assert.deepEqual(calls,[[art[color],1]])}
+  calls.length=0;drawNeed(cv,kind,kind,75);drawNeed(cv,kind,kind,75);
+  assert.deepEqual(calls,[[art.yellow,1],[art.green,.5]])}
+ for(const [n,color,warning] of [[-1,'deepBlue','cold'],[-.5,'blue','cold'],[-.49,'green',''],
+   [0,'green',''],[.49,'green',''],[.5,'orange','heat'],[1,'red','heat'],[0,'green','']]){
   P.chill=Math.max(0,-n);P.heat=Math.max(0,n);drawVitals();
   const t=icons.temperature;assert.equal(t.dataset.color,color);assert.equal(t.dataset.warning,warning);
   assert.equal(t.width,warning?18:14)}
+ const art=hudC.needArt;
+ for(const sign of [-1,1]){
+  calls.length=0;drawTemperature(preview(),sign*.75);
+  assert.deepEqual(calls,sign<0?[[art.stem.blue,1],[art.stem.deepBlue,.5],[art.cold,1]]:
+   [[art.stem.orange,1],[art.stem.red,.5],[art.heat,1]])}
+ const moonPreview=preview();
+ calls.length=0;drawSleep(moonPreview,0);drawSleep(moonPreview,.5);
+ assert.deepEqual(calls,[[art.sleep.green,1],[art.sleep.green,1],[art.sleep.yellow,.5]]);
  for(const [days,color,zs] of [[.99,'green',0],[1,'yellow',1],[1.5,'orange',2],[2,'red',3],[3,'purple',3],[0,'green',0]]){
   P.awakeDays=days;drawVitals();const moon=icons.sleep;
   assert.equal(moon.dataset.color,color);assert.equal(moon.dataset.zs,String(zs));
