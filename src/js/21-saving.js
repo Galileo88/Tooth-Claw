@@ -68,7 +68,7 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);
+function svPlayer(){const o=svPick(P,SV_PP);o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
@@ -91,7 +91,7 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  for(const p of props)if(p.fT){p.fT=now-(FALL_T+LIE_T+FADE_T)-1;p.fL=1}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
  for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
- const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
+ const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
  /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
  if(!sp.worn){
   P.worn.body=[null,'larmor','barmor','iarmor'][sp.armor]||null;

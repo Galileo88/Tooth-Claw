@@ -263,7 +263,7 @@ body:not(.touch) #mapw .sq{display:none}
 #mapov{background:rgb(20,44,54)}#bigmap{touch-action:none;cursor:grab}#bigmap:active{cursor:grabbing}
 #mzb{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 #mzb .sq{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
-#mClose{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;font-size:20px;line-height:1}
+#mClose{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:40px;height:40px;min-height:0;padding:0;display:grid;place-items:center;font-size:20px;line-height:1}
 #hotbar{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;align-items:center}
 .hs{position:relative;width:54px;height:54px;padding:0;background:#0b1712;border:3px solid var(--edge);box-shadow:inset 0 0 0 2px #1c3328;display:grid;place-items:center;flex:none;color:var(--ink)}
 .hs:hover{box-shadow:inset 0 0 0 2px #3c6a50}
@@ -4821,11 +4821,11 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
-function mkP(){const p={x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
+function mkP(){const p={feats:{got:{},n:{}},ftIce:0,x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):3;reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
- P=mkP();if(LMV>=3)vineTops();
+ P=mkP();ftReset();if(LMV>=3)vineTops();
  genLandmarks();volcClear();apxGen();LMRCH=null;storyGen();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
@@ -5435,7 +5435,8 @@ function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.
  if(c.aq&&(c.fade||(c.meat<.5&&!(c.hide>0)))){if(!MD.bones)return;/* finished: less than half a portion left, no hide (dg209) */const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+.4*s)*(c.sp.hz||20)*(c.bsz||1),tl=s<.25?0:s<.5?32:s<.75?64:96;/* settles a little and fades out (72%, 45%, 22%), rather than sinking out of sight (dg213) */
   SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,h)),c.ang,128|tl);SCL=1;return}
  if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
- const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g-k*c.sp.hz*.3;
+ /* The fallen pose and bones share the same ground level. Only the shadow shrinks as meat is taken. */
+ const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g;
  /* a body in the sea rolls over onto its back in its first 1.2 s (die frames 0-1 blended into 2), floats belly up while
    there is meat or hide on it, and only
    goes right under (faded) once it's finished or left */
@@ -5594,7 +5595,8 @@ function flyBase(d,dt){const g=gz(d.x,d.y);if(d.alt<.5||d.gb==null){d.gb=g;d.gbv
  glide(d,'gb',m,dt,1.6,55,22)}
 const flyH=(d,g)=>{const a=d.alt||0,w=Math.min(1,a/30),lift=CLS.length?(d.k==='quetz'?20:30):0,b=g+((d.gb??g)+lift-g)*w;return Math.max(b,g-a+Math.min(a,8))};
 function snatch(d,o){o.dead=true;anyDead=true;d.hun=Math.max(0,d.hun-.6);d.carry=12;burst(o.x,o.y,'#c8303a',4,6);puff(o.x,o.y,'dust')}
-/* ---------- the sea: hunger, fish first ---------- */
+/* ----
+------ the sea: hunger, fish first ---------- */
 function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  /* a Leedsichthys lives on the schools of fish (dg203): hungry, it makes for the nearest school it can reach and
     cruises through it mouth open (updSwim, leedsFeed); fed, it cruises on until it's hungry again. It never hunts
@@ -10009,7 +10011,7 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);
+function svPlayer(){const o=svPick(P,SV_PP);o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
@@ -10032,7 +10034,7 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  for(const p of props)if(p.fT){p.fT=now-(FALL_T+LIE_T+FADE_T)-1;p.fL=1}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
  for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
- const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
+ const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
  /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
  if(!sp.worn){
   P.worn.body=[null,'larmor','barmor','iarmor'][sp.armor]||null;
@@ -10995,8 +10997,8 @@ void main(){if(iB.w>1.5){gl_Position=vec4(2.,2.,2.,1.);return;}bool palm=iB.w>.5
  float hx=length(vec3(Av[0].x,Av[1].x,Av[2].x)),hy=length(vec3(Av[0].y,Av[1].y,Av[2].y));
  vXY=cc.xy+aQ*vec2(hx+1.5,hy+1.5);vQ=inverse(Av);vC=cc;vM=iM;vT=iT;gl_Position=uP*vec4(vXY,cc.z,1.);}`;
 /* ===== Achievements (called feats in the code) =====
-   Goals beyond staying alive. They are kept for good in this browser across every world, and their ids never change, so
-   they can become Steam achievements as they are (STEAM.unlock(id) is called if a Steam bridge is there).
+   Unlocks and counters belong to this save's player. Stable ids also let the
+   optional Steam bridge report platform achievements independently.
    Each has a little cave painting, made from the game's own animal models seen side on (or from above, for flyers
    and swimmers) and painted in red and yellow ochre and white clay. A feat not yet done shows only a faint scratched
    outline of its painting. */
@@ -11016,7 +11018,7 @@ const FEATS=[
  {id:'bronto',g:'hunt',n:'Earthshaker',d:'Kill a brontosaurus.',art:[{s:'bronto',x:4,y:0,w:56,h:42,fr:2},{sp:[[22,12,28,26],[30,14,34,28],[38,12,40,28]]}]},
  {id:'terror',g:'hunt',n:'Terror Bird',d:'Kill a terror bird.',art:[{s:'terrorbird',x:12,y:0,w:40,h:42},{sp:[[20,10,28,20]]}]},
  {id:'krono',g:'hunt',n:'Sea Monster',d:'Kill a kronosaurus.',art:[{s:'krono',top:2,x:6,y:4,w:52,h:28},{wv:[2,34,60,3]}]},
- {id:'hunts_100',g:'hunt',n:'Hundred Hunts',d:'Kill 100 creatures, across all your worlds.',cnt:['kills',100],art:[{hand:[0,6,30]},{ty:[34,6,20,2]}]},
+ {id:'hunts_100',g:'hunt',n:'Hundred Hunts',d:'Kill 100 creatures in this save.',cnt:['kills',100],art:[{hand:[0,6,30]},{ty:[34,6,20,2]}]},
  /* staying alive */
  {id:'first_light',g:'live',n:'First Light',d:'Live through your first night.',art:[{sun:[32,36,10,1],c:'y'},{ln:[[2,36,62,36]]}]},
  {id:'day_7',g:'live',n:'Seven Days',d:'Reach day 7 in one world.',art:[{sun:[14,14,8],c:'y'},{ty:[30,14,7,2]}]},
@@ -11040,7 +11042,7 @@ const FEATS=[
  {id:'toolmaker',g:'camp',n:'Toolmaker',d:'Make your first tool.',art:[{axe:[14,4,36]},{m:'stand',x:40,y:8,h:30}]},
  {id:'bone_age',g:'camp',n:'Bone Age',d:'Make every bone tool.',art:[{bone:[[8,10,30,14],[34,30,56,22],[12,34,28,38]]}],c:'w'},
  {id:'shelter',g:'camp',n:'Shelter',d:'Build a lean-to or a hide tent.',art:[{lean:[12,4,40,38]}]},
- {id:'stockade',g:'camp',n:'Stockade',d:'Build 20 walls, across all your worlds.',cnt:['walls',20],art:[{pal:[6,10,52,30,9]}]},
+ {id:'stockade',g:'camp',n:'Stockade',d:'Build 20 walls in this save.',cnt:['walls',20],art:[{pal:[6,10,52,30,9]}]},
  {id:'harvest',g:'camp',n:'First Harvest',d:'Harvest wheat you planted.',art:[{wheat:[[16,40,30],[30,40,34],[44,40,28]]}],c:'y'},
  {id:'camp_cook',g:'camp',n:'Camp Cook',d:'Cook every kind of meal on a fire.',art:[{fire:[32,40,32]},{fire:[32,38,16],c:'y'}]},
  {id:'hatchling',g:'camp',n:'Hatchling',d:'Hatch a compy in a nest box.',art:[{egg:[[20,30,9]],c:'w',cr:1},{s:'compy',x:30,y:16,w:28,h:20,f:1}]},
@@ -11049,15 +11051,25 @@ const FEATS=[
 const FTI={};FEATS.forEach((f,i)=>{f.i=i;FTI[f.id]=f});
 const FTG=[['hunt','Hunting'],['live','Staying alive'],['explore','Exploring'],['camp','The camp']];
 
-/* ---------- the lifetime record (this browser) ---------- */
-const FT_KEY='toothclaw.feats.1';
-const FT=(()=>{try{const o=JSON.parse(localStorage.getItem(FT_KEY)||'{}');return{got:o.got||{},n:o.n||{}}}catch(e){return{got:{},n:{}}}})();
-function ftSave(){try{localStorage.setItem(FT_KEY,JSON.stringify(FT))}catch(e){}}
-const featGot=id=>!!FT.got[id],ftLive=()=>!!(P&&P.alive&&state!=='title'&&state!=='dead');
+/* Copy both maps so a running game never mutates an earlier snapshot.
+   The old browser-wide record cannot identify which world earned a feat. */
+function ftRecord(p){
+ if(p.feats)return {got:{...p.feats.got},n:{...p.feats.n}};
+ const D=p.did||{},kills=p.kills|0,walls=Math.max(D.wall?1:0,(D.spikes|0)+(D.logw?1:0)),got={};
+ if(kills>0)got.first_kill=true;
+ if(p.endN>0)got.edge=true;
+ if(p.jr?.includes('b:lean')||p.jr?.includes('b:tent'))got.shelter=true;
+ const n={kills,walls};
+ for(const f of FEATS)if(f.cnt&&n[f.cnt[0]]>=f.cnt[1])got[f.id]=true;
+ return {got,n}}
+function ftReset(){
+ ftQ.length=0;ftCT=0;FTW=null;ftT=1;ftSlow=8;ftDirty=1;
+ $('ftCard').classList.remove('on')}
+const featGot=id=>!!P?.feats?.got[id],ftLive=()=>!!(P&&P.alive&&state!=='title'&&state!=='dead');
 let ftQ=[],ftCT=0;
-function feat(id){if(FT.got[id]||!FTI[id]||!ftLive())return;FT.got[id]=Date.now();ftSave();logEv('feat: '+id);ftQ.push(id);ftDirty=1;
+function feat(id){if(!ftLive()||!FTI[id]||featGot(id))return;P.feats.got[id]=Date.now();logEv('feat: '+id);ftQ.push(id);ftDirty=1;
  try{if(window.STEAM&&STEAM.unlock)STEAM.unlock(id)}catch(e){}}
-function featAdd(k,v=1){if(!ftLive())return;FT.n[k]=(FT.n[k]|0)+v;ftSave();for(const f of FEATS)if(f.cnt&&f.cnt[0]===k&&FT.n[k]>=f.cnt[1])feat(f.id);ftDirty=1}
+function featAdd(k,v=1){if(!ftLive())return;const n=P.feats.n;n[k]=(n[k]|0)+v;for(const f of FEATS)if(f.cnt&&f.cnt[0]===k&&n[k]>=f.cnt[1])feat(f.id);ftDirty=1}
 
 /* ---------- what triggers them ---------- */
 let FTW=null;/* the weapon of a kill when it isn't the one in your hand (an arrow already flying) */
@@ -11068,13 +11080,13 @@ function featKill(d){const w=FTW||P.tool||'fist',k=d.k;featAdd('kills');feat('fi
  if(d.apex&&(k==='rex'||k==='spino'||k==='quetz'))feat(k==='rex'?'apex_rex':k==='spino'?'apex_spino':'apex');
  const M={rex:'rex',spino:'spino',mammoth:'mammoth',saber:'saber',bronto:'bronto',terrorbird:'terror',krono:'krono'};if(M[k])feat(M[k])}
 const BONET=['bclub','bknife','bspear','baxe','bpick','bbow'],IRONT=['iclub','iknife','ispear','iaxe','ipick'],TOOLT=['club','knife','spear','axe','pick','bow','mallet','sickle','hoe','shovel',...BONET,...IRONT],MEALS=['meat','cfish','cegg','flatbread','broth','fbroth'];
-let ftT=0,ftSlow=0,ftIce=0,ftIceN=-1;
+let ftT=0,ftSlow=0;
 function featTick(dt){if(!ftLive())return;
  /* the T-rex: it has to have been after you for a few seconds, then lose you while you live */
  for(const d of dinos){if(d.k!=='rex'||!live(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);
   if(d.st==='chase'&&!d.goal&&q<12)d.ftC=(d.ftC||0)+dt;else{if((d.ftC||0)>4&&q>9)feat('outrun');d.ftC=0}}
  /* the frozen island at night: paces walked there in one night */
- const nt=dark()>.8;if(nt&&islOf(P.x,P.y)===1&&land(P.x,P.y)){const v=Math.hypot(P.vx||0,P.vy||0);if(v<8)ftIce+=v*dt;if(ftIce>=60)feat('cold_night')}else if(!nt)ftIce=0;
+ const nt=dark()>.8;if(nt&&islOf(P.x,P.y)===1&&land(P.x,P.y)){const v=Math.hypot(P.vx||0,P.vy||0);if(v<8)P.ftIce+=v*dt;if(P.ftIce>=60)feat('cold_night')}else if(!nt)P.ftIce=0;
  if(P.hp<=5)P.ftLow=1;else if(P.ftLow&&P.hp>=40){P.ftLow=0;feat('close_call')}
  if((ftT+=dt)<1)return;ftT=0;
  const D=DID(),M=P.made||{};
@@ -11186,7 +11198,7 @@ function ftArt(f,done,sc=2){const key=f.id+'|'+done+'|'+sc;if(FTA[key])return FT
 /* ---------- the Achievements screen (title screen and Pause menu): a cave-wall panel with the paintings on it ---------- */
 let ftDirty=1;
 function ftRender(){if(!ftDirty)return;ftDirty=0;const n=FEATS.filter(f=>featGot(f.id)).length;$('ftN').textContent=n+' of '+FEATS.length;
- $('ftList').innerHTML=FTG.map(([g,t])=>`<p class="lbl">${t}</p><div class="fg">`+FEATS.filter(f=>f.g===g).map(f=>{const ok=featGot(f.id),c=f.cnt,pr=c&&!ok?`<span class="fp">${Math.min(c[1],FT.n[c[0]]|0)} / ${c[1]}</span>`:'';
+ $('ftList').innerHTML=FTG.map(([g,t])=>`<p class="lbl">${t}</p><div class="fg">`+FEATS.filter(f=>f.g===g).map(f=>{const ok=featGot(f.id),c=f.cnt,pr=c&&!ok?`<span class="fp">${Math.min(c[1],P.feats.n[c[0]]|0)} / ${c[1]}</span>`:'';
   return`<div class="ft${ok?' ok':''}"><img src="${ftArt(f,ok)}" width="${FW*2}" height="${FH*2}" alt=""><div><b>${f.n}</b><span>${f.d}</span>${pr}</div></div>`}).join('')+'</div>').join('')}
 /* ===== The journal =====
    A tab on the map screen: a stretch of cave wall, full screen, with an entry for everything on the islands (creatures,
@@ -11714,6 +11726,7 @@ function jrStepCat(d){const i=JRG.findIndex(g=>g[0]===jrCat);jrCat=JRG[(i+d+JRG.
 function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGrid'),first=g.querySelector('.jg');if(!first)return;
  const cols=Number(g.style.getPropertyValue('--jc'))||1,j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
 function setMapTab(t){mapTab=t;if(t==='journal'){JNEW=0;mapDot()}const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
+ $('mClose').setAttribute('aria-label',t==='journal'?'Close journal':'Close map');
  if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}
 

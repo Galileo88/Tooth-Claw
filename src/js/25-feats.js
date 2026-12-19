@@ -1,6 +1,6 @@
 /* ===== Achievements (called feats in the code) =====
-   Goals beyond staying alive. They are kept for good in this browser across every world, and their ids never change, so
-   they can become Steam achievements as they are (STEAM.unlock(id) is called if a Steam bridge is there).
+   Unlocks and counters belong to this save's player. Stable ids also let the
+   optional Steam bridge report platform achievements independently.
    Each has a little cave painting, made from the game's own animal models seen side on (or from above, for flyers
    and swimmers) and painted in red and yellow ochre and white clay. A feat not yet done shows only a faint scratched
    outline of its painting. */
@@ -20,7 +20,7 @@ const FEATS=[
  {id:'bronto',g:'hunt',n:'Earthshaker',d:'Kill a brontosaurus.',art:[{s:'bronto',x:4,y:0,w:56,h:42,fr:2},{sp:[[22,12,28,26],[30,14,34,28],[38,12,40,28]]}]},
  {id:'terror',g:'hunt',n:'Terror Bird',d:'Kill a terror bird.',art:[{s:'terrorbird',x:12,y:0,w:40,h:42},{sp:[[20,10,28,20]]}]},
  {id:'krono',g:'hunt',n:'Sea Monster',d:'Kill a kronosaurus.',art:[{s:'krono',top:2,x:6,y:4,w:52,h:28},{wv:[2,34,60,3]}]},
- {id:'hunts_100',g:'hunt',n:'Hundred Hunts',d:'Kill 100 creatures, across all your worlds.',cnt:['kills',100],art:[{hand:[0,6,30]},{ty:[34,6,20,2]}]},
+ {id:'hunts_100',g:'hunt',n:'Hundred Hunts',d:'Kill 100 creatures in this save.',cnt:['kills',100],art:[{hand:[0,6,30]},{ty:[34,6,20,2]}]},
  /* staying alive */
  {id:'first_light',g:'live',n:'First Light',d:'Live through your first night.',art:[{sun:[32,36,10,1],c:'y'},{ln:[[2,36,62,36]]}]},
  {id:'day_7',g:'live',n:'Seven Days',d:'Reach day 7 in one world.',art:[{sun:[14,14,8],c:'y'},{ty:[30,14,7,2]}]},
@@ -44,7 +44,7 @@ const FEATS=[
  {id:'toolmaker',g:'camp',n:'Toolmaker',d:'Make your first tool.',art:[{axe:[14,4,36]},{m:'stand',x:40,y:8,h:30}]},
  {id:'bone_age',g:'camp',n:'Bone Age',d:'Make every bone tool.',art:[{bone:[[8,10,30,14],[34,30,56,22],[12,34,28,38]]}],c:'w'},
  {id:'shelter',g:'camp',n:'Shelter',d:'Build a lean-to or a hide tent.',art:[{lean:[12,4,40,38]}]},
- {id:'stockade',g:'camp',n:'Stockade',d:'Build 20 walls, across all your worlds.',cnt:['walls',20],art:[{pal:[6,10,52,30,9]}]},
+ {id:'stockade',g:'camp',n:'Stockade',d:'Build 20 walls in this save.',cnt:['walls',20],art:[{pal:[6,10,52,30,9]}]},
  {id:'harvest',g:'camp',n:'First Harvest',d:'Harvest wheat you planted.',art:[{wheat:[[16,40,30],[30,40,34],[44,40,28]]}],c:'y'},
  {id:'camp_cook',g:'camp',n:'Camp Cook',d:'Cook every kind of meal on a fire.',art:[{fire:[32,40,32]},{fire:[32,38,16],c:'y'}]},
  {id:'hatchling',g:'camp',n:'Hatchling',d:'Hatch a compy in a nest box.',art:[{egg:[[20,30,9]],c:'w',cr:1},{s:'compy',x:30,y:16,w:28,h:20,f:1}]},
@@ -53,15 +53,25 @@ const FEATS=[
 const FTI={};FEATS.forEach((f,i)=>{f.i=i;FTI[f.id]=f});
 const FTG=[['hunt','Hunting'],['live','Staying alive'],['explore','Exploring'],['camp','The camp']];
 
-/* ---------- the lifetime record (this browser) ---------- */
-const FT_KEY='toothclaw.feats.1';
-const FT=(()=>{try{const o=JSON.parse(localStorage.getItem(FT_KEY)||'{}');return{got:o.got||{},n:o.n||{}}}catch(e){return{got:{},n:{}}}})();
-function ftSave(){try{localStorage.setItem(FT_KEY,JSON.stringify(FT))}catch(e){}}
-const featGot=id=>!!FT.got[id],ftLive=()=>!!(P&&P.alive&&state!=='title'&&state!=='dead');
+/* Copy both maps so a running game never mutates an earlier snapshot.
+   The old browser-wide record cannot identify which world earned a feat. */
+function ftRecord(p){
+ if(p.feats)return {got:{...p.feats.got},n:{...p.feats.n}};
+ const D=p.did||{},kills=p.kills|0,walls=Math.max(D.wall?1:0,(D.spikes|0)+(D.logw?1:0)),got={};
+ if(kills>0)got.first_kill=true;
+ if(p.endN>0)got.edge=true;
+ if(p.jr?.includes('b:lean')||p.jr?.includes('b:tent'))got.shelter=true;
+ const n={kills,walls};
+ for(const f of FEATS)if(f.cnt&&n[f.cnt[0]]>=f.cnt[1])got[f.id]=true;
+ return {got,n}}
+function ftReset(){
+ ftQ.length=0;ftCT=0;FTW=null;ftT=1;ftSlow=8;ftDirty=1;
+ $('ftCard').classList.remove('on')}
+const featGot=id=>!!P?.feats?.got[id],ftLive=()=>!!(P&&P.alive&&state!=='title'&&state!=='dead');
 let ftQ=[],ftCT=0;
-function feat(id){if(FT.got[id]||!FTI[id]||!ftLive())return;FT.got[id]=Date.now();ftSave();logEv('feat: '+id);ftQ.push(id);ftDirty=1;
+function feat(id){if(!ftLive()||!FTI[id]||featGot(id))return;P.feats.got[id]=Date.now();logEv('feat: '+id);ftQ.push(id);ftDirty=1;
  try{if(window.STEAM&&STEAM.unlock)STEAM.unlock(id)}catch(e){}}
-function featAdd(k,v=1){if(!ftLive())return;FT.n[k]=(FT.n[k]|0)+v;ftSave();for(const f of FEATS)if(f.cnt&&f.cnt[0]===k&&FT.n[k]>=f.cnt[1])feat(f.id);ftDirty=1}
+function featAdd(k,v=1){if(!ftLive())return;const n=P.feats.n;n[k]=(n[k]|0)+v;for(const f of FEATS)if(f.cnt&&f.cnt[0]===k&&n[k]>=f.cnt[1])feat(f.id);ftDirty=1}
 
 /* ---------- what triggers them ---------- */
 let FTW=null;/* the weapon of a kill when it isn't the one in your hand (an arrow already flying) */
@@ -72,13 +82,13 @@ function featKill(d){const w=FTW||P.tool||'fist',k=d.k;featAdd('kills');feat('fi
  if(d.apex&&(k==='rex'||k==='spino'||k==='quetz'))feat(k==='rex'?'apex_rex':k==='spino'?'apex_spino':'apex');
  const M={rex:'rex',spino:'spino',mammoth:'mammoth',saber:'saber',bronto:'bronto',terrorbird:'terror',krono:'krono'};if(M[k])feat(M[k])}
 const BONET=['bclub','bknife','bspear','baxe','bpick','bbow'],IRONT=['iclub','iknife','ispear','iaxe','ipick'],TOOLT=['club','knife','spear','axe','pick','bow','mallet','sickle','hoe','shovel',...BONET,...IRONT],MEALS=['meat','cfish','cegg','flatbread','broth','fbroth'];
-let ftT=0,ftSlow=0,ftIce=0,ftIceN=-1;
+let ftT=0,ftSlow=0;
 function featTick(dt){if(!ftLive())return;
  /* the T-rex: it has to have been after you for a few seconds, then lose you while you live */
  for(const d of dinos){if(d.k!=='rex'||!live(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);
   if(d.st==='chase'&&!d.goal&&q<12)d.ftC=(d.ftC||0)+dt;else{if((d.ftC||0)>4&&q>9)feat('outrun');d.ftC=0}}
  /* the frozen island at night: paces walked there in one night */
- const nt=dark()>.8;if(nt&&islOf(P.x,P.y)===1&&land(P.x,P.y)){const v=Math.hypot(P.vx||0,P.vy||0);if(v<8)ftIce+=v*dt;if(ftIce>=60)feat('cold_night')}else if(!nt)ftIce=0;
+ const nt=dark()>.8;if(nt&&islOf(P.x,P.y)===1&&land(P.x,P.y)){const v=Math.hypot(P.vx||0,P.vy||0);if(v<8)P.ftIce+=v*dt;if(P.ftIce>=60)feat('cold_night')}else if(!nt)P.ftIce=0;
  if(P.hp<=5)P.ftLow=1;else if(P.ftLow&&P.hp>=40){P.ftLow=0;feat('close_call')}
  if((ftT+=dt)<1)return;ftT=0;
  const D=DID(),M=P.made||{};
@@ -190,5 +200,5 @@ function ftArt(f,done,sc=2){const key=f.id+'|'+done+'|'+sc;if(FTA[key])return FT
 /* ---------- the Achievements screen (title screen and Pause menu): a cave-wall panel with the paintings on it ---------- */
 let ftDirty=1;
 function ftRender(){if(!ftDirty)return;ftDirty=0;const n=FEATS.filter(f=>featGot(f.id)).length;$('ftN').textContent=n+' of '+FEATS.length;
- $('ftList').innerHTML=FTG.map(([g,t])=>`<p class="lbl">${t}</p><div class="fg">`+FEATS.filter(f=>f.g===g).map(f=>{const ok=featGot(f.id),c=f.cnt,pr=c&&!ok?`<span class="fp">${Math.min(c[1],FT.n[c[0]]|0)} / ${c[1]}</span>`:'';
+ $('ftList').innerHTML=FTG.map(([g,t])=>`<p class="lbl">${t}</p><div class="fg">`+FEATS.filter(f=>f.g===g).map(f=>{const ok=featGot(f.id),c=f.cnt,pr=c&&!ok?`<span class="fp">${Math.min(c[1],P.feats.n[c[0]]|0)} / ${c[1]}</span>`:'';
   return`<div class="ft${ok?' ok':''}"><img src="${ftArt(f,ok)}" width="${FW*2}" height="${FH*2}" alt=""><div><b>${f.n}</b><span>${f.d}</span>${pr}</div></div>`}).join('')+'</div>').join('')}
