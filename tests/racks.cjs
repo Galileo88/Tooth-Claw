@@ -7,20 +7,20 @@ require('./game-fixture.cjs')(`
  const pick=k=>craftSlot(src(k));
  Object.assign(P.inv,{raw:8,fish:4,hide:10,fur:4,berry:9,grain:8});updInv();
  const r=prop('rack');stationTap(r);assert.equal(tanCount(r),0);
- setQuantity('half');pick('fur');tapIngredient(1);
- assert.equal(r.fur,2);rackTick(20);setQuantity('all');tapIngredient(0);pick('hide');
+ for(let i=0;i<2;i++){pick('fur');tapIngredient(1)}
+ assert.equal(r.fur,2);rackTick(20);tapIngredient(0);craftSlot(src('hide'),false,'all');
  assert.equal(tanCount(r),8);assert.equal(P.inv.hide,4);
  assert.equal(tanKind(r),'fur');assert.equal(r.tt,20);
- setQuantity('one');tapIngredient(0);assert.equal(P.inv.hide,5);assert.equal(r.tt,20);
+ tapIngredient(0);assert.equal(P.inv.hide,5);assert.equal(r.tt,20);
  rackTick(40);assert.equal(r.fur,1);assert.equal(r.lth,1);
  rackCollect('leather');assert.equal(P.inv.leather,1);assert.equal(r.lth,0);
  rackTick(22);closeCraft();takeKit(r,'rack');P.grabFn();P.grab=0;
  assert.equal(P.inv.krack,1);assert.equal(P.inv.hide,5);
  assert.equal(unpackStation('rack').tt,22);
  const d=prop('dry');stationTap(d);assert.equal(( $('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,6);
- setQuantity('all');pick('raw');distributeTray(ivPick,[4,0,4,2]);
+ pick('raw');distributeTray(ivPick,[4,0,4,2],'all');
  assert.equal(d.hang.length,3);dryTick(40);
- setQuantity('half');pick('fish');tapIngredient(5);
+ pick('fish');tapIngredient(5);pick('fish');tapIngredient(1);
  assert.equal(d.hang.length,5);assert.equal(P.inv.fish,2);
  tapIngredient(2);assert.equal(P.inv.raw,6);assert.equal(dryingSlots(d)[2],null);
  assert.equal(dryingSlots(d)[4].t,40);dryTick(80);
@@ -36,10 +36,10 @@ require('./game-fixture.cjs')(`
  dryTick(40);stationTap(d2);rackCollect('jerky');rackCollect('dfish');
  assert.equal(P.inv.jerky,2);assert.equal(P.inv.dfish,2);closeCraft();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);
- selectMeal('cake');assert.equal(mealPreview().guide.n,'Meat pie');pick('grain');tapIngredient(1);pick('raw');tapIngredient(0);
+ selectMeal('cake');assert.equal(mealPreview().guide.n,'Meat pie');pick('grain');tapIngredient(1);assert.equal(trayCounts().grain,1);tapIngredient(1);pick('raw');tapIngredient(0);
  assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
  bulkCraft(false);assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
- setQuantity('all');pick('raw');tapIngredient(1);pick('grain');tapIngredient(0);
+ pick('raw');tapIngredient(1,'all');pick('grain');tapIngredient(0,'all');
  bulkCraft(true);assert.equal(fire.ck.length,4);cookTick(fire,60,1);fireTake(fire);
  assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);closeCraft();
  assert.ok(FOODS.cake);assert.ok(ICONM.cake);model([dec=>ICONM.cake(dec)]);

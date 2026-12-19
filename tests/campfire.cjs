@@ -30,7 +30,7 @@ require('./game-fixture.cjs')(`
   assert.equal(P.inv.alog,4);assert.equal(pile.logs,0);
   CFIRE=f;craftMode='fire';state='craft';
   const choose=k=>craftSlot({dataset:P.slots.includes(k)?{iv:'hb',i:P.slots.indexOf(k)}:{iv:'bag',i:P.bag.indexOf(k)}});
-  setQuantity('one');putTray('raw');assert.ok(!ingredients.some(Boolean),'no default destination');
+  putTray('raw');assert.ok(!ingredients.some(Boolean),'no default destination');
   choose('raw');assert.equal(ivPick.food,'raw');assert.ok(!ingredients.some(Boolean));
   choose('raw');assert.equal(ivPick,null);
   const initialBag=JSON.stringify(P.inv);
@@ -69,12 +69,12 @@ require('./game-fixture.cjs')(`
   assert.equal(mealPreview().meal.id,'broth');
   tapIngredient(2);choose('alog');assert.equal(f.fuelN,1);
   tapIngredient(2);assert.equal(f.fuelN,0);assert.equal(P.inv.alog,3);
-  setQuantity('half');choose('alog');distributeTray(ivPick,[0,1,2]);
+  for(let i=0;i<2;i++){choose('alog');distributeTray(ivPick,[0,1,2])}
   assert.equal(P.inv.alog,1);assert.equal(f.fuelN,2);assert.equal(fuelLabel(f),'Fuel 4m 30s');
   assert.ok(svProps().add.some(q=>q.k==='fire'&&q.fuelN===2));
   packFire(f);const copy=unpackFire();burnFire(copy,181,1);
   assert.equal(copy.fuel,89);assert.equal(copy.fuelN,0);
-  setQuantity('all');tapIngredient(2);assert.equal(P.inv.alog,3);setQuantity('one');
+  tapIngredient(2,'all');assert.equal(P.inv.alog,3);
   assert.equal(craft1('meat'),false,'cannot cook a subset');
   assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
   selectMeal('broth');assert.equal(cSel,null);

@@ -208,8 +208,10 @@ const durBar=id=>{if(id==='flask'&&P.flask){const f=Math.min(1,(P.flaskW||0)/FCA
  if(!id||!DUR[id]||!(P[id]||owns(id)))return'';const f=durOf(id)/DUR[id];if(f>=1)return'';return`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.25?'#ffd25e':f>.1?'#ff9134':'#ff5a46'}"></i></span>`};
 const icImg=k=>`<span class="ico"><img src="${ICO[k].u}" style="width:${ICO[k].w*2}px" alt=""></span>`;
 function updInv(){if(!P)return;const I=P.inv;hbSync();discover();
- const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+P.sel+'|'+hp;
- if(hudC.hb!==sig){hudC.hb=sig;hb.innerHTML='<span class="hbx">LB</span>'+P.slots.map((id,i)=>`<button class="hs${i===P.sel?' on':''}${id?'':' e'}${i===hp?' pk':''}" data-iv="hb" data-i="${i}" title="${hbName(id)}" aria-label="Slot ${i+1}: ${hbName(id)}${id&&!solo(id)?' '+slotN('hb',i):''}"><span class="k">${i+1}</span>${hsIcon(id)}${slotLbl('hb',i,id)?`<span class="n">${slotLbl('hb',i,id)}</span>`:''}${durBar(id)}</button>`).join('')+'<span class="hbx">RB</span>'}
+ // Only the material being picked gets a highlight while managing inventory.
+ const equipped=state==='craft'||state==='bag'?-1:P.sel;
+ const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+equipped+'|'+hp;
+ if(hudC.hb!==sig){hudC.hb=sig;hb.innerHTML='<span class="hbx">LB</span>'+P.slots.map((id,i)=>`<button class="hs${i===equipped?' on':''}${id?'':' e'}${i===hp?' pk':''}" data-iv="hb" data-i="${i}" title="${hbName(id)}" aria-label="Slot ${i+1}: ${hbName(id)}${id&&!solo(id)?' '+slotN('hb',i):''}"><span class="k">${i+1}</span>${hsIcon(id)}${slotLbl('hb',i,id)?`<span class="n">${slotLbl('hb',i,id)}</span>`:''}${durBar(id)}</button>`).join('')+'<span class="hbx">RB</span>'}
  $('inv').innerHTML=['wood','log','stone','fur'].filter(k=>k!=='fur'||I.fur).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
  if(state==='craft')renderCraft();return;
  $('inv').innerHTML=Object.keys(NAMES).filter(k=>k!=='fur'||I.fur).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.axe?`<span class="chip${P.tool==='axe'?' on':''}" title="Stone axe">${icImg('axe')}</span>`:'')+(P.pick?`<span class="chip${P.tool==='pick'?' on':''}" title="Stone pick">${icImg('pick')}</span>`:'')+(P.spear?`<span class="chip${P.tool==='spear'?' on':''}" title="Spear">${icImg('spear')}</span>`:'')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
@@ -417,7 +419,7 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
-function renderCraft(){$('craftBagTitle').innerHTML='Bag'+quantityBar();const bench=craftMode==='bench';$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench&&!isRackMode());$('cBag').innerHTML=bagView();
+function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench&&!isRackMode());$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
@@ -592,7 +594,7 @@ function show(id){slotTip(null);const OVS=['title','dead','pause','testItems','c
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
  if(id&&window.wallReady){const ov=$(id),w=wallReady(ov);if(w){ov.classList.add('veil');const held=prev.map(s=>$(s));held.forEach(e=>e.classList.add('hold'));
   let fin=0;const done=()=>{if(fin++)return;ov.classList.remove('veil');held.forEach(e=>e.classList.remove('hold'))};w.then(done,done);setTimeout(done,500)}}}
-function openCraft(mode='bench',fire){if(state!=='play')return;mealQuantity=false;if(mode==='bench'&&atBench()){DID().bench=1;discover()}craftMode=mode;cSel=null;resetTray();CFIRE=mode!=='bench'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
+function openCraft(mode='bench',fire){if(state!=='play')return;if(mode==='bench'&&atBench()){DID().bench=1;discover()}craftMode=mode;cSel=null;resetTray();CFIRE=mode!=='bench'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');updInv();show('craft');craftNav(0,0)}
 function closeCraft(){if(state!=='craft')return;state='play';resetTray();dragOff();CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
  updInv();
  /* the last kit you made goes in your hand as you leave, ready to place */
@@ -797,7 +799,7 @@ function renderHandCraft(){
   '<div class="rg">'+rs.map(q=>tileHTML(q,hcSel,'data-hc')).join('')+'</div>';
 }
 
-function renderBag(){$('bagLbl').innerHTML='Bag'+quantityBar();hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class="n">${slotLbl('bag',i,id)}</span>`:'';
+function renderBag(){hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class="n">${slotLbl('bag',i,id)}</span>`:'';
  const W=P.worn||{};
  const wBtn=(sl,i)=>{const id=W[sl];return`<button class="hs ws${id?'':' e'}${ivPick&&ivPick.w==='worn'&&ivPick.v===i?' pk':''}" data-iv="worn" data-i="${i}" title="${id?NAMES[id]:WSNAME[sl]+': nothing worn'}" aria-label="${WSNAME[sl]}: ${id?NAMES[id]:'empty'}">${id?hsIcon(id)+durBar(id):''}<span class="wl">${WSNAME[sl]}</span></button>`};
  $('mWorn').innerHTML=WSLOT.map(wBtn).join('');
@@ -876,7 +878,7 @@ function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=e
  if(WEAR[id]&&!(P.worn||{})[WEAR[id]]){wornMove({w,v:i},'worn',WSLOT.indexOf(WEAR[id]));hbSync();selectIdx(P.sel);renderBag();return}
  const to=w==='hb'?'bag':'hb',j=free(to);if(j<0)return none();
  ivSet(to,j,id);ivSet(w,i,null);nSnd('move_items_inventory',.45);hbSync();selectIdx(P.sel);renderBag()}
-const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#bagLbl button,#hotbar .hs';
+const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#hotbar .hs';
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */

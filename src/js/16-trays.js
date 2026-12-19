@@ -1,15 +1,6 @@
 ------ manual crafting and shared stack controls ------ */
-let stackMode='all',mealQuantity=false;
 const isRackMode=()=>state==='craft'&&(craftMode==='rack'||craftMode==='dry');
-const guidedMeal=()=>state==='craft'&&craftMode==='fire'&&!mealQuantity?fireRecipes.find(r=>r.id===cSel&&recShown(r)):null;
-const stackAmount=(n,mode=stackMode)=>mode==='one'?Math.min(n,1):mode==='half'?Math.ceil(n/2):n;
-function quantityBar(){
- return '<span class="qty">'+[['one','1'],['half','Half'],['all','All']].map(([id,label])=>
-  '<button class="sq" data-qty="'+id+'" aria-pressed="'+(!guidedMeal()&&stackMode===id)+'">'+label+'</button>').join('')+'</span>'}
-function setQuantity(mode){
- if(state==='craft'&&craftMode==='fire')mealQuantity=true;
- stackMode=mode;if(ivPick)delete ivPick.mode;
- for(const b of document.querySelectorAll('[data-qty]'))b.setAttribute('aria-pressed',b.dataset.qty===mode)}
+const stackAmount=(n,mode)=>mode==='all'?n:Math.min(n,1);
 // Split and merge stackable items. Leave equipment and whole-slot swaps
 // to the existing transfer code, which also carries durability and wear.
 function splitMove(src,w,i,mode){
@@ -17,7 +8,7 @@ function splitMove(src,w,i,mode){
  if((fromBox||toBox)&&(!BOX||!netBoxReady(BOX)))return true;
  const a=ivGet(src.w,src.v),b=ivGet(w,i),id=fromBox?a?.id:a;
  if(!id||solo(id))return false;
- const count=fromBox?a.n:slotN(src.w,src.v),wanted=stackAmount(count,mode||src.mode);
+ const count=fromBox?a.n:slotN(src.w,src.v),wanted=stackAmount(count,mode||src.mode||'all');
  if(b&&(toBox?b.id:b)!==id){
   if(wanted===count)return false;
   toast('Choose an empty slot or matching stack');return true}
@@ -158,8 +149,6 @@ function putTray(k,i,source={},amount,quiet=false){
  const old=ingredients[i],same=old?.k===key;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
  const stack=k==='water'||!source.w?available:Math.min(available,freeStack(source.w,source.v,k));
- const required=fire&&!source.mode&&guidedMeal()?.c[k];
- if(required&&amount==null)amount=Math.max(1,required-(trayCounts()[k]||0));
  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-(same?old.n:0));
  if(!(n>0)){toast('No more room or materials');return}
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
@@ -169,7 +158,8 @@ function putTray(k,i,source={},amount,quiet=false){
  return n}
 function finishPlacement(k,source){
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0&&!(guidedMeal()?.c[k]<=trayCounts()[k])?{...source,food:k,carry:true}:null;
+ const guide=state==='craft'&&craftMode==='fire'&&fireRecipes.find(r=>r.id===cSel&&recShown(r));
+ ivPick=left>0&&!(guide&&guide.c[k]<=trayCounts()[k])?{...source,food:k,carry:true}:null;
  matchTray();uiSnd('click');trayRefresh()}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
@@ -183,7 +173,7 @@ function distributeTray(source,indices,mode){
  const targets=[...new Set(indices)].filter(i=>!ingredients[i]||ingredients[i].k===(k==='alog'?'log':k));
  if(targets.length<2){ivPick=source;tapIngredient(indices.at(-1),mode);return}
  const left=k==='water'?invN(k)-(trayCounts().water||0):freeStack(source.w,source.v,k);
- const qty=mode||source.mode||stackMode;
+ const qty=mode||source.mode||'one';
  const total=qty==="one"?Math.min(left,targets.length):stackAmount(left,qty),share=Math.floor(total/targets.length);
  let placed=0;
  targets.forEach((i,j)=>{

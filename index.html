@@ -555,11 +555,8 @@ body:not(.touch) #options .tonly{display:none}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
 .mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}
-.mn #bagLbl,.mn #craftBagTitle{justify-content:space-between;align-items:center;opacity:1}
-.mn .qty,.mn .batch{display:flex;gap:var(--g);align-items:stretch}
-.mn .qty{width:76%;height:calc(var(--hh) - 2px)}
-.mn .qty .sq,.mn .batch .sq{min-height:0;min-width:0;flex:1;padding:0 1px;height:auto;font-size:clamp(11px,calc(var(--s)*.34),16px);line-height:1.05;letter-spacing:0}
-.mn .qty .sq[aria-pressed=true]{color:#ffda73;outline:2px solid #e7a547;outline-offset:-2px}
+.mn .batch{display:flex;gap:var(--g);align-items:stretch}
+.mn .batch .sq{min-height:0;min-width:0;flex:1;padding:0 1px;height:auto;font-size:clamp(11px,calc(var(--s)*.34),16px);line-height:1.05;letter-spacing:0}
 .mn .batch .sq:disabled{opacity:.48}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
@@ -571,7 +568,7 @@ body:not(.touch) #options .tonly{display:none}
 .mn #mCraft .res{grid-area:1/3/2/5;justify-self:center}
 .mn .res.ok{touch-action:none;outline:2px solid #edb35f;outline-offset:-2px}
 .mn .traySlot.dov{outline:2px solid #ffd25e;outline-offset:-2px}
-.mn .res.holding{filter:brightness(1.35)}
+.mn .res.holding,.mn [data-ingredient].holding{filter:brightness(1.35)}
 .mn #bagCraftTitle,.mn #cdLbl{padding-right:var(--cb);box-sizing:border-box;line-height:1.08}
 .mn .hs.ghost img{opacity:.31}
 .mn .traySlot{color:#efd5a4;font-size:calc(var(--s)*.55)}
@@ -8860,8 +8857,10 @@ const durBar=id=>{if(id==='flask'&&P.flask){const f=Math.min(1,(P.flaskW||0)/FCA
  if(!id||!DUR[id]||!(P[id]||owns(id)))return'';const f=durOf(id)/DUR[id];if(f>=1)return'';return`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.25?'#ffd25e':f>.1?'#ff9134':'#ff5a46'}"></i></span>`};
 const icImg=k=>`<span class="ico"><img src="${ICO[k].u}" style="width:${ICO[k].w*2}px" alt=""></span>`;
 function updInv(){if(!P)return;const I=P.inv;hbSync();discover();
- const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+P.sel+'|'+hp;
- if(hudC.hb!==sig){hudC.hb=sig;hb.innerHTML='<span class="hbx">LB</span>'+P.slots.map((id,i)=>`<button class="hs${i===P.sel?' on':''}${id?'':' e'}${i===hp?' pk':''}" data-iv="hb" data-i="${i}" title="${hbName(id)}" aria-label="Slot ${i+1}: ${hbName(id)}${id&&!solo(id)?' '+slotN('hb',i):''}"><span class="k">${i+1}</span>${hsIcon(id)}${slotLbl('hb',i,id)?`<span class="n">${slotLbl('hb',i,id)}</span>`:''}${durBar(id)}</button>`).join('')+'<span class="hbx">RB</span>'}
+ // Only the material being picked gets a highlight while managing inventory.
+ const equipped=state==='craft'||state==='bag'?-1:P.sel;
+ const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+equipped+'|'+hp;
+ if(hudC.hb!==sig){hudC.hb=sig;hb.innerHTML='<span class="hbx">LB</span>'+P.slots.map((id,i)=>`<button class="hs${i===equipped?' on':''}${id?'':' e'}${i===hp?' pk':''}" data-iv="hb" data-i="${i}" title="${hbName(id)}" aria-label="Slot ${i+1}: ${hbName(id)}${id&&!solo(id)?' '+slotN('hb',i):''}"><span class="k">${i+1}</span>${hsIcon(id)}${slotLbl('hb',i,id)?`<span class="n">${slotLbl('hb',i,id)}</span>`:''}${durBar(id)}</button>`).join('')+'<span class="hbx">RB</span>'}
  $('inv').innerHTML=['wood','log','stone','fur'].filter(k=>k!=='fur'||I.fur).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
  if(state==='craft')renderCraft();return;
  $('inv').innerHTML=Object.keys(NAMES).filter(k=>k!=='fur'||I.fur).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.axe?`<span class="chip${P.tool==='axe'?' on':''}" title="Stone axe">${icImg('axe')}</span>`:'')+(P.pick?`<span class="chip${P.tool==='pick'?' on':''}" title="Stone pick">${icImg('pick')}</span>`:'')+(P.spear?`<span class="chip${P.tool==='spear'?' on':''}" title="Spear">${icImg('spear')}</span>`:'')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
@@ -9069,7 +9068,7 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
-function renderCraft(){$('craftBagTitle').innerHTML='Bag'+quantityBar();const bench=craftMode==='bench';$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench&&!isRackMode());$('cBag').innerHTML=bagView();
+function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench&&!isRackMode());$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
@@ -9244,7 +9243,7 @@ function show(id){slotTip(null);const OVS=['title','dead','pause','testItems','c
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
  if(id&&window.wallReady){const ov=$(id),w=wallReady(ov);if(w){ov.classList.add('veil');const held=prev.map(s=>$(s));held.forEach(e=>e.classList.add('hold'));
   let fin=0;const done=()=>{if(fin++)return;ov.classList.remove('veil');held.forEach(e=>e.classList.remove('hold'))};w.then(done,done);setTimeout(done,500)}}}
-function openCraft(mode='bench',fire){if(state!=='play')return;mealQuantity=false;if(mode==='bench'&&atBench()){DID().bench=1;discover()}craftMode=mode;cSel=null;resetTray();CFIRE=mode!=='bench'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
+function openCraft(mode='bench',fire){if(state!=='play')return;if(mode==='bench'&&atBench()){DID().bench=1;discover()}craftMode=mode;cSel=null;resetTray();CFIRE=mode!=='bench'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');updInv();show('craft');craftNav(0,0)}
 function closeCraft(){if(state!=='craft')return;state='play';resetTray();dragOff();CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
  updInv();
  /* the last kit you made goes in your hand as you leave, ready to place */
@@ -9449,7 +9448,7 @@ function renderHandCraft(){
   '<div class="rg">'+rs.map(q=>tileHTML(q,hcSel,'data-hc')).join('')+'</div>';
 }
 
-function renderBag(){$('bagLbl').innerHTML='Bag'+quantityBar();hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class="n">${slotLbl('bag',i,id)}</span>`:'';
+function renderBag(){hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class="n">${slotLbl('bag',i,id)}</span>`:'';
  const W=P.worn||{};
  const wBtn=(sl,i)=>{const id=W[sl];return`<button class="hs ws${id?'':' e'}${ivPick&&ivPick.w==='worn'&&ivPick.v===i?' pk':''}" data-iv="worn" data-i="${i}" title="${id?NAMES[id]:WSNAME[sl]+': nothing worn'}" aria-label="${WSNAME[sl]}: ${id?NAMES[id]:'empty'}">${id?hsIcon(id)+durBar(id):''}<span class="wl">${WSNAME[sl]}</span></button>`};
  $('mWorn').innerHTML=WSLOT.map(wBtn).join('');
@@ -9528,7 +9527,7 @@ function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=e
  if(WEAR[id]&&!(P.worn||{})[WEAR[id]]){wornMove({w,v:i},'worn',WSLOT.indexOf(WEAR[id]));hbSync();selectIdx(P.sel);renderBag();return}
  const to=w==='hb'?'bag':'hb',j=free(to);if(j<0)return none();
  ivSet(to,j,id);ivSet(w,i,null);nSnd('move_items_inventory',.45);hbSync();selectIdx(P.sel);renderBag()}
-const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#bagLbl button,#hotbar .hs';
+const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#hotbar .hs';
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */
@@ -9634,17 +9633,8 @@ function start(test=false){
 function sfx(){}
 /* ----
 ------ manual crafting and shared stack controls ------ */
-let stackMode='all',mealQuantity=false;
 const isRackMode=()=>state==='craft'&&(craftMode==='rack'||craftMode==='dry');
-const guidedMeal=()=>state==='craft'&&craftMode==='fire'&&!mealQuantity?fireRecipes.find(r=>r.id===cSel&&recShown(r)):null;
-const stackAmount=(n,mode=stackMode)=>mode==='one'?Math.min(n,1):mode==='half'?Math.ceil(n/2):n;
-function quantityBar(){
- return '<span class="qty">'+[['one','1'],['half','Half'],['all','All']].map(([id,label])=>
-  '<button class="sq" data-qty="'+id+'" aria-pressed="'+(!guidedMeal()&&stackMode===id)+'">'+label+'</button>').join('')+'</span>'}
-function setQuantity(mode){
- if(state==='craft'&&craftMode==='fire')mealQuantity=true;
- stackMode=mode;if(ivPick)delete ivPick.mode;
- for(const b of document.querySelectorAll('[data-qty]'))b.setAttribute('aria-pressed',b.dataset.qty===mode)}
+const stackAmount=(n,mode)=>mode==='all'?n:Math.min(n,1);
 // Split and merge stackable items. Leave equipment and whole-slot swaps
 // to the existing transfer code, which also carries durability and wear.
 function splitMove(src,w,i,mode){
@@ -9652,7 +9642,7 @@ function splitMove(src,w,i,mode){
  if((fromBox||toBox)&&(!BOX||!netBoxReady(BOX)))return true;
  const a=ivGet(src.w,src.v),b=ivGet(w,i),id=fromBox?a?.id:a;
  if(!id||solo(id))return false;
- const count=fromBox?a.n:slotN(src.w,src.v),wanted=stackAmount(count,mode||src.mode);
+ const count=fromBox?a.n:slotN(src.w,src.v),wanted=stackAmount(count,mode||src.mode||'all');
  if(b&&(toBox?b.id:b)!==id){
   if(wanted===count)return false;
   toast('Choose an empty slot or matching stack');return true}
@@ -9793,8 +9783,6 @@ function putTray(k,i,source={},amount,quiet=false){
  const old=ingredients[i],same=old?.k===key;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
  const stack=k==='water'||!source.w?available:Math.min(available,freeStack(source.w,source.v,k));
- const required=fire&&!source.mode&&guidedMeal()?.c[k];
- if(required&&amount==null)amount=Math.max(1,required-(trayCounts()[k]||0));
  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-(same?old.n:0));
  if(!(n>0)){toast('No more room or materials');return}
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
@@ -9804,7 +9792,8 @@ function putTray(k,i,source={},amount,quiet=false){
  return n}
 function finishPlacement(k,source){
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0&&!(guidedMeal()?.c[k]<=trayCounts()[k])?{...source,food:k,carry:true}:null;
+ const guide=state==='craft'&&craftMode==='fire'&&fireRecipes.find(r=>r.id===cSel&&recShown(r));
+ ivPick=left>0&&!(guide&&guide.c[k]<=trayCounts()[k])?{...source,food:k,carry:true}:null;
  matchTray();uiSnd('click');trayRefresh()}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
@@ -9818,7 +9807,7 @@ function distributeTray(source,indices,mode){
  const targets=[...new Set(indices)].filter(i=>!ingredients[i]||ingredients[i].k===(k==='alog'?'log':k));
  if(targets.length<2){ivPick=source;tapIngredient(indices.at(-1),mode);return}
  const left=k==='water'?invN(k)-(trayCounts().water||0):freeStack(source.w,source.v,k);
- const qty=mode||source.mode||stackMode;
+ const qty=mode||source.mode||'one';
  const total=qty==="one"?Math.min(left,targets.length):stackAmount(left,qty),share=Math.floor(total/targets.length);
  let placed=0;
  targets.forEach((i,j)=>{
@@ -10670,8 +10659,9 @@ addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);ret
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
- if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
- else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat){if(e.shiftKey&&UNAV.el?.dataset.result)bulkCraft(true);else useCraftFocus()}}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);
+ if(state==='bag'&&/^(Enter|NumpadEnter|Space)$/.test(e.code)&&e.target.closest?.('#mCraft [data-result],#mCraft [data-ingredient]')){e.preventDefault();if(!e.repeat)beginResult(e.target.closest('button'),e.code)}
+ else if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
+ else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat){if(e.shiftKey&&UNAV.el?.dataset.result)bulkCraft(true);else {const el=craftNav(0,0);if(isTrayControl(el))beginResult(el,c);else useCraftFocus()}}}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);
   UNAV.el?.focus({preventScroll:true})}
  else if(state==='map'&&e.code==='Tab'){e.preventDefault();if(!e.repeat)mapTabStep()}
  else if(state==='map'&&mapTab==='journal'&&/^(Enter|NumpadEnter|Space|KeyT)$/.test(e.code)){e.preventDefault();if(!e.repeat)jrTurn()}
@@ -10682,7 +10672,7 @@ addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);ret
  else if(e.code==='Escape'&&state==='craft'&&ivPick){ivPick=null;updInv()}
  else if(e.code==='KeyP'||e.code==='Escape')state==='map'?closeMap():state==='pause'?resume():state==='craft'?closeCraft():state==='bag'?closeBag():pause();
  if(e.code.startsWith('Arrow')&&state==='play')e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('keyup',e=>{keys[e.code]=false;endResult(e.code,true)});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;actHeld=false;mouseL=false;yawDrag=null;document.body.classList.remove('spin');pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -10690,7 +10680,10 @@ let JRS=0,whT=0;cv.addEventListener('wheel',e=>{if(state!=='play')return;e.preve
 $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.target.closest('.hs');if(b){selectIdx(+b.dataset.i);b.blur()}});
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
-{const box=$('bag'),down=e=>{if(state==='craft'){const el=e.target.closest('[data-iv]');if(el&&e.button===0){e.preventDefault();
+{const box=$('bag'),down=e=>{const item=e.target.closest('[data-iv]');
+ if((state==='bag'||state==='craft')&&e.button===0&&!e.shiftKey&&item&&isTrayControl(item)){
+  e.preventDefault();if(e.isPrimary)beginResult(item,e.pointerId);return}
+ if(state==='craft'){const el=item;if(el&&e.button===0){e.preventDefault();
    if(!e.shiftKey){if(!e.isPrimary)return;const k=ivGet(el.dataset.iv,+el.dataset.i);if(!k)return;
     dragOn(el,e);DRG.food=k;DRG.w=el.dataset.iv;DRG.v=+el.dataset.i;DRG.pointer=e.pointerId;DRG.time=performance.now()}
    else craftSlot(el,e.shiftKey)}return}if(state!=='bag'||e.button!==0)return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick&&!ivPick.carry;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag){dragOn(el,e);DRG.time=performance.now()}};
@@ -10699,12 +10692,11 @@ $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.t
  addEventListener('pointerup',e=>{const g=DRG;if(g&&g.food){
    if(e.pointerId!==g.pointer)return;dragOff();if(state!=='craft')return;
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ingredient]');
-   const mode=!g.mv&&performance.now()-g.time>=400?'half':undefined;
-   if(target)distributeTray({w:g.w,v:g.v},[...(g.cells||[]),+target.dataset.ingredient]);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
+   const mode=dragAmount(g);
+   if(target)distributeTray({w:g.w,v:g.v},[...(g.cells||[]),+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
    return}
   dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
-  if(g&&!g.mv&&performance.now()-g.time>=400&&ivPick){ivPick.mode='half';toast('Half stack selected')}
-  const slot=t?.closest('#mCraft [data-ingredient]');if(slot){distributeTray(ivPick,[...(g.cells||[]),+slot.dataset.ingredient]);return}
+  const slot=t?.closest('#mCraft [data-ingredient]');if(slot){distributeTray(ivPick,[...(g.cells||[]),+slot.dataset.ingredient],dragAmount(g));return}
   if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el);
   /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
   else if(!el&&g&&g.mv){ivPick=null;renderBag()}});
@@ -10712,7 +10704,7 @@ $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.t
  addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
   const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');if(el?.dataset.ingredient!=null&&g.mv&&!(state==='craft'&&craftMode==='furnace')){
    (g.cells??=new Set()).add(+el.dataset.ingredient);(g.vis??=new Set()).add(el);el.classList.add('dov')}
-  if(g.ov!==el){if(g.ov&&!g.vis?.has(g.ov))g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
+  if(g.ov!==el){g.overAt=performance.now();if(g.ov&&!g.vis?.has(g.ov))g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='play'||state==='craft')&&!yawDrag){yawDrag={id:e.pointerId,x:e.clientX,t:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}P.turnTip=1;e.preventDefault()}return}if(inMode==='pad')setMode('kb');if(e.button===0&&state==='play')actQ=true;
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
@@ -10758,27 +10750,39 @@ $('jrnl').addEventListener('click',e=>{const c=e.target.closest('[data-jc]'),g=e
 $('nmOk').addEventListener('click',()=>nameDone(1));
 document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||!NM)return;NM.mode=b.dataset.m;uiSnd('click');nmModeUI()});$('nmCancel').addEventListener('click',()=>nameDone(0));
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
+const TRAY_HOLD_MS=500;
+const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
+const isTrayControl=el=>el&&(el.dataset.result||el.dataset.ingredient!=null||
+ (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
+function holdFocused(h){
+ if(!h.el.isConnected||state!==h.state)return false;
+ if(typeof h.id==='number')return true;
+ return (h.id==='pad'||state==='craft'?UNAV.el:document.activeElement)===h.el}
+function trayPress(el,all){
+ if(el.dataset.result)bulkCraft(all);
+ else quantityPress(el,all?'all':undefined)}
 let resultHold=null;
 function endResult(id,activate=false){
  const h=resultHold;if(!h||id!==h.id)return;
  clearTimeout(h.timer);resultHold=null;h.el.classList.remove('holding');
- if(activate&&h.el.isConnected&&state===h.state&&UNAV.el===h.el)bulkCraft(false)}
+ if(activate&&holdFocused(h)&&isTrayControl(h.el))trayPress(h.el,false)}
 function beginResult(el,id){
  if(el.disabled)return;
  if(resultHold)endResult(resultHold.id);
+ delete el.dataset.held;
  const h=resultHold={el,id,state};el.classList.add('holding');
  h.timer=setTimeout(()=>{
   if(resultHold!==h)return;
   endResult(id);
-  if(state!==h.state||!el.isConnected||id==='pad'&&UNAV.el!==el)return;
-  el.dataset.held='1';setTimeout(()=>delete el.dataset.held,400);
-  bulkCraft(true)},500)}
+  if(!holdFocused(h)||!isTrayControl(el))return;
+  if(typeof id==='number')el.dataset.held='1';
+  trayPress(el,true)},TRAY_HOLD_MS)}
 for(const id of ['mCraft','cDet'])$(id).addEventListener('pointerdown',e=>{
- const el=e.target.closest('[data-result]');
+ const el=e.target.closest('[data-result],[data-ingredient]');
  if(el&&e.isPrimary&&e.button===0)beginResult(el,e.pointerId)});
 addEventListener('pointermove',e=>{
  if(resultHold?.id===e.pointerId&&!resultHold.el.contains(document.elementFromPoint(e.clientX,e.clientY)))endResult(e.pointerId)});
-for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>endResult(e.pointerId));
+for(const type of ['pointerup','pointercancel'])addEventListener(type,e=>endResult(e.pointerId,type==='pointerup'&&!!resultHold?.el.dataset.iv));
 addEventListener('blur',()=>{if(resultHold)endResult(resultHold.id)});
 function quantityPress(el,mode){
  if(el.dataset.ingredient!=null)tapIngredient(+el.dataset.ingredient,mode);
@@ -10788,22 +10792,21 @@ for(const id of ['bag','craft','hotbar']){
  $(id).addEventListener('pointerdown',e=>{
   if(e.button!==2||e.pointerType!=='mouse'||(state!=='bag'&&state!=='craft'))return;
   const el=e.target.closest('[data-iv],[data-ingredient]');if(!el)return;
-  e.preventDefault();quantityPress(el,ivPick||el.dataset.ingredient!=null?'one':'half')});
- $(id).addEventListener('click',e=>{const q=e.target.closest('[data-qty]');if(q)setQuantity(q.dataset.qty)})}
+  e.preventDefault();quantityPress(el,'one')})}
 $('cRec').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-id]');if(!t)return;if(t.dataset.t!=null){const d=+t.dataset.t-cTab;if(d)craftTab(d)}else craftPick(t.dataset.id)});
 $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||state!=='craft')return;
- const d=t.dataset;
+ const d=t.dataset;if(d.held)return;
  if(d.meal)selectMeal(d.meal);
  else if(d.repair)repairTool(d.repair);
  else if(d.ingredient!=null)tapIngredient(+d.ingredient);
  else if(d.rackOut)rackCollect(d.rackOut);
- else if(d.result&&!d.held)bulkCraft(e.shiftKey);
+ else if(d.result)bulkCraft(e.shiftKey);
  else if(d.ingots){const n=Math.min(room('ingot'),CFIRE.ready);if(n)forgeAction('ingot','ingot',n);else packFull()}
  else if(d.take){if(CFIRE)fireTake(CFIRE)}
  });
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
 /* A result tap crafts one batch, a hold crafts all. */
-function hcTap(t,all=false){if(t.dataset.result){if(!t.dataset.held)bulkCraft(all);return}if(t.dataset.ingredient!=null){tapIngredient(+t.dataset.ingredient);return}if(t.dataset.hc){recipePinned=true;hcSel=t.dataset.hc;uiSnd('click');renderHandCraft()}}
+function hcTap(t,all=false){if(t.dataset.held)return;if(t.dataset.result){bulkCraft(all);return}if(t.dataset.ingredient!=null){tapIngredient(+t.dataset.ingredient);return}if(t.dataset.hc){recipePinned=true;hcSel=t.dataset.hc;uiSnd('click');renderHandCraft()}}
 $('mCraft').addEventListener('click',e=>{const t=e.target.closest('[data-hc],[data-result],[data-ingredient]');if(t)hcTap(t,e.shiftKey)});
 /* turning the player: the arrows, or a drag across the portrait (an eighth of a turn every 28px) */
 $('rotL').addEventListener('click',e=>{portTurn(1);e.currentTarget.blur()});$('rotR').addEventListener('click',e=>{portTurn(-1);e.currentTarget.blur()});
@@ -10857,7 +10860,7 @@ function navMove(L,el,dx,dy,grid){const b=navStep(L,el,dx,dy,grid);if(!b)return 
  if(dy){if(UNAV.ax==null)UNAV.ax=r.left+r.width/2;UNAV.ay=null}else{if(UNAV.ay==null)UNAV.ay=r.top+r.height/2;UNAV.ax=null}navSet(b,1);return b}
 /* the white outline on the inventory / bench / campfire button the cursor is on: only while playing on a pad */
 function navPaint(el){for(const e of document.querySelectorAll('.gsel'))if(e!==el)e.classList.remove('gsel');if(el)el.classList.toggle('gsel',inMode==='pad');if(inMode==='pad')slotTip(el)}
-const CRQ='#craftBagTitle button,#cRec .hs[data-id],#cRec .tab,#cDet button:enabled,#cBag .hs,#hotbar .hs';
+const CRQ='#cRec .hs[data-id],#cRec .tab,#cDet button:enabled,#cBag .hs,#hotbar .hs';
 function useCraftFocus(){const el=craftNav(0,0);if(!el)return;
  const id=el.dataset.id;if(el.dataset.iv)craftSlot(el);else if(id)craftPick(id);else el.click()}
 /* bench: moving onto a recipe picks it. After a tab change the tile you were on is gone: the cursor goes to
@@ -10901,8 +10904,8 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  else if(state==='map'){const pt=t=>mapTab===t?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab(t));/* D-pad left = map, right = journal: the open one closes */if(pr(14))pt('map');else if(pr(15))pt('journal');else if(pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(0)||pr(2))jrTurn();if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
-  if(pr(0)){const el=bagNav(0,0);if(el){if(el.dataset.result)beginResult(el,'pad');else if(el.id==='mChar')editOpen();else if(el.dataset.qty)setQuantity(el.dataset.qty);else if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
-  if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)||pr(3)){const el=bagNav(0,0);if(el)quantityPress(el,pr(3)?'one':'half')}else if(pr(1)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
+  if(pr(0)){const el=bagNav(0,0);if(el){if(isTrayControl(el))beginResult(el,'pad');else if(el.id==='mChar')editOpen();else if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
+  if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)||pr(3)){const el=bagNav(0,0);if(el)quantityPress(el,pr(3)?'one':'all')}else if(pr(1)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
  else if(MENU&&$(MENU).classList.contains('on')){if(nav){const[a,c]=nav.split(',').map(Number);menuNav(a,c)}
@@ -10912,7 +10915,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
-  if(pr(0)){const el=craftNav(0,0);if(el?.dataset.result)beginResult(el,'pad');else useCraftFocus()}else if(pr(2)||pr(3)){const el=craftNav(0,0);if(el)quantityPress(el,pr(3)?'one':'half')}else if(pr(1)&&ivPick){ivPick=null;updInv()}else if(pr(1)||pr(9))closeCraft()}
+  if(pr(0)){const el=craftNav(0,0);if(isTrayControl(el))beginResult(el,'pad');else useCraftFocus()}else if(pr(2)||pr(3)){const el=craftNav(0,0);if(el)quantityPress(el,pr(3)?'one':'all')}else if(pr(1)&&ivPick){ivPick=null;updInv()}else if(pr(1)||pr(9))closeCraft()}
  if(resultHold?.id==='pad'&&!b(0))endResult('pad',true);
  GP.prev=B.map((_,i)=>b(i))}
 addEventListener('gamepaddisconnected',()=>{if(inMode==='pad'){if(state==='play')pause();setMode('kb')}});
@@ -10975,7 +10978,7 @@ function holdStart(w,i,src,x,y){holdOff();if(!dropOk(w,i))return;const h={w,i,sr
  h.s=setTimeout(()=>{if(HOLD!==h)return;const el=document.querySelector(`#hotbar [data-iv="${w}"][data-i="${i}"],#bag [data-iv="${w}"][data-i="${i}"]`);if(!el)return;
   const r=el.getBoundingClientRect(),g=document.createElement('div');g.id='holdRing';g.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;animation-duration:${DROP_T-DROP_SHOW}ms`;document.body.appendChild(g);h.g=g},DROP_SHOW);
  h.t=setTimeout(()=>holdDrop(h),DROP_T)}
-{const hd=e=>{if((state!=='bag'&&state!=='play')||e.button>0)return;const el=e.target.closest('[data-iv]');if(!el)return;holdStart(el.dataset.iv,+el.dataset.i||0,'ptr',e.clientX,e.clientY)};
+{const hd=e=>{if((state!=='bag'&&state!=='play')||e.button>0||resultHold?.id===e.pointerId)return;const el=e.target.closest('[data-iv]');if(!el)return;holdStart(el.dataset.iv,+el.dataset.i||0,'ptr',e.clientX,e.clientY)};
  $('bag').addEventListener('pointerdown',hd);$('hotbar').addEventListener('pointerdown',hd);
  addEventListener('pointermove',e=>{if(HOLD&&HOLD.src==='ptr'&&Math.hypot(e.clientX-HOLD.x,e.clientY-HOLD.y)>8)holdOff()});
  addEventListener('pointerup',()=>{if(HOLD&&HOLD.src==='ptr')holdEnd()});addEventListener('pointercancel',()=>{if(HOLD&&HOLD.src==='ptr')holdOff()});
@@ -11126,9 +11129,9 @@ if(launch){AUTOSTART=true;AUTOTEST=launch.mode==='test';
  if(!AUTOTEST){NEWDEATH=launch.death;NEWWS=Object.assign({},NEWWS,launch.ws)}}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['Y (placing)','Rotate piece'],['X / Y (inventory)','Half stack / one item'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['Start','Pause']],
- tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a slot','Drop the stack'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Rotate camera'],['Pause button','Pause']]};
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / bag slot','Drop a stack'],['Craft slot','Click for one, hold for all'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['Y (placing)','Rotate piece'],['A (craft slot)','Tap for one, hold for all'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['Start','Pause']],
+ tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['Hotbar','Tap a slot'],['Hold a bag slot','Drop the stack'],['Craft slot','Tap for one, hold for all'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Rotate camera'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
 function optTab(k){OPT_TAB=k;for(const t of $('optTabs').querySelectorAll('.tab')){const on=t.dataset.otab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
