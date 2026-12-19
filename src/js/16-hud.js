@@ -376,9 +376,9 @@ function renderFire(){
  const slots=traySlots(guide,2);
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal',r===meal)).join('');
  $('cDet').innerHTML=`<div class="prep">
-  <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
   <div class="inputs">${slots}<span aria-hidden="true">&#8594;</span>${slotI(guide?.id,meal?trayLimit(meal):0,guide?meal?'':' dim':' e')}</div>
   <div class="cookHint" aria-live="polite"><strong>${guide?.n||(locked?'Locked':'Meal preview')}</strong>${locked?hint:meal&&!lit?'Place logs in the fuel slot.':prompt}</div>
+  <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
   ${batchButtons('Cook',meal&&lit?trayLimit(meal):0)}
  </div><div class="hearth">
   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div>
