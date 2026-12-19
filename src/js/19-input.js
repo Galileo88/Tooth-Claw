@@ -290,7 +290,11 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* the player buttons work the same way */
 function reloadWith(z,l){
  try{if(document.body.classList.contains('touch'))sessionStorage.setItem('tcTouch','1')}catch(e){}
- try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');location.reload()}
+ try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}
+ const hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');
+ // Avoid racing a separate hash navigation against the reload.
+ try{history.replaceState(history.state,'','#'+hash)}catch(e){location.hash=hash}
+ location.reload()}
 /* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
    your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
    the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */

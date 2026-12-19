@@ -27,8 +27,18 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;
  B.runAfter=fn=>{if(B.on)B.after=fn;else fn()};
- function finish(){if(!B.on)return;B.on=false;setPhase('done');const fn=B.after;B.after=null;if(fn)fn();
-  el.classList.add('out');setTimeout(()=>{el.style.display='none'},650);if(state==='title'&&MENU==='title'){try{(typeof menuFocus==='function'?menuFocus:(b=>b.focus()))($('start'))}catch(e){}}}
+ function finish(){
+  if(!B.on)return;
+  B.on=false;setPhase('done');
+  const fn=B.after;B.after=null;
+  try{
+   if(AUTOSTART){AUTOSTART=false;start(AUTOTEST)}
+   else if(fn)fn()
+  }finally{
+   if(!B.on){
+    el.classList.add('out');
+    setTimeout(()=>{if(!B.on)el.style.display='none'},650)}}
+  if(state==='title'&&MENU==='title'){try{menuFocus($('start'))}catch(e){}}}
  /* after the splash press (or straight away for a reload into a game): the menu as soon as it's all built, else the bar */
  /* into a game (a reload): world and models; to the title: just its island, the models bake on behind the menus, and a
     game started before they're done waits for them (B.afterModels). A world of another size reloads anyway, so on the

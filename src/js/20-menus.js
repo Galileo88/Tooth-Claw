@@ -106,18 +106,28 @@ function takeTestItem(k){
  else P.inv[k]=(P.inv[k]||0)+n;
  updInv();
  $('testNote').textContent='Added '+n+' '+hbName(k)+' to '+(P.slots.includes(k)?'hotbar':'bag')+'.'}
-$('ngTest').addEventListener('click',()=>{
- if(NG.size===WSIZE&&NG.look===LOOK){start(true);return}
- try{sessionStorage.setItem('tcAutoStart','test')}catch(e){start(true);return}
- reloadWith(NG.size,NG.look)});
+$('ngTest').addEventListener('click',()=>ngGo(true));
 $('testGrid').addEventListener('click',e=>{
  const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
 $('testPlay').addEventListener('click',resume);
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
-function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+function ngGo(test=false){
+ if(!test){
+  NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);
+  try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}}
+ if(NG.size===WSIZE&&NG.look===LOOK){start(test);return}
+ const request={mode:test?'test':'play',size:NG.size,look:NG.look,death:NG.death,ws:NG.ws};
+ let stored=false;
+ try{sessionStorage.setItem('tcLaunch',JSON.stringify(request));stored=!!sessionStorage.getItem('tcLaunch')}catch(e){}
+ try{history.replaceState({...history.state,tcLaunch:request},'');stored=true}catch(e){}
+ if(!stored){toast('Storage unavailable. Choose Small and your current character.');return}
+ reloadWith(NG.size,NG.look)}
+
 
 let AUTOSTART=false,AUTOTEST=false;try{const mode=sessionStorage.getItem('tcAutoStart');AUTOTEST=mode==='test';AUTOSTART=AUTOTEST||mode==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
+if(launch){AUTOSTART=true;AUTOTEST=launch.mode==='test';
+ if(!AUTOTEST){NEWDEATH=launch.death;NEWWS=Object.assign({},NEWWS,launch.ws)}}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],

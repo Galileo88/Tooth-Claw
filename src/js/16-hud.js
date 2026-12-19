@@ -961,9 +961,27 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
  else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp(Object.assign({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.rideGC=null;P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
 function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
-function start(test=false){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
- const go=()=>{if(!fresh)newGame();fresh=false;if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;if(test){updInv();pause();menuOpen('testItems')}else autoSave();
-  if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
+function start(test=false){
+ if(!ready)return;
+ if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();sndUnlock()}catch(e){AC=null}
+ const go=()=>{try{
+  if(!fresh)newGame();
+  if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}
+  wsApply();PID=DEATH==='perma'?Date.now():0;
+  [cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;
+  state='play';show(null);fresh=false;
+  if(test){updInv();pause();menuOpen('testItems')}else autoSave();
+  if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}
+ }catch(e){
+  console.error('World startup failed',e);
+  const message='Could not start world. '+String(e.message||e).slice(0,120);
+  if(state==='title'){
+   fresh=false;
+   if(MENU!=='newgame')menuOpen('newgame');
+   const note=$('ngNote');note.textContent=message;note.style.display=''
+  }else toast(message)
+ }};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
 /* the fallback for a creature sound with no recording: silent (every sound is a recording) */
 function sfx(){}

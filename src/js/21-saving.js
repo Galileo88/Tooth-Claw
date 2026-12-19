@@ -211,7 +211,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
   b.dataset.arm=1;b.textContent='Sure?';b.classList.add('arm');clearTimeout(b._t);b._t=setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete';b.classList.remove('arm')}},3000)}
  if(MENU&&mBtns().includes(b))menuFocus(b)});
 document.addEventListener('mouseover',e=>{if(inMode==='pad')return;const b=e.target.closest('.menu button');if(b&&!b.disabled&&b!==MF&&MENU&&$(MENU).contains(b))menuFocus(b)});
-$('start').addEventListener('click',()=>menuOpen('newgame'));$('ngStart').addEventListener('click',ngGo);$('again').addEventListener('click',deathAct);
+$('start').addEventListener('click',()=>menuOpen('newgame'));$('ngStart').addEventListener('click',()=>ngGo(false));$('again').addEventListener('click',deathAct);
 $('dMenu').addEventListener('click',toTitle);$('qQuit').addEventListener('click',toTitle);
 
 for(const[n,f]of Object.entries({update,world,render3D,manage,navUpdate,near,updFish,carcTick,callsTick,updDino,spawnGroup,spawnSchool,fogTick,late,drawVitals,drawClock,drawCompass,pollPad,gpuEnd}))eval(n+'=timed(n,f)');

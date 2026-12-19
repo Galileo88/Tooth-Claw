@@ -3087,13 +3087,28 @@ const MOBILE=(()=>{
    into a game (New Game at another size, or loading a save of another size, reloads the page with tcAutoStart/tcLoad
    set) builds that game's size; otherwise the page is the main menu, whose background is always a quick Small world */
 /* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
+// A new world can require a reload. Keep the launch request on this
+// history entry too, so a blocked session store cannot drop the selection.
+function takeLaunch(){
+ let request=null;
+ try{
+  const {tcLaunch,...rest}=history.state||{};
+  if(tcLaunch){history.replaceState(rest,'');request=tcLaunch}
+ }catch(e){}
+ try{
+  const raw=sessionStorage.getItem('tcLaunch');
+  if(raw){sessionStorage.removeItem('tcLaunch');request??=JSON.parse(raw)}
+ }catch(e){}
+ return request&&['small','medium','large','xl'].includes(request.size)&&
+  ['man','woman'].includes(request.look)&&['play','test'].includes(request.mode)?request:null}
+const launch=takeLaunch();
 const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
  SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}return WSZ[s]?s:'medium'})(),
- WSIZE=(()=>{let s=null,go=false;try{go=['1','test'].includes(sessionStorage.getItem('tcAutoStart'))||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null;/* opening a shared world counts too (without it a world of another size reloaded for ever) */const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
+ WSIZE=(()=>{if(launch)return launch.size;let s=null,go=false;try{go=['1','test'].includes(sessionStorage.getItem('tcAutoStart'))||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null;/* opening a shared world counts too (without it a world of another size reloaded for ever) */const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
-const LOOK=(()=>{let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
+const LOOK=(()=>{if(launch)return launch.look;let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
 /* Reuse the same meshes, animation frames and texture patterns for every outfit.
    Index zero preserves the original art, including on older saves. */
 const CHAR_COLORS={
@@ -3396,10 +3411,20 @@ const LATE=[
  ()=>{MD.talu=['cliffK','cliffB','cliffK','cliffS'].map(m=>[0,1,2,3,4,5].map(v=>model([()=>taluM(v,m)])))}];
 const big=(f,k)=>dec=>{f(dec);for(const p of PR){p.c=scl(p.c,k);p.r=scl(p.r,k)}for(const d of dec){d.p=scl(d.p,k);if(d.b)d.b*=k}};
 function boot(){let i=0;const step=()=>{const t0=performance.now();while(i<JOBS.length&&performance.now()-t0<30)JOBS[i++]();
- if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*.85);setTimeout(step,0)}else{b.textContent='New Game';b.disabled=false;ready=true;try{window.warmImgs&&warmImgs(Object.values(ICO).map(o=>o.u));window.warmMenus&&warmMenus()}catch(e){}if(MENU==='title')menuFocus(b);if(AUTOSTART){AUTOSTART=false;BOOT.runAfter(()=>start(AUTOTEST))}else if(PENDLOAD!=null){const i=PENDLOAD;PENDLOAD=null;BOOT.runAfter(()=>SAVES.load(i))}setTimeout(late,BOOT.on?0:120)}};setTimeout(step,20)}
+ if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*.85);setTimeout(step,0);return}
+ b.textContent='New Game';b.disabled=false;ready=true;
+ setTimeout(late,BOOT.on?0:120);
+ // A requested new world is already built. The loader enters it once the
+ // remaining models are ready, without first activating the title menu.
+ if(AUTOSTART)return;
+ try{window.warmImgs&&warmImgs(Object.values(ICO).map(o=>o.u));window.warmMenus&&warmMenus()}catch(e){}
+ if(MENU==='title')menuFocus(b);
+ if(PENDLOAD!=null){const i=PENDLOAD;PENDLOAD=null;BOOT.runAfter(()=>SAVES.load(i))}
+ };setTimeout(step,20)}
 let lateI=0;function late(){if(lateI<LATE.length){logEv('baking model '+lateI);LATE[lateI++]();setTimeout(late,state==='play'&&!BOOT.on?250:BOOT.on?0:40)}}
 
-/* ---------- world generation ---------- */
+/* ----
+------ world generation ---------- */
 const tile=(i,j)=>i<0||j<0||i>=N||j>=N?0:T[j*N+i];
 const sdw=(i,j)=>i<0||j<0||i>=N||j>=N?-4:SDT[j*N+i];
 const shoreDistance=(x,y)=>{const fx=x-.5,fy=y-.5,i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j,a=sdw(i,j),b=sdw(i+1,j),c=sdw(i,j+1),d=sdw(i+1,j+1);return a+(b-a)*ax+(c-a)*ay+(a-b-c+d)*ax*ay};
@@ -9563,9 +9588,27 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
  else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp(Object.assign({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.rideGC=null;P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
 function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
-function start(test=false){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
- const go=()=>{if(!fresh)newGame();fresh=false;if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;if(test){updInv();pause();menuOpen('testItems')}else autoSave();
-  if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
+function start(test=false){
+ if(!ready)return;
+ if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}
+ try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();sndUnlock()}catch(e){AC=null}
+ const go=()=>{try{
+  if(!fresh)newGame();
+  if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}
+  wsApply();PID=DEATH==='perma'?Date.now():0;
+  [cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;
+  state='play';show(null);fresh=false;
+  if(test){updInv();pause();menuOpen('testItems')}else autoSave();
+  if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}
+ }catch(e){
+  console.error('World startup failed',e);
+  const message='Could not start world. '+String(e.message||e).slice(0,120);
+  if(state==='title'){
+   fresh=false;
+   if(MENU!=='newgame')menuOpen('newgame');
+   const note=$('ngNote');note.textContent=message;note.style.display=''
+  }else toast(message)
+ }};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
 /* the fallback for a creature sound with no recording: silent (every sound is a recording) */
 function sfx(){}
@@ -10761,7 +10804,11 @@ addEventListener('resize',()=>{resize();r3Resize()});resize();
 /* the player buttons work the same way */
 function reloadWith(z,l){
  try{if(document.body.classList.contains('touch'))sessionStorage.setItem('tcTouch','1')}catch(e){}
- try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}location.hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');location.reload()}
+ try{localStorage.setItem('dinoIsleSize',z);localStorage.setItem('dinoIsleLook',l)}catch(e){}
+ const hash='size='+z+'&look='+l+(/cliffs/.test(location.hash)?'&cliffs':'')+(/mptest/.test(location.hash)?'&mptest':'')+(DBG.trace?'&animaldebug':'');
+ // Avoid racing a separate hash navigation against the reload.
+ try{history.replaceState(history.state,'','#'+hash)}catch(e){location.hash=hash}
+ location.reload()}
 /* dropping by holding: a hotbar or bag slot (touch / mouse, in the bag or while playing), G on the keyboard (what's in
    your hand; in the bag, the slot you've picked), B on a pad while playing (what's in your hand) or A on a slot in
    the bag. One second; the bar only shows from 0.4 s, so a tap never flashes it. Moving off or letting go stops it */
@@ -10902,18 +10949,28 @@ function takeTestItem(k){
  else P.inv[k]=(P.inv[k]||0)+n;
  updInv();
  $('testNote').textContent='Added '+n+' '+hbName(k)+' to '+(P.slots.includes(k)?'hotbar':'bag')+'.'}
-$('ngTest').addEventListener('click',()=>{
- if(NG.size===WSIZE&&NG.look===LOOK){start(true);return}
- try{sessionStorage.setItem('tcAutoStart','test')}catch(e){start(true);return}
- reloadWith(NG.size,NG.look)});
+$('ngTest').addEventListener('click',()=>ngGo(true));
 $('testGrid').addEventListener('click',e=>{
  const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
 $('testPlay').addEventListener('click',resume);
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
-function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
+function ngGo(test=false){
+ if(!test){
+  NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);
+  try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}}
+ if(NG.size===WSIZE&&NG.look===LOOK){start(test);return}
+ const request={mode:test?'test':'play',size:NG.size,look:NG.look,death:NG.death,ws:NG.ws};
+ let stored=false;
+ try{sessionStorage.setItem('tcLaunch',JSON.stringify(request));stored=!!sessionStorage.getItem('tcLaunch')}catch(e){}
+ try{history.replaceState({...history.state,tcLaunch:request},'');stored=true}catch(e){}
+ if(!stored){toast('Storage unavailable. Choose Small and your current character.');return}
+ reloadWith(NG.size,NG.look)}
+
 
 let AUTOSTART=false,AUTOTEST=false;try{const mode=sessionStorage.getItem('tcAutoStart');AUTOTEST=mode==='test';AUTOSTART=AUTOTEST||mode==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
+if(launch){AUTOSTART=true;AUTOTEST=launch.mode==='test';
+ if(!AUTOTEST){NEWDEATH=launch.death;NEWWS=Object.assign({},NEWWS,launch.ws)}}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
@@ -11210,7 +11267,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.menu button');i
   b.dataset.arm=1;b.textContent='Sure?';b.classList.add('arm');clearTimeout(b._t);b._t=setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Delete';b.classList.remove('arm')}},3000)}
  if(MENU&&mBtns().includes(b))menuFocus(b)});
 document.addEventListener('mouseover',e=>{if(inMode==='pad')return;const b=e.target.closest('.menu button');if(b&&!b.disabled&&b!==MF&&MENU&&$(MENU).contains(b))menuFocus(b)});
-$('start').addEventListener('click',()=>menuOpen('newgame'));$('ngStart').addEventListener('click',ngGo);$('again').addEventListener('click',deathAct);
+$('start').addEventListener('click',()=>menuOpen('newgame'));$('ngStart').addEventListener('click',()=>ngGo(false));$('again').addEventListener('click',deathAct);
 $('dMenu').addEventListener('click',toTitle);$('qQuit').addEventListener('click',toTitle);
 
 for(const[n,f]of Object.entries({update,world,render3D,manage,navUpdate,near,updFish,carcTick,callsTick,updDino,spawnGroup,spawnSchool,fogTick,late,drawVitals,drawClock,drawCompass,pollPad,gpuEnd}))eval(n+'=timed(n,f)');
@@ -11243,8 +11300,18 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;
  B.runAfter=fn=>{if(B.on)B.after=fn;else fn()};
- function finish(){if(!B.on)return;B.on=false;setPhase('done');const fn=B.after;B.after=null;if(fn)fn();
-  el.classList.add('out');setTimeout(()=>{el.style.display='none'},650);if(state==='title'&&MENU==='title'){try{(typeof menuFocus==='function'?menuFocus:(b=>b.focus()))($('start'))}catch(e){}}}
+ function finish(){
+  if(!B.on)return;
+  B.on=false;setPhase('done');
+  const fn=B.after;B.after=null;
+  try{
+   if(AUTOSTART){AUTOSTART=false;start(AUTOTEST)}
+   else if(fn)fn()
+  }finally{
+   if(!B.on){
+    el.classList.add('out');
+    setTimeout(()=>{if(!B.on)el.style.display='none'},650)}}
+  if(state==='title'&&MENU==='title'){try{menuFocus($('start'))}catch(e){}}}
  /* after the splash press (or straight away for a reload into a game): the menu as soon as it's all built, else the bar */
  /* into a game (a reload): world and models; to the title: just its island, the models bake on behind the menus, and a
     game started before they're done waits for them (B.afterModels). A world of another size reloads anyway, so on the
