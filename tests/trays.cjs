@@ -50,8 +50,8 @@ require('./game-fixture.cjs')(`
  BOX=null;closeBag();
  prop('bench');openCraft();assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,9);cTab=RCAT.findIndex(t=>t[0]==='supplies');craftPick('shaped');
  setQuantity('half');put('bone',3);bulkCraft(true);assert.equal(P.inv.shaped,2);assert.equal(P.inv.bone,4);closeCraft();
- const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);setQuantity('all');put('raw',2);
- bulkCraft(false);assert.equal(ingredients[2].n,11);bulkCraft(true);assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
+ const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);setQuantity('all');put('raw',1);
+ bulkCraft(false);assert.equal(ingredients[1].n,11);bulkCraft(true);assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
  closeCraft();
  const f=prop('furnace');stationTap(f);put('miron',0);put('alog',1);
  assert.ok(!$('cDet').innerHTML.includes('data-smelt'));assert.equal(f.ore,18);assert.equal(f.alogs,4);assert.equal(forgeQueued(f),10);assert.equal(f.smeltT,45);closeCraft();rackTick(47);

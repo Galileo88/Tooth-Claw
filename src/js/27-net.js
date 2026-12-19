@@ -440,11 +440,10 @@ function netSpend(w,m){
   if(p.k==='fire')m.fire=fireRecord(p);
   delProp(p);return items}
  if(p.k==='fire'){
-  if(op==='fuel'&&['log','alog'].includes(a.k)&&s.inv[a.k]>0&&p.fuel<FMAX-5){
-   p.fuel=Math.min(FMAX,Math.max(0,p.fuel)+logFuel(a.k));netDirty(p);return {[a.k]:-1}}
+  if(op==='fuel'||op==='unfuel')return changeFireFuel(p,op,a,s.inv);
   if(op==='cook'&&p.fuel>0){
    const recipe=fireRecipes.find(q=>q.id===a.id);if(!recipe)return;
-   const count=a.count??1;if(!Number.isInteger(count)||count<1||count>4*STACK)return;
+   const count=a.count??1;if(!Number.isInteger(count)||count<1||count>2*STACK)return;
    const cost=Object.entries(recipe.c).map(([k,n])=>[k,n*count]);
    if(!cost.every(([k,v])=>(k==='water'?s.flaskW:s.inv[k])>=v))return;
    (p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);

@@ -520,7 +520,7 @@ function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
 function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  /* you lie in the doorway, head in under the roof, so you stand up clear of it */
  if(p){if(!p.tent)DID().leanSleep=1;const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
- const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(gone,f.fuel),1);f.fuel=Math.max(0,f.fuel-gone);netDirty(f)}
+ const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
  P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */

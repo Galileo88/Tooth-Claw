@@ -141,7 +141,7 @@ const handTray=()=>state==='bag';
 function trayPickItem(k,w,v,mode){
  if(!k||k==='hand')return;
  if(k==='flask')k='water';
- if(craftMode==='fire'&&state==='craft'&&!cookItems.has(k)){toast(k==='log'||k==='alog'?'Use Add log for fuel':'Choose a cooking ingredient');return}
+ if(craftMode==='fire'&&state==='craft'&&!cookItems.has(k)&&!isFireLog(k)){toast('Choose food or logs');return}
  if(ivPick?.w==='ingredient'){putTray(k,ivPick.v,{w,v,mode});return}
  ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,food:k,mode};
  uiSnd('click');trayRefresh()}
@@ -150,6 +150,7 @@ function putTray(k,i,source={},amount,quiet=false){
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
  const fire=state==='craft'&&craftMode==='fire';
+ if(fire&&(i>=2||isFireLog(k))){toast('Place logs in the fuel slot');return}
  if(fire?!cookItems.has(k):!REC.some(r=>(handTray()?stOf(r)==='hand':inCM(r))&&(r.c[key]||r.c[k]))){toast('Choose a crafting material');return}
  const old=ingredients[i],same=old?.k===key;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
@@ -170,6 +171,9 @@ function distributeTray(source,indices,mode){
  if(state==='craft'&&craftMode==='furnace'){ivPick=source;forgeSlot(indices.at(-1),mode);return}
  const id=ivGet(source.w,source.v),k=id==='flask'?'water':id;
  if(!k)return;
+ if(state==='craft'&&craftMode==='fire'){
+  if(indices.at(-1)===2){ivPick=source;fireFuelSlot(mode);return}
+  indices=indices.filter(i=>i<2)}
  const targets=[...new Set(indices)].filter(i=>!ingredients[i]||ingredients[i].k===(k==='alog'?'log':k));
  if(targets.length<2){ivPick=source;tapIngredient(indices.at(-1),mode);return}
  const left=k==='water'?invN(k)-(trayCounts().water||0):freeStack(source.w,source.v,k);
@@ -181,6 +185,7 @@ function distributeTray(source,indices,mode){
   if(n)placed+=putTray(k,i,source,n,true)||0});
  if(placed)finishPlacement(k,source)}
 function tapIngredient(i,mode){
+ if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){forgeSlot(i,mode);return}
  if(ivPick&&isPack(ivPick.w)){
   const k=ivGet(ivPick.w,ivPick.v);
@@ -198,9 +203,9 @@ function traySlots(r,n){
   const cell=plan?.[i],k=e?.k||(plan?cell?.k:ghosts.shift()),icon=k==='water'?'flask':e&&e.anc===e.n?'alog':k;
   const selected=ivPick?.w==='ingredient'&&ivPick.v===i;
   const need=plan?(cell&&cell.k===k?cell.n:0):r?.c[k]??(e?.anc?r?.c.alog:0);
-  const wrong=e&&plan&&cell?.k!==e.k;
+  const wrong=e&&(plan?cell?.k!==e.k:r?.st==='fire'&&!r.c[e.k]);
   const count=(e?.n||0)+(need?'/'+need:'');
-  const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1);
+  const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
   return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
 function batchButtons(verb,n,attr='batch',out=1){
  return '<div class="batch">'+[1,0].map(one=>'<button class="sq" data-'+attr+'="'+(one?'one':'all')+'" '+(n?'':'disabled')+'>'+verb+(one?' 1':' All'+(n?' ('+(n*out)+')':''))+'</button>').join('')+'</div>'}

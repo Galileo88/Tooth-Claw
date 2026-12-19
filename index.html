@@ -551,7 +551,7 @@ body:not(.touch) #options .tonly{display:none}
 .mn #mCraft .rn{white-space:normal;line-height:1.05;font-size:clamp(11px,2.5vh,16px)}
 .mn #mCraft .rcp,.mn .bc .rcp{font-size:clamp(11px,2.6vh,15px);line-height:1.1}
 /* Keep locked artwork black even when unselected slots brighten their contents. */
-#bag #mCraft .hs.locked>img,#craft #cRec .hs.locked>img{filter:brightness(0);opacity:.65}
+#bag #mCraft .hs.locked>img,#craft #cRec .hs.locked>img,#craft #cDet .mealChoices .hs.locked>img{filter:brightness(0);opacity:.65}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
 .mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}
@@ -595,21 +595,25 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:calc(5*var(--s) + 4*var(--g)) calc(4*var(--s) + 3*var(--g));column-gap:calc(2*var(--G))}
 #craft.fire .prep,#craft.fire .hearth{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
 #craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
-#craft.fire .inputs{grid-row:1/3;display:grid;grid-template-columns:repeat(2,var(--s));gap:var(--g);justify-content:center}
+#craft.fire .mealChoices{grid-row:1/3;display:flex;flex-wrap:wrap;gap:var(--g);justify-content:center;width:calc(4*var(--s) + 3*var(--g));justify-self:center}
+#craft.fire .mealChoices .hs{flex:0 0 var(--s)}
+#craft.fire .inputs{grid-row:3;gap:var(--g);justify-content:center}
+#craft.fire .inputs>span[aria-hidden]{color:#ffd27a;font-size:calc(.6*var(--s))}
 #craft.fire .inputs .e{color:#efd5a4;font-size:calc(var(--s)*.55)}
-#craft.fire .cookHint{grid-row:3;align-self:center;color:#eadfc7}
+#craft.fire .cookHint{grid-row:4;font-size:clamp(10px,calc(var(--s)*.30),16px);align-self:center;text-align:center;color:#eadfc7;line-height:1.05}
+#craft.fire .cookHint strong{display:block;color:#ffd27a}
 #craft.fire .forgeHelp{grid-row:3/5;align-self:center}
 #craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
 #craft.fire .cooking{grid-row:4}
-#craft.fire .hearth:not(:has([data-fuel="alog"])) .cooking{grid-row:3/5}
+#craft.fire .fuelSlot{grid-row:2/4}
 #craft.fire .fb{min-width:0;padding:0}
 #craft.fire .fb p{font-size:inherit}
 #craft.fire .sq{display:flex;justify-content:center;align-items:center;gap:var(--g);min-height:0;padding:0;line-height:1;font-size:inherit}
 #craft.fire .sq img{max-width:calc(.6*var(--s));max-height:calc(.6*var(--s));image-rendering:pixelated}
 #craft.fire .sq:disabled{opacity:.55;cursor:default}
-#craft.fire .sq:enabled:not([data-fuel]){color:#ffd25e}
+#craft.fire .sq:enabled{color:#ffd25e}
 .mn .fb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-left:8px}.mn .fb p{margin:0;font-size:14px}
 .mn .fb i{display:block;height:12px;background:#1b1611;box-shadow:inset 0 0 0 2px #000}.mn .fb i b{display:block;height:100%;background:linear-gradient(#ffb347,#e8702a);box-shadow:inset 0 0 0 2px #000;transition:width .3s}
 @media(max-height:520px){.mn .fb{gap:3px;padding-left:5px}.mn .fb p{font-size:12px}.mn .fb i{height:9px}}
@@ -6661,7 +6665,7 @@ function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
 function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  /* you lie in the doorway, head in under the roof, so you stand up clear of it */
  if(p){if(!p.tent)DID().leanSleep=1;const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
- const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(gone,f.fuel),1);f.fuel=Math.max(0,f.fuel-gone);netDirty(f)}
+ const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
  P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
@@ -7007,9 +7011,9 @@ function world(dt){
     parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
  furnaceSmoke(dt);
- for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(f.fuel,dt));f.fuel-=dt;if(f.fuel<=0&&NET.role==='host')netDirty(f);if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
+ for(const f of fires)if(f.fuel>0){burnFire(f,dt);if(f.fuel<=0&&NET.role==='host')netDirty(f);if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
   /* a lit campfire beside a firewood pile feeds itself from it when it burns low */
-  if(f.k!=='torch'&&f.fuel<40){let w=null;/* only the tiles round the fire (not every prop in the world, every frame) */for(let j=Math.max(0,Math.floor(f.y-3));j<=Math.min(N-1,Math.floor(f.y+3))&&!w;j++)for(let i=Math.max(0,Math.floor(f.x-3));i<=Math.min(N-1,Math.floor(f.x+3))&&!w;i++){const L=pg[j*N+i];if(L)for(const q of L)if(q.k==='fwp'&&q.logs>0&&Math.hypot(q.x-f.x,q.y-f.y)<2.6){w=q;break}}if(w){f.fuel+=logFuel(popLog(w));burst(f.x,f.y,'#ffd24a',6,8)}}
+  if(f.k!=='torch'&&!f.fuelN&&f.fuel<40){let w=null;/* only the tiles round the fire (not every prop in the world, every frame) */for(let j=Math.max(0,Math.floor(f.y-3));j<=Math.min(N-1,Math.floor(f.y+3))&&!w;j++)for(let i=Math.max(0,Math.floor(f.x-3));i<=Math.min(N-1,Math.floor(f.x+3))&&!w;i++){const L=pg[j*N+i];if(L)for(const q of L)if(q.k==='fwp'&&q.logs>0&&Math.hypot(q.x-f.x,q.y-f.y)<2.6){w=q;break}}if(w){f.fuel+=logFuel(popLog(w));burst(f.x,f.y,'#ffd24a',6,8)}}
   if(f.k==='torch'){if(R()<dt*5)parts.push({x:f.x,y:f.y,z:13,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});if(f.fuel<=0)f.fuel=0;continue}
   if(R()<dt*10)parts.push({x:f.x+(R()-.5)*.2,y:f.y+(R()-.5)*.2,z:8,vx:(R()-.5)*.25,vy:(R()-.5)*.25,vz:14+R()*14,g:-6,l:.8+R()*.8,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(R()<dt*2.5)puff(f.x,f.y,'smoke',16);
@@ -8938,43 +8942,52 @@ let craftMode='bench',CFIRE=null;
 const inCM=r=>craftMode==='bench'?stOf(r)!=='fire'&&stOf(r)!=='furnace':stOf(r)==='fire';
 /* menus v2: the pieces every crafting column is built from */
 const slotI=(k,n,cls='',at='')=>`<span class="hs${cls}"${at}>${k?hsIcon(k):''}${n?`<span class="n">${n}</span>`:''}</span>`;
-function tileHTML(r,sel,at){
+function tileHTML(r,sel,at,ready){
  if(!recShown(r))return '<button class="hs locked'+(r.id===sel?' on':'')+'" '+at+'="'+r.id+'" title="'+recipeHint(r)+'" aria-label="Locked. '+recipeHint(r)+'">'+hsIcon(RICO[r.id]||r.id)+'<i></i></button>';
- const own=oneOnly(r)&&owns(r.id),ok=!own&&trayLimit(r)>0;
+ const own=oneOnly(r)&&owns(r.id),ok=!own&&(ready??(trayLimit(r)>0));
  return`<button class="hs${r.id===sel?' on':''}${ok?'':' dim'}${own?' own':''}" ${at}="${r.id}" title="${r.n}" aria-label="${r.n}${own?', made':ok?'':', missing materials'}">${hsIcon(RICO[r.id]||r.id)}</button>`}
 function bagView(){return P.bag.map((id,i)=>{const c=id&&slotLbl('bag',i,id);return`<button class="hs${i>=16?' pch':''}${id?'':' e'}${ivPick&&ivPick.w==='bag'&&ivPick.v===i?' pk':''}" data-iv="bag" data-i="${i}" title="${id?hbName(id):'Empty'}">${hsIcon(id)}${c?`<span class="n">${c}</span>`:''}${durBar(id)}</button>`}).join('')}
 function craftSlot(el,quick,mode){if(!el?.dataset.iv)return;
  if(quick){quickMove(el);renderCraft();return}
  const w=el.dataset.iv,v=+el.dataset.i,k=ivGet(w,v);
+ if(craftMode==='fire'&&ivPick?.w==='ingredient'&&ivPick.v===2){ivPick={w,v,mode};fireFuelSlot(mode);return}
  if(craftMode==='furnace'&&ivPick?.w==='ingredient'){const i=ivPick.v;ivPick={w,v,mode};forgeSlot(i,mode);return}
  trayPickItem(k,w,v,mode)}
 const fireRecipes=REC.filter(r=>stOf(r)==='fire');
 const cookItems=new Set(fireRecipes.flatMap(r=>Object.keys(r.c)));
+function selectMeal(id){
+ if(craftMode!=='fire'||!fireRecipes.some(r=>r.id===id))return;
+ cSel=cSel===id?null:id;
+ uiSnd('click');renderFire();craftNav(0,0)}
 function mealPreview(){
- const c=trayCounts(),keys=Object.keys(c);
- if(!keys.length)return {hint:'Choose a stack, then a slot. Tap a slot to return items.'};
- const fits=fireRecipes.filter(r=>recShown(r)&&keys.every(k=>r.c[k]));
+ const c=trayCounts(),keys=Object.keys(c),selected=fireRecipes.find(r=>r.id===cSel);
+ if(selected&&!recShown(selected))return {locked:selected,hint:recipeHint(selected)};
+ if(!selected&&!keys.length)return {hint:'Pick a recipe or add food.'};
+ const fits=(selected?[selected]:fireRecipes).filter(r=>recShown(r)&&keys.every(k=>r.c[k]));
  const meal=fits.find(r=>trayLimit(r)>0);
- if(meal)return {meal,hint:(meal.id==='meat'||meal.id==='cfish'?'Add water for broth. ':'')+COOKT[meal.id]+'s each'};
- const r=fits[0];return {hint:r?'Add '+Object.entries(r.c).filter(([k,n])=>n>(c[k]||0)).map(([k,n])=>(n-(c[k]||0))+' '+NAMES[k]).join(' + '):'No matching recipe. Tap a slot to remove items.'}}
-const fireSig=f=>f?.k==='furnace'?[f.ore,f.logs,f.alogs,f.embers,f.ready,Math.ceil(f.smeltT||0)].join('|'):f?[(f.ck||[]).length,(f.dn||[]).length,f.fuel>0].join('|'):'';
+ if(meal)return {meal,guide:meal,hint:(!selected&&(meal.id==='meat'||meal.id==='cfish')?'Add water for broth. ':'')+COOKT[meal.id]+'s each'};
+ const r=fits[0];
+ if(!r)return {guide:selected,hint:selected?'Remove extra ingredients.':'No matching recipe.'};
+ const missing=Object.entries(r.c).filter(([k,n])=>n>(c[k]||0)).map(([k,n])=>(n-(c[k]||0))+' '+(k==='water'?'water':NAMES[k]));
+ return {guide:selected||r,hint:'Add '+missing.join(' + ')}}
+const fireSig=f=>f?.k==='furnace'?[f.ore,f.logs,f.alogs,f.embers,f.ready,Math.ceil(f.smeltT||0)].join('|'):f?[(f.ck||[]).length,(f.dn||[]).length,f.fuel>0,f.fuelKind,f.fuelN].join('|'):'';
 function renderFire(){
- const f=CFIRE||{},C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,hint}=mealPreview();
+ const f=CFIRE||{},C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const target=ivPick?.w==='ingredient'?ivPick.v:-1,food=ivPick?.food;
- const prompt=food?'Choose a slot for '+(NAMES[food]||TNAME[food])+'.':target>=0?'Choose an ingredient for slot '+(target+1)+'.':hint;
- const slots=traySlots(null,4);
+ const prompt=guide?hint:target===2?'Choose logs or ancient logs.':isFireLog(food)?'Place logs in the fuel slot.':food?'Choose a slot for '+(NAMES[food]||TNAME[food])+'.':target>=0?'Choose an ingredient for slot '+(target+1)+'.':hint;
+ const slots=traySlots(guide,2);
+ const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal',r===meal)).join('');
  $('cDet').innerHTML=`<div class="prep">
-  <div class="inputs">${slots}</div>
-  <div class="cookHint" aria-live="polite">${prompt}</div>
-  <div class="dish" aria-live="polite">${slotI(meal?.id,meal?trayLimit(meal):0,meal?'':' e')}<span>${meal?meal.n:'Meal preview'}</span></div>
+  <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
+  <div class="inputs">${slots}<span aria-hidden="true">&#8594;</span>${slotI(guide?.id,meal?trayLimit(meal):0,guide?meal?'':' dim':' e')}</div>
+  <div class="cookHint" aria-live="polite"><strong>${guide?.n||(locked?'Locked':'Meal preview')}</strong>${locked?hint:meal&&!lit?'Place logs in the fuel slot.':prompt}</div>
   ${batchButtons('Cook',meal&&lit?trayLimit(meal):0)}
  </div><div class="hearth">
-  <div class="fb"><p>${lit?'Fuel':'Fire out'}</p><i><b style="width:${fuelPct()}%"></b></i></div>
-  <button class="sq" data-fuel="log" title="Add ${logFuel('log')} seconds of fuel">${hsIcon('log')}Add log (${P.inv.log|0})</button>
-  ${P.inv.alog>0?`<button class="sq" data-fuel="alog" title="Add ${logFuel('alog')} seconds of fuel">${hsIcon('alog')}Ancient log (${P.inv.alog})</button>`:''}
+  <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div>
+  <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel slot, ${f.fuelN||0} logs waiting">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
+   <span>${f.fuelN?NAMES[f.fuelKind]+' (tap to withdraw)':'Logs or ancient logs'}</span></div>
   <div class="cooking">${slotI(C[0],0,C.length?'':' e')}<div class="fb"><p>${C.length?(lit?'Cooking':'Paused')+(C.length>1?' ('+C.length+')':''):'Nothing cooking'}</p><i class="pb"><b style="width:${cookPct()}%"></b></i></div></div>
-  ${fireBusy(f)?`<button class="sq" data-take="1" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0])+'Take ('+D.length+')':'Nothing ready'}</button>`
-   :`<button class="sq" data-pack-fire="1">${hsIcon('kfire')}Pack up</button>`}
+  <button class="sq" data-take="1" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0])+'Take ('+D.length+')':'Nothing ready'}</button>
  </div>`;
  fuelLoop.sig=fireSig(CFIRE);tipRefresh()}
 function recipeHint(r){
@@ -9006,22 +9019,65 @@ function renderCraft(){$('craftBagTitle').innerHTML='Bag'+quantityBar();const be
   const selected=REC.find(q=>q.id===cSel);
   $('cDet').innerHTML='<div class="bc">'+recipePanel(selected,false)+'</div>'}
  else if(craftMode==='furnace'){renderForge();fuelLoop()}
- else{$('cdLbl').innerHTML='<span>Ingredients</span><span>Campfire</span>';renderFire();fuelLoop()}
+ else{$('cdLbl').innerHTML='<span>Recipes</span><span>Campfire</span>';renderFire();fuelLoop()}
  if(state==='craft')craftNav(0,0);requestAnimationFrame(tipRefresh)}
 const cookPct=()=>{const f=CFIRE;if(!f||!(f.ck&&f.ck.length))return 0;return Math.max(0,Math.min(100,(f.ckT||0)/(COOKT[f.ck[0]]||10)*100))};
+function fuelLabel(f){
+ if(!f)return 'Fire out';
+ const seconds=Math.ceil(Math.max(0,f.fuel)+(f.fuelN||0)*logFuel(f.fuelKind));
+ return seconds?'Fuel '+Math.floor(seconds/60)+'m '+seconds%60+'s':'Fire out'}
 const fuelPct=()=>CFIRE?Math.max(0,Math.min(100,CFIRE.fuel/FMAX*100)):0;
 function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
   /* Advance the open station while simulation is paused. Guests receive host snapshots. */
-  {const tn=performance.now(),e=Math.min(.5,(tn-(fuelLoop.tl||tn))/1000);fuelLoop.tl=tn;const f=CFIRE;if(!netMirr()&&f?.k==='furnace')forgeTick(f,e);else if(!netMirr()&&f&&f.fuel>0&&e>0){cookTick(f,Math.min(e,f.fuel));f.fuel=Math.max(0,f.fuel-e)}}
+  {const tn=performance.now(),e=Math.min(.5,(tn-(fuelLoop.tl||tn))/1000);fuelLoop.tl=tn;const f=CFIRE;if(!netMirr()&&f?.k==='furnace')forgeTick(f,e);else if(!netMirr()&&f&&f.fuel>0&&e>0){burnFire(f,e)}}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();tipRefresh();craftNav(0,0)}setTimeout(t,250);return}
+  const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
   const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct()+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();craftNav(0,0)}
   const pb=document.querySelector('#cDet .pb b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.tl=0;t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const logFuel=k=>k==='alog'?90:45;
-function addFuel(k=P.inv.log>0?'log':'alog'){const f=CFIRE;if(!f||!['log','alog'].includes(k))return;if(!(P.inv[k]>0)){toast('No logs');nSnd('no_room',.4);return}const lit=f.fuel>0;
- if(f.fuel>=FMAX-5){toast('The fire is full');return}if(netClaim('fuel',f,{k,lit}))return;DID().lit=1;if(lit)DID().refuel=1;P.inv[k]--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+logFuel(k));netDirty(f);ftext(f.x,f.y,lit?'+Fuel':'Lit','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);updInv()}
+const isFireLog=k=>k==='log'||k==='alog';
+// Burn one log at a time. The rest stay available to withdraw.
+function igniteNext(f){
+ if(f.fuel>0||!f.fuelN)return;
+ f.fuel=logFuel(f.fuelKind);
+ if(!--f.fuelN)delete f.fuelKind;
+ netDirty(f)}
+function burnFire(f,dt,quiet){
+ while(f.fuel>0&&dt>0){
+  const elapsed=Math.min(f.fuel,dt);
+  cookTick(f,elapsed,quiet);dt-=elapsed;f.fuel-=elapsed;
+  if(f.fuel<=0)igniteNext(f)}}
+function changeFireFuel(f,op,{k,n=1,space},inv){
+ if(!isFireLog(k)||!Number.isInteger(n)||n<1||n>STACK||f.fuelN&&f.fuelKind!==k)return;
+ if(op==='fuel'){
+  if(!(inv[k]>=n)||(f.fuelN||0)+n>STACK)return;
+  f.fuelKind=k;f.fuelN=(f.fuelN||0)+n;igniteNext(f)}
+ else if(op==='unfuel'&&f.fuelN>=n&&space>=n){
+  f.fuelN-=n;if(!f.fuelN)delete f.fuelKind}
+ else return;
+ netDirty(f);return {[k]:op==='fuel'?-n:n}}
+function fireFuelSlot(mode){
+ const f=CFIRE;if(!f||f.k!=='fire'||!hasProp(f))return;
+ const pick=ivPick,load=pick&&isPack(pick.w);
+ if(!load&&!f.fuelN){
+  ivPick=pick?.w==='ingredient'&&pick.v===2?null:{w:'ingredient',v:2};trayRefresh();return}
+ const k=load?ivGet(pick.w,pick.v):f.fuelKind;
+ if(!isFireLog(k)){toast('Choose logs or ancient logs');return}
+ if(f.fuelN&&f.fuelKind!==k){toast('Take the remaining logs first');return}
+ const space=load?STACK-(f.fuelN||0):room(k);
+ if(!space){if(load)toast('Fuel slot full');else packFull();return}
+ const n=Math.min(space,stackAmount(load?slotN(pick.w,pick.v):f.fuelN,mode||pick?.mode));
+ const op=load?'fuel':'unfuel',a={k,n,space,lit:f.fuel>0};
+ ivPick=null;
+ if(netClaim(op,f,a)){updInv();return}
+ const items=changeFireFuel(f,op,a,P.inv);if(!items){updInv();return}
+ P.inv[k]=(P.inv[k]||0)+items[k];
+ if(load){DID().lit=1;if(a.lit)DID().refuel=1;
+  ftext(f.x,f.y,a.lit?'+Fuel':'Lit','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10)}
+ nSnd('move_items_inventory',.45);updInv()}
 function craftTab(d){if(craftMode!=='bench')return;const n=RCAT.length;cTab=((cTab+d)%n+n)%n;cSel=null;nSnd('ui_switch_tabs',.4);renderCraft()}
 function craftPick(id,nav){recipePinned=true;if(id===cSel)return;cSel=id;if(nav)uiSnd('click');else nSnd('ui_select',.4);renderCraft()}
 function craft1(id,count=1,placed){
@@ -9033,7 +9089,7 @@ function craftRecipe(id,count,placed){const r=REC.find(q=>q.id===id);if(!r||!rec
   if(!CFIRE||CFIRE.k!=='fire'||!(CFIRE.fuel>0)||Math.hypot(CFIRE.x-P.x,CFIRE.y-P.y)>=2.4||!hasProp(CFIRE))return'station';
   if(mealPreview().meal!==r||!Number.isInteger(count)||count<1||count>trayLimit(r))return false;
   placed=trayCost(r,count);if(netClaim('cook',CFIRE,{id,count}))return'pending'}
- if(!Number.isInteger(count)||count<1||count>(stOf(r)==='fire'?4:9)*STACK||(!placed&&count!==1))return false;
+ if(!Number.isInteger(count)||count<1||count>(stOf(r)==='fire'?2:9)*STACK||(!placed&&count!==1))return false;
  const cost=placed||materialCost(r.c);
  if(!Object.entries(cost).every(([k,n])=>n<=(k==='water'?invN(k):P.inv[k]||0)))return false;
  for(const[k,v]of Object.entries(cost))if(k==='water'){P.flaskW=Math.max(0,(P.flaskW|0)-v);hudC.hb=null}else P.inv[k]-=v;
@@ -9200,14 +9256,13 @@ function trapTap(t){faceTo(t);const n=Math.min(t.fish|0,room('fish'));if(!(t.fis
 /* Tap to collect or cook. Hold to pack up the fire. The save format supports
    arrays of primitives, so each kit carries a snapshot string. Cooking pauses in transit.
    As with other stacked items, packed kits share a count. Place the last packed one first. */
-const fireBusy=f=>!!(f.ck?.length||f.dn?.length);
-function fireRecord(f){return JSON.stringify([Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[]])}
+function fireRecord(f){return JSON.stringify([Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[],f.fuelKind,f.fuelN])}
 function packFire(f){(P.packedFires??=[]).push(fireRecord(f))}
 function unpackFire(){
  const record=P.packedFires?.pop();
  if(!record)return{fuel:100}; // newly crafted kit
- const [fuel,ckT,ck,dn]=JSON.parse(record);
- return {fuel,ckT,ck,dn}}
+ const [fuel,ckT,ck,dn,fuelKind,fuelN]=JSON.parse(record);
+ return {fuel,ckT,ck,dn,...(fuelN?{fuelKind,fuelN}:{})}}
 function movePackedFires(from,to,n){
  if(!n||!from.packedFires?.length)return;
  (to.packedFires??=[]).push(...from.packedFires.splice(-n))}
@@ -9658,7 +9713,7 @@ const handTray=()=>state==='bag';
 function trayPickItem(k,w,v,mode){
  if(!k||k==='hand')return;
  if(k==='flask')k='water';
- if(craftMode==='fire'&&state==='craft'&&!cookItems.has(k)){toast(k==='log'||k==='alog'?'Use Add log for fuel':'Choose a cooking ingredient');return}
+ if(craftMode==='fire'&&state==='craft'&&!cookItems.has(k)&&!isFireLog(k)){toast('Choose food or logs');return}
  if(ivPick?.w==='ingredient'){putTray(k,ivPick.v,{w,v,mode});return}
  ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,food:k,mode};
  uiSnd('click');trayRefresh()}
@@ -9667,6 +9722,7 @@ function putTray(k,i,source={},amount,quiet=false){
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
  const fire=state==='craft'&&craftMode==='fire';
+ if(fire&&(i>=2||isFireLog(k))){toast('Place logs in the fuel slot');return}
  if(fire?!cookItems.has(k):!REC.some(r=>(handTray()?stOf(r)==='hand':inCM(r))&&(r.c[key]||r.c[k]))){toast('Choose a crafting material');return}
  const old=ingredients[i],same=old?.k===key;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
@@ -9687,6 +9743,9 @@ function distributeTray(source,indices,mode){
  if(state==='craft'&&craftMode==='furnace'){ivPick=source;forgeSlot(indices.at(-1),mode);return}
  const id=ivGet(source.w,source.v),k=id==='flask'?'water':id;
  if(!k)return;
+ if(state==='craft'&&craftMode==='fire'){
+  if(indices.at(-1)===2){ivPick=source;fireFuelSlot(mode);return}
+  indices=indices.filter(i=>i<2)}
  const targets=[...new Set(indices)].filter(i=>!ingredients[i]||ingredients[i].k===(k==='alog'?'log':k));
  if(targets.length<2){ivPick=source;tapIngredient(indices.at(-1),mode);return}
  const left=k==='water'?invN(k)-(trayCounts().water||0):freeStack(source.w,source.v,k);
@@ -9698,6 +9757,7 @@ function distributeTray(source,indices,mode){
   if(n)placed+=putTray(k,i,source,n,true)||0});
  if(placed)finishPlacement(k,source)}
 function tapIngredient(i,mode){
+ if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){forgeSlot(i,mode);return}
  if(ivPick&&isPack(ivPick.w)){
   const k=ivGet(ivPick.w,ivPick.v);
@@ -9715,9 +9775,9 @@ function traySlots(r,n){
   const cell=plan?.[i],k=e?.k||(plan?cell?.k:ghosts.shift()),icon=k==='water'?'flask':e&&e.anc===e.n?'alog':k;
   const selected=ivPick?.w==='ingredient'&&ivPick.v===i;
   const need=plan?(cell&&cell.k===k?cell.n:0):r?.c[k]??(e?.anc?r?.c.alog:0);
-  const wrong=e&&plan&&cell?.k!==e.k;
+  const wrong=e&&(plan?cell?.k!==e.k:r?.st==='fire'&&!r.c[e.k]);
   const count=(e?.n||0)+(need?'/'+need:'');
-  const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1);
+  const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
   return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
 function batchButtons(verb,n,attr='batch',out=1){
  return '<div class="batch">'+[1,0].map(one=>'<button class="sq" data-'+attr+'="'+(one?'one':'all')+'" '+(n?'':'disabled')+'>'+verb+(one?' 1':' All'+(n?' ('+(n*out)+')':''))+'</button>').join('')+'</div>'}
@@ -10537,14 +10597,13 @@ for(const id of ['bag','craft','hotbar']){
 $('cRec').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-id]');if(!t)return;if(t.dataset.t!=null){const d=+t.dataset.t-cTab;if(d)craftTab(d)}else craftPick(t.dataset.id)});
 $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||state!=='craft')return;
  const d=t.dataset;
- if(d.repair)repairTool(d.repair);
+ if(d.meal)selectMeal(d.meal);
+ else if(d.repair)repairTool(d.repair);
  else if(d.ingredient!=null)tapIngredient(+d.ingredient);
  else if(d.batch)bulkCraft(d.batch==='all');
  else if(d.result&&!d.held)bulkCraft(e.shiftKey);
  else if(d.ingots){const n=Math.min(room('ingot'),CFIRE.ready);if(n)forgeAction('ingot','ingot',n);else packFull()}
  else if(d.take){if(CFIRE)fireTake(CFIRE)}
- else if(d.packFire&&CFIRE)takeKit(CFIRE,'fire');
- else if(d.fuel)addFuel(d.fuel);
  });
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
 /* A result tap crafts one batch, a hold crafts all. */
@@ -13243,11 +13302,10 @@ function netSpend(w,m){
   if(p.k==='fire')m.fire=fireRecord(p);
   delProp(p);return items}
  if(p.k==='fire'){
-  if(op==='fuel'&&['log','alog'].includes(a.k)&&s.inv[a.k]>0&&p.fuel<FMAX-5){
-   p.fuel=Math.min(FMAX,Math.max(0,p.fuel)+logFuel(a.k));netDirty(p);return {[a.k]:-1}}
+  if(op==='fuel'||op==='unfuel')return changeFireFuel(p,op,a,s.inv);
   if(op==='cook'&&p.fuel>0){
    const recipe=fireRecipes.find(q=>q.id===a.id);if(!recipe)return;
-   const count=a.count??1;if(!Number.isInteger(count)||count<1||count>4*STACK)return;
+   const count=a.count??1;if(!Number.isInteger(count)||count<1||count>2*STACK)return;
    const cost=Object.entries(recipe.c).map(([k,n])=>[k,n*count]);
    if(!cost.every(([k,v])=>(k==='water'?s.flaskW:s.inv[k])>=v))return;
    (p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);

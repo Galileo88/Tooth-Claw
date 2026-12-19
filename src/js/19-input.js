@@ -126,14 +126,13 @@ for(const id of ['bag','craft','hotbar']){
 $('cRec').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-id]');if(!t)return;if(t.dataset.t!=null){const d=+t.dataset.t-cTab;if(d)craftTab(d)}else craftPick(t.dataset.id)});
 $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||state!=='craft')return;
  const d=t.dataset;
- if(d.repair)repairTool(d.repair);
+ if(d.meal)selectMeal(d.meal);
+ else if(d.repair)repairTool(d.repair);
  else if(d.ingredient!=null)tapIngredient(+d.ingredient);
  else if(d.batch)bulkCraft(d.batch==='all');
  else if(d.result&&!d.held)bulkCraft(e.shiftKey);
  else if(d.ingots){const n=Math.min(room('ingot'),CFIRE.ready);if(n)forgeAction('ingot','ingot',n);else packFull()}
  else if(d.take){if(CFIRE)fireTake(CFIRE)}
- else if(d.packFire&&CFIRE)takeKit(CFIRE,'fire');
- else if(d.fuel)addFuel(d.fuel);
  });
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
 /* A result tap crafts one batch, a hold crafts all. */

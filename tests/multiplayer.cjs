@@ -64,8 +64,10 @@ require('./game-fixture.cjs')(`
  const nest={...at,k:'compy',eggs:1,sz:1};nests=[nest];
  const ns=clone(netNestsNear(P.x,P.y));assert.equal(ns.length,1);
  assert.equal(claim(a,'egg',nest).items.cmpegg,1);assert.equal(claim(b,'egg',nest).items,null);
- const camp=addProp({...at,k:'fire',fuel:0});const cook=netMe();cook.inv.alog=1;cook.inv.raw=1;cook.flaskW=1;
- assert.equal(claim(a,'fuel',camp,{k:'alog'},cook).items.alog,-1);
+ const camp=addProp({...at,k:'fire',fuel:0});const cook=netMe();cook.inv.alog=3;cook.inv.raw=1;cook.flaskW=1;
+ assert.equal(claim(a,'fuel',camp,{k:'alog',n:3},cook).items.alog,-3);
+ assert.equal(camp.fuelN,2);assert.equal(claim(a,'unfuel',camp,{k:'alog',space:2,n:2}).items.alog,2);
+ assert.equal(claim(b,'unfuel',camp,{k:'alog',space:2,n:2}).items,null);
  assert.equal(camp.fuel,90);assert.equal(claim(a,'cook',camp,{id:'broth'},cook).items.water,-1);
  assert.equal(a.rp.sv.flaskW,0);assert.equal(a.rp.sv.inv.raw,0);cookTick(camp,80,1);
  const space={broth:1};assert.equal(claim(a,'meal',camp,{space}).items.broth,1);
