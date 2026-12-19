@@ -20,7 +20,44 @@ function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){const c=
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x,y,h-1-y)/h,k=y*w+x,d=1-e/reach+(FROST.n[k]-.5)*.7;if(d<=B4[(x&3)+((y&3)<<2)])continue;
   const c=d>1.25?[255,255,255]:d>.75?[220,242,255]:[150,204,232];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=d>.75?235:200}
  g.putImageData(im,0,0)}
-function drawVitals(){if(P)drawSurvival()}
+/* Stacked pixel bars share a fixed scale. The last 14 pixels hold the sprint indicator. */
+let vitalIcons;
+function makeVitalIcons(){
+ const heart=['.##.##.','#######','#######','.#####.','..###..','...#...'];
+ const bolt=['...##','..##.','.##..','#####','..##.','.##..','##...'];
+ const sprint=['##...##..','.##...##.','..##...##','.##...##.','##...##..'];
+ return {
+  heart:maskIcon(heart,'#e8473b','#ff9a8a','#a02a22'),
+  frost:maskIcon(heart,'#9fd8f0','#e6f8ff','#5a9ab8'),
+  bolt:maskIcon(bolt,'#c8ef5a','#f2ffb0','#7a9a2a'),
+  tired:maskIcon(bolt,'#8e9a7a','#b8c2a8','#5e6a50'),
+  sprint:maskIcon(sprint,'#ffcf3a','#fff0a0','#a8741a')}}
+function barRow(cv,label,icon,value,max,color,frame,sprint){
+ const g=cv.getContext('2d'),n=Math.max(0,Math.min(max,value)),fw=Math.round(68*n/100);
+ const title=label+' '+Math.ceil(n)+' of '+max+(sprint?', sprint on':'');
+ const key=[title,fw,color,frame].join('|');if(cv.dataset.bar===key)return;
+ cv.dataset.bar=key;cv.title=title;cv.setAttribute('aria-label',title);
+ g.clearRect(0,0,95,9);
+ g.drawImage(icon,Math.floor((9-icon.width)/2),Math.round((9-icon.height)/2));
+ if(sprint)g.drawImage(vitalIcons.sprint,83,1);
+ g.fillStyle=frame;g.fillRect(11,0,70,9);
+ g.fillStyle='#2c261f';g.fillRect(12,1,68,7);
+ g.fillStyle=color;g.fillRect(12,1,fw,7);
+ g.fillStyle='rgba(255,255,255,.35)';g.fillRect(12,1,fw,1);
+ g.fillStyle='rgba(0,0,0,.3)';g.fillRect(12,7,fw,1);
+ for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
+  g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}
+function drawVitals(){
+ if(!P)return;
+ const icons=vitalIcons??=makeVitalIcons(),cap=restCap(),cold=P.chill>.5,t=performance.now();
+ if(hudC.vitalPlayer!==P){hudC.vitalPlayer=P;hudC.flashEnd=0}
+ else if(P.hp<hudC.lastHP&&cap===hudC.lastCap&&t>hudC.flashEnd+500)hudC.flashEnd=t+115;
+ hudC.lastHP=P.hp;hudC.lastCap=cap;
+ const low=P.alive&&P.hp<25&&Math.floor(now*4)%2===0;
+ barRow($('cvHp'),'Health',cold?icons.frost:icons.heart,P.hp,cap,cold?'#9fd8f2':'#e8473b',
+  t<hudC.flashEnd?'#fffbe5':low?'#ff5a4a':'#1b1611',false);
+ barRow($('cvSta'),'Stamina',P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn);
+ drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of

@@ -11,17 +11,16 @@ require('./game-fixture.cjs')(`
   wsTake({...WDEF(),day});P=mkP();spendNeeds(CYCLE,1);
   assert.equal(P.fullness,50);assert.equal(P.hydration,0);
   assert.ok(emptyNeeds()&&lowNeeds())}
- const box=$('survival');
- box.children=Array.from({length:3},()=>{
-   const arc={style:{},setAttribute(k,v){this[k]=v}};
-   return {arc,dataset:{},style:{},setAttribute(){},classList:{toggle(){}},querySelector:()=>arc}});
- drawSurvival();
- const offsets=()=>box.children.map(s=>s.arc['stroke-dashoffset']);
- assert.deepEqual(offsets(),[50,100,0]);
- assert.equal((box.innerHTML.match(/class="wipe"/g)||[]).length,3);
+ const painted=[],originalDial=paintDial;
+ paintDial=(cv,name,value,...args)=>{painted.push([name,value]);originalDial(cv,name,value,...args)};
+ drawVitals();
+ assert.deepEqual(painted,[['Food',50],['Water',0],['Temperature',100],['Sleep',100]]);
+ assert.ok(hudC.dials.every(cv=>cv.width===25&&cv.height===25));
+ paintDial=originalDial;
  assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +30%'));
- wsTake({...WDEF(),temp:0});drawSurvival();assert.equal((box.innerHTML.match(/<svg/g)||[]).length,2);
- wsTake({...WDEF(),needs:0});drawSurvival();assert.equal((box.innerHTML.match(/<svg/g)||[]).length,1);
+ wsTake({...WDEF(),temp:0});drawVitals();assert.equal(hudC.dials.length,3);
+ wsTake({...WDEF(),needs:0});drawVitals();assert.equal(hudC.dials.length,1);
+ assert.equal(hudC.dials[0].title,'Comfortable');
  wsTake(WDEF());
  P.flask=1;P.flaskW=3;useFlask();assert.equal(P.hydration,40);
  P.inv.broth=1;eatItem('broth');assert.equal(P.fullness,100);assert.equal(P.hydration,80);
@@ -47,7 +46,8 @@ require('./game-fixture.cjs')(`
  delete saved.ws.needs;delete saved.ws.temp;delete saved.P.fullness;delete saved.P.hydration;
  P=mkP();svApply(saved);survivalTick(1,9,false);
  assert.equal(P.hydration,100);assert.equal(P.fullness,100);assert.ok(P.chill>0&&P.hp<100);
- drawSurvival();assert.equal(hudC.dials.length,2,'health and stamina remain visible in legacy games');
+ drawVitals();assert.equal(hudC.dials.length,0);assert.ok($('survival').hidden);
+ assert.ok($('cvHp').title.startsWith('Health '));assert.ok($('cvSta').title.startsWith('Stamina '));
  console.log('PASS survival presets, food, water, climate, rest, saves and guests');
 }
 `);

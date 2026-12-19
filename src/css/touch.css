@@ -117,9 +117,10 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
-#survival{--diameter:var(--hud-size);display:grid;grid-auto-flow:column;gap:var(--ring-gap,4px);pointer-events:none;align-self:flex-start}
+#vitals #cvHp,#vitals #cvSta{display:block;align-self:flex-start;height:var(--bar-height,23px);width:auto;image-rendering:pixelated}
+#survival{display:flex;gap:var(--ring-gap,4px);pointer-events:none;align-self:flex-start}
 #survival[hidden]{display:none}
-#survival canvas{display:block;width:var(--diameter);height:var(--diameter);image-rendering:pixelated}
+#survival canvas{display:block;width:var(--diameter,48px);height:var(--diameter,48px);image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
  #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
  @keyframes survivalPulse{50%{filter:brightness(1.4)}}}

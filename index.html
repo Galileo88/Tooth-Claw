@@ -214,7 +214,7 @@ body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
 <div id="lmCard" class="ui" aria-live="polite"><p class="k"></p><h3></h3></div>
 <div id="ftCard" class="ui" aria-live="polite"><img alt=""><div><p class="k">Achievement</p><h3></h3><p class="d"></p></div></div>
 <div id="hbName" class="ui" aria-live="polite"></div>
-<div id="vitals" class="ui"><div id="survival" hidden></div><div id="tribe" hidden></div></div>
+<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><canvas id="cvSta" width="95" height="9" role="img" aria-label="Stamina"></canvas><div id="survival" hidden></div><div id="tribe" hidden></div></div>
 <div id="hotbar" class="ui pn" role="toolbar" aria-label="Hotbar"></div>
 <button id="bBag" class="sq ui touchonly">Bag</button>
 <div id="pick" class="ui pn" aria-live="polite"></div>
@@ -338,9 +338,10 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
-#survival{--diameter:var(--hud-size);display:grid;grid-auto-flow:column;gap:var(--ring-gap,4px);pointer-events:none;align-self:flex-start}
+#vitals #cvHp,#vitals #cvSta{display:block;align-self:flex-start;height:var(--bar-height,23px);width:auto;image-rendering:pixelated}
+#survival{display:flex;gap:var(--ring-gap,4px);pointer-events:none;align-self:flex-start}
 #survival[hidden]{display:none}
-#survival canvas{display:block;width:var(--diameter);height:var(--diameter);image-rendering:pixelated}
+#survival canvas{display:block;width:var(--diameter,48px);height:var(--diameter,48px);image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
  #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
  @keyframes survivalPulse{50%{filter:brightness(1.4)}}}
@@ -6753,11 +6754,8 @@ function survivalTick(dt,biome,running){
  spendNeeds(dt,exerting?1.5:P.mv?1:P.sit?.4:.65);
  if(emptyNeeds())hurtP(dt*((P.fullness<=0?.35:0)+(P.hydration<=0?.55:0)),P.hydration<=0?'thirst':'hunger')}
 
-/* A 25px dial. Cache the pixel geometry once; only repaint a changed dial.
-   The outside track wipes clockwise from twelve, with hatched pixels for lost capacity. */
+/* Optional meters below the bars. Cache the clockwise wipe geometry once. */
 const dialGlyph={
- Health:['...........','..###.###..','.#+#######.','##+########','###########','.#########.','..#######..','...#####...','....###....','.....#.....','...........'],
- Stamina:['......##...','.....##....','....###....','...###.....','..########.','.########..','.....###...','....###....','....##.....','...##......','..#........'],
  Food:['...##......','...##......','...##..##..','...######+.','....#####+.','.....#####.','..#######..','.##..###...','.##........','.##........','...........'],
  Water:['.....#.....','....###....','....###....','...#####...','..#######..','..#+#####..','.##+######.','.##++#####.','..#######..','...#####...','...........'],
  Temperature:['....###....','....#+#....','....#+#.##.','....###....','....###.##.','....###....','...#####...','..##+####..','..#######..','...#####...','....###....'],
@@ -6766,48 +6764,37 @@ const dialPixels=[];
 for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
  const r=Math.hypot(x,y);if(r>12.5)continue;
  dialPixels.push([x+12,y+12,r,(Math.atan2(x,-y)/TAU+1)%1*100])}
-function paintDial(cv,name,value,color,limit=100,warning=false,flash=false){
+function paintDial(cv,name,value,color,warning=false){
  const g=cv.getContext('2d');g.clearRect(0,0,25,25);
  for(const [x,y,r,a] of dialPixels){
   let ink=r>=11.6||r<8.6&&r>=7.6?'#16110e':r<7.6?(y<12?'#40372f':'#302721'):
-   a>=limit?((x+y)%4<2?'#211b17':'#735044'):a>=value?'#635749':color;
+   a>=value?'#635749':color;
   g.fillStyle=ink;g.fillRect(x,y,1,1);
   if(r>=8.6&&r<11.6&&a<value&&(r>10.6||r<9.4)){
    g.fillStyle=r>10.6?'#fff7d94f':'#24140e55';g.fillRect(x,y,1,1)}}
- const glyph=dialGlyph[name],heart=name==='Health',sprint=name==='Stamina'&&runOn;
+ const glyph=dialGlyph[name];
  for(let pass=0;pass<2;pass++)glyph.forEach((row,y)=>{
   for(let x=0;x<row.length;x++)if(row[x]!=='.'){
-   const highlight=row[x]==='+';
-   g.fillStyle=!pass?'#130f0c':flash?'#fffbe5':
-    heart?(highlight?'#ffb6a1':y<6?'#ff5544':'#cd3229'):
-    sprint?(y<6?'#ffe169':'#f3a12c'):highlight?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
+   g.fillStyle=!pass?'#130f0c':row[x]==='+'?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
    g.fillRect(x+7,y+(pass?7:8),1,1)}})}
 function drawSurvival(){
- const box=$('survival'),cap=restCap(),temp=Math.round((P.heat-P.chill)*100);
- const hp=Math.max(0,Math.ceil(P.hp)),t=performance.now();
- // A hit flashes once. Continuous exposure should not leave the heart white.
- if(hudC.vitalPlayer!==P){hudC.vitalPlayer=P;hudC.flashEnd=0}
- else if(hp<hudC.lastHP&&cap===hudC.lastCap&&t>hudC.flashEnd+500)hudC.flashEnd=t+115;
- hudC.lastHP=hp;hudC.lastCap=cap;
- const rows=[['Health',hp,P.chill>.5?'#9fd8f2':'#ef4c3c',cap],
-  ['Stamina',Math.max(0,Math.ceil(P.sta)),P.ex?'#88945e':'#b5df56',cap]];
+ const box=$('survival'),mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ if(!mode&&hudC.survivalMode===0)return;
+ const temp=Math.round((P.heat-P.chill)*100),rows=[];
  if(WSET.needs)rows.push(['Food',Math.ceil(P.fullness),'#e9ac43'],['Water',Math.ceil(P.hydration),'#58bdee']);
  if(WSET.temp)rows.push(['Temperature',100-Math.abs(temp),temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2']);
  if(WSET.needs)rows.push(['Sleep',Math.max(0,Math.ceil(100-50*P.awakeDays)),'#b2a1ea']);
- const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
  if(hudC.survivalMode!==mode){
-  hudC.survivalMode=mode;box.hidden=false;requestAnimationFrame(()=>hudFit());box.replaceChildren();
+  hudC.survivalMode=mode;box.hidden=!mode;box.replaceChildren();
   hudC.dials=rows.map(([name])=>{
    const cv=document.createElement('canvas');cv.width=cv.height=25;cv.setAttribute('role','img');box.appendChild(cv);return cv})}
- rows.forEach(([name,v,color,max=100],i)=>{
-  const cv=hudC.dials[i],climate=name==='Temperature';
-  const heart=name==='Health',flash=heart&&t<hudC.flashEnd,sprint=name==='Stamina'&&runOn;
-  const key=[v,color,max,flash,sprint].join('|');if(cv.dataset.dial===key)return;
-  cv.dataset.dial=key;const critical=heart?v<25:v<=10;
-  const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):
-   name+' '+v+'%'+(max<100?', maximum '+max+'%':'')+(sprint?', sprint on':'');
+ rows.forEach(([name,v,color],i)=>{
+  const cv=hudC.dials[i],climate=name==='Temperature',key=v+'|'+color;
+  if(cv.dataset.dial===key)return;
+  cv.dataset.dial=key;const critical=v<=10;
+  const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):name+' '+v+'%';
   cv.setAttribute('aria-label',label);cv.title=label;cv.classList.toggle('critical',critical);
-  paintDial(cv,name,v,heart||climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical,flash)})}
+  paintDial(cv,name,v,climate?color:critical?'#f16041':v<=25?'#f5953d':color,critical)})}
 
 /* ----
 ------ weather ----------
@@ -8513,7 +8500,44 @@ function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){const c=
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x,y,h-1-y)/h,k=y*w+x,d=1-e/reach+(FROST.n[k]-.5)*.7;if(d<=B4[(x&3)+((y&3)<<2)])continue;
   const c=d>1.25?[255,255,255]:d>.75?[220,242,255]:[150,204,232];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=d>.75?235:200}
  g.putImageData(im,0,0)}
-function drawVitals(){if(P)drawSurvival()}
+/* Stacked pixel bars share a fixed scale. The last 14 pixels hold the sprint indicator. */
+let vitalIcons;
+function makeVitalIcons(){
+ const heart=['.##.##.','#######','#######','.#####.','..###..','...#...'];
+ const bolt=['...##','..##.','.##..','#####','..##.','.##..','##...'];
+ const sprint=['##...##..','.##...##.','..##...##','.##...##.','##...##..'];
+ return {
+  heart:maskIcon(heart,'#e8473b','#ff9a8a','#a02a22'),
+  frost:maskIcon(heart,'#9fd8f0','#e6f8ff','#5a9ab8'),
+  bolt:maskIcon(bolt,'#c8ef5a','#f2ffb0','#7a9a2a'),
+  tired:maskIcon(bolt,'#8e9a7a','#b8c2a8','#5e6a50'),
+  sprint:maskIcon(sprint,'#ffcf3a','#fff0a0','#a8741a')}}
+function barRow(cv,label,icon,value,max,color,frame,sprint){
+ const g=cv.getContext('2d'),n=Math.max(0,Math.min(max,value)),fw=Math.round(68*n/100);
+ const title=label+' '+Math.ceil(n)+' of '+max+(sprint?', sprint on':'');
+ const key=[title,fw,color,frame].join('|');if(cv.dataset.bar===key)return;
+ cv.dataset.bar=key;cv.title=title;cv.setAttribute('aria-label',title);
+ g.clearRect(0,0,95,9);
+ g.drawImage(icon,Math.floor((9-icon.width)/2),Math.round((9-icon.height)/2));
+ if(sprint)g.drawImage(vitalIcons.sprint,83,1);
+ g.fillStyle=frame;g.fillRect(11,0,70,9);
+ g.fillStyle='#2c261f';g.fillRect(12,1,68,7);
+ g.fillStyle=color;g.fillRect(12,1,fw,7);
+ g.fillStyle='rgba(255,255,255,.35)';g.fillRect(12,1,fw,1);
+ g.fillStyle='rgba(0,0,0,.3)';g.fillRect(12,7,fw,1);
+ for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
+  g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}
+function drawVitals(){
+ if(!P)return;
+ const icons=vitalIcons??=makeVitalIcons(),cap=restCap(),cold=P.chill>.5,t=performance.now();
+ if(hudC.vitalPlayer!==P){hudC.vitalPlayer=P;hudC.flashEnd=0}
+ else if(P.hp<hudC.lastHP&&cap===hudC.lastCap&&t>hudC.flashEnd+500)hudC.flashEnd=t+115;
+ hudC.lastHP=P.hp;hudC.lastCap=cap;
+ const low=P.alive&&P.hp<25&&Math.floor(now*4)%2===0;
+ barRow($('cvHp'),'Health',cold?icons.frost:icons.heart,P.hp,cap,cold?'#9fd8f2':'#e8473b',
+  t<hudC.flashEnd?'#fffbe5':low?'#ff5a4a':'#1b1611',false);
+ barRow($('cvSta'),'Stamina',P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn);
+ drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of
@@ -11980,19 +12004,22 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
 
 /* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you
    haven't looked at. Kept beside the clock's box whatever its size */
-/* The compass, clock, buttons and every dial share a single height. */
-function vitalColumns(count,H,gap,space){
- const fit=Math.max(1,Math.floor((space+gap)/(H+gap)));
- return count<=fit?count:Math.ceil(count/Math.ceil(count/fit))}
+/* Stack the two bars to compass height. Four evenly spaced dials fit below
+   the 81 visible pixels of each bar, excluding the sprint indicator. */
+function vitalLayout(H){
+ const bar=Math.round(H*.46),gap=H-2*bar,width=9*bar;
+ const dial=Math.min(H,Math.floor((width-6)/4));
+ return {bar,gap,dial,spacing:(width-4*dial)/3,total:bar*95/9}}
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
  for(const e of [$('cmp'),$('clock')])e.style.width=e.style.height='';
  for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
  const rings=$('survival'),T=Math.round(h.getBoundingClientRect().top);
  const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
- const gap=Math.max(2,Math.round(H*.08));
- rings.style.setProperty('--diameter',H+'px');rings.style.setProperty('--ring-gap',gap+'px');
-  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
+ const layout=vitalLayout(H);
+ v.style.setProperty('--bar-height',layout.bar+'px');v.style.gap=layout.gap+'px';
+ rings.style.setProperty('--diameter',layout.dial+'px');rings.style.setProperty('--ring-gap',layout.spacing+'px');
+ const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
     padding stayed full size and squeezed the clock into a small window in a big panel */
  if(document.body.classList.contains('touch')){const bw=Math.max(4,Math.min(7,Math.round(H*.14)))+'px';for(const e of [h,c]){e.style.borderWidth=e.style.borderImageWidth=bw;e.style.padding='1px 2px'}}
@@ -12003,10 +12030,8 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
   mw.style.top=T+'px';h.style.right=Math.round(innerWidth-bp.getBoundingClientRect().left+6)+'px'}
  const r=h.getBoundingClientRect();sq(bm,H+'px');$('bMapI').style.width=Math.round(H*.62)+'px';bm.style.top=T+'px';bm.style.right=Math.round(innerWidth-r.left+8)+'px';
  const cr=c.offsetWidth?c.getBoundingClientRect():null,mr=bm.getBoundingClientRect();
- const count=rings.childElementCount||2,space=(cr?cr.left:mr.left)-v.getBoundingClientRect().left-8;
- const cols=vitalColumns(count,H,gap,space);
- if(H>34&&(cols<count||cr&&cr.right>mr.left-8)){HF=0;return hudFit(Math.max(34,H-4))}
- rings.style.gridAutoFlow='row';rings.style.gridTemplateColumns='repeat('+cols+',var(--diameter))';
+ const space=(cr?cr.left:mr.left)-v.getBoundingClientRect().left-8;
+ if(H>34&&(layout.total>space||cr&&cr.right>mr.left-8)){HF=0;return hudFit(Math.max(34,H-4))}
  requestAnimationFrame(()=>HF=0)}
 function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
