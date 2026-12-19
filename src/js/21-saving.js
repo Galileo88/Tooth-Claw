@@ -73,7 +73,7 @@ function svPlayer(){const o=svPick(P,SV_PP);o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
- return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
+ return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
@@ -92,7 +92,7 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  for(const p of props)if(p.fT){p.fT=now-(FALL_T+LIE_T+FADE_T)-1;p.fL=1}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
  for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
- const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
+ const sp=sv.P||{};Object.assign(P,charStyle({look:sv.look,...sp}));for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
  /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
  if(!sp.worn){
   P.worn.body=[null,'larmor','barmor','iarmor'][sp.armor]||null;

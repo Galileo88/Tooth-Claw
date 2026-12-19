@@ -117,15 +117,12 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
-#survival{display:flex;gap:5px;align-self:flex-start;pointer-events:none}
+#survival{display:flex;width:var(--vitalWidth,162px);justify-content:flex-start;gap:3.75%;pointer-events:none;align-self:flex-start}
 #survival[hidden]{display:none}
-#survival svg{width:clamp(34px,4vw,52px);height:auto;filter:drop-shadow(0 1px 1px #151009)}
-body.touch #survival svg{width:clamp(29px,8vh,40px)}
-#survival .critical .symbol{fill:currentColor}
+#vitals #survival canvas{display:block;width:17%;height:auto;aspect-ratio:1;image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
- #survival .wipe{transition:stroke-dashoffset .35s linear}
- #survival .critical .symbol{animation:survivalPulse 1.3s ease-in-out infinite}
- @keyframes survivalPulse{50%{opacity:.56}}}
+ #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
+ @keyframes survivalPulse{50%{filter:brightness(1.4)}}}
 /* your tribe, under the health and stamina */
 #tribe{grid-column:1/-1;display:flex;flex-direction:column;gap:1px;margin-top:4px;font-size:15px;line-height:1.15;color:#efe6d0;text-shadow:2px 2px 0 #1e140a,0 0 3px #000;pointer-events:none}
 #tribe b{color:var(--gold);font-size:16px;letter-spacing:.5px}#tribe span{padding-left:8px}#tribe .dn{color:#ff7a6a}

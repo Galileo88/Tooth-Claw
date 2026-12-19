@@ -204,7 +204,7 @@ const RWO={x:0,y:0};
 let GLIFT=.12;
 /* the food in your hand while you eat: the inventory's own model of it, small, at the hand (EATH, from the eat frames),
    turned with you; after the bite what's left is smaller, and once the hand has come down to the chest it's gone */
-function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[LOOK==='woman'?1:0],a=T[k],b=T[k2];if(!a||!b||!MD.food)return;const md=MD.food[P.eatK]||MD.food.meat;if(!md)return;
+function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[(P.look||LOOK)==='woman'?1:0],a=T[k],b=T[k2];if(!a||!b||!MD.food)return;const md=MD.food[P.eatK]||MD.food.meat;if(!md)return;
  const u=(k+t)/8;if(u>.62)return;const h=[0,1,2].map(i=>a[i]+(b[i]-a[i])*t),c=Math.cos(P.ang),s=Math.sin(P.ang);
  const fx=h[0]+1+1.6*Math.min(1,Math.max(0,(h[1]-17)/4));/* held out in front of the hand, further forward as it nears the mouth, so it isn't lost in the face */
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
@@ -219,7 +219,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  if(P.riding&&P.alive){W=[W0[0],W0[1]+(P.rideGC?8.6:4)*HU,W0[2]]}/* on the canoe's deck (dg289) */
  const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
- if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
+ if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
  else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
   fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
@@ -237,7 +237,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=128;if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
- pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl);R3.toP=0;return W}
+ MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
  W=snapW(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;

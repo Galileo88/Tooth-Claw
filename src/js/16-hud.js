@@ -38,9 +38,14 @@ function barRow(cv,icon,v,col,warn,frame,tail){const g=cv.getContext('2d'),W=81,
  const fw=Math.round((bw-2)*Math.max(0,Math.min(100,v))/100);if(fw>0){g.fillStyle=col;g.fillRect(x0+1,1,fw,H-2);
   g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x0+1,1,fw,1);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x0+1,H-2,fw,1)}}
 function drawVitals(){if(!P)return;drawSurvival();vIcons();const low=P.alive&&P.hp<=20,blink=low&&Math.floor(now*4)%2===0,frz=(P.chill||0)>.5,
- kh=`${Math.round(P.hp)}|${blink}|${frz}`,ks=`${Math.round(P.sta)}|${P.ex}|${runOn}`;
- if(hudC.vh!==kh){hudC.vh=kh;barRow($('cvHp'),frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink)}
- if(hudC.vs!==ks){hudC.vs=ks;barRow($('cvSta'),P.ex?VI.bx:VI.b[0],P.sta,P.ex?'#7f8a5a':'#b7e35a',0,null,runOn?VI.r:null)/* shown only while sprint is on, always gold */}}
+ kh=[Math.round(P.hp),blink,frz,restCap(),runOn].join('|');
+ if(hudC.vh!==kh){
+  hudC.vh=kh;const cv=$('cvHp'),max=restCap();
+  barRow(cv,frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink,null,runOn?VI.r:null);
+  cv.setAttribute('aria-label','Health '+Math.ceil(P.hp)+' of '+max);
+  if(max<100){const g=cv.getContext('2d');
+   for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
+    g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}}}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of
@@ -519,8 +524,8 @@ function renderBag(){hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class
 /* the player in the inventory: baked from the in-game model, wearing what you wear and holding your tool, in 8
    turns; the arrows under it, a drag across it or the right stick turn it an eighth at a time */
 let portI=0,PORT=null;
-function drawPort(){const cv=$('mPort');if(!cv||!P)return;const tool=P.tool&&PTOOLS.includes(P.tool)?P.tool:'fist',key=tool+'|'+gearK();
- if(!PORT||PORT.key!==key){try{const b=bake([d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
+function drawPort(){const cv=$('mPort');if(!cv||!P)return;const tool=P.tool&&PTOOLS.includes(P.tool)?P.tool:'fist',key=tool+'|'+gearK()+'|'+charKey(P);
+ if(!PORT||PORT.key!==key){try{const b=charBake(P,[d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
  const{img,fw,fh}=PORT;if(cv.width!==fw||cv.height!==fh){cv.width=fw;cv.height=fh}const g=cv.getContext('2d');g.clearRect(0,0,fw,fh);g.drawImage(img,0,portI*fh,fw,fh,0,0,fw,fh)}
 function portTurn(d){portI=((portI+d)%8+8)%8;uiSnd('click');drawPort()}
 /* cairns: each one has a name, asked for when it's set down and changed by tapping it; named cairns show on
@@ -583,7 +588,7 @@ function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=e
  if(WEAR[id]&&!(P.worn||{})[WEAR[id]]){wornMove({w,v:i},'worn',WSLOT.indexOf(WEAR[id]));hbSync();selectIdx(P.sel);renderBag();return}
  const to=w==='hb'?'bag':'hb',j=free(to);if(j<0)return none();
  ivSet(to,j,id);ivSet(w,i,null);nSnd('move_items_inventory',.45);hbSync();selectIdx(P.sel);renderBag()}
-const BAGQ='#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft .res,#mCraft .mkb,#mCraft .rg .hs,#hotbar .hs';
+const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft .res,#mCraft .mkb,#mCraft .rg .hs,#hotbar .hs';
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */

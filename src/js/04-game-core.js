@@ -27,6 +27,39 @@ const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
 const LOOK=(()=>{let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
+/* Reuse the same meshes, animation frames and texture patterns for every outfit.
+   Index zero preserves the original art, including on older saves. */
+const CHAR_COLORS={
+ tone:[['Sunlit','#c48656'],['Ivory','#f4d0ad'],['Sand','#e8ae82'],['Copper','#ac6946'],['Umber','#825036'],['Ebony','#563327']],
+ hairTint:[['Dark brown','#4e3226'],['Black','#272329'],['Chestnut','#875334'],['Auburn','#a3492e'],['Blond','#e3ba6e'],['Gray','#92908a'],['White','#eee5d7']],
+ clothTint:[['Natural hide','#9c7652'],['Ochre','#b74434'],['Clay','#d27738'],['Honey','#d6a83b'],['Moss','#659354'],['Indigo','#4578ae'],['Berry','#925a94'],['Charcoal','#424048'],['Chalk','#ded5bd']]};
+const CHAR_KEYS=Object.keys(CHAR_COLORS),CHAR_MAP=new Map();
+for(const k of CHAR_KEYS)CHAR_COLORS[k].forEach(([,color],i)=>{
+ if(!i)return;
+ const shade=(factor,light=0)=>'#'+color.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*factor+255*light).toString(16).padStart(2,'0')).join('');
+ mat(k+i,[shade(.42),shade(.73),color,shade(.72,.28)],shade(.24))});
+function charStyle(o={}){
+ const s={look:o.look==='woman'?'woman':'man'};
+ for(const k of CHAR_KEYS)s[k]=Number.isInteger(o[k])&&CHAR_COLORS[k][o[k]]?o[k]:0;
+ return s}
+let MY_STYLE=charStyle({look:LOOK}),styleChosen=false;
+try{styleChosen=sessionStorage.getItem('tcJoinStyle')==='1';sessionStorage.removeItem('tcJoinStyle')}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('tcCharacter'));if(s)MY_STYLE=charStyle(s)}catch(e){}
+const charKey=s=>[s.look,s.tone,s.hairTint,s.clothTint].join('/');
+function charPalette(p){
+ if(!p.tone&&!p.hairTint&&!p.clothTint)return null;
+ const s=charStyle(p),key=charKey(s);
+ if(!CHAR_MAP.has(key)){
+  const a=Uint16Array.from(MAT,(_,i)=>i);
+  if(s.tone)a[MI.skin]=MI['tone'+s.tone];
+  if(s.hairTint)a[MI.hair]=MI['hairTint'+s.hairTint];
+  if(s.clothTint){const dye=MI['clothTint'+s.clothTint];
+   if(s.look==='woman')a[MI.buck]=dye;else a[MI.furV]=a[MI.fur]=dye}
+  CHAR_MAP.set(key,a)}
+ return CHAR_MAP.get(key)}
+function charBake(s,frames,dirs){
+ const old=HLOOK;HLOOK=s.look;
+ try{return bake(frames,dirs,{palette:charPalette(s)})}finally{HLOOK=old}}
 /* WSC: how many times wider than the original; BSC: how much bigger each biome region is */
 const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.25,20,66,30,72,96,1.3],
  small:[1.5,1,18,60,26,64,88,1.25],medium:[2,1.35,21,67,29,69,93,1.32],large:[2.35,1.6,23,72,31,74,98,1.38],xl:[2.6,1.8,25,75,32,77,101,1.41]}[WSIZE];
@@ -80,7 +113,7 @@ const SP={
  saber:{hp:24,spd:4,wsp:1.2,dmg:14,aggro:7.5,reach:.8,r:.4,meat:2,wind:.3,cool:1,carn:1,cyc:.32,rcyc:.97,sh:9,kb:.25,hz:18,tr:8,bio:[9,10]}};
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
-const CAUSE={fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
+const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
 const NAMES={wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',mhide:'Mammoth hides',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};

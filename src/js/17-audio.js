@@ -316,7 +316,7 @@ const NPACKF='sfx/n/pack.mp4',NPACK={"arrow_hit":[0.3,0.205],"arrow_tree_hit":[0
 /* small packs of their own, cut the same way: name -> [file, start s, length s]. tarsteps.mp4 holds Tavis's six
    steps through tar, split apart with silence between */
 const SUBP={},TSTEPS=[];[[.25,.5],[1,.46],[1.71,.62],[2.58,.63],[3.46,.48],[4.19,.52]].forEach((o,i)=>{SUBP['tarstep'+i]=['sfx/n/tarsteps.mp4',o[0],o[1]];TSTEPS.push('sfx/n/tarstep'+i+'.mp4')});
-const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>(LOOK==='woman'?'female_':'male_')+k;
+const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>((P?.look||LOOK)==='woman'?'female_':'male_')+k;
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
 function nSnd(k,vol=.5,at,pj=.07){if(!AC||muted)return;sPlay(NS(k),vol*vjit(.12),0,pjit('n'+k,pj)*(k.startsWith('ui_')?UIDEEP:1),0,0,null,at)}
@@ -349,7 +349,7 @@ function loopTick(){if(!AC)return;if(!NPW){NPW=1;sBuf(NPACKF)}if(AC.state!=='run
  if(tv||LOOPS.tarpit)nLoopSet(nLoop('tarpit','amb',null,1),TARV*tv,tv?.6:.8,tp);
  /* catching your breath (the user's loops, by character): fades in below 25 stamina, full while exhausted (stamina
     ran out; it lasts until stamina is back over 30), easing off as you recover; not while drowning or asleep */
- const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=LOOK==='woman'?'breath_f':'breath_m';
+ const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=(P?.look||LOOK)==='woman'?'breath_f':'breath_m';
  for(const k of['breath_m','breath_f'])if(k===bk||LOOPS[k])nLoopSet(nLoop(k,'fx'),k===bk?br*BREATHV*(k==='breath_f'?2:1):0,br>0?.5:1.2)}catch(e){}}
 /* ---------- wings: one flap sound per wingbeat (each time the wing cycle d.wp passes a whole beat while flying and
    flapping). The quetzalcoatlus: deep, slow and heard far off; pterodactyls: light. [range tiles, volume, pitch, longest s]

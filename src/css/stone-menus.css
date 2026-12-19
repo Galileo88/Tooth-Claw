@@ -229,3 +229,34 @@ body.pad #coPCcopy{display:none}
 @media(max-height:460px) and (orientation:landscape){.cgrid{--ch:30px;--pw:142px;--cls:15px;--cvs:14px;--cgs:12px;--cgap:3px;--cgt:6px;--cpx:12px}.crow{gap:6px}.ohd{gap:12px}#optPl .msub.small{font-size:13px}}
 @media(max-height:460px) and (orientation:landscape) and (max-width:760px){.cgrid{--pw:126px;--cls:13px;--cvs:12px;--cpx:8px}.cgrid:not(.c1):not(.c2){grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,.85fr)}#optPl .cocodein{font-size:15px!important;letter-spacing:1px!important}}
 @media(max-height:315px) and (orientation:landscape){.cgrid{--ch:26px}}
+
+/* The editor shares the carved frame, type and buttons with the game menus. */
+#character{background:transparent;box-sizing:border-box;width:min(740px,96vw);max-width:96vw;max-height:96dvh;padding:10px 18px 14px;margin:auto;color:#eee2c8;font:22px/1.1 'Kindlewild',sans-serif;text-shadow:0 2px #211712;overflow:auto;--chip:40px}
+#character::backdrop{background:#100e0bb8}
+#character h2{font:400 46px/1 'Kindlewild',sans-serif;margin:0 0 14px}
+.editBody{display:grid;grid-template-columns:32% 1fr;gap:5%;align-items:stretch}
+.editView{background:#241c167d;box-shadow:inset 0 3px #1f1813,inset 0 -2px #72604c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px}
+#editSprite{width:100%;aspect-ratio:1;image-rendering:pixelated;cursor:grab;touch-action:none}
+.editTurns,.editFoot,.editGender,.swatches,.editLabel{display:flex;gap:8px;align-items:center}
+.editFoot{margin-top:20px}.editFoot .mb,.editGender .mb{flex:1;min-width:0}
+#character .mb{height:var(--chip);padding:0 6px;min-width:0;font-size:inherit}
+.editTurns .mb{width:var(--chip)}
+.editGender span{flex:1}.editLabel{justify-content:space-between;margin:16px 0 7px}
+.editLabel span{color:#d4af80;font-size:.85em}
+.swatches{gap:2%}
+.swatches button{border:2px solid #211a14;padding:0;flex:0 0 9.33%;aspect-ratio:1;background:var(--dye);box-shadow:inset 0 4px #ffffff38,inset 0 -5px #0004;cursor:pointer}
+#character [aria-pressed=true]{outline:3px solid #f3b356;outline-offset:0}
+#character button:focus-visible,body.pad #character button:focus{outline:2px solid #fff4cb;outline-offset:3px}
+#character .swatches [aria-pressed=true]:after{content:"";display:block;margin:auto;width:25%;aspect-ratio:1;background:#fff3d0;box-shadow:0 2px #291c12}
+#newgame .charEdit{height:100%;flex:0 1 var(--pw);font-size:var(--cvs,20px);padding:0}
+#mChar{position:relative}
+#mChar:after{content:"";position:absolute;top:4px;right:4px;background:#f5c06e;width:16px;height:5px;border:2px solid #2e2219;transform:rotate(-45deg);box-shadow:inset 4px 0 #fff1be,inset -3px 0 #9e5531;pointer-events:none}
+@media(max-height:510px),(max-width:760px){
+ #character{width:min(620px,97vw);font-size:17px;padding:4px 12px 7px;--chip:33px;border-width:12px;border-image-width:12px}
+ #character h2{font-size:29px;margin-bottom:7px}.editLabel{margin:8px 0 5px}.editFoot{margin-top:10px}
+ #editSprite{max-width:45vh}.swatches button{max-width:10vh}}
+@media(max-height:365px){
+ #character{font-size:15px;--chip:29px}.editLabel{margin:6px 0 4px}
+ .swatches button{max-width:8.4vh}#editSprite{max-width:40vh}}
+@media(orientation:portrait) and (max-width:560px){
+ .editBody{grid-template-columns:1fr;gap:12px}#editSprite{width:min(35vh,190px)}.editFoot{gap:4px}}

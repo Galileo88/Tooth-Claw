@@ -55,7 +55,7 @@ async function clOpen(id){netStatus('Checking the world…');let doc;
  try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
  if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();coopSync();return}
  
- if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
+ if(doc.size!==WSIZE){try{if(styleChosen)sessionStorage.setItem('tcJoinStyle','1');sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
  if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
  clTake(id,doc)}
 async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
@@ -65,7 +65,7 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
  if(!sv||sv.v!==SV_V){netStatus('That world is from an older version and can no longer be opened.');netUnhold();return}
  /* you, as the world kept you; the last host goes in with the kept characters */
  sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({explored:sv.fog},sv.P);const mine=sv.hpid===NPID&&sv.P?{...sv.P,explored:sv.fog}:sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
- sv.P=mine||{map:1,jrV:2,inv:{},hp:100};sv.fog=mine?.explored||null;delete sv.P.explored;if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
+ sv.P=mine||{map:1,jrV:2,inv:{},hp:100};if(styleChosen||!mine)Object.assign(sv.P,MY_STYLE);sv.fog=mine?.explored||null;delete sv.P.explored;if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
  clRemember({id,nm:sv.hnm||clName(),size:doc.size,day:doc.day});
  BOOT.hold=false;BOOT.loadThen(()=>{svLoadNow(sv);if(!mine&&at){const s=netSpot(at[0],at[1]);P.x=s[0];P.y=s[1];[cam.x,cam.y]=scrF(P)}
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}

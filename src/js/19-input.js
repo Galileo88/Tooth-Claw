@@ -1,5 +1,5 @@
 ------ input ---------- */
-addEventListener('keydown',e=>{if(state==='ending'){endKey(e);return}if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
+addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);return}if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
@@ -102,9 +102,9 @@ function hcTap(t){if(t.dataset.hcm){handMake(t.dataset.hcm);return}if(t.dataset.
 $('mCraft').addEventListener('click',e=>{const t=e.target.closest('[data-hc],[data-hcm]');if(t)hcTap(t)});
 /* turning the player: the arrows, or a drag across the portrait (an eighth of a turn every 28px) */
 $('rotL').addEventListener('click',e=>{portTurn(1);e.currentTarget.blur()});$('rotR').addEventListener('click',e=>{portTurn(-1);e.currentTarget.blur()});
-{const ch=$('mChar');let dg=null;ch.addEventListener('pointerdown',e=>{dg={id:e.pointerId,x:e.clientX};try{ch.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
- ch.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const dx=e.clientX-dg.x;if(Math.abs(dx)>=28){portTurn(dx>0?-1:1);dg.x=e.clientX}});
- const end=e=>{if(dg&&e.pointerId===dg.id)dg=null};ch.addEventListener('pointerup',end);ch.addEventListener('pointercancel',end)}
+{const ch=$('mChar');let dg=null;ch.addEventListener('pointerdown',e=>{dg={id:e.pointerId,x:e.clientX,start:e.clientX,y:e.clientY,moved:false};try{ch.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+ ch.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const dx=e.clientX-dg.x;if(Math.hypot(e.clientX-dg.start,e.clientY-dg.y)>8)dg.moved=true;if(Math.abs(dx)>=28){portTurn(dx>0?-1:1);dg.x=e.clientX}});
+ const end=e=>{if(dg&&e.pointerId===dg.id){const tap=!dg.moved&&e.type==='pointerup';dg=null;if(tap)editOpen()}};ch.addEventListener('pointerup',end);ch.addEventListener('pointercancel',end)}
 function setZoom(z){if(!ZOOMS.includes(z))return;ZOOM=z;try{localStorage.setItem('dinoIsleZoom',z)}catch(e){}resize();r3Resize()}
 function zoomStep(){setZoom(ZOOMS[(ZOOMS.indexOf(ZOOM)+1)%ZOOMS.length]);toast('Zoom '+ZOOM+'x');uiSnd('click')}
 /* ---------- gamepad (standard mapping) ---------- */
@@ -183,7 +183,11 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  /* a screen redrawn under the cursor (the hotbar updating, say) gets its outline back */
  if((state==='bag'||state==='craft')&&inMode==='pad'&&UNAV.el&&!UNAV.el.isConnected)state==='bag'?bagNav(0,0):craftNav(0,0);
  GP.lx=GP.ly=GP.rx=GP.ry=GP.turn=0;GP.act=GP.run=false;
- if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(14))openMap();if(pr(15))openMap('journal');if(pr(12))zoomStep();/* D-pad down: drop what's in your hand, no hold */if(pr(13)&&!placing&&!HOLD)dropSlot('hb',P.sel);
+ if(EDIT){
+  if(nav)editNav(...nav.split(',').map(Number));
+  if(pr(1))editClose(false);else if(pr(9))editClose(true);else if(pr(0))document.activeElement?.click();
+  else if(pr(4)||pr(5))editTurn(pr(4)?-4:4)}
+ else if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(14))openMap();if(pr(15))openMap('journal');if(pr(12))zoomStep();/* D-pad down: drop what's in your hand, no hold */if(pr(13)&&!placing&&!HOLD)dropSlot('hb',P.sel);
   GP.act=b(2);GP.inter=false;if(pr(2))actQ=true;if(pr(7))useQ=true;if(pr(0)){if(placing)actQ=true;else jumpQ=true}GP.run=b(6);if(P&&P.riding){if(pr(10)||pr(6))rowToggle()}else if(pr(10))setRun(!runOn);
   /* Bumpers always change slots. Y rotates the preview while placing. */
   if(placing){if(pr(1))endPlace();else if(pr(3))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
@@ -192,7 +196,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  else if(state==='map'){const pt=t=>mapTab===t?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab(t));/* D-pad left = map, right = journal: the open one closes */if(pr(14))pt('map');else if(pr(15))pt('journal');else if(pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(0)||pr(2))jrTurn();if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
-  if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
+  if(pr(0)){const el=bagNav(0,0);if(el){if(el.id==='mChar')editOpen();else if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
   if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}

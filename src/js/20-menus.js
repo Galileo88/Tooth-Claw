@@ -37,7 +37,7 @@ const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdge
 const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
 function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
 const cgTog=k=>{const o=cgDef(k)[1];return o.length===2&&o.every(([v])=>v===0||v===1)};
-function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
+function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{if(k==='look')return '<div class="crow"><span class="cl">Character</span><button class="mb charEdit" data-character>Edit</button></div>';const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
 function cgVal(k,ng){return k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
 function cgSync(root,ng,lock){if(!root)return;
  for(const e of root.querySelectorAll('[data-pv]')){const k=e.dataset.pv,o=cgDef(k)[1].find(([v])=>String(v)===String(cgVal(k,ng)));if(k[1]==='.'){const n=+cgVal(k,ng);e.innerHTML='<span class="vm">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>'+(o?o[1]:'')}else e.textContent=o?o[1]:''}
@@ -59,7 +59,7 @@ const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
 const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
-function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
+function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=MY_STYLE.look;NG.death=NEWDEATH;ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);

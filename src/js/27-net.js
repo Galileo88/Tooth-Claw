@@ -39,7 +39,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look',...CHAR_KEYS];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -58,7 +58,7 @@ function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.
 /* ---------- hosting ---------- */
 function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
  const code=fixed||[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
- ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.look=LOOK;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
+ ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
   if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();clStart();return}
   const peer=new Peer(NPFX+code);NET.peer=peer;
   peer.on('open',()=>{NET.hTries=0;netStatus('');coopSync();clStart()});peer.on('connection',c=>netAccept(ntWrapPJ(c)));
@@ -133,7 +133,7 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
   const jt=NET.jt=(NET.jt||0)+1;NET.hseen=performance.now();
   const chk=()=>{if(NET.jt!==jt||NET.role!=='joining')return;if(performance.now()-NET.hseen<30000){setTimeout(chk,2000);return}
    netFail(!(NET.hc&&NET.hc.open)?"Couldn't reach the host. Check the code and try again.":NET.wparts?'The world stopped arriving at '+Math.floor(NET.wgot/NET.wparts.length*100)+'%. Try again.':"The host didn't answer. Is their game still open?")};setTimeout(chk,2000);
-  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME})};
+  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:MY_STYLE.look,sz:WSIZE,nm:NNAME})};
   if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
   const peer=new Peer();NET.peer=peer;
   peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>go(w);
@@ -146,7 +146,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){NET.joinChanges=[];
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
    if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
-   try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
+   try{if(styleChosen)sessionStorage.setItem('tcJoinStyle','1');sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
    if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;NET.jt=0;
    const pr=NET.peer;setTimeout(()=>{try{if(pr)pr.destroy()}catch(e){}reloadWith(m.size,LOOK)},250);return}
   if(m.save){NET.jt=0;netStatus("Building your friend's island…");netEnter(m.save);return}
@@ -182,7 +182,7 @@ function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(sa
  BOOT.hold=false;BOOT.loadThen(()=>netEnter2(save))}
 function netEnter2(save){try{netEnter3(save)}catch(e){const m=(e&&e.message)||String(e);setTimeout(()=>{toast("Joining hit a problem: "+m.slice(0,90))},1200);throw e}}
 function netEnter3(save){
- newGame(save);netWReset();P.pnm=NNAME;NET.cloudTry=null;if(WCID)clRemember({id:WCID,nm:save.hnm||'A shared world',size:WSIZE,day:dayN});dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
+ if(styleChosen||!save.P?.look)Object.assign(save.P,MY_STYLE);newGame(save);netWReset();P.pnm=NNAME;NET.cloudTry=null;if(WCID)clRemember({id:WCID,nm:save.hnm||'A shared world',size:WSIZE,day:dayN});dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
  for(const m of NET.joinChanges||[])netWApply(m);NET.joinChanges=null;
  fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
  /* building the world took a while: start the silence clock now and tell the host we're in */
@@ -228,7 +228,7 @@ function netTick(dt){const t=performance.now();
   /* a friend still building the world (slow on a phone) gets two minutes; after that, 10 s of silence drops them */
   for(const w of NET.conns.slice())if(t-w.seen>(w.live?10000:120000)){netDrop(w);try{w.close()}catch(e){}}
   if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;netBackupTick();
-  const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID,look:LOOK})):netPState(p));
+  const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID})):netPState(p));
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
    for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
@@ -265,7 +265,7 @@ function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
  const step=()=>{const k=LKQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H2?)?~(man|woman)$/.exec(k);
-   if(m){HLOOK=m[5];try{MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]==='H2'?2:m[4]?1:0)))}finally{HLOOK=null}}}
+   if(m){HLOOK=m[5];try{MD[k]=m[1]==='row'?model([0,1,2,3,4,5].map(f=>d=>humanM('row',f,6,'paddle',d))):model((m[1].endsWith('spear')?PFS:PF).map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]==='H2'?2:m[4]?1:0)))}finally{HLOOK=null}}}
   if(LKQ.length)setTimeout(step,60);else lkOn=0};setTimeout(step,0)}
 
 /* ================= the world, shared (step 3b) =================
@@ -705,7 +705,7 @@ function netRejoinTry(){const g=NET.mig;if(!g||(NET.role!=='migrating'&&NET.role
  const again=()=>{if(NET.role!=='rejoining')return;try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;
   if(performance.now()-g.t1<g.win)setTimeout(netRejoinTry,2500);else{g.i++;NET.role='migrating';netMigStep()}};
  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>{if(NET.role==='guest')netLost('The host left the game.');else again()};
-  w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME,mig:1,x:nr2(P.x),y:nr2(P.y)})};
+  w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:P.look||LOOK,sz:WSIZE,nm:NNAME,mig:1,x:nr2(P.x),y:nr2(P.y)})};
  if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='rejoining'&&!w.open)again()},2000);return}
  const peer=new Peer();NET.peer=peer;let opened=false;
  peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>{opened=true;go(w)}});

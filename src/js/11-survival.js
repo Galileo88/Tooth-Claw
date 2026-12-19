@@ -1,5 +1,5 @@
 ------ optional survival rules ---------- */
-function survivalDefaults(){return {fullness:100,hydration:100,heat:0,survivalDays:0}}
+function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0}}
 const FOOD_NEEDS={
  berry:[10,10],coco:[15,30],raw:[15,0],meat:[40,0],fish:[10,0],cfish:[35,0],
  egg:[10,0],cegg:[20,0],jerky:[30,0],dfish:[25,0],flatbread:[35,0],broth:[50,40],fbroth:[45,40]};
@@ -9,7 +9,7 @@ function eatNeeds(k){
  P.fullness=Math.min(100,P.fullness+food);P.hydration=Math.min(100,P.hydration+water)}
 function drinkWater(){
  if(WSET.needs)P.hydration=Math.min(100,P.hydration+40);
- P.sta=Math.min(100,P.sta+35);P.fresh=30;P.ex=false}
+ P.sta=Math.min(restCap(),P.sta+35);P.fresh=30;P.ex=false}
 function survivalTip(el,txt){
  if(!WSET.needs)return '';
  const id=el.dataset.id||Object.keys(FOOD_NEEDS).find(k=>hbName(k)===txt);
@@ -18,7 +18,18 @@ function survivalTip(el,txt){
  return (gain[0]?' · Food +'+gain[0]+'%':'')+(gain[1]?' · Water +'+gain[1]+'%':'')}
 const lowNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=10;
 const emptyNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=0;
+function restCap(){
+ const d=WSET.needs?P.awakeDays||0:0;
+ return d>=3-1e-9?50:d>=2-1e-9?75:100}
+function restTick(dt){
+ if(!WSET.needs)return;
+ const old=restCap(),before=P.awakeDays||0;P.awakeDays=Math.min(3,(P.awakeDays||0)+dt/CYCLE);
+ const cap=restCap();
+ if(before<1.6&&P.awakeDays>=1.6&&cap===100)toast('Sleep tonight to keep full health and stamina');
+ if(old!==cap)toast('Sleep needed. Health and stamina limited to '+cap+'%');
+ P.hp=Math.min(P.hp,cap);P.sta=Math.min(P.sta,cap)}
 function syncSurvival(){
+ if(!WSET.needs)P.awakeDays=0;
  if(!WSET.temp){P.heat=0;if(!WSET.legacyCold)P.chill=0}
  if(!WSET.needs||!WSET.temp)P.survivalDays=0}
 function spendNeeds(dt,effort){
@@ -28,10 +39,12 @@ function spendNeeds(dt,effort){
  P.fullness=Math.max(0,P.fullness-50*days*effort*(1+P.chill*.5));
  P.hydration=Math.max(0,P.hydration-100*days*effort*(1+P.heat*.75))}
 function survivalSleep(seconds){
+ P.awakeDays=0;
  if(WSET.temp)P.chill=P.heat=0;
  spendNeeds(seconds,.25)}
 function survivalTick(dt,biome,running){
  if(!P.alive)return;
+ restTick(dt);
  if(P.warmT>0)P.warmT-=dt;
  if(WSET.temp||WSET.legacyCold){
   const fire=nearFire(P.x,P.y,3.2)||(P.tool==='torch'&&!P.swim)||P.warmT>0;
@@ -67,43 +80,49 @@ function survivalTick(dt,biome,running){
  spendNeeds(dt,exerting?1.5:P.mv?1:P.sit?.4:.65);
  if(emptyNeeds())hurtP(dt*((P.fullness<=0?.35:0)+(P.hydration<=0?.55:0)),P.hydration<=0?'thirst':'hunger')}
 
-/* White chalk symbols stay fixed while the outer ring wipes from noon. */
-const survivalSymbols={
- Food:'M28 13Q32 12 35 13L35 22C44 16 52 23 50 34C49 44 40 49 31 43C26 40 24 43 24 51L17 51Q17 30 29 35Q36 32 31 28Q26 26 28 13Z',
- Water:'M32 12C29 19 19 30 21 40Q23 51 32 51Q44 50 43 37C42 29 36 19 32 12Z',
- Temperature:'M27 37V18A5 5 0 0 1 37 18V37A9 9 0 1 1 27 37Z'};
-function survivalRing(name){
- return '<svg viewBox="0 0 64 64" role="img">'+
-  '<circle cx="32" cy="32" r="31" fill="#211e1b" fill-opacity=".89"/>'+
-  '<g fill="none" stroke-width="6"><circle cx="32" cy="32" r="27" stroke="#514d46"/>'+
-  '<circle class="wipe" cx="32" cy="32" r="27" transform="rotate(-90 32 32)" pathLength="100" stroke-dasharray="100 100" stroke="currentColor"/></g>'+
-  '<path class="symbol" d="'+survivalSymbols[name]+'" fill="#fffaf0" stroke="#100e0c" stroke-width="1.2"/></svg>'}
+/* A 25px dial. Cache the pixel geometry once; only repaint a changed dial.
+   The outside track wipes clockwise from twelve, with hatched pixels for lost capacity. */
+const dialGlyph={
+ Stamina:['......##...','.....##....','....###....','...###.....','..########.','.########..','.....###...','....###....','....##.....','...##......','..#........'],
+ Food:['...##......','...##......','...##..##..','...######+.','....#####+.','.....#####.','..#######..','.##..###...','.##........','.##........','...........'],
+ Water:['.....#.....','....###....','....###....','...#####...','..#######..','..#+#####..','.##+######.','.##++#####.','..#######..','...#####...','...........'],
+ Temperature:['....###....','....#+#....','....#+#.##.','....###....','....###.##.','....###....','...#####...','..##+####..','..#######..','...#####...','....###....'],
+ Sleep:['....###....','..####.....','.####......','.###....+..','####...+++.', '####....+..','####.......','.####.....#','.#########.','..#######..','....###....']};
+const dialPixels=[];
+for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
+ const r=Math.hypot(x,y);if(r>12.5)continue;
+ dialPixels.push([x+12,y+12,r,(Math.atan2(x,-y)/TAU+1)%1*100])}
+function paintDial(cv,name,value,color,limit=100,warning=false){
+ const g=cv.getContext('2d');g.clearRect(0,0,25,25);
+ for(const [x,y,r,a] of dialPixels){
+  let ink=r>=11.6||r<8.6&&r>=7.6?'#16110e':r<7.6?(y<12?'#40372f':'#302721'):
+   a>=limit?((x+y)%4<2?'#211b17':'#735044'):a>=value?'#635749':color;
+  g.fillStyle=ink;g.fillRect(x,y,1,1);
+  if(r>=8.6&&r<11.6&&a<value&&(r>10.6||r<9.4)){
+   g.fillStyle=r>10.6?'#fff7d94f':'#24140e55';g.fillRect(x,y,1,1)}}
+ const glyph=dialGlyph[name];
+ for(let pass=0;pass<2;pass++)glyph.forEach((row,y)=>{
+  for(let x=0;x<row.length;x++)if(row[x]!=='.'){
+   g.fillStyle=!pass?'#130f0c':row[x]==='+'?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
+   g.fillRect(x+7,y+(pass?7:8),1,1)}})}
 function drawSurvival(){
- const food=WSET.needs?Math.ceil(P.fullness):-1,water=WSET.needs?Math.ceil(P.hydration):-1;
- const temp=WSET.temp?Math.trunc((P.heat-P.chill)*100):null;
- const key=food+'|'+water+'|'+temp;
- if(hudC.survival===key)return;
- hudC.survival=key;
- const box=$('survival'),mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ const box=$('survival'),cap=restCap(),temp=Math.round((P.heat-P.chill)*100);
+ const rows=[['Stamina',Math.ceil(P.sta),'#b5df56',cap]];
+ if(WSET.needs)rows.push(['Food',Math.ceil(P.fullness),'#e9ac43'],['Water',Math.ceil(P.hydration),'#58bdee']);
+ if(WSET.temp)rows.push(['Temperature',100-Math.abs(temp),temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2']);
+ if(WSET.needs)rows.push(['Sleep',Math.max(0,Math.ceil(100-50*P.awakeDays)),'#b2a1ea']);
+ const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
  if(hudC.survivalMode!==mode){
-  hudC.survivalMode=mode;box.hidden=!mode;
-  box.innerHTML=(WSET.needs?survivalRing('Food')+survivalRing('Water'):'')+(WSET.temp?survivalRing('Temperature'):'')}
- let i=0;
- function meter(label,value,color,critical){
-  const svg=box.children[i++];
-  svg.setAttribute('aria-label',label);svg.style.color=color;
-  svg.classList.toggle('critical',critical);
-  const arc=svg.querySelector('.wipe');
-  // Changing between neutral and exposure must not animate through a false extreme.
-  const neutral=label==='Comfortable';
-  arc.style.transitionProperty=neutral||svg.dataset.neutral==='1'?'none':'';
-  svg.dataset.neutral=neutral?'1':'0';
-  arc.setAttribute('stroke-dashoffset',100-value)}
- function need(name,value,color){
-  meter(name+' '+value+'%',value,value<=10?'#ff6147':value<=30?'#ffac52':color,value<=10)}
- if(WSET.needs){need('Food',food,'#efbc52');need('Water',water,'#65cafa')}
- if(WSET.temp){
-  const n=Math.abs(temp),kind=temp<0?'Cold':'Heat';
-  meter(n?kind+' '+n+'%':'Comfortable',n||100,temp<0?'#91ddff':temp>0?'#ff8d44':'#e9e2ce',n>=90)}}
+  hudC.survivalMode=mode;box.hidden=false;box.replaceChildren();
+  hudC.dials=rows.map(([name])=>{
+   const cv=document.createElement('canvas');cv.width=cv.height=25;cv.setAttribute('role','img');box.appendChild(cv);return cv})}
+ rows.forEach(([name,v,color,max=100],i)=>{
+  const cv=hudC.dials[i],climate=name==='Temperature';
+  const key=v+'|'+color+'|'+max+'|'+cap;if(cv.dataset.dial===key)return;
+  cv.dataset.dial=key;const critical=v<=10;
+  const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):
+   name+' '+v+'%'+(max<100?' of '+max+'% maximum':'');
+  cv.setAttribute('aria-label',label);cv.title=label;cv.classList.toggle('critical',critical);
+  paintDial(cv,name,v,climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical)})}
 
 /* ----

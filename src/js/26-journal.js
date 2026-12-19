@@ -533,16 +533,16 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
 /* one height for the whole top row: health+stamina, compass, map button, clock and (touch) pause. The height is the
    bars' own CSS size (PC) or 50 px on touch (the clock's own size there; an easy tap); each canvas keeps its shape, so widths follow. */
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
- for(const e of [$('cvHp'),$('cvSta'),$('cmp'),$('clock')])e.style.width=e.style.height='';
+ for(const e of [$('cvHp'),$('cmp'),$('clock')])e.style.width=e.style.height='';
  for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
- const hp=$('cvHp').getBoundingClientRect(),st=$('cvSta').getBoundingClientRect(),gap=st.top-hp.bottom,T=Math.round(h.getBoundingClientRect().top);
- const H=H0||Math.round(document.body.classList.contains('touch')?50:st.bottom-hp.top);
+ const hp=$('cvHp').getBoundingClientRect(),gap=parseFloat(getComputedStyle(v).rowGap)||4,T=Math.round(h.getBoundingClientRect().top);
+ const H=H0||Math.round(document.body.classList.contains('touch')?50:2*hp.height+gap);
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
     padding stayed full size and squeezed the clock into a small window in a big panel */
  if(document.body.classList.contains('touch')){const bw=Math.max(4,Math.min(7,Math.round(H*.14)))+'px';for(const e of [h,c]){e.style.borderWidth=e.style.borderImageWidth=bw;e.style.padding='1px 2px'}}
- const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);fitC($('cvSta'),vh);v.style.gap=Math.max(0,H-2*vh)+'px';
+ const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);v.style.setProperty('--vitalWidth',Math.round($('cvHp').getBoundingClientRect().width*81/95)+'px');v.style.gap=Math.max(0,H-2*vh)+'px';
  if(c.offsetWidth)fitC($('cmp'),$('cmp').offsetHeight+H-c.offsetHeight);
  fitC($('clock'),$('clock').offsetHeight+H-h.offsetHeight);
  v.style.top=c.style.top=h.style.top=T+'px';

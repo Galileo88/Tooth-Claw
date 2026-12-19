@@ -255,7 +255,7 @@ function bake(fns,dirs,o={}){
   NX=new Float32Array(n),NY=new Float32Array(n),NZ=new Float32Array(n),DI=new Float32Array(n),SG=new Int16Array(n),TX=new Float32Array(n),TY=new Float32Array(n),TZ=new Float32Array(n),BR=o.blur|0,SGM=o.sg||{},CGM=o.cg||{};
  for(let di=0;di<nd;di++){eyes.push([]);marks.push([]);bb.push([]);
   for(let fi=0;fi<nf;fi++){const V=views[di][fi];DZ.fill(-1e9);MT.fill(-1);DC.fill(0);
-   for(const q of V.pr){const{p,c,Q,Rv}=q,r=p.r,d0=Q[2],d1=Q[5],d2=Q[8],A=d0*d0+d1*d1+d2*d2,mi0=MI[p.m];
+   for(const q of V.pr){const{p,c,Q,Rv}=q,r=p.r,d0=Q[2],d1=Q[5],d2=Q[8],A=d0*d0+d1*d1+d2*d2,mi0=o.palette?o.palette[MI[p.m]]:MI[p.m];
     const xa=Math.max(0,Math.floor(c[0]+ax-q.hx)),xb=Math.min(fw-1,Math.ceil(c[0]+ax+q.hx)),ya=Math.max(0,Math.floor(c[1]+ay-q.hy)),yb=Math.min(fh-1,Math.ceil(c[1]+ay+q.hy));
     for(let y=ya;y<=yb;y++){const oy=y+.5-ay-c[1];
      for(let x=xa;x<=xb;x++){const ox=x+.5-ax-c[0],o0=Q[0]*ox+Q[1]*oy,o1=Q[3]*ox+Q[4]*oy,o2=Q[6]*ox+Q[7]*oy,

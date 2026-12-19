@@ -214,7 +214,7 @@ body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
 <div id="lmCard" class="ui" aria-live="polite"><p class="k"></p><h3></h3></div>
 <div id="ftCard" class="ui" aria-live="polite"><img alt=""><div><p class="k">Achievement</p><h3></h3><p class="d"></p></div></div>
 <div id="hbName" class="ui" aria-live="polite"></div>
-<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><canvas id="cvSta" width="95" height="9" role="img" aria-label="Stamina"></canvas><div id="survival" hidden></div><div id="tribe" hidden></div></div>
+<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><div id="survival" hidden></div><div id="tribe" hidden></div></div>
 <div id="hotbar" class="ui pn" role="toolbar" aria-label="Hotbar"></div>
 <button id="bBag" class="sq ui touchonly">Bag</button>
 <div id="pick" class="ui pn" aria-live="polite"></div>
@@ -338,15 +338,12 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
-#survival{display:flex;gap:5px;align-self:flex-start;pointer-events:none}
+#survival{display:flex;width:var(--vitalWidth,162px);justify-content:flex-start;gap:3.75%;pointer-events:none;align-self:flex-start}
 #survival[hidden]{display:none}
-#survival svg{width:clamp(34px,4vw,52px);height:auto;filter:drop-shadow(0 1px 1px #151009)}
-body.touch #survival svg{width:clamp(29px,8vh,40px)}
-#survival .critical .symbol{fill:currentColor}
+#vitals #survival canvas{display:block;width:17%;height:auto;aspect-ratio:1;image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
- #survival .wipe{transition:stroke-dashoffset .35s linear}
- #survival .critical .symbol{animation:survivalPulse 1.3s ease-in-out infinite}
- @keyframes survivalPulse{50%{opacity:.56}}}
+ #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
+ @keyframes survivalPulse{50%{filter:brightness(1.4)}}}
 /* your tribe, under the health and stamina */
 #tribe{grid-column:1/-1;display:flex;flex-direction:column;gap:1px;margin-top:4px;font-size:15px;line-height:1.15;color:#efe6d0;text-shadow:2px 2px 0 #1e140a,0 0 3px #000;pointer-events:none}
 #tribe b{color:var(--gold);font-size:16px;letter-spacing:.5px}#tribe span{padding-left:8px}#tribe .dn{color:#ff7a6a}
@@ -694,6 +691,20 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <p id="best" class="msub small"></p>
   </div>
 </section>
+<dialog id="character" class="tablet" aria-labelledby="editTitle">
+ <h2 id="editTitle">Character</h2>
+ <div class="editBody">
+  <div class="editView">
+   <canvas id="editSprite" width="44" height="44" aria-label="Character preview. Drag to rotate."></canvas>
+   <div class="editTurns"><button class="mb" data-turn="-1" aria-label="Turn left">&#9664;</button><button class="mb" data-turn="1" aria-label="Turn right">&#9654;</button></div>
+  </div>
+  <div class="editOptions">
+   <div class="editGender"><span>Gender</span><button class="mb" data-look="man">Man</button><button class="mb" data-look="woman">Woman</button></div>
+   <div id="editColors"></div>
+  </div>
+ </div>
+ <div class="editFoot"><button class="mb" id="editCancel">Back</button><button class="mb" id="editRandom">Randomize</button><button class="mb sel" id="editDone">Done</button></div>
+</dialog>
 <section id="newgame" class="ov menu">
   <div class="tablet mpanel">
     <h2>New Game</h2>
@@ -707,7 +718,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <h2>Multiplayer</h2>
     <div id="coBody" class="mbody mscroll"></div>
     <p id="coSt" class="msub cost"></p>
-    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button><button class="mb" data-character style="flex:1">Character</button></div>
   </div>
 </section>
 <section id="friends" class="ov menu">
@@ -715,7 +726,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <h2 class="hrow">Friends<button class="ptag" data-ptag aria-label="Your tag. Tap to copy it."></button></h2>
     <div id="frBody" class="mbody mscroll"></div>
     <p class="msub cost"></p>
-    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button><button class="mb" data-character style="flex:1">Character</button></div>
   </div>
 </section>
 <section id="join" class="ov menu">
@@ -723,7 +734,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <h2>Join World</h2>
     <div id="joinBody" class="mbody mscroll"></div>
     <p class="msub cost"></p>
-    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button></div>
+    <div class="mrow"><button class="mb" data-back style="flex:1">Back</button><button class="mb" data-character style="flex:1">Character</button></div>
   </div>
 </section>
 <section id="ach" class="ov menu">
@@ -803,7 +814,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <button id="ivClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
     <div class="mcw">
       <div id="wornCol"><p class="lbl">Worn</p><div id="mWorn" class="g1"></div></div>
-      <div id="charCol"><p class="lbl"></p><div class="pc"><div class="hs ptb" id="mChar" aria-label="Your character: drag to turn"><canvas id="mPort" width="1" height="1"></canvas></div><div class="rot"><button class="sq" id="rotL" aria-label="Turn left"><svg viewBox='0 0 10 10' aria-hidden='true'><polygon points='7,1 2,5 7,9' fill='#e8d8b8' stroke='#000' stroke-width='.8'/></svg></button><button class="sq" id="rotR" aria-label="Turn right"><svg viewBox='0 0 10 10' aria-hidden='true'><polygon points='3,1 8,5 3,9' fill='#e8d8b8' stroke='#000' stroke-width='.8'/></svg></button></div></div></div>
+      <div id="charCol"><p class="lbl"></p><div class="pc"><div class="hs ptb" id="mChar" role="button" tabindex="0" aria-label="Edit character or drag to turn"><canvas id="mPort" width="1" height="1"></canvas></div><div class="rot"><button class="sq" id="rotL" aria-label="Turn left"><svg viewBox='0 0 10 10' aria-hidden='true'><polygon points='7,1 2,5 7,9' fill='#e8d8b8' stroke='#000' stroke-width='.8'/></svg></button><button class="sq" id="rotR" aria-label="Turn right"><svg viewBox='0 0 10 10' aria-hidden='true'><polygon points='3,1 8,5 3,9' fill='#e8d8b8' stroke='#000' stroke-width='.8'/></svg></button></div></div></div>
       <div id="bagCol"><p id="bagLbl" class="lbl">Bag</p><div id="mBag" class="g4"></div></div>
       <div id="boxCol" class="aK" hidden><p class="lbl">Basket</p><div id="mBox" class="g4"></div></div>
       <div id="craftCol" class="aK"><p class="lbl">Craft</p><div id="mCraft" class="kg"></div></div>
@@ -1103,7 +1114,7 @@ function bake(fns,dirs,o={}){
   NX=new Float32Array(n),NY=new Float32Array(n),NZ=new Float32Array(n),DI=new Float32Array(n),SG=new Int16Array(n),TX=new Float32Array(n),TY=new Float32Array(n),TZ=new Float32Array(n),BR=o.blur|0,SGM=o.sg||{},CGM=o.cg||{};
  for(let di=0;di<nd;di++){eyes.push([]);marks.push([]);bb.push([]);
   for(let fi=0;fi<nf;fi++){const V=views[di][fi];DZ.fill(-1e9);MT.fill(-1);DC.fill(0);
-   for(const q of V.pr){const{p,c,Q,Rv}=q,r=p.r,d0=Q[2],d1=Q[5],d2=Q[8],A=d0*d0+d1*d1+d2*d2,mi0=MI[p.m];
+   for(const q of V.pr){const{p,c,Q,Rv}=q,r=p.r,d0=Q[2],d1=Q[5],d2=Q[8],A=d0*d0+d1*d1+d2*d2,mi0=o.palette?o.palette[MI[p.m]]:MI[p.m];
     const xa=Math.max(0,Math.floor(c[0]+ax-q.hx)),xb=Math.min(fw-1,Math.ceil(c[0]+ax+q.hx)),ya=Math.max(0,Math.floor(c[1]+ay-q.hy)),yb=Math.min(fh-1,Math.ceil(c[1]+ay+q.hy));
     for(let y=ya;y<=yb;y++){const oy=y+.5-ay-c[1];
      for(let x=xa;x<=xb;x++){const ox=x+.5-ax-c[0],o0=Q[0]*ox+Q[1]*oy,o1=Q[3]*ox+Q[4]*oy,o2=Q[6]*ox+Q[7]*oy,
@@ -3012,6 +3023,39 @@ const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
 const LOOK=(()=>{let s=null;try{const m=/look=(man|woman)/.exec(location.hash);s=m?m[1]:localStorage.getItem('dinoIsleLook')}catch(e){}return s==='woman'?'woman':'man'})();
+/* Reuse the same meshes, animation frames and texture patterns for every outfit.
+   Index zero preserves the original art, including on older saves. */
+const CHAR_COLORS={
+ tone:[['Sunlit','#c48656'],['Ivory','#f4d0ad'],['Sand','#e8ae82'],['Copper','#ac6946'],['Umber','#825036'],['Ebony','#563327']],
+ hairTint:[['Dark brown','#4e3226'],['Black','#272329'],['Chestnut','#875334'],['Auburn','#a3492e'],['Blond','#e3ba6e'],['Gray','#92908a'],['White','#eee5d7']],
+ clothTint:[['Natural hide','#9c7652'],['Ochre','#b74434'],['Clay','#d27738'],['Honey','#d6a83b'],['Moss','#659354'],['Indigo','#4578ae'],['Berry','#925a94'],['Charcoal','#424048'],['Chalk','#ded5bd']]};
+const CHAR_KEYS=Object.keys(CHAR_COLORS),CHAR_MAP=new Map();
+for(const k of CHAR_KEYS)CHAR_COLORS[k].forEach(([,color],i)=>{
+ if(!i)return;
+ const shade=(factor,light=0)=>'#'+color.slice(1).match(/../g).map(c=>Math.round(parseInt(c,16)*factor+255*light).toString(16).padStart(2,'0')).join('');
+ mat(k+i,[shade(.42),shade(.73),color,shade(.72,.28)],shade(.24))});
+function charStyle(o={}){
+ const s={look:o.look==='woman'?'woman':'man'};
+ for(const k of CHAR_KEYS)s[k]=Number.isInteger(o[k])&&CHAR_COLORS[k][o[k]]?o[k]:0;
+ return s}
+let MY_STYLE=charStyle({look:LOOK}),styleChosen=false;
+try{styleChosen=sessionStorage.getItem('tcJoinStyle')==='1';sessionStorage.removeItem('tcJoinStyle')}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('tcCharacter'));if(s)MY_STYLE=charStyle(s)}catch(e){}
+const charKey=s=>[s.look,s.tone,s.hairTint,s.clothTint].join('/');
+function charPalette(p){
+ if(!p.tone&&!p.hairTint&&!p.clothTint)return null;
+ const s=charStyle(p),key=charKey(s);
+ if(!CHAR_MAP.has(key)){
+  const a=Uint16Array.from(MAT,(_,i)=>i);
+  if(s.tone)a[MI.skin]=MI['tone'+s.tone];
+  if(s.hairTint)a[MI.hair]=MI['hairTint'+s.hairTint];
+  if(s.clothTint){const dye=MI['clothTint'+s.clothTint];
+   if(s.look==='woman')a[MI.buck]=dye;else a[MI.furV]=a[MI.fur]=dye}
+  CHAR_MAP.set(key,a)}
+ return CHAR_MAP.get(key)}
+function charBake(s,frames,dirs){
+ const old=HLOOK;HLOOK=s.look;
+ try{return bake(frames,dirs,{palette:charPalette(s)})}finally{HLOOK=old}}
 /* WSC: how many times wider than the original; BSC: how much bigger each biome region is */
 const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.25,20,66,30,72,96,1.3],
  small:[1.5,1,18,60,26,64,88,1.25],medium:[2,1.35,21,67,29,69,93,1.32],large:[2.35,1.6,23,72,31,74,98,1.38],xl:[2.6,1.8,25,75,32,77,101,1.41]}[WSIZE];
@@ -3065,7 +3109,7 @@ const SP={
  saber:{hp:24,spd:4,wsp:1.2,dmg:14,aggro:7.5,reach:.8,r:.4,meat:2,wind:.3,cool:1,carn:1,cyc:.32,rcyc:.97,sh:9,kb:.25,hz:18,tr:8,bio:[9,10]}};
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
-const CAUSE={fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
+const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
 const NAMES={wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',mhide:'Mammoth hides',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
@@ -4830,7 +4874,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
-function mkP(){const p={feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
+function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):3;reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
@@ -6093,7 +6137,7 @@ function setTool(t){if(t==='fist'){return}P.tool=t;const i=P.slots.indexOf(t);if
 /* no +Health / +Stamina over your head when you eat or drink: the HUD bars show it */
 function eatItem(k){const I=P.inv;if(!(I[k]>0))return;if(P.swim){toast("Can't eat while swimming");return}I[k]--;const F={berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6],cegg:[20,12],fish:[3,0],cfish:[24,4],jerky:[42,10],dfish:[32,12],flatbread:[22,15],broth:[26,30],fbroth:[24,30]}[k];
   if(k==='broth'||k==='fbroth'){P.chill=0;P.warmT=120;ftext(P.x,P.y-.3,'Warm','#ffc27a',34)}
- eatNeeds(k);P.hp=Math.min(100,P.hp+F[0]);if(F[1])P.sta=Math.min(100,P.sta+F[1]);
+ eatNeeds(k);P.hp=Math.min(restCap(),P.hp+F[0]);if(F[1])P.sta=Math.min(restCap(),P.sta+F[1]);
  if(k==='raw'||k==='fish')toast('Should have cooked that');else if(k==='egg')toast('Raw egg: better cooked');pSnd('player_eating');updInv()}
 /* one action button (F / click, X on a pad, Use on touch): it gathers or picks up what's in front of you, otherwise uses what you hold */
 /* the Use button works whatever is in front of you (pick up, skin, cut grass, drink, open...) whatever you hold, and
@@ -6108,7 +6152,7 @@ const foodHeld=()=>!!FOODS[held()];
 const EAT_T=1.25,EAT_B=.36,DROP_MAX=120;
 function startEat(k){if(!(P.inv[k]>0))return;if(P.swim){toast(k==='heal'?"Can't do that while swimming":"Can't eat while swimming");P.cd=.4;return}P.eat=EAT_T;P.eatK=k;P.eatDone=0;P.cd=EAT_T}
 function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.eatDone)){P.eat=0;return}const u=1-P.eat/EAT_T;
- if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(100,P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
+ if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(restCap(),P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
  P.eat=Math.max(0,P.eat-dt)}
 const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
@@ -6156,7 +6200,7 @@ function act(){const id=held()||'fist';
  slash();P.cd=.25;swingSta([0,0,.25])}
 /* fighting costs stamina: 4 a swing at a creature or at the air (not when working a tree, rock or
    bush), and the bar stops refilling for a second after each. With too little left you still swing, at half speed */
-let DISC_T=0;const SWING_STA=4;function swingSta(w){if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
+let DISC_T=0;const SWING_STA=4;function swingSta(w){if(WSET.needs&&P.ex&&!staInf()&&P.sta<SWING_STA)hurtP(1,'exhaustion');if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
 const torchPickup=p=>p.fuel>0?'torch':'wood';
 const LBL={tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
@@ -6538,7 +6582,7 @@ function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
  P.row=1;P.x=P.rx;P.y=P.ry;P.ang=P.ra;/* you turn to face the way the boat points; the boat never flips round (dg293) */uiSnd('click')}
-function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
+function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=restCap();P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
@@ -6567,7 +6611,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
  else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite stamina); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
-  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1)*(lowNeeds()?.5:1))}
+  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(restCap(),P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1)*(lowNeeds()?.5:1))}
  if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.
@@ -6605,7 +6649,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  
  /* on your own you heal slowly (full in about 33 minutes), so food matters; sitting or resting by a lit fire heals
    three times as fast */
-  if(P.alive&&P.hp<100&&!(P.chill>0||P.heat>=1||emptyNeeds()))P.hp=Math.min(100,P.hp+dt*(P.sit||nearFire(P.x,P.y,2.4,1)?.15:.05));
+  if(P.alive&&P.hp<restCap()&&!(P.chill>0||P.heat>=1||emptyNeeds()))P.hp=Math.min(restCap(),P.hp+dt*(P.sit||nearFire(P.x,P.y,2.4,1)?.15:.05));
   /* unlock triggers that come from the world (see UNL in 16) */
   {const D=P.did||(P.did={});if(P.chill>0)D.cold=1;if(((WXK[WX.kind]||{}).rain||0)>.2)D.rain=1;if((DISC_T+=dt)>1){DISC_T=0;discover()}}
  const f=nearFire(P.x,P.y,1.8,1);
@@ -6628,7 +6672,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(drops.some(o=>o.got))drops=drops.filter(o=>!o.got)}
 
 /* ---------- optional survival rules ---------- */
-function survivalDefaults(){return {fullness:100,hydration:100,heat:0,survivalDays:0}}
+function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0}}
 const FOOD_NEEDS={
  berry:[10,10],coco:[15,30],raw:[15,0],meat:[40,0],fish:[10,0],cfish:[35,0],
  egg:[10,0],cegg:[20,0],jerky:[30,0],dfish:[25,0],flatbread:[35,0],broth:[50,40],fbroth:[45,40]};
@@ -6638,7 +6682,7 @@ function eatNeeds(k){
  P.fullness=Math.min(100,P.fullness+food);P.hydration=Math.min(100,P.hydration+water)}
 function drinkWater(){
  if(WSET.needs)P.hydration=Math.min(100,P.hydration+40);
- P.sta=Math.min(100,P.sta+35);P.fresh=30;P.ex=false}
+ P.sta=Math.min(restCap(),P.sta+35);P.fresh=30;P.ex=false}
 function survivalTip(el,txt){
  if(!WSET.needs)return '';
  const id=el.dataset.id||Object.keys(FOOD_NEEDS).find(k=>hbName(k)===txt);
@@ -6647,7 +6691,18 @@ function survivalTip(el,txt){
  return (gain[0]?' · Food +'+gain[0]+'%':'')+(gain[1]?' · Water +'+gain[1]+'%':'')}
 const lowNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=10;
 const emptyNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=0;
+function restCap(){
+ const d=WSET.needs?P.awakeDays||0:0;
+ return d>=3-1e-9?50:d>=2-1e-9?75:100}
+function restTick(dt){
+ if(!WSET.needs)return;
+ const old=restCap(),before=P.awakeDays||0;P.awakeDays=Math.min(3,(P.awakeDays||0)+dt/CYCLE);
+ const cap=restCap();
+ if(before<1.6&&P.awakeDays>=1.6&&cap===100)toast('Sleep tonight to keep full health and stamina');
+ if(old!==cap)toast('Sleep needed. Health and stamina limited to '+cap+'%');
+ P.hp=Math.min(P.hp,cap);P.sta=Math.min(P.sta,cap)}
 function syncSurvival(){
+ if(!WSET.needs)P.awakeDays=0;
  if(!WSET.temp){P.heat=0;if(!WSET.legacyCold)P.chill=0}
  if(!WSET.needs||!WSET.temp)P.survivalDays=0}
 function spendNeeds(dt,effort){
@@ -6657,10 +6712,12 @@ function spendNeeds(dt,effort){
  P.fullness=Math.max(0,P.fullness-50*days*effort*(1+P.chill*.5));
  P.hydration=Math.max(0,P.hydration-100*days*effort*(1+P.heat*.75))}
 function survivalSleep(seconds){
+ P.awakeDays=0;
  if(WSET.temp)P.chill=P.heat=0;
  spendNeeds(seconds,.25)}
 function survivalTick(dt,biome,running){
  if(!P.alive)return;
+ restTick(dt);
  if(P.warmT>0)P.warmT-=dt;
  if(WSET.temp||WSET.legacyCold){
   const fire=nearFire(P.x,P.y,3.2)||(P.tool==='torch'&&!P.swim)||P.warmT>0;
@@ -6696,44 +6753,50 @@ function survivalTick(dt,biome,running){
  spendNeeds(dt,exerting?1.5:P.mv?1:P.sit?.4:.65);
  if(emptyNeeds())hurtP(dt*((P.fullness<=0?.35:0)+(P.hydration<=0?.55:0)),P.hydration<=0?'thirst':'hunger')}
 
-/* White chalk symbols stay fixed while the outer ring wipes from noon. */
-const survivalSymbols={
- Food:'M28 13Q32 12 35 13L35 22C44 16 52 23 50 34C49 44 40 49 31 43C26 40 24 43 24 51L17 51Q17 30 29 35Q36 32 31 28Q26 26 28 13Z',
- Water:'M32 12C29 19 19 30 21 40Q23 51 32 51Q44 50 43 37C42 29 36 19 32 12Z',
- Temperature:'M27 37V18A5 5 0 0 1 37 18V37A9 9 0 1 1 27 37Z'};
-function survivalRing(name){
- return '<svg viewBox="0 0 64 64" role="img">'+
-  '<circle cx="32" cy="32" r="31" fill="#211e1b" fill-opacity=".89"/>'+
-  '<g fill="none" stroke-width="6"><circle cx="32" cy="32" r="27" stroke="#514d46"/>'+
-  '<circle class="wipe" cx="32" cy="32" r="27" transform="rotate(-90 32 32)" pathLength="100" stroke-dasharray="100 100" stroke="currentColor"/></g>'+
-  '<path class="symbol" d="'+survivalSymbols[name]+'" fill="#fffaf0" stroke="#100e0c" stroke-width="1.2"/></svg>'}
+/* A 25px dial. Cache the pixel geometry once; only repaint a changed dial.
+   The outside track wipes clockwise from twelve, with hatched pixels for lost capacity. */
+const dialGlyph={
+ Stamina:['......##...','.....##....','....###....','...###.....','..########.','.########..','.....###...','....###....','....##.....','...##......','..#........'],
+ Food:['...##......','...##......','...##..##..','...######+.','....#####+.','.....#####.','..#######..','.##..###...','.##........','.##........','...........'],
+ Water:['.....#.....','....###....','....###....','...#####...','..#######..','..#+#####..','.##+######.','.##++#####.','..#######..','...#####...','...........'],
+ Temperature:['....###....','....#+#....','....#+#.##.','....###....','....###.##.','....###....','...#####...','..##+####..','..#######..','...#####...','....###....'],
+ Sleep:['....###....','..####.....','.####......','.###....+..','####...+++.', '####....+..','####.......','.####.....#','.#########.','..#######..','....###....']};
+const dialPixels=[];
+for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
+ const r=Math.hypot(x,y);if(r>12.5)continue;
+ dialPixels.push([x+12,y+12,r,(Math.atan2(x,-y)/TAU+1)%1*100])}
+function paintDial(cv,name,value,color,limit=100,warning=false){
+ const g=cv.getContext('2d');g.clearRect(0,0,25,25);
+ for(const [x,y,r,a] of dialPixels){
+  let ink=r>=11.6||r<8.6&&r>=7.6?'#16110e':r<7.6?(y<12?'#40372f':'#302721'):
+   a>=limit?((x+y)%4<2?'#211b17':'#735044'):a>=value?'#635749':color;
+  g.fillStyle=ink;g.fillRect(x,y,1,1);
+  if(r>=8.6&&r<11.6&&a<value&&(r>10.6||r<9.4)){
+   g.fillStyle=r>10.6?'#fff7d94f':'#24140e55';g.fillRect(x,y,1,1)}}
+ const glyph=dialGlyph[name];
+ for(let pass=0;pass<2;pass++)glyph.forEach((row,y)=>{
+  for(let x=0;x<row.length;x++)if(row[x]!=='.'){
+   g.fillStyle=!pass?'#130f0c':row[x]==='+'?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
+   g.fillRect(x+7,y+(pass?7:8),1,1)}})}
 function drawSurvival(){
- const food=WSET.needs?Math.ceil(P.fullness):-1,water=WSET.needs?Math.ceil(P.hydration):-1;
- const temp=WSET.temp?Math.trunc((P.heat-P.chill)*100):null;
- const key=food+'|'+water+'|'+temp;
- if(hudC.survival===key)return;
- hudC.survival=key;
- const box=$('survival'),mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ const box=$('survival'),cap=restCap(),temp=Math.round((P.heat-P.chill)*100);
+ const rows=[['Stamina',Math.ceil(P.sta),'#b5df56',cap]];
+ if(WSET.needs)rows.push(['Food',Math.ceil(P.fullness),'#e9ac43'],['Water',Math.ceil(P.hydration),'#58bdee']);
+ if(WSET.temp)rows.push(['Temperature',100-Math.abs(temp),temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2']);
+ if(WSET.needs)rows.push(['Sleep',Math.max(0,Math.ceil(100-50*P.awakeDays)),'#b2a1ea']);
+ const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
  if(hudC.survivalMode!==mode){
-  hudC.survivalMode=mode;box.hidden=!mode;
-  box.innerHTML=(WSET.needs?survivalRing('Food')+survivalRing('Water'):'')+(WSET.temp?survivalRing('Temperature'):'')}
- let i=0;
- function meter(label,value,color,critical){
-  const svg=box.children[i++];
-  svg.setAttribute('aria-label',label);svg.style.color=color;
-  svg.classList.toggle('critical',critical);
-  const arc=svg.querySelector('.wipe');
-  // Changing between neutral and exposure must not animate through a false extreme.
-  const neutral=label==='Comfortable';
-  arc.style.transitionProperty=neutral||svg.dataset.neutral==='1'?'none':'';
-  svg.dataset.neutral=neutral?'1':'0';
-  arc.setAttribute('stroke-dashoffset',100-value)}
- function need(name,value,color){
-  meter(name+' '+value+'%',value,value<=10?'#ff6147':value<=30?'#ffac52':color,value<=10)}
- if(WSET.needs){need('Food',food,'#efbc52');need('Water',water,'#65cafa')}
- if(WSET.temp){
-  const n=Math.abs(temp),kind=temp<0?'Cold':'Heat';
-  meter(n?kind+' '+n+'%':'Comfortable',n||100,temp<0?'#91ddff':temp>0?'#ff8d44':'#e9e2ce',n>=90)}}
+  hudC.survivalMode=mode;box.hidden=false;box.replaceChildren();
+  hudC.dials=rows.map(([name])=>{
+   const cv=document.createElement('canvas');cv.width=cv.height=25;cv.setAttribute('role','img');box.appendChild(cv);return cv})}
+ rows.forEach(([name,v,color,max=100],i)=>{
+  const cv=hudC.dials[i],climate=name==='Temperature';
+  const key=v+'|'+color+'|'+max+'|'+cap;if(cv.dataset.dial===key)return;
+  cv.dataset.dial=key;const critical=v<=10;
+  const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):
+   name+' '+v+'%'+(max<100?' of '+max+'% maximum':'');
+  cv.setAttribute('aria-label',label);cv.title=label;cv.classList.toggle('critical',critical);
+  paintDial(cv,name,v,climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical)})}
 
 /* ----
 ------ weather ----------
@@ -7909,7 +7972,7 @@ const RWO={x:0,y:0};
 let GLIFT=.12;
 /* the food in your hand while you eat: the inventory's own model of it, small, at the hand (EATH, from the eat frames),
    turned with you; after the bite what's left is smaller, and once the hand has come down to the chest it's gone */
-function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[LOOK==='woman'?1:0],a=T[k],b=T[k2];if(!a||!b||!MD.food)return;const md=MD.food[P.eatK]||MD.food.meat;if(!md)return;
+function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[(P.look||LOOK)==='woman'?1:0],a=T[k],b=T[k2];if(!a||!b||!MD.food)return;const md=MD.food[P.eatK]||MD.food.meat;if(!md)return;
  const u=(k+t)/8;if(u>.62)return;const h=[0,1,2].map(i=>a[i]+(b[i]-a[i])*t),c=Math.cos(P.ang),s=Math.sin(P.ang);
  const fx=h[0]+1+1.6*Math.min(1,Math.max(0,(h[1]-17)/4));/* held out in front of the hand, further forward as it nears the mouth, so it isn't lost in the face */
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
@@ -7924,7 +7987,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  if(P.riding&&P.alive){W=[W0[0],W0[1]+(P.rideGC?8.6:4)*HU,W0[2]]}/* on the canoe's deck (dg289) */
  const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
- if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
+ if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
  else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
   fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
@@ -7942,7 +8005,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=128;if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
- pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl);R3.toP=0;return W}
+ MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
  W=snapW(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;
@@ -8457,9 +8520,14 @@ function barRow(cv,icon,v,col,warn,frame,tail){const g=cv.getContext('2d'),W=81,
  const fw=Math.round((bw-2)*Math.max(0,Math.min(100,v))/100);if(fw>0){g.fillStyle=col;g.fillRect(x0+1,1,fw,H-2);
   g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x0+1,1,fw,1);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x0+1,H-2,fw,1)}}
 function drawVitals(){if(!P)return;drawSurvival();vIcons();const low=P.alive&&P.hp<=20,blink=low&&Math.floor(now*4)%2===0,frz=(P.chill||0)>.5,
- kh=`${Math.round(P.hp)}|${blink}|${frz}`,ks=`${Math.round(P.sta)}|${P.ex}|${runOn}`;
- if(hudC.vh!==kh){hudC.vh=kh;barRow($('cvHp'),frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink)}
- if(hudC.vs!==ks){hudC.vs=ks;barRow($('cvSta'),P.ex?VI.bx:VI.b[0],P.sta,P.ex?'#7f8a5a':'#b7e35a',0,null,runOn?VI.r:null)/* shown only while sprint is on, always gold */}}
+ kh=[Math.round(P.hp),blink,frz,restCap(),runOn].join('|');
+ if(hudC.vh!==kh){
+  hudC.vh=kh;const cv=$('cvHp'),max=restCap();
+  barRow(cv,frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink,null,runOn?VI.r:null);
+  cv.setAttribute('aria-label','Health '+Math.ceil(P.hp)+' of '+max);
+  if(max<100){const g=cv.getContext('2d');
+   for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
+    g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}}}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of
@@ -8938,8 +9006,8 @@ function renderBag(){hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class
 /* the player in the inventory: baked from the in-game model, wearing what you wear and holding your tool, in 8
    turns; the arrows under it, a drag across it or the right stick turn it an eighth at a time */
 let portI=0,PORT=null;
-function drawPort(){const cv=$('mPort');if(!cv||!P)return;const tool=P.tool&&PTOOLS.includes(P.tool)?P.tool:'fist',key=tool+'|'+gearK();
- if(!PORT||PORT.key!==key){try{const b=bake([d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
+function drawPort(){const cv=$('mPort');if(!cv||!P)return;const tool=P.tool&&PTOOLS.includes(P.tool)?P.tool:'fist',key=tool+'|'+gearK()+'|'+charKey(P);
+ if(!PORT||PORT.key!==key){try{const b=charBake(P,[d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
  const{img,fw,fh}=PORT;if(cv.width!==fw||cv.height!==fh){cv.width=fw;cv.height=fh}const g=cv.getContext('2d');g.clearRect(0,0,fw,fh);g.drawImage(img,0,portI*fh,fw,fh,0,0,fw,fh)}
 function portTurn(d){portI=((portI+d)%8+8)%8;uiSnd('click');drawPort()}
 /* cairns: each one has a name, asked for when it's set down and changed by tapping it; named cairns show on
@@ -9002,7 +9070,7 @@ function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=e
  if(WEAR[id]&&!(P.worn||{})[WEAR[id]]){wornMove({w,v:i},'worn',WSLOT.indexOf(WEAR[id]));hbSync();selectIdx(P.sel);renderBag();return}
  const to=w==='hb'?'bag':'hb',j=free(to);if(j<0)return none();
  ivSet(to,j,id);ivSet(w,i,null);nSnd('move_items_inventory',.45);hbSync();selectIdx(P.sel);renderBag()}
-const BAGQ='#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft .res,#mCraft .mkb,#mCraft .rg .hs,#hotbar .hs';
+const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft .res,#mCraft .mkb,#mCraft .rg .hs,#hotbar .hs';
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */
@@ -9404,7 +9472,7 @@ const NPACKF='sfx/n/pack.mp4',NPACK={"arrow_hit":[0.3,0.205],"arrow_tree_hit":[0
 /* small packs of their own, cut the same way: name -> [file, start s, length s]. tarsteps.mp4 holds Tavis's six
    steps through tar, split apart with silence between */
 const SUBP={},TSTEPS=[];[[.25,.5],[1,.46],[1.71,.62],[2.58,.63],[3.46,.48],[4.19,.52]].forEach((o,i)=>{SUBP['tarstep'+i]=['sfx/n/tarsteps.mp4',o[0],o[1]];TSTEPS.push('sfx/n/tarstep'+i+'.mp4')});
-const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>(LOOK==='woman'?'female_':'male_')+k;
+const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>((P?.look||LOOK)==='woman'?'female_':'male_')+k;
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
 function nSnd(k,vol=.5,at,pj=.07){if(!AC||muted)return;sPlay(NS(k),vol*vjit(.12),0,pjit('n'+k,pj)*(k.startsWith('ui_')?UIDEEP:1),0,0,null,at)}
@@ -9437,7 +9505,7 @@ function loopTick(){if(!AC)return;if(!NPW){NPW=1;sBuf(NPACKF)}if(AC.state!=='run
  if(tv||LOOPS.tarpit)nLoopSet(nLoop('tarpit','amb',null,1),TARV*tv,tv?.6:.8,tp);
  /* catching your breath (the user's loops, by character): fades in below 25 stamina, full while exhausted (stamina
     ran out; it lasts until stamina is back over 30), easing off as you recover; not while drowning or asleep */
- const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=LOOK==='woman'?'breath_f':'breath_m';
+ const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=(P?.look||LOOK)==='woman'?'breath_f':'breath_m';
  for(const k of['breath_m','breath_f'])if(k===bk||LOOPS[k])nLoopSet(nLoop(k,'fx'),k===bk?br*BREATHV*(k==='breath_f'?2:1):0,br>0?.5:1.2)}catch(e){}}
 /* ---------- wings: one flap sound per wingbeat (each time the wing cycle d.wp passes a whole beat while flying and
    flapping). The quetzalcoatlus: deep, slow and heard far off; pterodactyls: light. [range tiles, volume, pitch, longest s]
@@ -9682,7 +9750,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  requestAnimationFrame(frame)}
 
 /* ---------- input ---------- */
-addEventListener('keydown',e=>{if(state==='ending'){endKey(e);return}if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
+addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);return}if(state==='tablet'){if(TB&&/^Arrow/.test(e.code)){e.preventDefault();TB.gx=TB.gy=null;TB.vx=TB.vy=0;TB.ry+=e.code==='ArrowLeft'?-12:e.code==='ArrowRight'?12:0;TB.rx+=e.code==='ArrowUp'?10:e.code==='ArrowDown'?-10:0;return}if(!e.repeat){if(/^(Enter|NumpadEnter|Space|KeyE|KeyF)$/.test(e.code)){e.preventDefault();tabTurn()}else if(/^(Escape|KeyQ|Tab|KeyP|Backspace)$/.test(e.code)){e.preventDefault();tabClose()}}return}if(state==='name'){if(e.target!==$('nmIn')){if(e.code==='Enter'){e.preventDefault();nameDone(1)}else if(e.code==='Escape'){e.preventDefault();nameDone(0)}}return}if(e.code==='F3'||e.code==='Backquote'){e.preventDefault();if(!e.repeat)prfToggle();return}if(e.code==='F4'){e.preventDefault();if(!e.repeat)saveLog();return}keys[e.code]=true;if(inMode==='pad')setMode('kb');if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat&&state==='play'&&P&&P.riding)rowToggle();
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
@@ -9785,9 +9853,9 @@ function hcTap(t){if(t.dataset.hcm){handMake(t.dataset.hcm);return}if(t.dataset.
 $('mCraft').addEventListener('click',e=>{const t=e.target.closest('[data-hc],[data-hcm]');if(t)hcTap(t)});
 /* turning the player: the arrows, or a drag across the portrait (an eighth of a turn every 28px) */
 $('rotL').addEventListener('click',e=>{portTurn(1);e.currentTarget.blur()});$('rotR').addEventListener('click',e=>{portTurn(-1);e.currentTarget.blur()});
-{const ch=$('mChar');let dg=null;ch.addEventListener('pointerdown',e=>{dg={id:e.pointerId,x:e.clientX};try{ch.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
- ch.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const dx=e.clientX-dg.x;if(Math.abs(dx)>=28){portTurn(dx>0?-1:1);dg.x=e.clientX}});
- const end=e=>{if(dg&&e.pointerId===dg.id)dg=null};ch.addEventListener('pointerup',end);ch.addEventListener('pointercancel',end)}
+{const ch=$('mChar');let dg=null;ch.addEventListener('pointerdown',e=>{dg={id:e.pointerId,x:e.clientX,start:e.clientX,y:e.clientY,moved:false};try{ch.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+ ch.addEventListener('pointermove',e=>{if(!dg||e.pointerId!==dg.id)return;const dx=e.clientX-dg.x;if(Math.hypot(e.clientX-dg.start,e.clientY-dg.y)>8)dg.moved=true;if(Math.abs(dx)>=28){portTurn(dx>0?-1:1);dg.x=e.clientX}});
+ const end=e=>{if(dg&&e.pointerId===dg.id){const tap=!dg.moved&&e.type==='pointerup';dg=null;if(tap)editOpen()}};ch.addEventListener('pointerup',end);ch.addEventListener('pointercancel',end)}
 function setZoom(z){if(!ZOOMS.includes(z))return;ZOOM=z;try{localStorage.setItem('dinoIsleZoom',z)}catch(e){}resize();r3Resize()}
 function zoomStep(){setZoom(ZOOMS[(ZOOMS.indexOf(ZOOM)+1)%ZOOMS.length]);toast('Zoom '+ZOOM+'x');uiSnd('click')}
 /* ---------- gamepad (standard mapping) ---------- */
@@ -9866,7 +9934,11 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  /* a screen redrawn under the cursor (the hotbar updating, say) gets its outline back */
  if((state==='bag'||state==='craft')&&inMode==='pad'&&UNAV.el&&!UNAV.el.isConnected)state==='bag'?bagNav(0,0):craftNav(0,0);
  GP.lx=GP.ly=GP.rx=GP.ry=GP.turn=0;GP.act=GP.run=false;
- if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(14))openMap();if(pr(15))openMap('journal');if(pr(12))zoomStep();/* D-pad down: drop what's in your hand, no hold */if(pr(13)&&!placing&&!HOLD)dropSlot('hb',P.sel);
+ if(EDIT){
+  if(nav)editNav(...nav.split(',').map(Number));
+  if(pr(1))editClose(false);else if(pr(9))editClose(true);else if(pr(0))document.activeElement?.click();
+  else if(pr(4)||pr(5))editTurn(pr(4)?-4:4)}
+ else if(state==='play'){GP.lx=lx;GP.ly=ly;if(pr(14))openMap();if(pr(15))openMap('journal');if(pr(12))zoomStep();/* D-pad down: drop what's in your hand, no hold */if(pr(13)&&!placing&&!HOLD)dropSlot('hb',P.sel);
   GP.act=b(2);GP.inter=false;if(pr(2))actQ=true;if(pr(7))useQ=true;if(pr(0)){if(placing)actQ=true;else jumpQ=true}GP.run=b(6);if(P&&P.riding){if(pr(10)||pr(6))rowToggle()}else if(pr(10))setRun(!runOn);
   /* Bumpers always change slots. Y rotates the preview while placing. */
   if(placing){if(pr(1))endPlace();else if(pr(3))rotatePlace()}else{if(pr(3)||pr(8))openBag();/* hold B: drop what's in your hand */if(pr(1))holdStart('hb',P.sel,'padB')}
@@ -9875,7 +9947,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  else if(state==='map'){const pt=t=>mapTab===t?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab(t));/* D-pad left = map, right = journal: the open one closes */if(pr(14))pt('map');else if(pr(15))pt('journal');else if(pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(0)||pr(2))jrTurn();if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
-  if(pr(0)){const el=bagNav(0,0);if(el){if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
+  if(pr(0)){const el=bagNav(0,0);if(el){if(el.id==='mChar')editOpen();else if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
   if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)){const el=bagNav(0,0);if(el&&el.dataset.iv)quickMove(el)}else if(pr(1)||pr(3)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
@@ -10001,7 +10073,7 @@ const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdge
 const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
 function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
 const cgTog=k=>{const o=cgDef(k)[1];return o.length===2&&o.every(([v])=>v===0||v===1)};
-function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
+function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{if(k==='look')return '<div class="crow"><span class="cl">Character</span><button class="mb charEdit" data-character>Edit</button></div>';const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
 function cgVal(k,ng){return k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
 function cgSync(root,ng,lock){if(!root)return;
  for(const e of root.querySelectorAll('[data-pv]')){const k=e.dataset.pv,o=cgDef(k)[1].find(([v])=>String(v)===String(cgVal(k,ng)));if(k[1]==='.'){const n=+cgVal(k,ng);e.innerHTML='<span class="vm">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>'+(o?o[1]:'')}else e.textContent=o?o[1]:''}
@@ -10023,7 +10095,7 @@ const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
 const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
-function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=LOOK;NG.death=NEWDEATH;ngSync()}
+function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=MY_STYLE.look;NG.death=NEWDEATH;ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
@@ -10056,6 +10128,75 @@ function ctlTab(k){const keys=Object.keys(CTL);if(typeof k==='number'){nSnd('ui_
  for(const t of $('ctlTabs').querySelectorAll('.tab')){const on=t.dataset.tab===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)}
  const R=$('ctlRows');R.textContent='';for(const[a,b]of CTL[k]){const row=document.createElement('div'),ky=document.createElement('span'),ac=document.createElement('span');row.className='row';ky.className='key';ky.textContent=a;ac.textContent=b;row.append(ky,ac);R.append(row)}
  requestAnimationFrame(()=>{$('ctlRows').scrollTop=0;mFade($('options'))})}
+/* ----
+------ shared character editor ---------- */
+let EDIT=null;
+const editor=$('character'),editCv=$('editSprite');
+$('mChar').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();editOpen()}});
+const editLabels={tone:'Skin tone',hairTint:'Hair color',clothTint:'Clothing color'};
+function editRefresh(){
+ const s=EDIT.style;
+ for(const b of editor.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',b.dataset.look===s.look);
+ for(const k of CHAR_KEYS){
+  $('label-'+k).textContent=CHAR_COLORS[k][s[k]][0];
+  for(const b of editor.querySelectorAll('[data-color="'+k+'"]'))b.setAttribute('aria-pressed',+b.dataset.index===s[k])}
+ EDIT.cache.clear();editPaint()}
+function editPaint(){
+ const {style:s,turn:i,cache}=EDIT;
+ let b=cache.get(i);
+ if(!b){
+  b=charBake(s,[d=>humanM('idle',i%8,8,'fist',d)],[PI/4+i*TAU/32]);
+  cache.set(i,b)}
+ const g=editCv.getContext('2d');g.clearRect(0,0,44,44);
+ g.fillStyle='#170f0b80';g.fillRect(14,36,16,2);g.fillRect(17,38,10,1);
+ g.drawImage(b.img,22-b.ax,37-b.ay)}
+function editTurn(d){EDIT.turn=(EDIT.turn+d%32+32)%32;EDIT.next=performance.now()+3500;editPaint()}
+function editAnimate(t){
+ if(!EDIT)return;
+ if(!EDIT.drag&&t>=EDIT.next&&!EDIT.still){EDIT.turn=(EDIT.turn+1)%32;EDIT.next=t+180;editPaint()}
+ EDIT.raf=requestAnimationFrame(editAnimate)}
+function editOpen(){
+ if(EDIT)return;
+ const playing=state!=='title'&&MENU!=='newgame'&&!!P;
+ EDIT={style:charStyle(playing?P:MY_STYLE),playing,turn:0,cache:new Map(),
+  next:performance.now()+1150,still:matchMedia('(prefers-reduced-motion: reduce)').matches};
+ $('editColors').innerHTML=CHAR_KEYS.map(k=>'<div class="editLabel">'+editLabels[k]+'<span id="label-'+k+'"></span></div><div class="swatches">'+
+  CHAR_COLORS[k].map(([name,color],i)=>'<button data-color="'+k+'" data-index="'+i+'" style="--dye:'+color+'" aria-label="'+editLabels[k]+', '+name+'" title="'+name+'"></button>').join('')+'</div>').join('');
+ editRefresh();editor.showModal();editor.querySelector('[data-look][aria-pressed=true]').focus();
+ EDIT.raf=requestAnimationFrame(editAnimate)}
+function editClose(apply){
+ if(!EDIT)return;
+ if(apply){
+  MY_STYLE=charStyle(EDIT.style);styleChosen=true;NG.look=MY_STYLE.look;
+  try{localStorage.setItem('tcCharacter',JSON.stringify(MY_STYLE));localStorage.setItem('dinoIsleLook',MY_STYLE.look)}catch(e){}
+  if(EDIT.playing){
+   Object.assign(P,MY_STYLE);PORT=null;
+   if(state==='bag')drawPort();
+   if(NET.role==='guest'&&NET.hc)NET.hc.send({t:'me',s:netMe()})}}
+ cancelAnimationFrame(EDIT.raf);EDIT=null;editor.close()}
+function editNav(dx,dy){
+ const buttons=[...editor.querySelectorAll('button')],cur=document.activeElement;
+ const next=buttons.includes(cur)?navStep(buttons,cur,dx,dy,true):buttons[0];
+ if(next){next.focus();uiSnd('click')}}
+document.addEventListener('click',e=>{if(e.target.closest('[data-character]'))editOpen()});
+editor.addEventListener('cancel',e=>{e.preventDefault();editClose(false)});
+editor.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||!EDIT)return;
+ const d=b.dataset,s=EDIT.style;
+ if(b.id==='editCancel'||b.id==='editDone')return editClose(b.id==='editDone');
+ if(d.turn)return editTurn(+d.turn*4);
+ if(b.id==='editRandom'){s.look=Math.random()<.5?'man':'woman';for(const k of CHAR_KEYS)s[k]=Math.floor(Math.random()*CHAR_COLORS[k].length)}
+ if(d.look)s.look=d.look;
+ if(d.color)s[d.color]=+d.index;
+ editRefresh()});
+editor.addEventListener('keydown',e=>{
+ e.stopPropagation();
+ if(/^Arrow/.test(e.key)){e.preventDefault();editNav(+(e.key==='ArrowRight')-+(e.key==='ArrowLeft'),+(e.key==='ArrowDown')-+(e.key==='ArrowUp'))}
+ if(e.code==='KeyQ'||e.code==='KeyE')editTurn(e.code==='KeyQ'?-4:4)});
+editCv.addEventListener('pointerdown',e=>{if(!EDIT)return;editCv.setPointerCapture(e.pointerId);EDIT.drag={x:e.clientX};e.preventDefault()});
+editCv.addEventListener('pointermove',e=>{if(!EDIT?.drag)return;const d=Math.trunc((e.clientX-EDIT.drag.x)/10);
+ if(d){EDIT.drag.x+=10*d;editTurn(-d)}});
+editCv.addEventListener('lostpointercapture',()=>{if(EDIT)EDIT.drag=null});
 /* ----
 ------ saving ----------
    A save keeps the world seed (the island is rebuilt from it) and only what has changed since: what was gathered,
@@ -10132,7 +10273,7 @@ function svPlayer(){const o=svPick(P,SV_PP);o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
- return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
+ return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
@@ -10151,7 +10292,7 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  for(const p of props)if(p.fT){p.fT=now-(FALL_T+LIE_T+FADE_T)-1;p.fL=1}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
  for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
- const sp=sv.P||{};for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
+ const sp=sv.P||{};Object.assign(P,charStyle({look:sv.look,...sp}));for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
  /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
  if(!sp.worn){
   P.worn.body=[null,'larmor','barmor','iarmor'][sp.armor]||null;
@@ -10863,7 +11004,7 @@ function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.i
  P.inTar=0;P.tarT=0;
  if(springAt(P.x,P.y)){if(dep>1.2){if(!P.scaldW){P.scaldW=1;ftext(P.x,P.y-.3,'Scalding!','#ff9a6a',34)}hurtP(dt*16,'scald');return}
   P.scaldW=0;if(!P.soak){P.soak=1;ftext(P.x,P.y-.3,'Warm water','#ffc27a',34);DID().soak=1}P.warmT=Math.max(P.warmT||0,90);P.chill=Math.max(0,(P.chill||0)-dt/2);
-  if(!P.ex)P.sta=Math.min(100,P.sta+dt*12);if(P.hp<100)P.hp=Math.min(100,P.hp+dt*.6)}else P.soak=0}
+  if(!P.ex)P.sta=Math.min(restCap(),P.sta+dt*12);if(P.hp<restCap())P.hp=Math.min(restCap(),P.hp+dt*.6)}else P.soak=0}
 function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;edgeTick(dt);storyTick(dt);
  for(const p of LMPOOL)if(p.t==='spring'&&Math.abs(p.x-P.x)<30&&Math.abs(p.y-P.y)<30){if(R()<dt*6){const a=R()*TAU,r=Math.sqrt(R())*p.r*.9;steam(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,3,.8)}
   for(const s of p.sub)if(R()<dt*1.5)steam(s.x+(R()-.5)*s.r,s.y+(R()-.5)*s.r,2,.6)}
@@ -11856,16 +11997,16 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
 /* one height for the whole top row: health+stamina, compass, map button, clock and (touch) pause. The height is the
    bars' own CSS size (PC) or 50 px on touch (the clock's own size there; an easy tap); each canvas keeps its shape, so widths follow. */
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
- for(const e of [$('cvHp'),$('cvSta'),$('cmp'),$('clock')])e.style.width=e.style.height='';
+ for(const e of [$('cvHp'),$('cmp'),$('clock')])e.style.width=e.style.height='';
  for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
- const hp=$('cvHp').getBoundingClientRect(),st=$('cvSta').getBoundingClientRect(),gap=st.top-hp.bottom,T=Math.round(h.getBoundingClientRect().top);
- const H=H0||Math.round(document.body.classList.contains('touch')?50:st.bottom-hp.top);
+ const hp=$('cvHp').getBoundingClientRect(),gap=parseFloat(getComputedStyle(v).rowGap)||4,T=Math.round(h.getBoundingClientRect().top);
+ const H=H0||Math.round(document.body.classList.contains('touch')?50:2*hp.height+gap);
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
     padding stayed full size and squeezed the clock into a small window in a big panel */
  if(document.body.classList.contains('touch')){const bw=Math.max(4,Math.min(7,Math.round(H*.14)))+'px';for(const e of [h,c]){e.style.borderWidth=e.style.borderImageWidth=bw;e.style.padding='1px 2px'}}
- const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);fitC($('cvSta'),vh);v.style.gap=Math.max(0,H-2*vh)+'px';
+ const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);v.style.setProperty('--vitalWidth',Math.round($('cvHp').getBoundingClientRect().width*81/95)+'px');v.style.gap=Math.max(0,H-2*vh)+'px';
  if(c.offsetWidth)fitC($('cmp'),$('cmp').offsetHeight+H-c.offsetHeight);
  fitC($('clock'),$('clock').offsetHeight+H-h.offsetHeight);
  v.style.top=c.style.top=h.style.top=T+'px';
@@ -11921,7 +12062,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look'];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','hp','run','sta','r','slp','look',...CHAR_KEYS];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -11940,7 +12081,7 @@ function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.
 /* ---------- hosting ---------- */
 function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
  const code=fixed||[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
- ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.look=LOOK;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
+ ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
   if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();clStart();return}
   const peer=new Peer(NPFX+code);NET.peer=peer;
   peer.on('open',()=>{NET.hTries=0;netStatus('');coopSync();clStart()});peer.on('connection',c=>netAccept(ntWrapPJ(c)));
@@ -12015,7 +12156,7 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
   const jt=NET.jt=(NET.jt||0)+1;NET.hseen=performance.now();
   const chk=()=>{if(NET.jt!==jt||NET.role!=='joining')return;if(performance.now()-NET.hseen<30000){setTimeout(chk,2000);return}
    netFail(!(NET.hc&&NET.hc.open)?"Couldn't reach the host. Check the code and try again.":NET.wparts?'The world stopped arriving at '+Math.floor(NET.wgot/NET.wparts.length*100)+'%. Try again.':"The host didn't answer. Is their game still open?")};setTimeout(chk,2000);
-  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME})};
+  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:MY_STYLE.look,sz:WSIZE,nm:NNAME})};
   if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
   const peer=new Peer();NET.peer=peer;
   peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>go(w);
@@ -12028,7 +12169,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
  if(m.t==='welcome'){NET.joinChanges=[];
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
    if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
-   try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
+   try{if(styleChosen)sessionStorage.setItem('tcJoinStyle','1');sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
    if(NET.hc){NET.hc.onclose=null;NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}NET.role=null;NET.jt=0;
    const pr=NET.peer;setTimeout(()=>{try{if(pr)pr.destroy()}catch(e){}reloadWith(m.size,LOOK)},250);return}
   if(m.save){NET.jt=0;netStatus("Building your friend's island…");netEnter(m.save);return}
@@ -12064,7 +12205,7 @@ function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(sa
  BOOT.hold=false;BOOT.loadThen(()=>netEnter2(save))}
 function netEnter2(save){try{netEnter3(save)}catch(e){const m=(e&&e.message)||String(e);setTimeout(()=>{toast("Joining hit a problem: "+m.slice(0,90))},1200);throw e}}
 function netEnter3(save){
- newGame(save);netWReset();P.pnm=NNAME;NET.cloudTry=null;if(WCID)clRemember({id:WCID,nm:save.hnm||'A shared world',size:WSIZE,day:dayN});dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
+ if(styleChosen||!save.P?.look)Object.assign(save.P,MY_STYLE);newGame(save);netWReset();P.pnm=NNAME;NET.cloudTry=null;if(WCID)clRemember({id:WCID,nm:save.hnm||'A shared world',size:WSIZE,day:dayN});dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
  for(const m of NET.joinChanges||[])netWApply(m);NET.joinChanges=null;
  fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
  /* building the world took a while: start the silence clock now and tell the host we're in */
@@ -12110,7 +12251,7 @@ function netTick(dt){const t=performance.now();
   /* a friend still building the world (slow on a phone) gets two minutes; after that, 10 s of silence drops them */
   for(const w of NET.conns.slice())if(t-w.seen>(w.live?10000:120000)){netDrop(w);try{w.close()}catch(e){}}
   if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;netBackupTick();
-  const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID,look:LOOK})):netPState(p));
+  const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID})):netPState(p));
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
    for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
@@ -12147,7 +12288,7 @@ function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
  const step=()=>{const k=LKQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H2?)?~(man|woman)$/.exec(k);
-   if(m){HLOOK=m[5];try{MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]==='H2'?2:m[4]?1:0)))}finally{HLOOK=null}}}
+   if(m){HLOOK=m[5];try{MD[k]=m[1]==='row'?model([0,1,2,3,4,5].map(f=>d=>humanM('row',f,6,'paddle',d))):model((m[1].endsWith('spear')?PFS:PF).map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]==='H2'?2:m[4]?1:0)))}finally{HLOOK=null}}}
   if(LKQ.length)setTimeout(step,60);else lkOn=0};setTimeout(step,0)}
 
 /* ================= the world, shared (step 3b) =================
@@ -12587,7 +12728,7 @@ function netRejoinTry(){const g=NET.mig;if(!g||(NET.role!=='migrating'&&NET.role
  const again=()=>{if(NET.role!=='rejoining')return;try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;
   if(performance.now()-g.t1<g.win)setTimeout(netRejoinTry,2500);else{g.i++;NET.role='migrating';netMigStep()}};
  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>{if(NET.role==='guest')netLost('The host left the game.');else again()};
-  w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME,mig:1,x:nr2(P.x),y:nr2(P.y)})};
+  w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:P.look||LOOK,sz:WSIZE,nm:NNAME,mig:1,x:nr2(P.x),y:nr2(P.y)})};
  if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='rejoining'&&!w.open)again()},2000);return}
  const peer=new Peer();NET.peer=peer;let opened=false;
  peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>{opened=true;go(w)}});
@@ -12728,7 +12869,7 @@ async function clOpen(id){netStatus('Checking the world…');let doc;
  try{doc=await clGet(id)}catch(e){netStatus("Couldn't reach the shared worlds. Check your connection.");netUnhold();return}
  if(!doc||!doc.d){netStatus('That world is no longer online.');clForget(id);netUnhold();coopSync();return}
  
- if(doc.size!==WSIZE){try{sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
+ if(doc.size!==WSIZE){try{if(styleChosen)sessionStorage.setItem('tcJoinStyle','1');sessionStorage.setItem('tcCloud',id)}catch(e){}netStatus('Getting the world ready…');reloadWith(doc.size,LOOK);return}
  if(doc.host&&doc.code&&doc.until>Date.now()-600000){NET.cloudTry=id;netJoin(doc.code);return}/* maybe someone's on: join them */
  clTake(id,doc)}
 async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
@@ -12738,7 +12879,7 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
  if(!sv||sv.v!==SV_V){netStatus('That world is from an older version and can no longer be opened.');netUnhold();return}
  /* you, as the world kept you; the last host goes in with the kept characters */
  sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({explored:sv.fog},sv.P);const mine=sv.hpid===NPID&&sv.P?{...sv.P,explored:sv.fog}:sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
- sv.P=mine||{map:1,jrV:2,inv:{},hp:100};sv.fog=mine?.explored||null;delete sv.P.explored;if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
+ sv.P=mine||{map:1,jrV:2,inv:{},hp:100};if(styleChosen||!mine)Object.assign(sv.P,MY_STYLE);sv.fog=mine?.explored||null;delete sv.P.explored;if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
  clRemember({id,nm:sv.hnm||clName(),size:doc.size,day:doc.day});
  BOOT.hold=false;BOOT.loadThen(()=>{svLoadNow(sv);if(!mine&&at){const s=netSpot(at[0],at[1]);P.x=s[0];P.y=s[1];[cam.x,cam.y]=scrF(P)}
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}
@@ -13931,6 +14072,37 @@ body.pad #coPCcopy{display:none}
 @media(max-height:460px) and (orientation:landscape){.cgrid{--ch:30px;--pw:142px;--cls:15px;--cvs:14px;--cgs:12px;--cgap:3px;--cgt:6px;--cpx:12px}.crow{gap:6px}.ohd{gap:12px}#optPl .msub.small{font-size:13px}}
 @media(max-height:460px) and (orientation:landscape) and (max-width:760px){.cgrid{--pw:126px;--cls:13px;--cvs:12px;--cpx:8px}.cgrid:not(.c1):not(.c2){grid-template-columns:minmax(0,1.2fr) minmax(0,1.05fr) minmax(0,.85fr)}#optPl .cocodein{font-size:15px!important;letter-spacing:1px!important}}
 @media(max-height:315px) and (orientation:landscape){.cgrid{--ch:26px}}
+
+/* The editor shares the carved frame, type and buttons with the game menus. */
+#character{background:transparent;box-sizing:border-box;width:min(740px,96vw);max-width:96vw;max-height:96dvh;padding:10px 18px 14px;margin:auto;color:#eee2c8;font:22px/1.1 'Kindlewild',sans-serif;text-shadow:0 2px #211712;overflow:auto;--chip:40px}
+#character::backdrop{background:#100e0bb8}
+#character h2{font:400 46px/1 'Kindlewild',sans-serif;margin:0 0 14px}
+.editBody{display:grid;grid-template-columns:32% 1fr;gap:5%;align-items:stretch}
+.editView{background:#241c167d;box-shadow:inset 0 3px #1f1813,inset 0 -2px #72604c;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px}
+#editSprite{width:100%;aspect-ratio:1;image-rendering:pixelated;cursor:grab;touch-action:none}
+.editTurns,.editFoot,.editGender,.swatches,.editLabel{display:flex;gap:8px;align-items:center}
+.editFoot{margin-top:20px}.editFoot .mb,.editGender .mb{flex:1;min-width:0}
+#character .mb{height:var(--chip);padding:0 6px;min-width:0;font-size:inherit}
+.editTurns .mb{width:var(--chip)}
+.editGender span{flex:1}.editLabel{justify-content:space-between;margin:16px 0 7px}
+.editLabel span{color:#d4af80;font-size:.85em}
+.swatches{gap:2%}
+.swatches button{border:2px solid #211a14;padding:0;flex:0 0 9.33%;aspect-ratio:1;background:var(--dye);box-shadow:inset 0 4px #ffffff38,inset 0 -5px #0004;cursor:pointer}
+#character [aria-pressed=true]{outline:3px solid #f3b356;outline-offset:0}
+#character button:focus-visible,body.pad #character button:focus{outline:2px solid #fff4cb;outline-offset:3px}
+#character .swatches [aria-pressed=true]:after{content:"";display:block;margin:auto;width:25%;aspect-ratio:1;background:#fff3d0;box-shadow:0 2px #291c12}
+#newgame .charEdit{height:100%;flex:0 1 var(--pw);font-size:var(--cvs,20px);padding:0}
+#mChar{position:relative}
+#mChar:after{content:"";position:absolute;top:4px;right:4px;background:#f5c06e;width:16px;height:5px;border:2px solid #2e2219;transform:rotate(-45deg);box-shadow:inset 4px 0 #fff1be,inset -3px 0 #9e5531;pointer-events:none}
+@media(max-height:510px),(max-width:760px){
+ #character{width:min(620px,97vw);font-size:17px;padding:4px 12px 7px;--chip:33px;border-width:12px;border-image-width:12px}
+ #character h2{font-size:29px;margin-bottom:7px}.editLabel{margin:8px 0 5px}.editFoot{margin-top:10px}
+ #editSprite{max-width:45vh}.swatches button{max-width:10vh}}
+@media(max-height:365px){
+ #character{font-size:15px;--chip:29px}.editLabel{margin:6px 0 4px}
+ .swatches button{max-width:8.4vh}#editSprite{max-width:40vh}}
+@media(orientation:portrait) and (max-width:560px){
+ .editBody{grid-template-columns:1fr;gap:12px}#editSprite{width:min(35vh,190px)}.editFoot{gap:4px}}
 </style>
 <style id="phone-hud">
 /* phones on their side: the HUD steps down a size so it frames the world instead of covering it. Bars, clock and

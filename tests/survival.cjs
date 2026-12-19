@@ -47,7 +47,7 @@ require('./game-fixture.cjs')(`
  delete saved.ws.needs;delete saved.ws.temp;delete saved.P.fullness;delete saved.P.hydration;
  P=mkP();svApply(saved);survivalTick(1,9,false);
  assert.equal(P.hydration,100);assert.equal(P.fullness,100);assert.ok(P.chill>0&&P.hp<100);
- drawSurvival();assert.ok($('survival').hidden);
+ drawSurvival();assert.equal(hudC.dials.length,1,'stamina remains visible in legacy games');
  console.log('PASS survival presets, food, water, climate, rest, saves and guests');
 }
 `);

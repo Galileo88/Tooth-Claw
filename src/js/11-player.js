@@ -66,7 +66,7 @@ function setTool(t){if(t==='fist'){return}P.tool=t;const i=P.slots.indexOf(t);if
 /* no +Health / +Stamina over your head when you eat or drink: the HUD bars show it */
 function eatItem(k){const I=P.inv;if(!(I[k]>0))return;if(P.swim){toast("Can't eat while swimming");return}I[k]--;const F={berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6],cegg:[20,12],fish:[3,0],cfish:[24,4],jerky:[42,10],dfish:[32,12],flatbread:[22,15],broth:[26,30],fbroth:[24,30]}[k];
   if(k==='broth'||k==='fbroth'){P.chill=0;P.warmT=120;ftext(P.x,P.y-.3,'Warm','#ffc27a',34)}
- eatNeeds(k);P.hp=Math.min(100,P.hp+F[0]);if(F[1])P.sta=Math.min(100,P.sta+F[1]);
+ eatNeeds(k);P.hp=Math.min(restCap(),P.hp+F[0]);if(F[1])P.sta=Math.min(restCap(),P.sta+F[1]);
  if(k==='raw'||k==='fish')toast('Should have cooked that');else if(k==='egg')toast('Raw egg: better cooked');pSnd('player_eating');updInv()}
 /* one action button (F / click, X on a pad, Use on touch): it gathers or picks up what's in front of you, otherwise uses what you hold */
 /* the Use button works whatever is in front of you (pick up, skin, cut grass, drink, open...) whatever you hold, and
@@ -81,7 +81,7 @@ const foodHeld=()=>!!FOODS[held()];
 const EAT_T=1.25,EAT_B=.36,DROP_MAX=120;
 function startEat(k){if(!(P.inv[k]>0))return;if(P.swim){toast(k==='heal'?"Can't do that while swimming":"Can't eat while swimming");P.cd=.4;return}P.eat=EAT_T;P.eatK=k;P.eatDone=0;P.cd=EAT_T}
 function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.eatDone)){P.eat=0;return}const u=1-P.eat/EAT_T;
- if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(100,P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
+ if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(restCap(),P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
  P.eat=Math.max(0,P.eat-dt)}
 const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
@@ -129,7 +129,7 @@ function act(){const id=held()||'fist';
  slash();P.cd=.25;swingSta([0,0,.25])}
 /* fighting costs stamina: 4 a swing at a creature or at the air (not when working a tree, rock or
    bush), and the bar stops refilling for a second after each. With too little left you still swing, at half speed */
-let DISC_T=0;const SWING_STA=4;function swingSta(w){if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
+let DISC_T=0;const SWING_STA=4;function swingSta(w){if(WSET.needs&&P.ex&&!staInf()&&P.sta<SWING_STA)hurtP(1,'exhaustion');if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
 const torchPickup=p=>p.fuel>0?'torch':'wood';
 const LBL={tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
@@ -511,7 +511,7 @@ function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
  P.row=1;P.x=P.rx;P.y=P.ry;P.ang=P.ra;/* you turn to face the way the boat points; the boat never flips round (dg293) */uiSnd('click')}
-function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=100;P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
+function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=restCap();P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.slp-=dt;P.mv=false;P.it+=dt;if(P.slp<=0)wakeUp();return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
@@ -540,7 +540,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
  else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite stamina); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
-  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1)*(lowNeeds()?.5:1))}
+  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(restCap(),P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1)*(lowNeeds()?.5:1))}
  if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.
@@ -578,7 +578,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  
  /* on your own you heal slowly (full in about 33 minutes), so food matters; sitting or resting by a lit fire heals
    three times as fast */
-  if(P.alive&&P.hp<100&&!(P.chill>0||P.heat>=1||emptyNeeds()))P.hp=Math.min(100,P.hp+dt*(P.sit||nearFire(P.x,P.y,2.4,1)?.15:.05));
+  if(P.alive&&P.hp<restCap()&&!(P.chill>0||P.heat>=1||emptyNeeds()))P.hp=Math.min(restCap(),P.hp+dt*(P.sit||nearFire(P.x,P.y,2.4,1)?.15:.05));
   /* unlock triggers that come from the world (see UNL in 16) */
   {const D=P.did||(P.did={});if(P.chill>0)D.cold=1;if(((WXK[WX.kind]||{}).rain||0)>.2)D.rain=1;if((DISC_T+=dt)>1){DISC_T=0;discover()}}
  const f=nearFire(P.x,P.y,1.8,1);
