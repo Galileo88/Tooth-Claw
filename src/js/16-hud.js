@@ -25,16 +25,26 @@ let vitalIcons;
 function makeVitalIcons(){
  const heart=['.##.##.','#######','#######','.#####.','..###..','...#...'];
  const bolt=['...##','..##.','.##..','#####','..##.','.##..','##...'];
+ const stomach=['..#....','..#..#.','..#####','...####','.#####.','##.....','#......'];
+ const drop=['...#...','...#...','..###..','..###..','.#####.','.#####.','..###..'];
+ const thermometer=['..##...','..##.#.','..##...','..##.#.','.####..','.####..','..##...'];
+ const moon=['..###..','.##....','##...#.','##.....','###...#','.#####.','..###..'];
  const sprint=['##...##..','.##...##.','..##...##','.##...##.','##...##..'];
  return {
+  food:maskIcon(stomach,'#e9ac43','#ffda7e','#ae6c21'),
+  water:maskIcon(drop,'#58bdee','#acecff','#2977ae'),
+  comfort:maskIcon(thermometer,'#e8ddc2','#fff9e8','#aa997d'),
+  cold:maskIcon(thermometer,'#91ddff','#e8fcff','#529dcc'),
+  heat:maskIcon(thermometer,'#ff9040','#ffce73','#b4461d'),
+  sleep:maskIcon(moon,'#b2a1ea','#ede2ff','#7761b8'),
   heart:maskIcon(heart,'#e8473b','#ff9a8a','#a02a22'),
   frost:maskIcon(heart,'#9fd8f0','#e6f8ff','#5a9ab8'),
   bolt:maskIcon(bolt,'#c8ef5a','#f2ffb0','#7a9a2a'),
   tired:maskIcon(bolt,'#8e9a7a','#b8c2a8','#5e6a50'),
   sprint:maskIcon(sprint,'#ffcf3a','#fff0a0','#a8741a')}}
-function barRow(cv,label,icon,value,max,color,frame,sprint){
+function barRow(cv,label,icon,value,max,color,frame,sprint=false,description){
  const g=cv.getContext('2d'),n=Math.max(0,Math.min(max,value)),fw=Math.round(68*n/100);
- const title=label+' '+Math.ceil(n)+' of '+max+(sprint?', sprint on':'');
+ const title=description||label+' '+Math.ceil(n)+' of '+max+(sprint?', sprint on':'');
  const key=[title,fw,color,frame].join('|');if(cv.dataset.bar===key)return;
  cv.dataset.bar=key;cv.title=title;cv.setAttribute('aria-label',title);
  g.clearRect(0,0,95,9);
@@ -47,6 +57,36 @@ function barRow(cv,label,icon,value,max,color,frame,sprint){
  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(12,7,fw,1);
  for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
   g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}
+/* The optional rows use the same pixel grid and fill direction as health.
+   Temperature shows comfort, so a depleted bar always means danger. */
+function drawSurvival(icons){
+ const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ if(hudC.survivalMode!==mode){
+  const box=$('survival'),bars=hudC.survivalBars={};
+  hudC.survivalMode=mode;box.hidden=!mode;box.replaceChildren();
+  function add(key){
+   const cv=document.createElement('canvas');cv.width=95;cv.height=9;
+   cv.setAttribute('role','img');box.appendChild(cv);bars[key]=cv}
+  if(WSET.needs){add('food');add('water')}
+  if(WSET.temp)add('temperature');
+  if(WSET.needs)add('sleep');
+  requestAnimationFrame(()=>hudFit())}
+ if(!mode)return;
+ const bars=hudC.survivalBars;
+ function meter(cv,label,icon,value,color,description){
+  const critical=value<=10;
+  if(cv.dataset.critical!==String(critical)){
+   cv.dataset.critical=String(critical);cv.classList.toggle('critical',critical)}
+  barRow(cv,label,icon,value,100,color,critical?'#ff6548':'#1b1611',false,description)}
+ if(WSET.needs){
+  meter(bars.food,'Hunger',icons.food,P.fullness,'#e9ac43');
+  meter(bars.water,'Thirst',icons.water,P.hydration,'#58bdee');
+  meter(bars.sleep,'Sleep',icons.sleep,100-50*P.awakeDays,'#b2a1ea')}
+ if(WSET.temp){
+  const temp=Math.round((P.heat-P.chill)*100),n=Math.abs(temp);
+  meter(bars.temperature,'Temperature',temp<0?icons.cold:temp>0?icons.heat:icons.comfort,
+   100-n,temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2',
+   n?(temp<0?'Cold ':'Heat ')+n+'%':'Comfortable')}}
 function drawVitals(){
  if(!P)return;
  const icons=vitalIcons??=makeVitalIcons(),cap=restCap(),cold=P.chill>.5,t=performance.now();
@@ -57,7 +97,7 @@ function drawVitals(){
  barRow($('cvHp'),'Health',cold?icons.frost:icons.heart,P.hp,cap,cold?'#9fd8f2':'#e8473b',
   t<hudC.flashEnd?'#fffbe5':low?'#ff5a4a':'#1b1611',false);
  barRow($('cvSta'),'Stamina',P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn);
- drawSurvival()}
+ drawSurvival(icons)}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of

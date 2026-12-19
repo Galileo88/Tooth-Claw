@@ -530,21 +530,21 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
 
 /* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you
    haven't looked at. Kept beside the clock's box whatever its size */
-/* Stack the two bars to compass height. Four evenly spaced dials fit below
-   the 81 visible pixels of each bar, excluding the sprint indicator. */
-function vitalLayout(H){
- const bar=Math.round(H*.46),gap=H-2*bar,width=9*bar;
- const dial=Math.min(H,Math.floor((width-6)/4));
- return {bar,gap,dial,spacing:(width-4*dial)/3,total:bar*95/9}}
+/* Keep the full stack within roughly a third of a short landscape screen. */
+function vitalLayout(H,screenHeight,count){
+ const scale=Math.min(H,Math.max(30,Math.floor(screenHeight*2/(3*count))));
+ const gap=scale-2*Math.round(scale*.46);
+ const available=Math.floor((screenHeight/3-gap*(count-1))/count);
+ const bar=Math.max(14,Math.min(Math.round(scale*.46),available));
+ return {bar,gap,total:bar*95/9}}
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
  for(const e of [$('cmp'),$('clock')])e.style.width=e.style.height='';
  for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
- const rings=$('survival'),T=Math.round(h.getBoundingClientRect().top);
+ const T=Math.round(h.getBoundingClientRect().top);
  const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
- const layout=vitalLayout(H);
+ const layout=vitalLayout(H,innerHeight,2+(WSET.needs?3:0)+(WSET.temp?1:0));
  v.style.setProperty('--bar-height',layout.bar+'px');v.style.gap=layout.gap+'px';
- rings.style.setProperty('--diameter',layout.dial+'px');rings.style.setProperty('--ring-gap',layout.spacing+'px');
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
     padding stayed full size and squeezed the clock into a small window in a big panel */

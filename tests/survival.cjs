@@ -11,16 +11,18 @@ require('./game-fixture.cjs')(`
   wsTake({...WDEF(),day});P=mkP();spendNeeds(CYCLE,1);
   assert.equal(P.fullness,50);assert.equal(P.hydration,0);
   assert.ok(emptyNeeds()&&lowNeeds())}
- const painted=[],originalDial=paintDial;
- paintDial=(cv,name,value,...args)=>{painted.push([name,value]);originalDial(cv,name,value,...args)};
  drawVitals();
- assert.deepEqual(painted,[['Food',50],['Water',0],['Temperature',100],['Sleep',100]]);
- assert.ok(hudC.dials.every(cv=>cv.width===25&&cv.height===25));
- paintDial=originalDial;
+ const bars=hudC.survivalBars;
+ assert.deepEqual(Object.values(bars).map(cv=>cv.title),['Hunger 50 of 100','Thirst 0 of 100','Comfortable','Sleep 100 of 100']);
+ assert.ok(Object.values(bars).every(cv=>cv.width===95&&cv.height===9));
+ assert.equal(bars.water.dataset.critical,'true');
+ P.chill=.5;drawVitals();assert.equal(bars.temperature.title,'Cold 50%');
+ P.chill=0;P.heat=.95;drawVitals();assert.equal(bars.temperature.title,'Heat 95%');
+ assert.equal(bars.temperature.dataset.critical,'true');P.heat=0;
  assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +30%'));
- wsTake({...WDEF(),temp:0});drawVitals();assert.equal(hudC.dials.length,3);
- wsTake({...WDEF(),needs:0});drawVitals();assert.equal(hudC.dials.length,1);
- assert.equal(hudC.dials[0].title,'Comfortable');
+ wsTake({...WDEF(),temp:0});drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,3);
+ wsTake({...WDEF(),needs:0});drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,1);
+ assert.equal(hudC.survivalBars.temperature.title,'Comfortable');
  wsTake(WDEF());
  P.flask=1;P.flaskW=3;useFlask();assert.equal(P.hydration,40);
  P.inv.broth=1;eatItem('broth');assert.equal(P.fullness,100);assert.equal(P.hydration,80);
@@ -46,7 +48,7 @@ require('./game-fixture.cjs')(`
  delete saved.ws.needs;delete saved.ws.temp;delete saved.P.fullness;delete saved.P.hydration;
  P=mkP();svApply(saved);survivalTick(1,9,false);
  assert.equal(P.hydration,100);assert.equal(P.fullness,100);assert.ok(P.chill>0&&P.hp<100);
- drawVitals();assert.equal(hudC.dials.length,0);assert.ok($('survival').hidden);
+ drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,0);assert.ok($('survival').hidden);
  assert.ok($('cvHp').title.startsWith('Health '));assert.ok($('cvSta').title.startsWith('Stamina '));
  console.log('PASS survival presets, food, water, climate, rest, saves and guests');
 }

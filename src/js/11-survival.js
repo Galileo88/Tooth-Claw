@@ -80,46 +80,4 @@ function survivalTick(dt,biome,running){
  spendNeeds(dt,exerting?1.5:P.mv?1:P.sit?.4:.65);
  if(emptyNeeds())hurtP(dt*((P.fullness<=0?.35:0)+(P.hydration<=0?.55:0)),P.hydration<=0?'thirst':'hunger')}
 
-/* Optional meters below the bars. Cache the clockwise wipe geometry once. */
-const dialGlyph={
- Food:['...##......','...##......','...##..##..','...######+.','....#####+.','.....#####.','..#######..','.##..###...','.##........','.##........','...........'],
- Water:['.....#.....','....###....','....###....','...#####...','..#######..','..#+#####..','.##+######.','.##++#####.','..#######..','...#####...','...........'],
- Temperature:['....###....','....#+#....','....#+#.##.','....###....','....###.##.','....###....','...#####...','..##+####..','..#######..','...#####...','....###....'],
- Sleep:['....###....','..####.....','.####......','.###....+..','####...+++.', '####....+..','####.......','.####.....#','.#########.','..#######..','....###....']};
-const dialPixels=[];
-for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
- const r=Math.hypot(x,y);if(r>12.5)continue;
- dialPixels.push([x+12,y+12,r,(Math.atan2(x,-y)/TAU+1)%1*100])}
-function paintDial(cv,name,value,color,warning=false){
- const g=cv.getContext('2d');g.clearRect(0,0,25,25);
- for(const [x,y,r,a] of dialPixels){
-  let ink=r>=11.6||r<8.6&&r>=7.6?'#16110e':r<7.6?(y<12?'#40372f':'#302721'):
-   a>=value?'#635749':color;
-  g.fillStyle=ink;g.fillRect(x,y,1,1);
-  if(r>=8.6&&r<11.6&&a<value&&(r>10.6||r<9.4)){
-   g.fillStyle=r>10.6?'#fff7d94f':'#24140e55';g.fillRect(x,y,1,1)}}
- const glyph=dialGlyph[name];
- for(let pass=0;pass<2;pass++)glyph.forEach((row,y)=>{
-  for(let x=0;x<row.length;x++)if(row[x]!=='.'){
-   g.fillStyle=!pass?'#130f0c':row[x]==='+'?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
-   g.fillRect(x+7,y+(pass?7:8),1,1)}})}
-function drawSurvival(){
- const box=$('survival'),mode=(WSET.needs?1:0)+(WSET.temp?2:0);
- if(!mode&&hudC.survivalMode===0)return;
- const temp=Math.round((P.heat-P.chill)*100),rows=[];
- if(WSET.needs)rows.push(['Food',Math.ceil(P.fullness),'#e9ac43'],['Water',Math.ceil(P.hydration),'#58bdee']);
- if(WSET.temp)rows.push(['Temperature',100-Math.abs(temp),temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2']);
- if(WSET.needs)rows.push(['Sleep',Math.max(0,Math.ceil(100-50*P.awakeDays)),'#b2a1ea']);
- if(hudC.survivalMode!==mode){
-  hudC.survivalMode=mode;box.hidden=!mode;box.replaceChildren();
-  hudC.dials=rows.map(([name])=>{
-   const cv=document.createElement('canvas');cv.width=cv.height=25;cv.setAttribute('role','img');box.appendChild(cv);return cv})}
- rows.forEach(([name,v,color],i)=>{
-  const cv=hudC.dials[i],climate=name==='Temperature',key=v+'|'+color;
-  if(cv.dataset.dial===key)return;
-  cv.dataset.dial=key;const critical=v<=10;
-  const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):name+' '+v+'%';
-  cv.setAttribute('aria-label',label);cv.title=label;cv.classList.toggle('critical',critical);
-  paintDial(cv,name,v,climate?color:critical?'#f16041':v<=25?'#f5953d':color,critical)})}
-
 /* ----

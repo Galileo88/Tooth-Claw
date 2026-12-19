@@ -16,12 +16,15 @@ require('./game-fixture.cjs')(`
  }
  EDIT=null;Object.assign(P,s);drawPort();assert.ok(PORT);
  const rp=mkP();netApplyP(rp,netPState(P));assert.deepEqual(charStyle(rp),s);
- drawVitals();assert.equal(hudC.dials.length,4);
+ drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,4);
  assert.equal($('cvHp').title,'Health 100 of 100');assert.equal($('cvSta').title,'Stamina 100 of 100');
- assert.deepEqual(hudC.dials.map(cv=>cv.title.split(' ')[0]),['Food','Water','Comfortable','Sleep']);
+ assert.deepEqual(Object.keys(hudC.survivalBars),['food','water','temperature','sleep']);
  for(const H of [34,38,42,46,50,62,80,98,116]){
-  const {bar,gap,dial,spacing}=vitalLayout(H);
-  assert.equal(bar*2+gap,H);assert.equal(4*dial+3*spacing,9*bar);assert.ok(spacing>=2)}
+  const {bar,gap}=vitalLayout(H,1600,6);assert.equal(bar*2+gap,H);
+  for(const height of [320,375,430,568,768])for(const count of [2,3,5,6]){
+   const layout=vitalLayout(H,height,count);
+   assert.ok(layout.bar*count+layout.gap*(count-1)<=height/3);
+   assert.ok(layout.gap>=2&&layout.bar>=14)}}
  restTick(CYCLE*1.6);assert.equal(restCap(),100);restTick(CYCLE*.4-.1);assert.equal(restCap(),100);restTick(.1);
  assert.equal(restCap(),75);assert.equal(P.hp,75);assert.equal(P.sta,75);
  drinkWater();assert.equal(P.sta,75);drawVitals();assert.equal($('cvHp').title,'Health 75 of 75');assert.equal($('cvSta').title,'Stamina 75 of 75');
@@ -31,9 +34,9 @@ require('./game-fixture.cjs')(`
  assert.equal(restCap(),50);P.hp=31;restTick(.1);assert.equal(P.hp,31);drawVitals();assert.equal($('cvHp').title,'Health 31 of 50');assert.equal($('cvSta').title,'Stamina 50 of 50');
  wakeUp(12);assert.equal(restCap(),100);assert.equal(P.hp,100);assert.equal(P.sta,100);
  wsTake({...WDEF(),needs:0,temp:0});restTick(4*CYCLE);drawVitals();
- assert.equal(restCap(),100);assert.equal(hudC.dials.length,0);
+ assert.equal(restCap(),100);assert.equal(Object.keys(hudC.survivalBars).length,0);
  for(const [needs,temp,count] of [[0,1,1],[1,0,3],[1,1,4],[0,0,0]]){
-  wsTake({...WDEF(),needs,temp});drawVitals();assert.equal(hudC.dials.length,count);
+  wsTake({...WDEF(),needs,temp});drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,count);
   assert.equal($('survival').hidden,count===0);
   assert.equal($('cvHp').title,'Health 100 of 100');assert.equal($('cvSta').title,'Stamina 100 of 100')}
  console.log('PASS 64 preview poses, palette swaps, co-op appearance, saves, sleep limits, HUD');
