@@ -32,8 +32,8 @@ function clkPhase(c){for(const[a,b,d]of DSEG){if(c<d)return a+(b-a)*c/d;c-=d}ret
 /* World settings, Day length: the day's four parts all stretch together (rescale keeps the time of day when it changes
    in a running world) */
 function wsDay(rescale){const L=DAYLEN[WSET.day]||1440;if(L!==CYCLE){if(rescale)clk=clk*L/CYCLE;CYCLE=L}const q=L/1440;DSEG[0][2]=DSEG[2][2]=600*q;DSEG[1][2]=DSEG[3][2]=120*q}
-function wsApply(rescale){wsDay(rescale);document.body.classList.toggle('nocomp',!WSET.comp);try{FOG.dirty=1}catch(e){}}
-function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(o&&o.lmq==null&&WPRE[o.dif])WSET.lmq=WPRE[o.dif].lmq;/* a world from before 'Landmarks on map': its difficulty's (dg303) */if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
+function wsApply(rescale){wsDay(rescale);if(P)syncSurvival();document.body.classList.toggle('nocomp',!WSET.comp);try{FOG.dirty=1}catch(e){}}
+function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(o&&o.temp==null)Object.assign(WSET,{needs:0,temp:0,legacyCold:1});if(o&&o.lmq==null&&WPRE[o.dif])WSET.lmq=WPRE[o.dif].lmq;/* a world from before 'Landmarks on map': its difficulty's (dg303) */if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
 function phaseClk(t){let c=0;for(const[a,b,d]of DSEG){if(t<b)return c+(t-a)/(b-a)*d;c+=d}return 0}
 /* morning fog: it gathers in the last few minutes of the night, is thickest through sunrise and burns off over the
    first few minutes of the day. Some mornings are clear, the rest vary in how thick it gets */
@@ -110,7 +110,7 @@ function world(dt){
   let k=dt*11;while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
     parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
- for(const f of fires)if(f.fuel>0){cookTick(f,dt);f.fuel-=dt;if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
+ for(const f of fires)if(f.fuel>0){cookTick(f,dt);f.fuel-=dt;if(f.fuel<=0&&NET.role==='host')netDirty(f);if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
   /* a lit campfire beside a firewood pile feeds itself from it when it burns low */
   if(f.k!=='torch'&&f.fuel<40){let w=null;/* only the tiles round the fire (not every prop in the world, every frame) */for(let j=Math.max(0,Math.floor(f.y-3));j<=Math.min(N-1,Math.floor(f.y+3))&&!w;j++)for(let i=Math.max(0,Math.floor(f.x-3));i<=Math.min(N-1,Math.floor(f.x+3))&&!w;i++){const L=pg[j*N+i];if(L)for(const q of L)if(q.k==='fwp'&&q.logs>0&&Math.hypot(q.x-f.x,q.y-f.y)<2.6){w=q;break}}if(w){f.fuel+=logFuel(popLog(w));burst(f.x,f.y,'#ffd24a',6,8)}}
   if(f.k==='torch'){if(R()<dt*5)parts.push({x:f.x,y:f.y,z:13,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});if(f.fuel<=0)f.fuel=0;continue}
@@ -124,7 +124,7 @@ function world(dt){
 if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  else for(const d of dinos)if(!d.dead){if(d.cine){cineStep(d,dt);continue}/* the ending's passers-by (31) */if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
  if(!netMirr()){separate();nestTick(dt)}
- carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
+ if(!netMirr())carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&P.tool==='torch'&&P.inv.torch>0){P.torchT=(P.torchT??TORCH_T)-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(P.torchT<=0){P.inv.torch--;P.torchT=TORCH_T;toast(P.inv.torch>0?'Your torch burnt out: lit another':'Your torch burnt out');hudC.hb=null;updInv()}}
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
@@ -142,7 +142,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
 /* tanning racks: fur hung on one cures into leather, one piece per in-game hour (60 s) */
 /* drying rack: each hanging piece dries in DRY_T (2 in-game hours); rain catcher: fills with rain (or snow melt)
    at up to about a drink per in-game hour of heavy rain, holding 3 */
-const DRY_T=120,DRY_N=6;function dryTick(dt){for(const r of DRYS){const h=r.hang;if(!h||!h.length)continue;for(let i=h.length-1;i>=0;i--){h[i].t+=dt;if(h[i].t>=DRY_T){if(h[i].k==='raw')r.dm=(r.dm|0)+1;else r.df=(r.df|0)+1;h.splice(i,1)}}}}
+const DRY_T=120,DRY_N=6;function dryTick(dt){if(netMirr())return;for(const r of DRYS){const h=r.hang;if(!h||!h.length)continue;for(let i=h.length-1;i>=0;i--){h[i].t+=dt;if(h[i].t>=DRY_T){if(h[i].k==='raw')r.dm=(r.dm|0)+1;else r.df=(r.df|0)+1;h.splice(i,1);netDirty(r)}}}}
 function catchTick(dt){if(WX.rain<.15)return;for(const r of RAINS)r.w=Math.min(3,(r.w||0)+dt*WX.rain/60)}
 const TAN_T=60;function rackTick(dt){for(const r of RACKS)if(r.fur>0){r.tt=(r.tt||0)+dt;if(r.tt>=TAN_T){r.tt-=TAN_T;r.fur--;r.lth=(r.lth||0)+1}}else r.tt=0}
 /* fish traps: each in-game day a trap catches 1-5 fish at random times through the day; it holds up to 5 until

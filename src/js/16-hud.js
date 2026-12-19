@@ -37,7 +37,7 @@ function barRow(cv,icon,v,col,warn,frame,tail){const g=cv.getContext('2d'),W=81,
  g.fillStyle=warn?'#ff5a4a':frame||'#1b1611';g.fillRect(x0,0,bw,H);g.fillStyle='#2c261f';g.fillRect(x0+1,1,bw-2,H-2);
  const fw=Math.round((bw-2)*Math.max(0,Math.min(100,v))/100);if(fw>0){g.fillStyle=col;g.fillRect(x0+1,1,fw,H-2);
   g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x0+1,1,fw,1);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x0+1,H-2,fw,1)}}
-function drawVitals(){if(!P)return;vIcons();const low=P.alive&&P.hp<=20,blink=low&&Math.floor(now*4)%2===0,frz=(P.chill||0)>.5,
+function drawVitals(){if(!P)return;drawSurvival();vIcons();const low=P.alive&&P.hp<=20,blink=low&&Math.floor(now*4)%2===0,frz=(P.chill||0)>.5,
  kh=`${Math.round(P.hp)}|${blink}|${frz}`,ks=`${Math.round(P.sta)}|${P.ex}|${runOn}`;
  if(hudC.vh!==kh){hudC.vh=kh;barRow($('cvHp'),frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink)}
  if(hudC.vs!==ks){hudC.vs=ks;barRow($('cvSta'),P.ex?VI.bx:VI.b[0],P.sta,P.ex?'#7f8a5a':'#b7e35a',0,null,runOn?VI.r:null)/* shown only while sprint is on, always gold */}}
@@ -241,12 +241,12 @@ function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!==
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const logFuel=k=>k==='alog'?90:45;
 function addFuel(k=P.inv.log>0?'log':'alog'){const f=CFIRE;if(!f||!['log','alog'].includes(k))return;if(!(P.inv[k]>0)){toast('No logs');nSnd('no_room',.4);return}const lit=f.fuel>0;
- if(f.fuel>=FMAX-5){toast('The fire is full');return}P.inv[k]--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+logFuel(k));ftext(f.x,f.y,lit?'+Fuel':'Lit','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);updInv()}
+ if(f.fuel>=FMAX-5){toast('The fire is full');return}if(netClaim('fuel',f,{k}))return;P.inv[k]--;f.fuel=Math.min(FMAX,Math.max(0,f.fuel)+logFuel(k));netDirty(f);ftext(f.x,f.y,lit?'+Fuel':'Lit','#ffb43a');burst(f.x,f.y,'#ffd24a',8,10);nSnd('move_items_inventory',.45);updInv()}
 function craftTab(d){if(craftMode==='fire')return;const n=RCAT.length;cTab=((cTab+d)%n+n)%n;cSel=null;nSnd('ui_switch_tabs',.4);renderCraft()}
 function craftPick(id,nav){if(id===cSel)return;cSel=id;if(nav)uiSnd('click');else nSnd('ui_select',.4);renderCraft()}
 /* Start one portion or make one item. The menu stays open for the next one. */
 function craft(id){const r=REC.find(q=>q.id===id);if(!r)return;
- const res=craft1(id);
+ const res=craft1(id);if(res==='pending')return;
  if(res===true){
   if(stOf(r)==='fire'){nSnd('move_items_inventory',.45);toast('On the fire: '+r.n);puff(CFIRE.x,CFIRE.y,'smoke',6)}
   else nSnd('finish_craft',.55)}
@@ -259,12 +259,12 @@ function craft(id){const r=REC.find(q=>q.id===id);if(!r)return;
 function craft1(id){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!has(r.c)||(oneOnly(r)&&owns(id)))return false;if(!stOk(r))return'station';
  if(stOf(r)==='fire'){
   if(!CFIRE||CFIRE.k!=='fire'||!(CFIRE.fuel>0)||Math.hypot(CFIRE.x-P.x,CFIRE.y-P.y)>=2.4||!hasProp(CFIRE))return'station';
-  if(mealPreview().meal!==r)return false}
+  if(mealPreview().meal!==r)return false;if(netClaim('cook',CFIRE,{id}))return'pending'}
  if(WEAR[id]&&!r.c.larmor&&room(id)<1)return'room';logEv('crafted '+id);(P.made||(P.made={}))[id]=1;
  const cost=materialCost(r.c);
  for(const[k,v]of Object.entries(cost))if(k==='water'){P.flaskW=Math.max(0,(P.flaskW|0)-v);hudC.hb=null}else P.inv[k]-=v;
  /* campfire food goes on the fire (f.ck, a queue of recipe ids) and cooks there, a piece at a time */
- if(stOf(r)==='fire'){(CFIRE.ck=CFIRE.ck||[]).push(id);ingredients.fill(null);return true}
+ if(stOf(r)==='fire'){(CFIRE.ck=CFIRE.ck||[]).push(id);netDirty(CFIRE);ingredients.fill(null);return true}
  /* things you wear go into the inventory; put them on from there (each armour is its own recipe: leather plus bone or iron, dg200) */
  if(WEAR[id]){const had=owns(id);P.inv[id]=(P.inv[id]|0)+1;P.dur=P.dur||{};if(!had)delete P.dur[id];if(r.c.larmor&&!owns('larmor'))delete P.dur.larmor;P.seen[id]=1;hbSync();updInv();toast(r.n+' made: put it on from your inventory');return true}
  {const out=id==='fire'||id==='lean'||id==='tent'||id==='basket'||id==='rack'||id==='trap'||id==='dry'||id==='seat'||id==='cairn'||id==='nbox'||id==='fwp'||id==='rain'||id==='bench'||WALL[id]?'k'+id:id;hbSync();if(room(out)<(r.out||1)){for(const[k,v]of Object.entries(cost))P.inv[k]+=v;hbSync();return'room'}}
@@ -353,11 +353,11 @@ function closeCraft(){if(state!=='craft')return;state='play';ivPick=null;dragOff
 let ivPick=null,ivDrag=null,BOX=null;
 function openBag(){if(state!=='play')return;logEv('opened bag');if(placing)endPlace();state='bag';if(!BOX)nSnd('bag_open_close',.45);ivPick=null;UNAV.scr='';document.body.classList.add('bagopen');
  $('bag').classList.toggle('boxed',!!BOX);$('boxCol').hidden=!BOX;for(const k of['wornCol','charCol','craftCol'])$(k).hidden=!!BOX;renderBag();show('bag');bagNav(0,0)}
-function closeBag(){if(state!=='bag')return;state='play';ivPick=null;if(BOX){BOX.lidV=-1;LIDS.add(BOX);nSnd('basket_close',.5)}else nSnd('bag_open_close',.45);BOX=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;updInv()}
+function closeBag(){if(state!=='bag')return;state='play';ivPick=null;if(BOX){netBoxClose();BOX.lidV=-1;LIDS.add(BOX);nSnd('basket_close',.5)}else nSnd('bag_open_close',.45);BOX=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;updInv()}
 /* ---------- the storage basket: 20 slots (5 rows, like the bag with its pouch; older 16-slot baskets keep their things) that stay where it stands. Each slot holds one thing: a stack of up to 30, or a
    tool (with its wear), the waterskin (with its water) or the map. Moved by tap or drag like the backpack. Kept on the
    basket as a short string (p.bx), so it saves with the world ---------- */
-function openBasket(p){if(state!=='play')return;BOX=p;openBag()}
+function openBasket(p){if(state!=='play'||!netBoxOpen(p))return;BOX=p;openBag()}
 /* tap the interact button on a basket to open it; hold it (HOLD_T) to pick the basket up, which only works when it's
    empty. The hold is tracked here while the button stays down and you stay by the same basket */
 let bTip=0;const basketTip=()=>{if(!bTip){bTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to open the basket; hold it to pick an empty basket back up`),400)}};
@@ -391,9 +391,8 @@ function trapTap(t){faceTo(t);const n=Math.min(t.fish|0,room('fish'));if(!(t.fis
    arrays of primitives, so each kit carries a snapshot string. Cooking pauses in transit.
    As with other stacked items, packed kits share a count. Place the last packed one first. */
 const fireBusy=f=>!!(f.ck?.length||f.dn?.length);
-function packFire(f){
- const snapshot=[Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[]];
- (P.packedFires??=[]).push(JSON.stringify(snapshot))}
+function fireRecord(f){return JSON.stringify([Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[]])}
+function packFire(f){(P.packedFires??=[]).push(fireRecord(f))}
 function unpackFire(){
  const record=P.packedFires?.pop();
  if(!record)return{fuel:100}; // newly crafted kit
@@ -407,8 +406,9 @@ function fireTap(f){faceTo(f);if(f.dn&&f.dn.length){fireTake(f);P.cd=.3;return}o
    cooked food waits on the fire (f.dn) until you take it: tap the fire, or the ready slot in its panel */
 function cookTick(f,dt,quiet){if(!(f.ck&&f.ck.length)||!(f.fuel>0))return;f.ckT=(f.ckT||0)+dt;
  while(f.ck.length&&f.ckT>=(COOKT[f.ck[0]]||10)){f.ckT-=COOKT[f.ck[0]]||10;const id=f.ck.shift();(f.dn=f.dn||[]).push(id);if(!quiet)cookDone(f,id)}if(!f.ck.length)f.ckT=0}
-function cookDone(f,id){puff(f.x,f.y,'smoke',8);if(!P||state==='title')return;const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<9){ftext(f.x,f.y,NAMES[id]+' ready','#ffd27a');if(q<6)nSnd(lookK('cooking_done'),.45)}}
-function fireTake(f){const L=f.dn||[];if(!L.length)return;const left=[];let got=0;for(const id of L){if(give(id,1)>0)got++;else left.push(id)}f.dn=left;if(got)nSnd('move_items_inventory',.45);if(state==='craft')renderCraft()}
+function cookDone(f,id){if(NET.role==='host')netDirty(f);puff(f.x,f.y,'smoke',8);if(!P||state==='title')return;const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<9){ftext(f.x,f.y,NAMES[id]+' ready','#ffd27a');if(q<6)nSnd(lookK('cooking_done'),.45)}}
+function fireTake(f){const L=f.dn||[];if(!L.length||!hasProp(f))return;
+ if(NET.role&&netClaim('meal',f,{space:Object.fromEntries(L.map(k=>[k,room(k)]))}))return;const left=[];let got=0;for(const id of L){if(give(id,1)>0)got++;else left.push(id)}f.dn=left;if(got)netDirty(f);if(got)nSnd('move_items_inventory',.45);if(state==='craft')renderCraft()}
 /* sitting log and firewood pile */
 const FWP_N=20;
 function sitDown(p){/* seated on its top, facing the closest lit campfire nearby, else the side of the log you came from */const a=p.ang||0,nx=-Math.sin(a),ny=Math.cos(a),f=nearFire(p.x,p.y,5,1),rx=f?f.x:P.x,ry=f?f.y:P.y,sd=(rx-p.x)*nx+(ry-p.y)*ny>=0?1:-1;
@@ -434,21 +434,22 @@ function pileFits(kit,logs,ancient){
  const needed=(k,n)=>Math.max(0,Math.ceil((n-(room(k)-free*STACK))/STACK));
  return needed(kit,1)+needed('log',logs-ancient)+needed('alog',ancient)<=free}
 /* drying rack and rain catcher */
+function nestAlarm(n){const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}}
 function dryTap(r){faceTo(r);const dm=r.dm|0,df=r.df|0;
- if(dm+df){grab(()=>{const a=Math.min(r.dm|0,room('jerky'));if(a>0){r.dm-=a;give('jerky',a)}const b=Math.min(r.df|0,room('dfish'));if(b>0){r.df-=b;give('dfish',b)}if(a+b<1){packFull();return}pickSnd()},r);return}
+ if(dm+df){grab(()=>{if(!hasProp(r)||netClaim('dry',r,{a:room('jerky'),b:room('dfish')}))return;const a=Math.min(r.dm|0,room('jerky'));if(a>0){r.dm-=a;give('jerky',a)}const b=Math.min(r.df|0,room('dfish'));if(b>0){r.df-=b;give('dfish',b)}if(a+b<1){packFull();return}netDirty(r);pickSnd()},r);return}
  const hs=held(),k=hs==='fish'&&P.inv.fish>0?'fish':P.inv.raw>0?'raw':P.inv.fish>0?'fish':null;if(!r.hang)r.hang=[];
  if(!k){toast(r.hang.length?'Still drying':'Hang raw meat or raw fish here to dry');P.cd=.3;return}
  const n=Math.min(P.inv[k],DRY_N-r.hang.length);if(n<1){toast('The rack is full');P.cd=.4;return}
- grab(()=>{P.inv[k]-=n;for(let i=0;i<n;i++)r.hang.push({k,t:0});hbSync();updInv();pickSnd();toast(`Hung ${n} ${k==='raw'?'meat':'fish'} to dry`)},r)}
+ grab(()=>{if(!hasProp(r)||netClaim('hang',r,{k,n})||P.inv[k]<n||r.hang.length+n>DRY_N)return;P.inv[k]-=n;for(let i=0;i<n;i++)r.hang.push({k,t:0});netDirty(r);hbSync();updInv();pickSnd();toast(`Hung ${n} ${k==='raw'?'meat':'fish'} to dry`)},r)}
 function rainTap(r){faceTo(r);const n=Math.floor(r.w||0);if(n<1){toast('Empty: it fills when it rains');P.cd=.3;return}
  if(held()==='flask'&&(P.flaskW||0)<FCAP()){grab(()=>{const m=Math.min(Math.floor(r.w||0),FCAP()-(P.flaskW||0));r.w-=m;P.flaskW=(P.flaskW||0)+m;pSnd('fill');ftext(P.x,P.y,P.flaskW>=FCAP()?'Waterskin full':'Waterskin filled','#bfe8ff');hudC.hb=null;updInv()},r);return}
- grab(()=>{r.w-=1;P.sta=Math.min(100,P.sta+35);P.fresh=30;P.ex=false;DID().drink=1;pSnd('player_drinking');},r)}
+ grab(()=>{r.w-=1;drinkWater();DID().drink=1;pSnd('player_drinking');},r)}
 function takeKit(p,k){faceTo(p);const ce=p.k==='nbox'&&p.inc?1:0,ne=p.k==='nbox'?p.eggs|0:0,kit=p.tent?'ktent':'k'+k,f=p.fur|0,l=p.lth|0,fi=p.fish|0,hr=(p.hang||[]).filter(h=>h.k==='raw').length,hf=(p.hang||[]).filter(h=>h.k==='fish').length,jm=p.dm|0,jf=p.df|0,lg=p.k==='fwp'?p.logs|0:0,ag=p.alogs|0;
  if(room(kit)<1||(f&&room('fur')<f)||(l&&room('leather')<l)||(fi+hf&&room('fish')<fi+hf)||(hr&&room('raw')<hr)||(jm&&room('jerky')<jm)||(jf&&room('dfish')<jf)||(lg&&!pileFits(kit,lg,ag))||(ce&&room('cmpegg')<1)||(ne&&room('egg')<ne)){packFull();return}
  if(k==='fire'){
   if(!hasProp(p))return;
   if(state==='craft')closeCraft()}
- grab(()=>{if(!hasProp(p))return;
+ grab(()=>{if(!hasProp(p)||netClaim('kit',p))return;
   if(k==='fire'){
    if(room(kit)<1){packFull();return}
    packFire(p)}
@@ -456,7 +457,7 @@ function takeKit(p,k){faceTo(p);const ce=p.k==='nbox'&&p.inc?1:0,ne=p.k==='nbox'
 function takeBasket(p){faceTo(p);
  if(getBox(p).some(Boolean)){p.sh=.15;ftext(p.x,p.y,'Not empty','#ff9a8a');toast('Empty the basket before picking it up');nSnd('no_room',.45);return}
  if(room('kbasket')<1){packFull();return}
- grab(()=>{if(!hasProp(p))return;LIDS.delete(p);delProp(p);give('kbasket',1);nSnd('basket_pickup',.55);burst(p.x,p.y,'#a8875a',6,4);logEv('picked up basket')},p)}
+ grab(()=>{if(!hasProp(p)||getBox(p).some(Boolean)||netBoxBusy(p)||netClaim('kit',p))return;LIDS.delete(p);delProp(p);give('kbasket',1);nSnd('basket_pickup',.55);burst(p.x,p.y,'#a8875a',6,4);logEv('picked up basket')},p)}
 /* the lid lifts first (about a third of a second), then the storage panel opens; closing the panel lowers it again */
 const LIDS=new Set();
 function lidOpen(p){if(p.lidV>0)return;p.lidV=1;p.lidGo=1;LIDS.add(p);P.cd=.45;nSnd('basket_open',.5)}
@@ -485,7 +486,7 @@ function packPut(w,i,e){const id=e.id;
  if(id==='flask'||id==='map'||TOOLS[id]){if(id==='flask'?P.flask:P[id])return e;P[id]=TOOLS[id]||id==='flask'?e.n||1:1;if(id==='flask')P.flaskW=e.u||0;else if(TOOLS[id]&&e.u!=null){P.dur=P.dur||{};P.dur[id]=e.u}ivSet(w,i,id);return null}
  const a=Math.min(e.n,STACK);if(id==='kfire')movePackedFires(e,P,a);ivSet(w,i,id);P.inv[id]=(P.inv[id]||0)+a;e.n-=a;return e.n>0?e:null}
 const isPack=w=>w==='hb'||w==='bag';
-function boxMove(k,w,i){const B=getBox(BOX);let ok=true;
+function boxMove(k,w,i){if(!BOX||!netBoxReady(BOX))return;const B=getBox(BOX);if(k.w==='box'&&!B[k.v])return;let ok=true;
  if(k.w==='box'&&w==='box'){const a=B[k.v],b=B[i];if(b&&a&&b.id===a.id&&!solo(a.id)){const m=Math.min(a.n,STACK-b.n);if(a.id==='kfire')movePackedFires(a,b,m);b.n+=m;a.n-=m;if(!a.n)B[k.v]=null}else{B[k.v]=b;B[i]=a}}
  else if(isPack(k.w)){const e=packTake(k.w,k.v);if(!e)ok=false;else{const b=B[i];
   if(!b)B[i]=e;
@@ -495,7 +496,7 @@ function boxMove(k,w,i){const B=getBox(BOX);let ok=true;
   if(!cur)B[k.v]=packPut(w,i,b);
   else if(cur===b.id&&!solo(cur)){const m=Math.min(b.n,room(cur));if(cur==='kfire')movePackedFires(b,P,m);P.inv[cur]+=m;b.n-=m;if(!b.n)B[k.v]=null;if(!m)ok=false}
   else{const e=packTake(w,i);if(!e)ok=false;else if(packPut(w,i,b)){packPut(w,i,e);ok=false}else B[k.v]=e}}}
- saveBox(BOX);sfx(ok?'craft':'chop',ok?1:.3)}
+ saveBox(BOX);netBoxSave(BOX);sfx(ok?'craft':'chop',ok?1:.3)}
 const durBarF=f=>f>=1?'':`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.2?'#ffd25e':'#ff5a46'}"></i></span>`;
 /* hand crafting in the inventory: the 8 by-hand recipes, in a fixed order; undiscovered ones show as blank
    slots. Picking one shows its ingredients (have/need) and Make crafts it right there */
@@ -591,7 +592,7 @@ const tipQ='.ov.on .hs[title],.ov.on .hs[data-tip],#hotbar .hs';
 function slotTip(el){if(!el||!el.isConnected||!(state==='bag'||state==='craft')||!el.matches(tipQ)){TIP.classList.remove('on');tipKey='';return}
  if(el.title){el.dataset.tip=el.title;el.removeAttribute('title')}const txt=(el.dataset.tip||'').replace(/^Make /,'');
  if(!txt||txt==='Empty'){TIP.classList.remove('on');tipKey='';return}
- tipKey=navKey(el);TIP.textContent=txt;TIP.classList.add('on');const r=el.getBoundingClientRect(),w=TIP.offsetWidth;
+ tipKey=navKey(el);TIP.textContent=txt+survivalTip(el,txt);TIP.classList.add('on');const r=el.getBoundingClientRect(),w=TIP.offsetWidth;
  TIP.style.left=Math.max(4+w/2,Math.min(innerWidth-4-w/2,r.left+r.width/2))+'px';TIP.style.top=Math.max(TIP.offsetHeight+2,r.top-4)+'px'}
 /* after a redraw: the same slot again, if it's still there */
 function tipRefresh(){if(!tipKey)return;const el=[...document.querySelectorAll(tipQ)].find(e=>navKey(e)===tipKey);slotTip(el||null)}
@@ -618,7 +619,7 @@ function raftCtx(){if(state!=='play'||!P.alive)return null;if(P.riding)return la
 /* the interact button (X / F / the context button): pick up what's offered, otherwise the raft */
 function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.skn>0)return;const t=iTarget();if(!t)return;
  if(t.k==='loose'){const p=t.p;grab(()=>pickLoose(p),p);return}
- if(t.k==='drink'){P.ang=t.a;grab(()=>{jrSee('f:water');P.sta=Math.min(100,P.sta+35);P.fresh=30;P.ex=false;pSnd('player_drinking');burst(t.x,t.y,'#d8f6ff',7,2,1.4)});return}
+ if(t.k==='drink'){P.ang=t.a;grab(()=>{jrSee('f:water');drinkWater();pSnd('player_drinking');burst(t.x,t.y,'#d8f6ff',7,2,1.4)});return}
  if(t.k==='raftctx'){if(raftCtx()==='Board'){if(!P.raftLock&&!RH)RH={t:0,done:0};return}raftAct();return}
  if(t.k==='bundle'){const p=t.p;grab(()=>takeBundle(p),p);return}
  if(t.k==='basket'){if(!BH)BH={p:t.p,t:0,done:0};return}
@@ -636,13 +637,13 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
- if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}n.eggs--;give(ek,1);const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}},n);return}
+ if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}if(netClaim('egg',n))return;n.eggs--;give(ek,1);nestAlarm(n)},n);return}
  if(t.k==='grass'){const d=t.d;grab(()=>{if(grassCut(d))return;if(room('fiber')<1){packFull();return}d.cutT=now;give('fiber',1);if(d.k==='tall')jrSee('p:tall');gatherSnd({k:'bush'});burst(d.x,d.y,'#8a9a3a',5,4)},d);return}
  if(t.k==='carc'){const c=t.c,job=carcJob(c);
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
   if(job==='Skin'){if(room(c.furSkin?'fur':'leather')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
-  if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}if(netClaim('bone',c))return;c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}if(netClaim(c.fur>0?'fur':'meat',c))return;jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;give('fur',1);knifeWear()}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear()}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}

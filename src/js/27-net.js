@@ -12,6 +12,9 @@
 /* set only on the page load that a join's size reload made: a second mismatch then is a real failure, not a loop (an old note from a join that dropped must not block the next one) */
 const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionStorage.removeItem('tcJoinTry')}catch(e){}return v})();
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
+/* Old clients award items before contacting the host. Mixing that protocol with
+   host-confirmed transactions would duplicate or strand items. */
+const NET_PROTOCOL=2;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -65,7 +68,8 @@ function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permad
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){}})}).catch(e=>netStatus(e.message))}
 function netAccept(w){w.seen=performance.now();w.onmsg=m=>netHostMsg(w,m);w.onclose=()=>netDrop(w)}
 function netHostMsg(w,m){w.seen=performance.now();
- if(m.t==='hello'&&m.sz&&m.sz!==WSIZE){w.send({t:'welcome',size:WSIZE});return}
+ if(m.t==='hello'&&m.protocol!==NET_PROTOCOL){netStatus('Your friend needs the latest game version.');w.send({t:'full',incompatible:1});setTimeout(()=>w.close(),500);return}
+ if(m.t==='hello'&&m.sz&&m.sz!==WSIZE){w.send({t:'welcome',protocol:NET_PROTOCOL,size:WSIZE});return}
  if(m.t==='hello'&&m.mig){const old=NET.conns.find(c=>c.pid===m.pid);if(old){NET.conns=NET.conns.filter(c=>c!==old);old.dropped=1}
   let rp=PL.find(p=>p!==P&&p.pid===m.pid)||NET.left[m.pid];if(!rp){rp=mkP();rp.wake=0;rp.inv={...rp.inv};const kept=NET.mps&&NET.mps.seed===WSEED&&NET.mps.m[m.pid];if(kept)rp.sv=kept}
   rp.x=m.x;rp.y=m.y;Object.assign(rp,{pid:m.pid,look:m.look,pnm:String(m.nm||'A friend').slice(0,14),remote:1,alive:true,dying:0});delete NET.left[m.pid];if(!PL.includes(rp))PL.push(rp);
@@ -86,11 +90,17 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='pvp'){netPvpRoute(w.pid,m);return}
  if(m.t==='rev'){netReviveRoute(w.pid,m);return}
  if(m.t==='fog'){if(m.to===NPID)netFogMerge(m.f);else{const o=NET.conns.find(c=>c.pid===m.to);if(o)o.send({t:'fog',f:m.f})}return}
- if(m.t==='w'){netWApply(m);for(const o of NET.conns)if(o!==w&&o.rp)o.send(m);return}
- if(m.t==='dg'){const o=drops.find(o=>o._n===m.n);if(o&&!o.got)o.got=2;return}
+ if(m.t==='box'){netHostBox(w,m);return}
+ if(m.t==='claim'){netHostClaim(w,m);return}
+ if(m.t==='w'){
+  m.c=(m.c||[]).filter(([id])=>{const p=netLookup(id);return p&&!NDEL.has(p)&&!['basket','dry','fire','torch'].includes(p.k)});
+  m.g=(m.g||[]).filter(id=>!['basket','dry','fire','torch'].includes(netLookup(id)?.k));
+  if(m.s){netKeep(w,m.s);delete m.s}
+  netWApply(m);for(const o of NET.conns)if(o!==w&&o.rp)o.send(m);return}
+
  if(m.t==='da'){if(!drops.some(o=>o._n===m.o[0])){const d={drop:1,x:m.o[2],y:m.o[3],b:m.o[4],_n:m.o[0]};if(m.o[1])d.k=m.o[1];drops.push(d)}return}
- if(m.t==='cc'){const c=carcs.find(c=>c._n===m.n);if(c)Object.assign(c,m.o);return}
- if(m.t==='me'){w.rp.sv=m.s;return}
+ /* Harvesting is an ordered request. Never accept a guest's absolute carcass counts. */
+ if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&(d.dying||d.dead))w.send({t:'kill',i:m.i})}return}
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
@@ -99,17 +109,17 @@ function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==
  if(NET.bd&&NET.bd[w.pid]){const b=NET.bd[w.pid];delete NET.bd[w.pid];netBandTidy();netBandSend({k:'leave',who:w.pid,band:b})}coopSync()}
 /* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
    from the host as they move) */
-function netGuestSave(rp){const s=svMake();s.hnm=clName();s.dinos=[];s.nests=[];s.carcs=[];s.drops=[];s.fog=null;s.death='things';delete s.mp;
- s.P=rp.sv?Object.assign({},rp.sv,{x:rp.x,y:rp.y}):{x:rp.x,y:rp.y,map:1,jrV:2,inv:{}};return s}
+function netGuestSave(rp){const s=svMake();s.hnm=clName();s.dinos=[];s.nests=[];s.carcs=[];s.drops=[];s.fog=rp.sv?.explored||null;s.death='things';delete s.mp;
+ s.P=rp.sv?Object.assign({},rp.sv,{x:rp.x,y:rp.y}):{x:rp.x,y:rp.y,map:1,jrV:2,inv:{}};delete s.P.explored;return s}
 /* the world goes as small text pieces (a large island is a few hundred KB): one big message can stall on a slow link
    with no sign of life; pieces let the friend's screen count up, and their join only gives up when nothing arrives */
 const NCH=12000;
 function netSendWorld(w,rp){const j=JSON.stringify(netGuestSave(rp)),n=Math.ceil(j.length/NCH);
- w.send({t:'welcome',size:WSIZE,n});for(let i=0;i<n;i++)w.send({t:'wpart',i,d:j.slice(i*NCH,(i+1)*NCH)})}
+ w.send({t:'welcome',protocol:NET_PROTOCOL,size:WSIZE,n});for(let i=0;i<n;i++)w.send({t:'wpart',i,d:j.slice(i*NCH,(i+1)*NCH)})}
 /* a free spot to stand near (x, y) */
 function netSpot(x,y){for(let r=2;r<8;r+=.5)for(let a=0;a<12;a++){const u=x+Math.cos(a/12*TAU+r)*r,v=y+Math.sin(a/12*TAU+r)*r;if(walk(u,v)&&canStand(u,v,.4))return[u,v]}return[x,y]}
-function netStop(){setTimeout(()=>{try{netTribeHud()}catch(e){}},0);if(NET.role==='host'){clStop();for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
- if(NET.role==='guest'||NET.role==='joining'){if(NET.hc){if(NET.role==='guest')NET.hc.send({t:'me',s:netMe()});/* your latest self, for the world to keep */NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}}
+function netStop(){setTimeout(()=>{try{netTribeHud()}catch(e){}},0);if(NET.role==='host'){NET.mps={seed:WSEED,m:netSavedPlayers()};clStop();for(const w of NET.conns){w.send({t:'bye'});w.dropped=1;try{w.close()}catch(e){}}PL=PL.filter(p=>!p.remote)}
+ if(NET.role==='guest'||NET.role==='joining'){if(NET.hc){if(NET.role==='guest'){netFlushGuest();NET.hc.send({t:'me',s:netMe(true)})}/* your latest self, for the world to keep */NET.hc.send({t:'bye'});try{NET.hc.close()}catch(e){}}}
  try{if(NET.tr)NET.tr.close();if(NET.peer)NET.peer.destroy()}catch(e){}
  if(NET.death0!=null){DEATH=NET.death0;NET.death0=null}if(P&&P.dn>0)netRealDie(P.dnc||'Bled out.');
  const wasGuest=NET.role==='guest';NET.handed=0;Object.assign(NET,{role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},wparts:null,wq:null,sq:null});
@@ -123,7 +133,7 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
   const jt=NET.jt=(NET.jt||0)+1;NET.hseen=performance.now();
   const chk=()=>{if(NET.jt!==jt||NET.role!=='joining')return;if(performance.now()-NET.hseen<30000){setTimeout(chk,2000);return}
    netFail(!(NET.hc&&NET.hc.open)?"Couldn't reach the host. Check the code and try again.":NET.wparts?'The world stopped arriving at '+Math.floor(NET.wgot/NET.wparts.length*100)+'%. Try again.':"The host didn't answer. Is their game still open?")};setTimeout(chk,2000);
-  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME})};
+  const go=w=>{netStatus('Connected, getting the world…');NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>netLost('The host left the game.');w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME})};
   if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='joining'&&!w.open)netFail('No game with that code.')},4000);return}
   const peer=new Peer();NET.peer=peer;
   peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>go(w);
@@ -131,7 +141,9 @@ function netJoin(code){code=(code||'').toUpperCase().trim();if(code.length!==4){
   peer.on('disconnected',()=>{if(NET.role==='joining')netStatus('Lost the co-op service, retrying…');try{peer.reconnect()}catch(e){}});
   peer.on('error',e=>netFail(e.type==='peer-unavailable'?'No game with that code.':'Problem: '+(e.type||e)))}).catch(e=>netFail(e.message))}
 function netGuestMsg(m){NET.hseen=performance.now();
- if(m.t==='welcome'){
+ if(m.incompatible||m.t==='welcome'&&m.protocol!==NET_PROTOCOL){
+  NET.cloudTry=null;netFail('Different game versions. Update both games before joining.');return}
+ if(m.t==='welcome'){NET.joinChanges=[];
   if(m.size!==WSIZE){/* a world of another size needs the page built for it: reload and join again */
    if(NJTRY===NET.code+m.size){netFail("Couldn't set up that world size on this device ("+m.size+' / '+WSIZE+').');return}
    try{sessionStorage.setItem('tcJoin',NET.code);sessionStorage.setItem('tcJoinTry',NET.code+m.size)}catch(e){}netStatus('Getting the world ready…');
@@ -143,7 +155,11 @@ function netGuestMsg(m){NET.hseen=performance.now();
   const n=NET.wparts.length;netStatus('Getting the world… '+Math.floor(NET.wgot/n*100)+'%');
   if(NET.wgot<n)return;let save=null;try{save=JSON.parse(NET.wparts.join(''))}catch(e){netFail("The world didn't arrive whole. Try joining again.");return}
   NET.wparts=null;NET.jt=0;NET.hostName=(save.hnm||'').replace(/'s world$/,'');netStatus("Building your friend's island…");netEnter(save);return}
+ if(m.t==='backup'&&NET.role==='guest'){netBackupPart(m);return}
+ if(m.t==='box'&&NET.role==='guest'){netGuestBox(m);return}
+ if(m.t==='receipt'&&NET.role==='guest'){netReceipt(m);return}
  if(m.t==='snap'&&NET.role==='guest'){NET.ts=m.ts;if(m.sc)NET.succ=m.sc;if(m.hp)NET.hostPid=m.hp;NET.tsAt=performance.now();if(m.rt!=null)NET.rtt=m.rt;netSnap(m);netGObjs(m);if(m.ev)for(const e of m.ev)netSndPlay(e)}
+ else if(m.t==='w'&&NET.role==='joining')(NET.joinChanges??=[]).push(m);
  else if(m.t==='w'&&NET.role==='guest')netWApply(m);
  else if(m.t==='msh'&&NET.role==='guest')mtrJoin(m);/* the host's meteor shower beginning */
  else if(m.t==='mtl'&&NET.role==='guest')mtrFall(m,1);/* one of its meteors starting to fall */
@@ -152,14 +168,14 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='pvph'&&NET.role==='guest')netTakeHit(m.dmg,m.fx,m.fy,m.from);
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
- else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow=1}
+ else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow={gone:m.gone}}
  else if(m.t==='hurt'&&NET.role==='guest'){if(P.alive)hurtP(m.a,m.c)}
  else if(m.t==='kill'&&NET.role==='guest'){const d=NET.mir.get(m.i);P.kills=(P.kills||0)+1;if(d){try{jrKill(d)}catch(e){}try{if(typeof featKill==='function')featKill(d)}catch(e){}}}
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='hoh'){NET.hoParts=new Array(m.n);NET.hoGot=0}
  else if(m.t==='hop'&&NET.hoParts){if(NET.hoParts[m.i]==null){NET.hoParts[m.i]=m.d;NET.hoGot++}if(NET.hoGot===NET.hoParts.length){try{NET.hoState=JSON.parse(NET.hoParts.join(''))}catch(e){NET.hoState=null}NET.hoParts=null}}
- else if(m.t==='rewelcome'&&NET.role==='rejoining'){for(const d of dinos)d.dead=true;dinos.length=0;nests.length=0;NET.mir.clear();NET.others={};NET.mig=null;NET.role='guest';NET.hostPid=m.hp;
+ else if(m.t==='rewelcome'&&NET.role==='rejoining'){for(const d of dinos)d.dead=true;dinos.length=0;nests.length=0;NET.mir.clear();NET.others={};NET.mig=null;NET.role='guest';if(m.hp!==NET.hostPid)NET.backup=NET.backParts=null;NET.hostPid=m.hp;
   NET.hseen=performance.now();netStatus('');toast(`${m.hn||'Your friend'} is hosting now`);coopSync()}
  else if(m.t==='bye'){if(m.off&&NET.role==='guest'){netStop();toTitle();toast('The host took the world offline');return}if(NET.role==='guest')netMigrate(m.nh);else netLost('The host ended the game.')}}
 function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(save),300);return}
@@ -167,6 +183,7 @@ function netEnter(save){if(!ready||lateI<LATE.length){setTimeout(()=>netEnter(sa
 function netEnter2(save){try{netEnter3(save)}catch(e){const m=(e&&e.message)||String(e);setTimeout(()=>{toast("Joining hit a problem: "+m.slice(0,90))},1200);throw e}}
 function netEnter3(save){
  newGame(save);netWReset();P.pnm=NNAME;NET.cloudTry=null;if(WCID)clRemember({id:WCID,nm:save.hnm||'A shared world',size:WSIZE,day:dayN});dinos.length=0;nests.length=0;NET.mir.clear();NET.role='guest';DEATH='things';
+ for(const m of NET.joinChanges||[])netWApply(m);NET.joinChanges=null;
  fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();netStatus('');toast('You joined your friend\'s world');
  /* building the world took a while: start the silence clock now and tell the host we're in */
  NET.hseen=performance.now();NET.stT=0;if(NET.hc)NET.hc.send({t:'st',s:netPState(P)})}
@@ -210,18 +227,19 @@ function netTick(dt){const t=performance.now();
  if(NET.role==='host'){
   /* a friend still building the world (slow on a phone) gets two minutes; after that, 10 s of silence drops them */
   for(const w of NET.conns.slice())if(t-w.seen>(w.live?10000:120000)){netDrop(w);try{w.close()}catch(e){}}
-  if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;
+  if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;netBackupTick();
   const all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID,look:LOOK})):netPState(p));
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
    for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
-   w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
+   w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),ns:netNestsNear(rx,ry),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
+  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r)}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   netGTake();
-  if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)NET.hc.send(m)}
-  if((NET.meT+=dt)>=5){NET.meT=0;NET.hc.send({t:'me',s:netMe()})}
+  if((NET.wT+=dt)>=.25){NET.wT=0;netFlushGuest()}
+  NET.mapT+=dt;if((NET.meT+=dt)>=5){NET.meT=0;const map=NET.mapT>=30;if(map)NET.mapT=0;NET.hc.send({t:'me',s:netMe(map)})}
   if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
   NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null,ev:NET.sq.length?NET.sq.splice(0):undefined})}}
  if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick();netTribeHud()}}
@@ -257,58 +275,72 @@ function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)r
    carcasses are the host's: it sends the ones near each friend with its snapshots, and a friend tells it what they took
    or cut. A friend's blows on a creature are dealt on the host, as them. Sounds: your player's (while it updates) and,
    on the host, the creatures', go to the others with where they happened, and play there */
-function netId(){return(NET.role==='host'?'h':NPID.slice(-4))+'.'+(NET.uc=(NET.uc||0)+1)}
+/* A new namespace on each page load, including after a saved host restarts. */
+const netPrefix=Math.random().toString(36).slice(2)+'.';
+function netId(){return netPrefix+(NET.uc=(NET.uc||0)+1)}
 for(const k of['_nf','_hold'])SV_PT.add(k);
 const NDEL=new WeakSet();/* things taken off the island (kept out of the things themselves) */
 const NWR=16,netRef=p=>p._i!=null?p._i:p._n,netFpS=p=>svFp(svPick(p,SV_PT)).join(',');
-function netWReset(){NET.byI=[];NET.byN=new Map();for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n)p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
- NET.wq={c:new Map(),g:new Set(),a:new Map()};NET.wT=0;NET.dl=new Map();NET.dgone=new Set();NET.sq=[];NET.srel=[];NET.meT=0}
+function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=0;NET.claim=null;NET.boxKey=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
+ NET.wq={c:new Map(),g:new Set(),a:new Map()};NET.wT=0;NET.dgone=new Set();NET.sq=[];NET.srel=[];NET.meT=0;netWScan()}
 /* the island's own add/remove, watched (a move is a remove then an add: it goes as a change) */
 {const a0=addProp,d0=delProp;
  addProp=function(p){const res=a0(p);NDEL.delete(p);const q=NET.wq;if(!NET.role||NET.ap||!q)return res;
   if(p._i!=null){NET.byI[p._i]=p;if(q.g.delete(p._i))q.c.set(p._i,p);return res}
   if(!p._n)p._n=netId();NET.byN.set(p._n,p);if(q.g.delete(p._n))q.c.set(p._n,p);else q.a.set(p._n,p);return res};
  delProp=function(p){const res=d0(p);NDEL.add(p);const q=NET.wq;if(!NET.role||NET.ap||!q)return res;const r=netRef(p);if(r==null)return res;
-  /* taken here: a change to it already on its way from the other side (a torch's fuel, a fire, a rack) mustn't put it back */
-  (NET.tomb||(NET.tomb=new Map())).set(r,performance.now());
   if(q.a.delete(r)){NET.byN.delete(r);return res}q.c.delete(r);q.g.add(r);return res}}
 /* what a thing is, to send: its saved fields, with its clocks as "so long ago" (each page's clock starts at its own load) */
 function netRec(p){const c=svPick(p,SV_PT);delete c._n;if(typeof c.fT==='number')c.fT-=now;if(typeof c.t0==='number')c.t0-=now;return c}
+function netDirty(p){if(!NET.role||!NET.wq||NET.ap||NDEL.has(p))return;
+ const id=netRef(p);if(id!=null&&!NET.wq.a.has(id))NET.wq.c.set(id,p)}
+function netFlushGuest(){if(!NET.wq||!NET.hc)return;netWScan();const m=netWFlush();if(m){m.s=netMe();NET.hc.send(m)}}
 function netWScan(){const q=NET.wq,x0=Math.max(0,Math.floor(P.x-NWR)),x1=Math.min(N-1,Math.floor(P.x+NWR)),y0=Math.max(0,Math.floor(P.y-NWR)),y1=Math.min(N-1,Math.floor(P.y+NWR));
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
+  for(const p of L){if(['basket','dry','fire','torch'].includes(p.k))continue;const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
 function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))return null;
  const m={t:'w',c:[],a:[],g:[...q.g]};for(const[r,p]of q.c)m.c.push([r,netRec(p)]);for(const[n,p]of q.a)m.a.push([n,netRec(p)]);
  for(const r of q.g)if(typeof r==='string')NET.byN.delete(r);q.c.clear();q.a.clear();q.g.clear();return m}
-function netWSet(r,c0,chg){if(chg&&NET.tomb){const t=NET.tomb.get(r);if(t!=null){if(performance.now()-t<5000)return;NET.tomb.delete(r)}}const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
- let p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);
+function netLookup(r){return typeof r==='number'?NET.byI[r]:NET.byN.get(r)}
+function netWSet(r,c0,chg){
+ /* A change cannot create an object. Only an explicit add can do that. */
+ let p=netLookup(r);if(chg&&(!p||NDEL.has(p)))return;
+ const c=Object.assign({},c0);if(typeof c.fT==='number')c.fT+=now;if(typeof c.t0==='number')c.t0+=now;
+
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
+ if(p.k==='basket'&&NET.role==='guest'&&NET.boxKey===r)return;
+ if(p.k==='basket'&&p.bx!==c.bx)delete p.box;
  svTouch(p);const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
- for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p)}
+ for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p);if(BOX===p){ivPick=ivDrag=null;renderBag()}}
 function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);
- for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p))delProp(p);if(typeof r==='string')NET.byN.delete(r)}}
+ for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p)){if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();delProp(p);NET.wq.c.delete(r);NET.wq.a.delete(r)}if(typeof r==='string')NET.byN.delete(r)}}
  catch(e){logEv('net world: '+e.message)}finally{NET.ap=0}}
 /* drops and carcasses near (x, y), as the host sends them */
 const NOB=46,nr2=v=>Math.round(v*100)/100;
+function netNestsNear(x,y){const a=[];for(const n of nests){
+ if(n.gone||Math.abs(n.x-x)>NOB||Math.abs(n.y-y)>NOB)continue;
+ if(!n._n)n._n=netId();
+ const {_n,k,g,x:nx,y:ny,eggs,max,cr,t,sz,ph,fade}=n;
+ a.push({_n,k,g,x:nx,y:ny,eggs,max,cr,t,sz,ph,fade,m:n.mom?.nid})}return a}
 function netDropsNear(x,y){const L=[];for(const o of drops){if(o.got||Math.abs(o.x-x)>NOB||Math.abs(o.y-y)>NOB)continue;if(!o._n)o._n=netId();L.push([o._n,o.k||0,nr2(o.x),nr2(o.y),nr2(o.b||0)])}return L}
 const NCSKIP=new Set(['sp','by','_cf','_hold']);
-function netCarcsNear(x,y){const L=[];for(const c of carcs){if(c.fade||Math.abs(c.x-x)>NOB||Math.abs(c.y-y)>NOB)continue;if(!c._n)c._n=netId();
+function netCarcsNear(x,y){const L=[];for(const c of carcs){if(Math.abs(c.x-x)>NOB||Math.abs(c.y-y)>NOB)continue;if(!c._n)c._n=netId();
  const o={};for(const k in c){if(NCSKIP.has(k))continue;const v=c[k];o[k]=typeof v==='number'?nr2(v):v}L.push(o)}return L}
-const netCF=c=>[c.meat,c.fur,c.hide,c.bone,c.skinned?1:0,c.bones?1:0].join(',');
 /* a friend: bring the host's drops and carcasses near you into line */
 function netGObjs(m){const cx=P.x,cy=P.y;
+ if(m.ns){const old=new Map(nests.map(n=>[n._n,n]));
+  nests=m.ns.map(o=>Object.assign(old.get(o._n)||{},o,{nest:1,r:.5,mom:NET.mir.get(o.m)||null}))}
  if(m.dr){const have=new Map(),seen=new Set();for(const o of drops)if(o._n)have.set(o._n,o);
   for(const[n,k,x,y,b]of m.dr){seen.add(n);const o=have.get(n);if(o){o._h=1;if(!o.got){o.x=x;o.y=y}continue}if(NET.dgone.has(n))continue;
    const d={drop:1,x,y,b,_n:n,_h:1};if(k)d.k=k;drops.push(d)}
   for(const o of drops)if(o._n&&o._h&&!o.got&&!seen.has(o._n)&&Math.abs(o.x-cx)<NOB&&Math.abs(o.y-cy)<NOB){o._rm=1;o.got=2}}
- if(m.cc){const have=new Map(),seen=new Set(),t=performance.now();for(const c of carcs)if(c._n)have.set(c._n,c);
-  for(const o of m.cc){seen.add(o._n);let c=have.get(o._n);if(c){if(c._hold>t)continue;Object.assign(c,o)}else{if(!SP[o.k])continue;c=Object.assign({},o,{sp:SP[o.k],by:null});carcs.push(c)}c._cf=netCF(c)}
+ if(m.cc){const have=new Map(),seen=new Set();for(const c of carcs)if(c._n)have.set(c._n,c);
+  for(const o of m.cc){seen.add(o._n);let c=have.get(o._n);if(c){Object.assign(c,o)}else{if(!SP[o.k])continue;c=Object.assign({},o,{sp:SP[o.k],by:null});carcs.push(c)}}
   carcs=carcs.filter(c=>!(c._n&&!seen.has(c._n)&&Math.abs(c.x-cx)<NOB&&Math.abs(c.y-cy)<NOB))}}
-/* a friend, every frame: what you picked up or dropped, and what you cut from a carcass, goes to the host */
-function netGTake(){const hc=NET.hc,cur=new Map();
- for(const o of drops){if(o._n){if(!o.got)cur.set(o._n,o);continue}if(o.got)continue;o._n=netId();cur.set(o._n,o);hc.send({t:'da',o:[o._n,o.k||0,nr2(o.x),nr2(o.y),nr2(o.b||0)]})}
- for(const[n,o]of NET.dl)if(!cur.has(n)&&!o._rm){hc.send({t:'dg',n});NET.dgone.add(n)}NET.dl=cur;
- const t=performance.now();for(const c of carcs){if(!c._n)continue;const f=netCF(c);if(c._cf!==undefined&&f!==c._cf){hc.send({t:'cc',n:c._n,o:{meat:c.meat,fur:c.fur,hide:c.hide,bone:c.bone,skinned:c.skinned,bones:c.bones}});c._hold=t+1500}c._cf=f}}
+/* Locally spawned drops are announced before they can be claimed. */
+function netGTake(){
+ for(const o of drops)if(!o._n&&!o.got){
+  o._n=netId();NET.hc.send({t:'da',o:[o._n,o.k||0,nr2(o.x),nr2(o.y),nr2(o.b||0)]})}}
 /* a friend's blow on a creature: seen and felt at once on their screen, dealt on the host (as them) */
 {const dd0=damageDino;damageDino=function(d,dmg,fx,fy,byP,by){
  if(NET.role==='guest'&&d&&d.mir){if(!byP||d.dead||d.dying||d.tame)return;d.hurt=.12;
@@ -332,10 +364,139 @@ function netSndPlay(e){NET.rpl=1;try{const t=e[0];
  else if(t==='s')sfxAt(e[1],e[2],e[3],e[4]);else if(t==='a')nSndAt(e[1],e[2],e[3],e[4],e[5])}catch(_){}NET.rpl=0}
 const netSndNear=(e,x,y)=>{const ex=e[0]==='p'?e[4]:e[0]==='v'?e[4]:e[2],ey=e[0]==='p'?e[5]:e[0]==='v'?e[5]:e[3];return Math.abs(ex-x)<40&&Math.abs(ey-y)<40};
 /* a friend's character is kept in the host's world (their pack, health, journal) and handed back when they come again */
-const netMe=()=>svPlayer();
-{const m0=svMake;svMake=function(){const s=m0();const mp=NET.mps&&NET.mps.seed===WSEED?Object.assign({},NET.mps.m):{};
+/* One writer per open basket. Closing or losing the connection releases it.
+   The contents and the player's matching inventory travel in one message. */
+function netBoxBusy(p){return NET.role==='host'&&(BOX===p||NET.conns.some(w=>w.box===p))}
+function netBoxReady(p){return !NET.role||NET.role==='host'||(NET.role==='guest'&&NET.boxKey===netRef(p))}
+function netBoxOpen(p){
+ if(!NET.role||netBoxReady(p)&&NET.role==='guest')return true;
+ if(NET.claim){toast('Waiting for the host');p.lidV=-1;LIDS.add(p);return false}
+ if(NET.role==='guest'){netFlushGuest();NET.hc.send({t:'box',op:'open',r:netRef(p)});return false}
+ if(NET.role==='host'&&!netBoxBusy(p))return true;
+ toast('Basket in use');p.lidV=-1;LIDS.add(p);return false}
+function netBoxClose(){
+ if(NET.role==='guest'&&NET.boxKey!=null)NET.hc.send({t:'box',op:'close',r:NET.boxKey});
+ NET.boxKey=null}
+function netBoxSave(p){
+ if(NET.role==='guest')NET.hc.send({t:'box',op:'save',r:netRef(p),bx:p.bx,s:netMe()});
+ else if(NET.role==='host')netDirty(p)}
+function netHostBox(w,m){
+ const p=netLookup(m.r);
+ if(m.op==='close'){if(w.box===p)w.box=null;return}
+ if(m.op==='open'){
+  const ok=!!(p&&p.k==='basket'&&!NDEL.has(p)&&!netBoxBusy(p)&&Math.hypot(w.rp.x-p.x,w.rp.y-p.y)<4);
+  if(ok)w.box=p;
+  w.send({t:'box',r:m.r,ok,bx:ok?p.bx:''});return}
+ if(m.op!=='save'||!p||p!==w.box||NDEL.has(p)||typeof m.bx!=='string'||!m.s)return;
+ p.bx=m.bx;delete p.box;svTouch(p);netKeep(w,m.s);netDirty(p)}
+function netGuestBox(m){
+ const p=netLookup(m.r);
+ if(m.ok&&p&&state==='play'&&P.alive&&Math.hypot(P.x-p.x,P.y-p.y)<2.5){
+  NET.boxKey=m.r;p.bx=m.bx;delete p.box;openBasket(p);return}
+ if(m.ok)NET.hc.send({t:'box',op:'close',r:m.r});else toast('Basket unavailable');
+ if(p){p.lidV=-1;LIDS.add(p)}}
+
+/* The host spends the resource once, and saves the matching award before replying.
+   An in-flight player snapshot must not overwrite that award. */
+function netClaim(op,p,args={}){
+ if(!NET.role||NET.role==='host')return false;
+ if(NET.role!=='guest'||NET.claim){if(op!=='drop')toast('Waiting for the host');return true}
+ if(op==='drop'&&!p._n)netGTake();
+ netFlushGuest();
+ const id=netId(),s=netMe();NET.claim={id,op,p,args};
+ NET.hc.send({t:'claim',id,op,r:netRef(p),args,s});return true}
+function netKit(p){
+ if(p.k==='torch')return {[torchPickup(p)]:1};
+ const items={[p.tent?'ktent':'k'+p.k]:1};
+ function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
+ put('fur',p.fur);put('leather',p.lth);put('fish',p.fish);
+ for(const h of p.hang||[])put(h.k,1);
+ put('jerky',p.dm);put('dfish',p.df);
+ if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
+ if(p.k==='nbox'){put('cmpegg',p.inc?1:0);put('egg',p.eggs)}
+ return items}
+function netSpend(w,m){
+ const {op,r,args:a={},s}=m;
+ const near=p=>p&&!p.gone&&!p.fade&&Math.hypot(p.x-w.rp.x,p.y-w.rp.y)<5;
+ if(op==='drop'){
+  const o=drops.find(o=>o._n===r);if(!near(o)||o.got)return;
+  o.got=2;return {[o.k||'raw']:1}}
+ if(op==='egg'){
+  const n=nests.find(n=>n._n===r);if(!near(n)||!(n.eggs>0))return;
+  n.eggs--;nestAlarm(n);return {[n.k==='compy'?'cmpegg':'egg']:1}}
+ if(['meat','bone','hide','fur'].includes(op)){
+  const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'&&c.aq?.5:1)))return;
+  const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op==='hide'?(c.furSkin?'fur':'leather'):op;
+  c[op]=Math.max(0,c[op]-1);c.jolt=.25;if(op==='hide'&&!c.hide)c.skinned=1;
+  for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
+  return {[k]:1}}
+ const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
+ if(op==='kit'){
+  if(!['torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
+  if(p.k==='basket'&&(netBoxBusy(p)||getBox(p).some(Boolean)))return;
+  const items=netKit(p);if(p.k==='fire')m.fire=fireRecord(p);
+  delProp(p);return items}
+ if(p.k==='fire'){
+  if(op==='fuel'&&['log','alog'].includes(a.k)&&s.inv[a.k]>0&&p.fuel<FMAX-5){
+   p.fuel=Math.min(FMAX,Math.max(0,p.fuel)+logFuel(a.k));netDirty(p);return {[a.k]:-1}}
+  if(op==='cook'&&p.fuel>0){
+   const recipe=fireRecipes.find(q=>q.id===a.id);if(!recipe)return;
+   const cost=Object.entries(recipe.c);
+   if(!cost.every(([k,v])=>(k==='water'?s.flaskW:s.inv[k])>=v))return;
+   (p.ck??=[]).push(recipe.id);netDirty(p);
+   return Object.fromEntries(cost.map(([k,v])=>[k,-v]))}
+  if(op==='meal'&&p.dn?.length){
+   const items={};p.dn=p.dn.filter(k=>{
+    if(!((items[k]||0)<a.space?.[k]))return true;
+    items[k]=(items[k]||0)+1;return false});
+   if(Object.keys(items).length){netDirty(p);return items}}
+  return}
+ if(p.k!=='dry')return;
+ if(op==='hang'&&['raw','fish'].includes(a.k)&&Number.isInteger(a.n)&&a.n>0&&s.inv[a.k]>=a.n){
+  const h=p.hang??=[];if(h.length+a.n>DRY_N)return;
+  for(let i=0;i<a.n;i++)h.push({k:a.k,t:0});
+  netDirty(p);return {[a.k]:-a.n}}
+ if(op==='dry'){
+  const j=Math.min(p.dm|0,Math.max(0,a.a|0)),f=Math.min(p.df|0,Math.max(0,a.b|0));
+  if(!j&&!f)return;
+  p.dm=(p.dm|0)-j;p.df=(p.df|0)-f;netDirty(p);return {jerky:j,dfish:f}}}
+function netCredit(player,k,n){
+ if(k==='water')player.flaskW=(player.flaskW||0)+n;
+ else player.inv[k]=(player.inv[k]||0)+n}
+function netHostClaim(w,m){
+ if(!m.id||w.lastClaim===m.id)return;
+ const items=m.s?.inv&&m.r!=null&&netSpend(w,m);
+ if(items){
+  for(const [k,n] of Object.entries(items))netCredit(m.s,k,n);
+  if(m.fire)(m.s.packedFires??=[]).push(m.fire);
+  netKeep(w,m.s)}
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire})}
+function netReceipt(m){
+ const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
+ if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
+ const {op,p}=c;
+ if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
+ if(op==='kit'){if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
+ if(m.fire)(P.packedFires??=[]).push(m.fire);
+ for(const [k,n] of Object.entries(m.items))if(n){
+  netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
+ if(['meat','bone','hide','fur'].includes(op)){jrHarv(p);if(op!=='bone')knifeWear();else if(p.sp.hp>=50)DID().skull=1}
+ if(op==='cook'){
+  (P.made??={})[c.args.id]=1;if(CFIRE===p)ingredients.fill(null);
+  toast('On the fire: '+NAMES[c.args.id])}
+ updInv();pickSnd();NET.hc.send({t:'me',s:netMe()})}
+
+function netMe(map=false){const s=svPlayer();if(NET.claim)s.pending=NET.claim.id;if(map)s.explored=svFog();return s}
+function netKeep(w,s){
+ if(!s||s.pending&&w.lastClaim===s.pending)return;
+ delete s.pending;
+ if(!('explored' in s)&&w.rp.sv?.explored)s.explored=w.rp.sv.explored;
+ w.rp.sv=s
+}
+function netSavedPlayers(){const mp=NET.mps&&NET.mps.seed===WSEED?Object.assign({},NET.mps.m):{};
  for(const p of PL)if(p.remote&&p.pid&&p.sv)mp[p.pid]=p.sv;for(const id in NET.left)if(NET.left[id].sv)mp[id]=NET.left[id].sv;
- if(Object.keys(mp).length)s.mp=mp;if(NET.death0!=null)s.death=NET.death0;return s}}
+ return mp}
+{const m0=svMake;svMake=function(){const s=m0(),mp=netSavedPlayers();if(Object.keys(mp).length)s.mp=mp;if(NET.death0!=null)s.death=NET.death0;return s}}
 {const a0=svApply;svApply=function(sv){NET.mps=sv&&sv.mp?{seed:sv.seed,m:Object.assign({},sv.mp)}:null;return a0(sv)}}
 
 /* ================= players apart (step 4a): separate starts, names, bands, rivals =================
@@ -447,7 +608,7 @@ function netPlayerPre(dt){
   if((NET.dnTo-=dt)<=0&&P.dn>2){NET.dnTo=5;if(P.dn<DOWN_T-1)toast(`Down: ${Math.ceil(P.dn)} s left for a tribemate to reach you`)}
   if(P.dn<=0)netRealDie(P.dnc||'Bled out.');return true}
  if(P.slp>0&&(NET.role==='host'||NET.role==='guest')){P.mv=false;P.it+=dt;P.slp=Math.max(.05,P.slp-dt);
-  if(NET.wakeNow){NET.wakeNow=0;NET.zz=0;P.slp=0;wakeUp();return true}
+  if(NET.wakeNow){const {gone}=NET.wakeNow;NET.wakeNow=0;NET.zz=0;P.slp=0;wakeUp(gone);return true}
   if(!NET.zz){NET.zz=performance.now();NET.zzN=-1}
   if(NET.cancelSleep){NET.cancelSleep=0;NET.zz=0;P.slp=0;fadeTo(0,.4);toast('You got up');return true}
   const L=[P,...netOthers()].filter(p=>p.alive),n=L.filter(p=>p.slp>0).length;
@@ -457,7 +618,7 @@ function netPlayerPre(dt){
 for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(NET.zz&&P&&P.slp>0&&performance.now()-NET.zz>1500)NET.cancelSleep=1},true);
 /* the host: everyone living asleep -> morning for all */
 function netSleepCheck(){if(NET.role!=='host'||!(P.slp>0)||!P.alive)return;const L=[P,...PL.slice(1)].filter(p=>p.alive);if(!L.every(p=>p.slp>0))return;
- NET.wakeNow=1;for(const w of NET.conns)if(w.rp)w.send({t:'wake'})}
+ if(NET.wakeNow)return;const gone=Math.max(0,phaseClk(.962)-clk);NET.wakeNow={gone};for(const w of NET.conns)if(w.rp)w.send({t:'wake',gone})}
 /* reviving: stand by a downed tribemate */
 function netReviveTick(dt){if(!P.alive||P.dn>0){NET.rvT={};return}NET.rvT=NET.rvT||{};
  for(const p of bandMates()){const k=p.pid;if(!(p.dn>0)||Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)>1.7){delete NET.rvT[k];continue}
@@ -481,12 +642,54 @@ function netSpotMarks(g,at,F){if(!NET.spot)return;const t=performance.now();
    The host keeps a line of succession (guests in the order they joined: NET.succ, sent in its snapshots). Leaving on
    purpose (Stop sharing, Leave) it hands the next in line the whole world (creatures, nests, drops, carcasses, the
    characters it keeps, its own too) and tells everyone who's taking over; just vanishing, the next in line takes over
-   with what it has (the creatures it could see; the rest come back round the players as usual). The new host opens the
+   with live sightings plus distant creatures and nests from the last complete backup. The new host opens the
    same room code; the others come back to it without building the island again. One left on their own simply plays on
    as the host. While it's being sorted out, nobody's creatures move (as for a guest) */
 const netMirr=()=>NET.role==='guest'||NET.role==='migrating'||NET.role==='rejoining';
+/* Keep a rolling copy on the next host. Send at most one chunk per snapshot
+   and skip busy links. Only a fully received copy replaces the last good one. */
+function netCheckpoint(){
+ const dn=svDinos(),mp=netSavedPlayers();
+ for(const [d,i] of dn.ix)dn.out[i].nid=d.nid||=++NET.ids;
+ mp[NPID]=netMe(true);
+ const ns=nests.filter(n=>!n.gone).map(n=>{
+  n._n||=netId();return {...svPick(n),m:dn.ix.get(n.mom)??-1}});
+ return {seed:WSEED,dinos:dn.out,nests:ns,mp,gid}}
+function netBackupTick(){
+ const w=NET.conns.find(w=>w.rp&&!w.dropped);if(!w?.live||w.busy?.())return;
+ if(!w.back){
+  if(w.nextBackup>performance.now())return;
+  w.back=JSON.stringify(netCheckpoint());w.offset=0}
+ const d=w.back.slice(w.offset,w.offset+NCH),first=!w.offset;
+ w.offset+=d.length;const last=w.offset===w.back.length;
+ w.send({t:'backup',first,last,d});
+ if(last){w.back=null;w.nextBackup=performance.now()+15000}}
+function netBackupPart(m){
+ if(m.first)NET.backParts=[];
+ if(!NET.backParts)return;
+ NET.backParts.push(m.d);
+ if(m.last){
+  try{const b=JSON.parse(NET.backParts.join(''));if(b.seed===WSEED)NET.backup=b}catch(e){logEv('Incomplete host backup')}
+  NET.backParts=null}}
+function netRestoreDistant(){
+ const b=NET.backup;
+ if(!b||b.seed!==WSEED)return;
+ /* Current nearby sightings take precedence over earlier positions in the backup. */
+ const far=(o,r)=>Math.abs(o.x-P.x)>r||Math.abs(o.y-P.y)>r;
+ const D=b.dinos.map(o=>{
+  const seen=NET.mir.get(o.nid);if(seen)return seen;
+  if(!far(o,48))return null;
+  const d=svDino(o);if(d)dinos.push(d);return d});
+ b.dinos.forEach((o,i)=>{if(D[i]&&o.b&&o.m>=0)D[i].mom=D[o.m]||null});
+ const seen=new Map(nests.map(n=>[n._n,n]));
+ for(const n of b.nests){
+  let nest=seen.get(n._n);
+  if(!nest&&far(n,NOB)){nest={...n,nest:1,r:.5,mom:D[n.m]||null};nests.push(nest)}
+  if(nest?.mom)nest.mom.nest=nest}
+ gid=Math.max(gid,b.gid||0);NET.mps={seed:WSEED,m:b.mp};delete NET.mps.m[NPID]}
 function netHandOver(){const L=NET.conns.filter(w=>w.rp&&!w.dropped);if(NET.role!=='host'||!L.length){netStop();return}
- const nx=L[0],s=svMake();s.mp=s.mp||{};s.mp[NPID]=netMe();s.bd=NET.bd||{};const j=JSON.stringify(s),n=Math.ceil(j.length/NCH);
+ netWScan();const pending=netWFlush();if(pending)for(const w of L)w.send(pending);
+ const nx=L[0],s=svMake();s.mp=s.mp||{};s.mp[NPID]=netMe(true);s.bd=NET.bd||{};const j=JSON.stringify(s),n=Math.ceil(j.length/NCH);
  nx.send({t:'hoh',n});for(let i=0;i<n;i++)nx.send({t:'hop',i,d:j.slice(i*NCH,(i+1)*NCH)});
  for(const w of L)w.send({t:'bye',nh:nx.pid,nm:nx.rp.pnm});for(const w of L)w.dropped=1;
  NET.handed=1;clStop(1);toast(`You handed the world over to ${nx.rp.pnm||'your friend'}`);setTimeout(()=>{if(NET.role==='host')netStop()},2500)}
@@ -494,7 +697,7 @@ function netHandOver(){const L=NET.conns.filter(w=>w.rp&&!w.dropped);if(NET.role
 function netMigrate(nh){const succ=(NET.succ||[]).slice();if(nh){const i=succ.indexOf(nh);if(i>0)succ.splice(i,1);if(i!==0)succ.unshift(nh)}
  /* gone without a word: maybe only your own link dropped, so first a few seconds trying the same host again */
  else succ.unshift('@host');
- if(NET.hc){NET.hc.onclose=null;try{NET.hc.close()}catch(e){}}NET.hc=null;const pr=NET.peer;NET.peer=null;NET.tr=null;setTimeout(()=>{try{if(pr)pr.destroy()}catch(e){}},300);
+ if(BOX)closeBag();NET.claim=null;if(NET.hc){NET.hc.onclose=null;try{NET.hc.close()}catch(e){}}NET.hc=null;const pr=NET.peer;NET.peer=null;NET.tr=null;setTimeout(()=>{try{if(pr)pr.destroy()}catch(e){}},300);
  NET.role='migrating';NET.mig={succ,i:0};netStatus('The host left: finding the new one…');netMigStep()}
 function netMigStep(){const g=NET.mig;if(!g)return;const nh=g.succ[g.i];if(!nh||nh===NPID){netPromote();return}g.t1=performance.now();g.win=nh==='@host'?8000:20000;
  if(nh==='@host')netStatus('Lost the host: trying again…');else toast(`The host left: joining ${netName(nh)}…`);setTimeout(netRejoinTry,nh==='@host'?300:1500)}
@@ -502,7 +705,7 @@ function netRejoinTry(){const g=NET.mig;if(!g||(NET.role!=='migrating'&&NET.role
  const again=()=>{if(NET.role!=='rejoining')return;try{if(NET.peer)NET.peer.destroy()}catch(e){}NET.peer=null;
   if(performance.now()-g.t1<g.win)setTimeout(netRejoinTry,2500);else{g.i++;NET.role='migrating';netMigStep()}};
  const go=w=>{NET.hc=w;NET.hseen=performance.now();w.onmsg=netGuestMsg;w.onclose=()=>{if(NET.role==='guest')netLost('The host left the game.');else again()};
-  w.send({t:'hello',pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME,mig:1,x:nr2(P.x),y:nr2(P.y)})};
+  w.send({t:'hello',protocol:NET_PROTOCOL,pid:NPID,look:LOOK,sz:WSIZE,nm:NNAME,mig:1,x:nr2(P.x),y:nr2(P.y)})};
  if(NT_TEST){const w=ntBCJoin(code,go);NET.hc=w;setTimeout(()=>{if(NET.role==='rejoining'&&!w.open)again()},2000);return}
  const peer=new Peer();NET.peer=peer;let opened=false;
  peer.on('open',()=>{const w=ntWrapPJ(peer.connect(NPFX+code,{reliable:true}));w.onopen=()=>{opened=true;go(w)}});
@@ -514,7 +717,7 @@ function netPromote(){const hs=NET.hoState;NET.hoState=null;NET.mig=null;
   for(const n of hs.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
   drops=(hs.drops||[]).map(o=>Object.assign({},o));carcs=(hs.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
   if(hs.clk!=null){clk=hs.clk;time=clkPhase(clk);dayN=hs.day}NET.mps={seed:WSEED,m:Object.assign({},hs.mp||{})};if(hs.bd)NET.bd=hs.bd}
- else{for(const d of NET.mir.values()){delete d.mir;d.tx=d.ty=d.ta=null;d._nb=d._nr=null;d.goal=null;d.tgt=null;if(!d.sp.fly)d.st='wander'}NET.mir.clear()}
+ else{netRestoreDistant();for(const d of NET.mir.values()){NET.ids=Math.max(NET.ids,d.nid||0);delete d.mir;d.tx=d.ty=d.ta=null;d._nb=d._nr=null;d.goal=null;d.tgt=null;if(!d.sp.fly)d.st='wander'}NET.mir.clear()}
  const oldHost=NET.hostPid;if(NET.bd&&oldHost){delete NET.bd[oldHost];netBandTidy()}
  NET.role='host';NET.conns=[];PL=[P];NET.others={};NET.left={};NET.boff={};NET.hostPid=NPID;P.pid=NPID;P.pnm=NNAME;if(NET.death0==null)NET.death0='things';DEATH='things';
  NET.bd=NET.bd||{};netStatus('');toast(`You're now hosting this world (room ${NET.code})`);netOpenRoom(NET.code,0);coopSync();clStart(true)}

@@ -66,7 +66,7 @@ function setTool(t){if(t==='fist'){return}P.tool=t;const i=P.slots.indexOf(t);if
 /* no +Health / +Stamina over your head when you eat or drink: the HUD bars show it */
 function eatItem(k){const I=P.inv;if(!(I[k]>0))return;if(P.swim){toast("Can't eat while swimming");return}I[k]--;const F={berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6],cegg:[20,12],fish:[3,0],cfish:[24,4],jerky:[42,10],dfish:[32,12],flatbread:[22,15],broth:[26,30],fbroth:[24,30]}[k];
   if(k==='broth'||k==='fbroth'){P.chill=0;P.warmT=120;ftext(P.x,P.y-.3,'Warm','#ffc27a',34)}
- P.hp=Math.min(100,P.hp+F[0]);if(F[1])P.sta=Math.min(100,P.sta+F[1]);
+ eatNeeds(k);P.hp=Math.min(100,P.hp+F[0]);if(F[1])P.sta=Math.min(100,P.sta+F[1]);
  if(k==='raw'||k==='fish')toast('Should have cooked that');else if(k==='egg')toast('Raw egg: better cooked');pSnd('player_eating');updInv()}
 /* one action button (F / click, X on a pad, Use on touch): it gathers or picks up what's in front of you, otherwise uses what you hold */
 /* the Use button works whatever is in front of you (pick up, skin, cut grass, drink, open...) whatever you hold, and
@@ -212,7 +212,7 @@ const coatDur=()=>Math.ceil(durOf('fcoat'));
 function coatWear(dt){if(!P.coat)return;P.dur=P.dur||{};const b=coatDur();P.dur.fcoat=durOf('fcoat')-dt/6;
  if(b>15&&coatDur()<=15)toast('Your fur coat is wearing thin');
  if(P.dur.fcoat<=0){delete P.dur.fcoat;P.worn.back=null;wornSync();toast('Fur coat fell apart');nSnd('tool_weapon_break',.5);burst(P.x,P.y,'#c8b894',10,6)}}
-function skinDone(c){if(!(c.hide>0))return;jrHarv(c);const out=c.furSkin?'fur':'leather';if(room(out)<1){packFull();return}c.hide--;c.jolt=.3;give(out,1);knifeWear();pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
+function skinDone(c){if(!(c.hide>0))return;jrHarv(c);const out=c.furSkin?'fur':'leather';if(room(out)<1){packFull();return}if(netClaim('hide',c))return;c.hide--;c.jolt=.3;give(out,1);knifeWear();pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
  if(!c.hide){c.skinned=1;puff(c.x,c.y,'dust')}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5}
 function shakePalm(p){faceTo(p);P.shk=SHK_T;P.shkDone=0;P.cd=SHK_T;P.shkP=p;nSnd('tree_shake',.55);leaves(p.x,p.y,3);
  P.shkFn=()=>{if(!(p.co>0))return;const c=cocoAt(p,p.co-1);svTouch(p);p.co--;p.sh=.2;leaves(p.x,p.y,4);
@@ -255,7 +255,7 @@ function arrowTick(dt){if(!arrows.length)return;for(const a of arrows){const st=
 function freshNear(){if(P.swim)return null;for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!land(x,y)&&!isSea(x,y)&&!lmq(x,y))return{x,y}}return null}
 function useFlask(){const w=freshNear();
  if(w&&(P.flaskW||0)<FCAP()){grab(()=>{P.flaskW=FCAP();pSnd('fill');ftext(P.x,P.y,'Waterskin full','#bfe8ff');burst(w.x,w.y,'#d8f6ff',6,2,1.4);hudC.hb=null;updInv()},w);return}
- if((P.flaskW||0)>0){P.flaskW--;P.sta=Math.min(100,P.sta+35);P.fresh=30;P.ex=false;pSnd('player_drinking');P.cd=.6;hudC.hb=null;updInv();return}
+ if((P.flaskW||0)>0){P.flaskW--;drinkWater();pSnd('player_drinking');P.cd=.6;hudC.hb=null;updInv();return}
  toast('The waterskin is empty: fill it at fresh water');P.cd=.4}
 /* ---------- torches: carried, one burns TORCH_T seconds (the next in the stack lights when it's done) and lights the
    way and keeps hunters back; planted, it stands as a small fire for TORCH_FUEL seconds and can be taken up again ---------- */
@@ -321,8 +321,9 @@ function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miro
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
-function gather(p,chop){if(p.k==='torch'&&!hasProp(p))return;svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
+function gather(p,chop){if(p.k==='torch'&&(!hasProp(p)||(room(torchPickup(p))>0&&netClaim('kit',p))))return;svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
  {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?torchPickup(p):null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(P.tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
+ if(WSET.needs&&(p.k==='rock'||p.k==='tree'||p.k==='palm'&&(chop||!p.co)))P.workT=.6;
  /* an ancient tree (31): a log every ANC_HITS blows, and the hard wood wears the axe twice as fast; never grows back */
  if(p.k==='tree'&&p.ts==='anc'){p.hp--;{const ax=fam(P.tool)==='axe'?P.tool:P.iaxe?'iaxe':P.baxe?'baxe':P.axe?'axe':null;if(ax)wear(ax)}burst(p.x,p.y,'#70422a',6,8);leaves(p.x,p.y,2);if(p.hp%ANC_HITS===0)give('alog',1);
   if(!P.ancTip){P.ancTip=1;toast('This old tree is very hard. It wears out your axe fast!')}
@@ -447,7 +448,7 @@ function goBack(){
  bundleUp();
  const home=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  if(home){const a=(home.d||0)*PI/4;P.x=home.x+Math.cos(a)*.62;P.y=home.y+Math.sin(a)*.62;P.ang=a}else{P.x=START[0];P.y=START[1];P.ang=STARTA}
- Object.assign(P,{hp:100,sta:100,ex:false,alive:true,dying:0,hurt:0,atk:0,grab:0,skn:0,shk:0,cd:0,kbt:0,stun:0,slp:0,swim:false,wake:WAKE_T,iT:null});
+ Object.assign(P,{...survivalDefaults(),chill:0,hp:100,sta:100,ex:false,alive:true,dying:0,hurt:0,atk:0,grab:0,skn:0,shk:0,cd:0,kbt:0,stun:0,slp:0,swim:false,wake:WAKE_T,iT:null});
  for(const d of dinos)if(d.tgt===P)setG(d,null);
  hbSync();state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;fadeTo(1,0);fadeTo(0,3.2);
  autoSave();updInv()}
@@ -488,10 +489,10 @@ function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
  if(hunterNear()){toast('Hunters are too close to sleep');nSnd('no_sleep_yet',.45);return}
  P.slp=1.3;P.cd=1.4;P.mv=false;P.iT=null;mtrSleep();P.ang=(p.d||0)*PI/4;$('toast').classList.remove('on');fadeTo(1,1.2)}
 /* asleep under it: the night passes, the fires burn down, and you wake at dawn fully rested, and the game is saved */
-function wakeUp(){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
+function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  /* you lie in the doorway, head in under the roof, so you stand up clear of it */
  if(p){const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
- const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=Math.max(0,clk-c0);for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(gone,f.fuel),1);f.fuel=Math.max(0,f.fuel-gone)}
+ const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(gone,f.fuel),1);f.fuel=Math.max(0,f.fuel-gone);netDirty(f)}
  P.hp=100;P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
@@ -539,7 +540,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
  else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite stamina); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
-  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1))}
+  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(100,P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1)*(lowNeeds()?.5:1))}
  if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.
@@ -568,28 +569,23 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  else if(placing){if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;doPlace()}}else if(useQ&&P.cd<=0){useQ=false;act()}else if((actQ||held)&&P.cd<=0&&!P.holdLock){actQ=false;useBtn()}
 
  if(P.fresh>0)P.fresh-=dt;
- const bt=tile(Math.floor(P.x),Math.floor(P.y)),cold=bt>=9&&bt<=11;
+ const bt=tile(Math.floor(P.x),Math.floor(P.y));
  if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
-  /* out in the snow with no fire: a chill builds over ~45 s and health drains, slowly at first, faster as it builds
-    A fire thaws you in seconds, leaving the cold more slowly */
- /* a campfire, a planted torch close by or a torch in your hand keeps the cold off; a fur coat makes you freeze 75% slower
-    and wears a point every 6 s you spend out in the cold */
- if(P.warmT>0)P.warmT-=dt;const fireNear=nearFire(P.x,P.y,3.2)||(P.tool==='torch'&&!P.swim)||P.warmT>0,exposed=cold&&!fireNear,ck=P.coat?.25:1;if(exposed)coatWear(dt);
- if(exposed){P.chill=Math.min(1,(P.chill||0)+dt*ck/45);hurtP(dt*ck*(.35+.9*P.chill),'cold')}else P.chill=Math.max(0,(P.chill||0)-dt/(fireNear?4:12));
+ survivalTick(dt,bt,running);
   if(!P.turnTip&&P.lootTip&&P.tipT>12&&document.body.classList.contains('touch')){P.turnTip=1;}
  if(!P.lootTip&&P.tipT>3&&!P.axe){P.lootTip=1;}
  if(!P.raftTip&&(P.tipT+=dt)>40){P.raftTip=1;}
  
  /* on your own you heal slowly (full in about 33 minutes), so food matters; sitting or resting by a lit fire heals
    three times as fast */
-  if(P.alive&&P.hp<100&&!(P.chill>0))P.hp=Math.min(100,P.hp+dt*(P.sit||nearFire(P.x,P.y,2.4,1)?.15:.05));
+  if(P.alive&&P.hp<100&&!(P.chill>0||P.heat>=1||emptyNeeds()))P.hp=Math.min(100,P.hp+dt*(P.sit||nearFire(P.x,P.y,2.4,1)?.15:.05));
   /* unlock triggers that come from the world (see UNL in 16) */
   {const D=P.did||(P.did={});if(P.chill>0)D.cold=1;if(((WXK[WX.kind]||{}).rain||0)>.2)D.rain=1;if((DISC_T+=dt)>1){DISC_T=0;discover()}}
  const f=nearFire(P.x,P.y,1.8,1);
  /* food doesn't cook by itself at a fire: cooking is a fire recipe in the craft menu */P.cf=null;P.cook=0;
  /* things left lying (meat off a kill you didn't take, ...) rot away after ten minutes when you're not about, and there are
     never more than DROP_MAX: they were kept for ever, a list every frame walks, growing the longer you played */
- for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){o.got=1;give(o.k||'raw',1);pickSnd();continue}
+ for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){if(room(o.k||'raw')<1||netClaim('drop',o))continue;o.got=1;give(o.k||'raw',1);pickSnd();continue}
   o.age=(o.age||0)+dt;if(o.age>600&&q>15)o.got=2}
  if(drops.length>DROP_MAX){let n=drops.length-DROP_MAX;for(const o of drops){if(n<=0)break;if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)>15){o.got=2;n--}}}
  /* what interact would do here; the on-screen reminder only shows after a short pause */

@@ -12,13 +12,14 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
 /* (also the size a tree works out from where it stands, and the few seconds' progress toward the next berry,
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
-const SV_PT=new Set(['_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','bt','ct','ft2']),
+const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','bt','ct','ft2']),
  SV_PP=new Set(['wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
 function svPick(o,skip){const r={};for(const k in o){if(skip&&skip.has(k))continue;const v=o[k],t=typeof v;
  if(t==='number'){if(isFinite(v))r[k]=svNum(v)}else if(t==='string'||t==='boolean'||v===null)r[k]=v;
+ else if(k==='hang'&&o.k==='dry'&&Array.isArray(v))r.hang=v.map(h=>({k:h.k,t:svNum(h.t)}));
  else if(Array.isArray(v)&&v.every(x=>x===null||typeof x!=='object'))r[k]=v.map(svNum)}return r}
 const svSame=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>x===b[i]));
 /* the island's things: which generated ones changed (and how), which are gone, and what was added (built, planted) */
@@ -107,7 +108,7 @@ function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0}
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
  drops=(sv.drops||[]).map(o=>Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
- svFogLoad(sv.fog)}
+ syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};
 let PENDLOAD=null,svMsg='';try{const i=sessionStorage.getItem('tcLoad');if(i!=null){sessionStorage.removeItem('tcLoad');PENDLOAD=i}}catch(e){}
 /* start playing a saved world (from the title, the pause menu or the death screen) */

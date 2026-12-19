@@ -22,6 +22,9 @@ const FEATS=[
  {id:'krono',g:'hunt',n:'Sea Monster',d:'Kill a kronosaurus.',art:[{s:'krono',top:2,x:6,y:4,w:52,h:28},{wv:[2,34,60,3]}]},
  {id:'hunts_100',g:'hunt',n:'Hundred Hunts',d:'Kill 100 creatures in this save.',cnt:['kills',100],art:[{hand:[0,6,30]},{ty:[34,6,20,2]}]},
  /* staying alive */
+ {id:'survive_10',g:'live',n:'Living Off the Land',d:'Survive 10 days with both survival settings on.',art:[{sun:[16,16,9],c:'y'},{dots:[29,5,30,8]}]},
+ {id:'survive_30',g:'live',n:'Seasoned Survivor',d:'Survive 30 days with both survival settings on.',art:[{moon:[16,16,9]},{dots:[29,5,30,8]}]},
+
  {id:'first_light',g:'live',n:'First Light',d:'Live through your first night.',art:[{sun:[32,36,10,1],c:'y'},{ln:[[2,36,62,36]]}]},
  {id:'day_7',g:'live',n:'Seven Days',d:'Reach day 7 in one world.',art:[{sun:[14,14,8],c:'y'},{ty:[30,14,7,2]}]},
  {id:'day_30',g:'live',n:'Thirty Days',d:'Reach day 30 in one world.',art:[{moon:[12,14,9],c:'w'},{dots:[26,6,30,8]}]},
@@ -92,6 +95,7 @@ function featTick(dt){if(!ftLive())return;
  if(P.hp<=5)P.ftLow=1;else if(P.ftLow&&P.hp>=40){P.ftLow=0;feat('close_call')}
  if((ftT+=dt)<1)return;ftT=0;
  const D=DID(),M=P.made||{};
+ if(P.survivalDays>=10)feat('survive_10');if(P.survivalDays>=30)feat('survive_30');
  if(dayN>=2)feat('first_light');if(dayN>=7)feat('day_7');if(dayN>=30)feat('day_30');
  if(D.look)feat('high_stone');if(D.soak)feat('warm_pool');if(D.geyser)feat('geyser');if(D.pegg)feat('egg_thief');
  if(TOOLT.some(t=>M[t]))feat('toolmaker');if(BONET.every(t=>M[t]))feat('bone_age');if(MEALS.every(t=>M[t]))feat('camp_cook');

@@ -64,8 +64,8 @@ async function clTake(id,doc){netStatus('Nobody is on: opening it yourself…');
  let sv;try{sv=await clUnpack(doc.d)}catch(e){netStatus("The world couldn't be read.");netUnhold();return}
  if(!sv||sv.v!==SV_V){netStatus('That world is from an older version and can no longer be opened.');netUnhold();return}
  /* you, as the world kept you; the last host goes in with the kept characters */
- sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({},sv.P);const mine=sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
- sv.P=mine||{map:1,jrV:2,inv:{},hp:100};if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
+ sv.mp=sv.mp||{};if(sv.hpid&&sv.hpid!==NPID&&sv.P)sv.mp[sv.hpid]=Object.assign({explored:sv.fog},sv.P);const mine=sv.hpid===NPID&&sv.P?{...sv.P,explored:sv.fog}:sv.mp[NPID],at=sv.P?[sv.P.x,sv.P.y]:null;delete sv.mp[NPID];
+ sv.P=mine||{map:1,jrV:2,inv:{},hp:100};sv.fog=mine?.explored||null;delete sv.P.explored;if(sv.wown)clRemember({id,own:sv.wown});sv.look=LOOK;sv.wcid=id;sv.cv=doc.v||0;if(!sv.death||sv.death==='perma')sv.death='things';
  clRemember({id,nm:sv.hnm||clName(),size:doc.size,day:doc.day});
  BOOT.hold=false;BOOT.loadThen(()=>{svLoadNow(sv);if(!mine&&at){const s=netSpot(at[0],at[1]);P.x=s[0];P.y=s[1];[cam.x,cam.y]=scrF(P)}
   netStatus('');toast('You opened the shared world');netHost(doc.code)})}
