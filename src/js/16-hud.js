@@ -323,7 +323,7 @@ const RECIPE_HINTS={
  "meat": "Find raw meat",
  "cfish": "Catch or collect fish",
  "cegg": "Find an egg",
- "cake": "Find grain and berries",
+ "cake": "Find grain and raw meat",
  "flatbread": "Collect grain",
  "broth": "Discover meat and carry water",
  "fbroth": "Discover fish and carry water",

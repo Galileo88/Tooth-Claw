@@ -5,7 +5,7 @@ const FOOD_EFFECTS={
  berry:{food:5,water:3,hp:5},coco:{food:10,water:25,hp:6,sta:20},
  raw:{food:10,hp:4},fish:{food:8,hp:3},egg:{food:8,hp:6,sta:6},
  meat:{food:40,hp:32,rate:1.5},cfish:{food:35,hp:24,sta:4,rate:1.5},cegg:{food:20,hp:20,sta:12,rate:1.5},
- jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},cake:{food:45,water:5,hp:28,sta:25},flatbread:{food:35,hp:22,sta:15},
+ jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},cake:{food:55,hp:34,sta:25},flatbread:{food:35,hp:22,sta:15},
  broth:{food:50,water:40,hp:26,sta:30,rate:2},fbroth:{food:45,water:40,hp:24,sta:30,rate:2}};
 const mealDuration=rate=>rate===2?4:2;
 function eatNeeds(k){

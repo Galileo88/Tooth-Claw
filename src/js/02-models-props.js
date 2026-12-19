@@ -572,14 +572,22 @@ function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'
 /* a small meteor crater: a ragged rim of thrown-up earth, scorched dark on top */
 function craterM(){const r=mkR(4417);for(let i=0;i<15;i++){const a=i/15*TAU+(r()-.5)*.35,d=13.5+r()*3,k=1.05+r()*.65;
  E([Math.cos(a)*d,1.1*k,Math.sin(a)*d],[3.4*k,1.5*k,2.4*k],Ry(-a),r()<.45?'ash':'soil',1+i%3,(pc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
-// Tapered stone courses, an open kiln mouth and a short capped flue.
+// Stagger the cobbles over a recessed mortar core. Keep the same stones in every flame frame.
 function furnaceM(k=1,lit=false,phase=0){
  const block=(x,y,z,w,h,d,m,i,heat=0)=>E([x*k,y*k,z*k],[w*k,h*k,d*k],ID,m,i,heat?()=>[null,heat]:null);
+ const rand=mkR(7331);
+ function course(y,r,n,offset,gap=0,h=1.85){
+  const step=(TAU-2*gap)/n;
+  for(let i=0;i<n;i++){
+   const a=gap+(i+offset)*step,d=r+rand()*.36-.18;
+   const width=r*Math.tan(step/2)*(1.05+rand()*.12);
+   E([Math.sin(a)*d*k,(y+rand()*.32-.16)*k,Math.cos(a)*d*k],
+    [width*k,(h+rand()*.24)*k,(1.95+rand()*.38)*k],m3(Ry(-a),Rz((rand()-.5)*.32)),
+    rand()<.38?'mstone':'stone',8+(i+Math.floor(y))%8,null,true)}}
  for(let r=0;r<5;r++){
-  const y=1.6+r*3,w=10-r*.55;
-  block(0,y,-2,w,1.6,w-2,'stone',r+1);
-  for(const side of [-1,1])block(side*(w+4)/2,y,w-2,(w-4)/2,1.6,2.4,'mstone',r+2);
-  if(!r||r>2)block(0,y,w-2,4.2,1.6,2.2,'stone',r+4)}
+  const y=1.8+r*3,w=8-r*.55,mouth=r===1||r===2;
+  block(0,y,mouth?-1:0,w+.6,2,mouth?w-1:w+.6,'bstone',r+1);
+  course(y,w,[9,7,6,8,7][r],mouth?.5:r===3?0:.5,mouth?.56:0)}
  block(0,6,5.9,4,3.1,.4,'ash',1);
  if(lit==='coals')block(0,4,7.6,3.5,.8,.7,'lavaM',5,.08);
  else if(lit){
@@ -588,9 +596,10 @@ function furnaceM(k=1,lit=false,phase=0){
    const h=2.1-Math.abs(i)*.45+((i+phase)&1)*.7;
    block(i*1.38,3.5+h,7.4,.89,h,.65,'lavaM',6,.57);
    block(i*1.38,4.35,8,.8,.95,.45,'lavaM',7,.92)}}
- block(0,17,0,5,2.5,5,'stone',3);
- block(0,20,0,6,1,6,'mstone',4);
- block(0,21,0,4,.25,4,'ash',1)}
+ block(0,16.8,0,4.5,3,4.5,'bstone',3);
+ course(16.8,3.4,5,.5,0,1.95);
+ course(19.8,4,6,0,0,1.35);
+ block(0,20,0,3.7,.3,3.7,'bstone',1)}
 const ICONM={
  kfurnace:()=>furnaceM(.55,true),
  shaped:()=>{for(let i=0;i<5;i++)E([i*1.7-3.4,i*1.7,0],[2.8-i*.44,1.7,.85],Rz(-.72),'bone',i+1)},
@@ -601,9 +610,10 @@ const ICONM={
     of broth (a chunk of meat, or of fish, and green herbs); a heap of bone meal with a bone fragment; a water drop */
  /* two thin, wide flatbreads stacked a little askew, the top one
     with a few soft scorch patches, slightly irregular edges */
- cake:dec=>{E([0,1.5,0],[5.4,1.8,4.8],ID,'bread',1);E([0,3,0],[5.1,.85,4.6],ID,'bread',2);
-  for(const[x,z]of[[-2,-1],[1,-2],[2,1],[-1,1.5],[0,0]])ball([x,3.7,z],1.05,'berry',x>0?1:2);
-  for(const[x,z]of[[-3,2],[2,3],[3,-2],[-1,-3]])dec.push({p:[x,3.55,z],c:'#b8344c',b:1})},
+ cake:dec=>{E([0,1.3,0],[5,1.6,4.7],ID,'bread',1);E([0,2.7,0],[5.6,.85,5.1],ID,'cook',1);
+  E([0,3.5,0],[5.4,1.45,5],ID,'bread',2);
+  for(let i=0;i<16;i++){const a=TAU*i/16;ball([5.1*Math.cos(a),3.3,4.7*Math.sin(a)],.88,'bread',1)}
+  for(const x of[-2,0,2])for(const z of[-1,0,1])dec.push({p:[x+z*.35,5-.04*x*x,z],c:'#743b20',b:1})},
  flatbread:dec=>{E([-.6,.55,.5],[6,.55,4.6],Ry(.2),'bread',1);E([.5,1.5,-.4],[5.8,.55,4.4],Ry(-.35),'bread',2);E([1.6,1.55,1.6],[1.5,.5,1.1],Ry(-.35),'bread',2);
   for(const[x,z]of[[-1.4,-.8],[1.8,-1.2],[.2,1.4]])for(const[u,v]of[[0,0],[.5,.2],[-.3,.4]])dec.push({p:[x+u,2.15,z+v],c:'#c48a40',b:1})},
  broth:dec=>{brothBowl('brothA','cook',dec)},fbroth:dec=>{brothBowl('brothF','fishI',dec)},

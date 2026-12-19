@@ -36,15 +36,15 @@ require('./game-fixture.cjs')(`
  dryTick(40);stationTap(d2);rackCollect('jerky');rackCollect('dfish');
  assert.equal(P.inv.jerky,2);assert.equal(P.inv.dfish,2);closeCraft();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);
- selectMeal('cake');pick('grain');tapIngredient(1);pick('berry');tapIngredient(0);
- assert.deepEqual(trayCounts(),{berry:3,grain:2});assert.equal(P.inv.berry,9);
- bulkCraft(false);assert.equal(P.inv.berry,6);assert.equal(P.inv.grain,6);
- setQuantity('all');pick('berry');tapIngredient(1);pick('grain');tapIngredient(0);
- bulkCraft(true);assert.equal(fire.ck.length,3);cookTick(fire,45,1);fireTake(fire);
- assert.equal(P.inv.cake,3);closeCraft();
+ selectMeal('cake');assert.equal(mealPreview().guide.n,'Meat pie');pick('grain');tapIngredient(1);pick('raw');tapIngredient(0);
+ assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
+ bulkCraft(false);assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
+ setQuantity('all');pick('raw');tapIngredient(1);pick('grain');tapIngredient(0);
+ bulkCraft(true);assert.equal(fire.ck.length,4);cookTick(fire,60,1);fireTake(fire);
+ assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);closeCraft();
  assert.ok(FOODS.cake);assert.ok(ICONM.cake);model([dec=>ICONM.cake(dec)]);
  WSET.needs=1;P.fullness=P.hydration=P.sta=0;eatItem('cake');
- assert.deepEqual([P.fullness,P.hydration,P.sta],[45,5,25]);
- console.log('PASS rack slots, transfer amounts, timers, packed basket storage and guided Berry Cake');
+ assert.deepEqual([P.fullness,P.hydration,P.sta],[55,0,25]);
+ console.log('PASS rack slots, transfer amounts, timers, packed basket storage and guided Meat Pie');
 }
 `);

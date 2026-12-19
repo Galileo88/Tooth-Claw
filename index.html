@@ -2829,14 +2829,22 @@ function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'
 /* a small meteor crater: a ragged rim of thrown-up earth, scorched dark on top */
 function craterM(){const r=mkR(4417);for(let i=0;i<15;i++){const a=i/15*TAU+(r()-.5)*.35,d=13.5+r()*3,k=1.05+r()*.65;
  E([Math.cos(a)*d,1.1*k,Math.sin(a)*d],[3.4*k,1.5*k,2.4*k],Ry(-a),r()<.45?'ash':'soil',1+i%3,(pc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
-// Tapered stone courses, an open kiln mouth and a short capped flue.
+// Stagger the cobbles over a recessed mortar core. Keep the same stones in every flame frame.
 function furnaceM(k=1,lit=false,phase=0){
  const block=(x,y,z,w,h,d,m,i,heat=0)=>E([x*k,y*k,z*k],[w*k,h*k,d*k],ID,m,i,heat?()=>[null,heat]:null);
+ const rand=mkR(7331);
+ function course(y,r,n,offset,gap=0,h=1.85){
+  const step=(TAU-2*gap)/n;
+  for(let i=0;i<n;i++){
+   const a=gap+(i+offset)*step,d=r+rand()*.36-.18;
+   const width=r*Math.tan(step/2)*(1.05+rand()*.12);
+   E([Math.sin(a)*d*k,(y+rand()*.32-.16)*k,Math.cos(a)*d*k],
+    [width*k,(h+rand()*.24)*k,(1.95+rand()*.38)*k],m3(Ry(-a),Rz((rand()-.5)*.32)),
+    rand()<.38?'mstone':'stone',8+(i+Math.floor(y))%8,null,true)}}
  for(let r=0;r<5;r++){
-  const y=1.6+r*3,w=10-r*.55;
-  block(0,y,-2,w,1.6,w-2,'stone',r+1);
-  for(const side of [-1,1])block(side*(w+4)/2,y,w-2,(w-4)/2,1.6,2.4,'mstone',r+2);
-  if(!r||r>2)block(0,y,w-2,4.2,1.6,2.2,'stone',r+4)}
+  const y=1.8+r*3,w=8-r*.55,mouth=r===1||r===2;
+  block(0,y,mouth?-1:0,w+.6,2,mouth?w-1:w+.6,'bstone',r+1);
+  course(y,w,[9,7,6,8,7][r],mouth?.5:r===3?0:.5,mouth?.56:0)}
  block(0,6,5.9,4,3.1,.4,'ash',1);
  if(lit==='coals')block(0,4,7.6,3.5,.8,.7,'lavaM',5,.08);
  else if(lit){
@@ -2845,9 +2853,10 @@ function furnaceM(k=1,lit=false,phase=0){
    const h=2.1-Math.abs(i)*.45+((i+phase)&1)*.7;
    block(i*1.38,3.5+h,7.4,.89,h,.65,'lavaM',6,.57);
    block(i*1.38,4.35,8,.8,.95,.45,'lavaM',7,.92)}}
- block(0,17,0,5,2.5,5,'stone',3);
- block(0,20,0,6,1,6,'mstone',4);
- block(0,21,0,4,.25,4,'ash',1)}
+ block(0,16.8,0,4.5,3,4.5,'bstone',3);
+ course(16.8,3.4,5,.5,0,1.95);
+ course(19.8,4,6,0,0,1.35);
+ block(0,20,0,3.7,.3,3.7,'bstone',1)}
 const ICONM={
  kfurnace:()=>furnaceM(.55,true),
  shaped:()=>{for(let i=0;i<5;i++)E([i*1.7-3.4,i*1.7,0],[2.8-i*.44,1.7,.85],Rz(-.72),'bone',i+1)},
@@ -2858,9 +2867,10 @@ const ICONM={
     of broth (a chunk of meat, or of fish, and green herbs); a heap of bone meal with a bone fragment; a water drop */
  /* two thin, wide flatbreads stacked a little askew, the top one
     with a few soft scorch patches, slightly irregular edges */
- cake:dec=>{E([0,1.5,0],[5.4,1.8,4.8],ID,'bread',1);E([0,3,0],[5.1,.85,4.6],ID,'bread',2);
-  for(const[x,z]of[[-2,-1],[1,-2],[2,1],[-1,1.5],[0,0]])ball([x,3.7,z],1.05,'berry',x>0?1:2);
-  for(const[x,z]of[[-3,2],[2,3],[3,-2],[-1,-3]])dec.push({p:[x,3.55,z],c:'#b8344c',b:1})},
+ cake:dec=>{E([0,1.3,0],[5,1.6,4.7],ID,'bread',1);E([0,2.7,0],[5.6,.85,5.1],ID,'cook',1);
+  E([0,3.5,0],[5.4,1.45,5],ID,'bread',2);
+  for(let i=0;i<16;i++){const a=TAU*i/16;ball([5.1*Math.cos(a),3.3,4.7*Math.sin(a)],.88,'bread',1)}
+  for(const x of[-2,0,2])for(const z of[-1,0,1])dec.push({p:[x+z*.35,5-.04*x*x,z],c:'#743b20',b:1})},
  flatbread:dec=>{E([-.6,.55,.5],[6,.55,4.6],Ry(.2),'bread',1);E([.5,1.5,-.4],[5.8,.55,4.4],Ry(-.35),'bread',2);E([1.6,1.55,1.6],[1.5,.5,1.1],Ry(-.35),'bread',2);
   for(const[x,z]of[[-1.4,-.8],[1.8,-1.2],[.2,1.4]])for(const[u,v]of[[0,0],[.5,.2],[-.3,.4]])dec.push({p:[x+u,2.15,z+v],c:'#c48a40',b:1})},
  broth:dec=>{brothBowl('brothA','cook',dec)},fbroth:dec=>{brothBowl('brothF','fishI',dec)},
@@ -2959,7 +2969,8 @@ const ICONM={
   chain([[-2.8,6,0],[-3.6,8.6,0],[-1.4,10.4,0],[.6,9.6,0]],[.3,.3,.3,.3],'cord',4)},
  fur:()=>furIcon(),raft:()=>{const T=Rx(-.9);for(let i=0;i<4;i++){const y=(i-1.5)*2.4;seg(mv(T,[-6,y,0]),mv(T,[6,y,0]),1.15,'wood',1+i,barkPat);E(mv(T,[6.2,y,0]),[.45,1.05,1.05],T,'woodE',5)}
   for(const x of[-3.8,3.8])seg(mv(T,[x,-4.6,1.1]),mv(T,[x,4.6,1.1]),.4,'band',6);seg(mv(T,[-5,-3,2.2]),mv(T,[4.4,3.4,2.2]),.38,'woodE',7);E(mv(T,[5.4,4.1,2.2]),[1.6,1,.3],m3(T,Rz(.6)),'woodE',7)},};
-/* ---------- 2D pixel sprites ---------- */
+/* ----
+------ 2D pixel sprites ---------- */
 function px2(w,h,fn){const c=mkC(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),D=new Uint32Array(im.data.buffer);fn(D,w,h);g.putImageData(im,0,0);return c}
 function flameFrames(sc){const out=[],W=Math.max(7,Math.round(15*sc))|1,H=Math.round(22*sc),cx=(W-1)/2;for(let f=0;f<8;f++)out.push(px2(W,H,D=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){
  const yy=(H-1-y)/(H-1),wd=W*.42*(1-yy*.8)+.6,sw=Math.sin(yy*4+f*.785)*yy*1.6*sc,dx=Math.abs(x-cx-sw)/wd,v=1.05-dx-yy*.78+(vn(x*.55/sc+f*5.1,y*.38/sc+f*1.25)-.5)*1.05;
@@ -3207,7 +3218,7 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={hide:'Raw hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Berry cake',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const NAMES={hide:'Raw hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
@@ -3262,7 +3273,8 @@ const REC=[
  {id:'cfish',g:'supplies',st:'fire',n:'Cooked fish',d:'A fish roasted over the fire.',c:{fish:1}},
  /* flatbread gives grain its use; warm broth takes a drink from your waterskin and warms you through; bone meal
     doubles a crop's growing speed */
- {id:'cake',g:'supplies',st:'fire',n:'Berry cake',d:'Stone-baked grain with crushed berries. Restores hunger and stamina.',c:{grain:2,berry:3}},
+ // Keep the original item key for saved stacks, discovery, and campfire queues.
+ {id:'cake',g:'supplies',st:'fire',n:'Meat pie',d:'Meat baked in a golden grain crust. A hearty meal that restores stamina.',c:{grain:2,raw:1}},
  {id:'flatbread',g:'supplies',st:'fire',n:'Flatbread',d:'Grain pressed flat and baked on a hot stone. Fills you up and keeps you going.',c:{grain:2}},
  {id:'broth',g:'supplies',st:'fire',n:'Warm broth',d:'Meat simmered in water from your waterskin. Supports recovery, restores stamina and keeps you warm.',c:{raw:1,water:1}},
  {id:'fbroth',g:'supplies',st:'fire',n:'Warm fish broth',d:'Fish simmered in water from your waterskin. Supports recovery, restores stamina and keeps you warm.',c:{fish:1,water:1}},
@@ -6811,7 +6823,7 @@ const FOOD_EFFECTS={
  berry:{food:5,water:3,hp:5},coco:{food:10,water:25,hp:6,sta:20},
  raw:{food:10,hp:4},fish:{food:8,hp:3},egg:{food:8,hp:6,sta:6},
  meat:{food:40,hp:32,rate:1.5},cfish:{food:35,hp:24,sta:4,rate:1.5},cegg:{food:20,hp:20,sta:12,rate:1.5},
- jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},cake:{food:45,water:5,hp:28,sta:25},flatbread:{food:35,hp:22,sta:15},
+ jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},cake:{food:55,hp:34,sta:25},flatbread:{food:35,hp:22,sta:15},
  broth:{food:50,water:40,hp:26,sta:30,rate:2},fbroth:{food:45,water:40,hp:24,sta:30,rate:2}};
 const mealDuration=rate=>rate===2?4:2;
 function eatNeeds(k){
@@ -8963,7 +8975,7 @@ const RECIPE_HINTS={
  "meat": "Find raw meat",
  "cfish": "Catch or collect fish",
  "cegg": "Find an egg",
- "cake": "Find grain and berries",
+ "cake": "Find grain and raw meat",
  "flatbread": "Collect grain",
  "broth": "Discover meat and carry water",
  "fbroth": "Discover fish and carry water",
@@ -12558,7 +12570,7 @@ const JRE=[];
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
  ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
- ['grain','Cut from wheat.'],['cake','Bake two grain and three berries on a fire. Restores stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
+ ['grain','Cut from wheat.'],['cake','Bake two grain and one raw meat on a fire. Restores hunger and stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
  ['fbroth','Fish and water cooked together. It warms you up.'],['water','Get it from lakes, streams or a rain catcher. Carry it in a waterskin.'],
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
@@ -12774,7 +12786,7 @@ const JPIC=(()=>{const T={};
  D('f_cegg',({c,e,cut})=>{c([[26,60],[36,40],[60,32],[86,30],[110,44],[114,64],[94,78],[62,80],[36,76]]);cut(()=>e(70,55,17,13));e(70,55,12,9);cut(()=>e(66,52,3,2))});
  D('f_meat',({c,e,t,l,cut})=>{c([[28,62],[38,44],[64,38],[90,46],[96,66],[78,82],[48,82]]);t(90,58,112,70,8,6);e(114,66,5,5);e(114,75,5,5);cut(()=>{l([[44,56],[60,52]],1.8);l([[52,68],[74,64]],1.8)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_jerky',({l,cut})=>{for(const y of[34,54,74])l([[26,y],[44,y-5],[62,y+3],[80,y-4],[98,y+3],[112,y-2]],9);cut(()=>{for(const y of[34,54,74])for(const x of[40,58,76,94])l([[x,y-2],[x+3,y+2]],1.4)})});
- D('f_cake',({e,cut})=>{e(69,66,40,23);e(69,54,40,22);cut(()=>{e(69,54,36,18)});for(const[x,y]of[[53,51],[69,44],[83,53],[64,61]])e(x,y,6,6)});
+ D('f_cake',({e,l,cut})=>{e(69,66,39,20);e(69,54,41,22);for(let j=0;j<18;j++){const a=j*TAU/18;e(69+39*Math.cos(a),54+19*Math.sin(a),5,4)}cut(()=>{e(69,54,36,17)});e(69,53,32,15);cut(()=>{for(const x of[53,66,79])l([[x,58],[x+7,48]],4)})});
  D('f_flatbread',({e,cut})=>{e(69,58,44,20);cut(()=>{e(69,55,40,16)});e(69,55,37,14);cut(()=>{for(const[x,y,r]of[[54,50,4],[76,48,3],[88,58,4],[62,62,3],[44,58,2.5],[96,50,2.5],[72,58,2]])e(x,y,r,r*.7)})});
  D('f_broth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(56,55,4,2);e(76,54,5,2.2);e(88,56,3,1.6)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});

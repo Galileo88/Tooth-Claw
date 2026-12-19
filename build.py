@@ -4,7 +4,7 @@
 src/index.html is the page itself. Every line of the form
     <!--@include some/file-->
 (the whole line, including its line break) is replaced by that file's contents,
-exactly as they are on disk. Nothing else is changed.
+with source line endings normalized to LF across platforms.
 
 It also writes sw.js (the service worker that makes the game installable and
 playable offline) from src/sw.js, filled in with the list of files the game
@@ -38,7 +38,7 @@ GAME_FILES = [
 
 
 def read(path):
-    with open(path, encoding='utf-8', newline='') as f:
+    with open(path, encoding='utf-8', newline=None) as f:
         return f.read()
 
 
@@ -93,7 +93,8 @@ def main(argv):
     version, n = write_sw(os.path.dirname(os.path.abspath(out)), html)
     print(f'wrote sw.js: version {version}, {n} files')
     if check:
-        same = read(check) == html
+        with open(check, 'rb') as f:
+            same = f.read() == html.encode('utf-8')
         print('identical to ' + check if same else 'DIFFERENT from ' + check)
         return 0 if same else 1
     return 0

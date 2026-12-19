@@ -13,7 +13,7 @@ require('./game-fixture.cjs')(`
   for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
   texts=[];parts=[];dinos=[];
   svBase();
-  Object.assign(P.inv,{raw:2,fish:2,grain:4,berry:9,fiber:3,egg:1,alog:7,log:1,stone:8});
+  Object.assign(P.inv,{raw:2,fish:2,grain:4,berry:6,fiber:3,egg:1,alog:7,log:1,stone:8});
   P.flask=1;P.flaskW=2;updInv();
   assert.equal(craft1('fire'),true);
   assert.equal(P.inv.log,0);
@@ -78,6 +78,7 @@ require('./game-fixture.cjs')(`
   assert.equal(craft1('meat'),false,'cannot cook a subset');
   assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
   selectMeal('broth');assert.equal(cSel,null);
+  P.inv.raw++;updInv(); // one more portion for meat pie
   for(const r of fireRecipes.filter(r=>r.id!=='broth')){
     let slot=1;
     for(const [k,n] of Object.entries(r.c))putTray(k,slot--,{},n);
