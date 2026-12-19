@@ -4,7 +4,7 @@ addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);ret
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
  if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
- else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat){if(craftMode==='fire')useCraftFocus();else if(cSel)craft(cSel)}}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);
+ else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat){if(craftMode==='fire'||UNAV.el?.dataset.repair)useCraftFocus();else if(cSel)craft(cSel)}}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);
   if(craftMode==='fire')UNAV.el?.focus({preventScroll:true})}
  else if(state==='map'&&e.code==='Tab'){e.preventDefault();if(!e.repeat)mapTabStep()}
  else if(state==='map'&&mapTab==='journal'&&/^(Enter|NumpadEnter|Space|KeyT)$/.test(e.code)){e.preventDefault();if(!e.repeat)jrTurn()}
@@ -90,7 +90,8 @@ $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();
 $('cRec').addEventListener('click',e=>{const t=e.target.closest('[data-t],[data-id]');if(!t)return;if(t.dataset.t!=null){const d=+t.dataset.t-cTab;if(d)craftTab(d)}else craftPick(t.dataset.id)});
 $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||state!=='craft')return;
  const d=t.dataset;
- if(d.ingredient!=null){if(ingredients[d.ingredient]){ingredients[d.ingredient]=null;uiSnd('click');renderFire();craftNav(0,0)}}
+ if(d.repair)repairTool(d.repair);
+ else if(d.ingredient!=null){if(ingredients[d.ingredient]){ingredients[d.ingredient]=null;uiSnd('click');renderFire();craftNav(0,0)}}
  else if(d.cook){const {meal}=mealPreview();if(meal)craft(meal.id)}
  else if(d.take){if(CFIRE)fireTake(CFIRE)}
  else if(d.packFire&&CFIRE)takeKit(CFIRE,'fire');

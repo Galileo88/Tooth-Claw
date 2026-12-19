@@ -572,7 +572,24 @@ function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'
 /* a small meteor crater: a ragged rim of thrown-up earth, scorched dark on top */
 function craterM(){const r=mkR(4417);for(let i=0;i<15;i++){const a=i/15*TAU+(r()-.5)*.35,d=13.5+r()*3,k=1.05+r()*.65;
  E([Math.cos(a)*d,1.1*k,Math.sin(a)*d],[3.4*k,1.5*k,2.4*k],Ry(-a),r()<.45?'ash':'soil',1+i%3,(pc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
+// Tapered stone courses, an open kiln mouth and a short capped flue.
+function furnaceM(k=1,lit=false){
+ const block=(x,y,z,w,h,d,m,i)=>E([x*k,y*k,z*k],[w*k,h*k,d*k],ID,m,i);
+ for(let r=0;r<5;r++){
+  const y=1.6+r*3,w=10-r*.55;
+  block(0,y,-2,w,1.6,w-2,'stone',r+1);
+  for(const side of [-1,1])block(side*(w+4)/2,y,w-2,(w-4)/2,1.6,2.4,'mstone',r+2);
+  if(!r||r>2)block(0,y,w-2,4.2,1.6,2.2,'stone',r+4)}
+ block(0,6,5.9,4,3.1,.4,'ash',1);
+ if(lit)for(let i=-2;i<=2;i++)block(i*1.45,4.4,6.6,.75,2.3-Math.abs(i)*.6,.6,'lavaM',i+4);
+ block(0,17,0,5,2.5,5,'stone',3);
+ block(0,20,0,6,1,6,'mstone',4);
+ block(0,21,0,4,.25,4,'ash',1)}
 const ICONM={
+ kfurnace:()=>furnaceM(.55,true),
+ shaped:()=>{for(let i=0;i<5;i++)E([i*1.7-3.4,i*1.7,0],[2.8-i*.44,1.7,.85],Rz(-.72),'bone',i+1)},
+ ingot:()=>{for(let i=0;i<3;i++)E([0,1+i*1.1,0],[5-i*.35,.75,2.7-i*.3],ID,'ihmr',i+1)},
+ hide:()=>{E([0,4,0],[3.7,3.4,.7],ID,'leather',3);for(const x of [-1,1])for(const y of [-1,1])E([x*3.6,4+y*3.3,0],[2.2,1,.7],Rz(x*y*.72),'leather',2);seg([0,1,.8],[0,7,.8],.65,'wood',2)},
  miron:()=>meteorM(1.5),
  /* the new food icons, baked like the rest: a domed round flatbread with toasted spots; a carved wooden bowl
     of broth (a chunk of meat, or of fish, and green herbs); a heap of bone meal with a bone fragment; a water drop */

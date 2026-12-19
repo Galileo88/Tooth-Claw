@@ -130,7 +130,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
   if(P.alive&&state!=='title'&&!a.sp.aq){const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy),m=a.r+P.r;if(d<m&&d>1e-3)move(P,dx/d*(m-d),dy/d*(m-d))}}
  if(anyDead){dinos=dinos.filter(d=>!d.dead);anyDead=false}
- if(walls.some(p=>p.gone))for(const p of walls.filter(p=>p.gone)){delProp(p);burst(p.x,p.y,'#a7743f',10,8);puff(p.x,p.y,'dust');if(p.refund){const f=WREF[p.k]||['log',p.refund];give(f[0],f[1])}}
+ if(walls.some(p=>p.gone))for(const p of walls.filter(p=>p.gone)){delProp(p);burst(p.x,p.y,'#a7743f',10,8);puff(p.x,p.y,'dust');if(p.refund){refundWall(p.k)}}
  for(const p of walls)if(p.k==='gate'){const[qx,qy]=cpt(p,P.x,P.y),near=P.alive&&state!=='title'&&Math.hypot(qx-P.x,qy-P.y)<.9;p.open=Math.max(0,Math.min(1,(p.open||0)+(near?dt*5:-dt*3)))}
  if(P.dying)P.dying+=dt;
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vz-=p.g*dt;if(p.lf!==undefined){p.vx+=Math.sin(now*5+p.lf)*dt*1.2;p.vz=Math.max(p.vz,-7)}p.z+=p.vz*dt;
@@ -144,7 +144,19 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
    at up to about a drink per in-game hour of heavy rain, holding 3 */
 const DRY_T=120,DRY_N=6;function dryTick(dt){if(netMirr())return;for(const r of DRYS){const h=r.hang;if(!h||!h.length)continue;for(let i=h.length-1;i>=0;i--){h[i].t+=dt;if(h[i].t>=DRY_T){if(h[i].k==='raw')r.dm=(r.dm|0)+1;else r.df=(r.df|0)+1;h.splice(i,1);netDirty(r)}}}}
 function catchTick(dt){if(WX.rain<.15)return;for(const r of RAINS)r.w=Math.min(3,(r.w||0)+dt*WX.rain/60)}
-const TAN_T=60;function rackTick(dt){for(const r of RACKS)if(r.fur>0){r.tt=(r.tt||0)+dt;if(r.tt>=TAN_T){r.tt-=TAN_T;r.fur--;r.lth=(r.lth||0)+1}}else r.tt=0}
+const TAN_T=60;
+function rackTick(dt){
+ if(netMirr())return;
+ for(const r of RACKS)if(r.fur>0||r.hides>0){
+  r.tt=(r.tt||0)+dt;
+  while(r.tt>=TAN_T&&(r.hides||r.fur)){
+   r.tt-=TAN_T;if(r.hides)r.hides--;else r.fur--;
+   r.lth=(r.lth||0)+1;netDirty(r)}
+  if(!r.hides&&!r.fur)r.tt=0}
+ for(const f of FURNACES)if(f.smeltT>0){
+  const before=Math.ceil(f.smeltT/5);f.smeltT=Math.max(0,f.smeltT-dt);
+  if(!f.smeltT)f.ready=1;
+  if(Math.ceil(f.smeltT/5)!==before)netDirty(f)}}
 /* fish traps: each in-game day a trap catches 1-5 fish at random times through the day; it holds up to 5 until
    emptied (catches while it's full are lost). The day's catch times are kept on the trap (pl), so they survive a save */
 const TRAP_MAX=5,trapPlan=()=>Array.from({length:1+Math.floor(R()*5)},()=>Math.round(R()*CYCLE)).sort((a,b)=>a-b);

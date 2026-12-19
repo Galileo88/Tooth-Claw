@@ -1,21 +1,63 @@
 ------ optional survival rules ---------- */
-function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0}}
-const FOOD_NEEDS={
- berry:[10,10],coco:[15,30],raw:[15,0],meat:[40,0],fish:[10,0],cfish:[35,0],
- egg:[10,0],cegg:[20,0],jerky:[30,0],dfish:[25,0],flatbread:[35,0],broth:[50,40],fbroth:[45,40]};
+function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0,mealHours:0,mealRate:1,regenDelay:0}}
+// Food, water and recovery apply with hunger enabled. Direct food healing is for other worlds.
+const FOOD_EFFECTS={
+ berry:{food:5,water:3,hp:5},coco:{food:10,water:25,hp:6,sta:20},
+ raw:{food:10,hp:4},fish:{food:8,hp:3},egg:{food:8,hp:6,sta:6},
+ meat:{food:40,hp:32,rate:1.5},cfish:{food:35,hp:24,sta:4,rate:1.5},cegg:{food:20,hp:20,sta:12,rate:1.5},
+ jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},flatbread:{food:35,hp:22,sta:15},
+ broth:{food:50,water:40,hp:26,sta:30,rate:2},fbroth:{food:45,water:40,hp:24,sta:30,rate:2}};
+const mealDuration=rate=>rate===2?4:2;
 function eatNeeds(k){
- if(!WSET.needs||!FOOD_NEEDS[k])return;
- const [food,water]=FOOD_NEEDS[k];
- P.fullness=Math.min(100,P.fullness+food);P.hydration=Math.min(100,P.hydration+water)}
+ const f=FOOD_EFFECTS[k];
+ if(!WSET.needs)P.hp=Math.min(restCap(),P.hp+f.hp);
+ else{
+  P.fullness=Math.min(100,P.fullness+f.food);
+  P.hydration=Math.min(100,P.hydration+(f.water||0));
+  if(f.rate&&f.rate>=P.mealRate){P.mealRate=f.rate;P.mealHours=mealDuration(f.rate)}}
+ if(f.sta)P.sta=Math.min(restCap(),P.sta+f.sta)}
+function loseHealth(amount){
+ P.hp-=amount;
+ if(WSET.needs&&amount>0)P.regenDelay=10}
+function recoveryFraction(){
+ if(!WSET.needs)return 1;
+ const n=Math.min(P.fullness,P.hydration);
+ return n>=75?1:n>=50?.5:n>=25?.25:0}
+function advanceRecovery(dt){
+ P.regenDelay=Math.max(0,P.regenDelay-dt);
+ P.mealHours=Math.max(0,P.mealHours-dt*24/CYCLE);
+ if(!P.mealHours)P.mealRate=1}
+function recoverHealth(dt){
+ let healingTime=dt;
+ if(WSET.needs){
+  const delay=P.regenDelay,boost=Math.min(dt,P.mealHours*CYCLE/24);
+  // Only the portion of the tick after the damage delay can benefit from a meal.
+  healingTime=Math.max(0,dt-delay)+(P.mealRate-1)*Math.max(0,boost-delay);
+  advanceRecovery(dt)}
+ const cap=restCap();
+ if(!P.alive||P.hp>=cap||P.chill>0||P.heat>=1||healingTime<=0)return;
+ const rate=recoveryFraction();
+ if(!rate)return;
+ let rest=1;
+ if(WSET.needs){if(P.sit)rest=nearFire(P.x,P.y,2.4,1)?3:2}
+ else if(P.sit||nearFire(P.x,P.y,2.4,1))rest=3;
+ P.hp=Math.min(cap,P.hp+healingTime*.05*rate*rest)}
 function drinkWater(){
+ DID().drink=1;
  if(WSET.needs)P.hydration=Math.min(100,P.hydration+40);
  P.sta=Math.min(restCap(),P.sta+35);P.fresh=30;P.ex=false}
+function foodBenefits(id){
+ if(id==='heal')return ['+50 health'];
+ const f=FOOD_EFFECTS[id];if(!f)return [];
+ const gains=WSET.needs?['Food +'+f.food+'%']:['+'+f.hp+' health'];
+ if(WSET.needs&&f.water)gains.push('Water +'+f.water+'%');
+ if(f.sta)gains.push('+'+f.sta+' stamina');
+ if(WSET.needs&&f.rate)gains.push(f.rate+'× healing for '+mealDuration(f.rate)+'h');
+ return gains}
 function survivalTip(el,txt){
- if(!WSET.needs)return '';
- const id=el.dataset.id||Object.keys(FOOD_NEEDS).find(k=>hbName(k)===txt);
- const gain=FOOD_NEEDS[id]||(txt===hbName('flask')?[0,40]:null);
- if(!gain)return '';
- return (gain[0]?' · Food +'+gain[0]+'%':'')+(gain[1]?' · Water +'+gain[1]+'%':'')}
+ const id=el.dataset.id||Object.keys(FOOD_EFFECTS).find(k=>hbName(k)===txt);
+ const gains=WSET.needs&&(id==='flask'||txt===hbName('flask'))?['Water +40%']:foodBenefits(id);
+ return gains.length?' · '+gains.join(' · '):''}
 const lowNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=10;
 const emptyNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=0;
 function restCap(){
@@ -29,7 +71,7 @@ function restTick(dt){
  if(old!==cap)toast('Sleep needed. Health and stamina limited to '+cap+'%');
  P.hp=Math.min(P.hp,cap);P.sta=Math.min(P.sta,cap)}
 function syncSurvival(){
- if(!WSET.needs)P.awakeDays=0;
+ if(!WSET.needs){P.awakeDays=0;P.mealHours=0;P.mealRate=1;P.regenDelay=0}
  if(!WSET.temp){P.heat=0;if(!WSET.legacyCold)P.chill=0}
  if(!WSET.needs||!WSET.temp)P.survivalDays=0}
 function spendNeeds(dt,effort){
@@ -41,7 +83,9 @@ function spendNeeds(dt,effort){
 function survivalSleep(seconds){
  P.awakeDays=0;
  if(WSET.temp)P.chill=P.heat=0;
- spendNeeds(seconds,.25)}
+ spendNeeds(seconds,.25);
+ if(WSET.needs)advanceRecovery(seconds);
+ P.hp+=(100-P.hp)*recoveryFraction()}
 function survivalTick(dt,biome,running){
  if(!P.alive)return;
  restTick(dt);

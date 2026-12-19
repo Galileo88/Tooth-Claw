@@ -28,6 +28,24 @@ require('./game-fixture.cjs')(`
  assert.equal(netGuestSave(b.rp).fog,null);
  const claim=(w,op,p,args={},s=netMe())=>{
   send(w,{t:'claim',id:netId(),op,r:p._n,args,s});return w.out.pop()};
+ const forge=addProp({...at,k:'furnace'}),ore=netMe();
+ Object.assign(ore.inv,{miron:4,log:2});
+ assert.deepEqual(claim(a,'smelt',forge,{},ore).items,{miron:-2,log:-1});
+ assert.equal(claim(b,'smelt',forge,{},ore).items,null);
+ assert.equal(claim(b,'kit',forge).items,null);
+ rackTick(45);
+ assert.equal(claim(a,'ingot',forge,{space:1}).items.ingot,1);
+ assert.equal(claim(b,'ingot',forge,{space:1}).items,null);
+ const tan=addProp({...at,k:'rack'}),skins=netMe();skins.inv.hide=2;
+ assert.equal(claim(a,'tan',tan,{k:'hide'},skins).items.hide,-2);
+ assert.equal(claim(b,'kit',tan,{contents:{krack:1}}).items,null);
+ assert.equal(claim(a,'kit',tan).items.hide,2);
+ WSET.pvp=1;P.club=1;
+ netPvp(a.rp,5,'club');const hit=a.out.pop();
+ assert.equal(hit.t,'pvph');const ack={t:'pvpAck',event:hit.event};
+ send(b,ack);assert.equal(durOf('club'),DUR.club);
+ send(a,ack);send(a,ack);assert.equal(durOf('club'),DUR.club-1);
+ WSET.pvp=0;netPvp(a.rp,5,'club');assert.equal(durOf('club'),DUR.club-1);
  const rack=addProp({...at,k:'dry',hang:[],dm:0,df:0});
  const meat=netMe();meat.inv.raw=2;
  assert.equal(claim(a,'hang',rack,{k:'raw',n:2},meat).items.raw,-2);

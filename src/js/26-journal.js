@@ -51,8 +51,6 @@ const JRE=[];
  ['reed','Reeds','Tall plants that grow in swamps.',null,''],['cattail','Cattails','Plants that grow at the edge of lakes and ponds.',null,''],
  ['lily','Lily pads','Flat leaves that float on lakes and ponds.',null,''],['fern','Ferns','Leafy plants that grow under the trees.',null,''],
  ['flower','Wildflowers','Pretty flowers on the plains.',null,'']].forEach(([k,n,d,pk,gv])=>JRE.push({id:'p:'+k,g:'plant',k,n,d,gives:gv,src:pk?{md:pk[0]}:k==='wheat'?{ico:'grain'}:{spr:k}}));
-/* foods: health and stamina come from the eating table in 11 */
-const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6],cegg:[20,12],fish:[3,0],cfish:[24,4],jerky:[42,10],dfish:[32,12],flatbread:[22,15],broth:[26,30],fbroth:[24,30]};
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
  ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
@@ -63,7 +61,8 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
 /* materials */
 [['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Use like regular logs. They burn twice as long. Save 30 for the Great Canoe.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
- ['leather','Skin from an animal, dried on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
+ ['hide','Skin a carcass with a knife. Cure the hide on a tanning rack.'],['shaped','Shape two bones at a craft bench.'],['ingot','Smelt two meteorite iron in a furnace. An ancient log fuels two ingots.'],
+ ['leather','Cure a raw hide or fur on a tanning rack.'],['fur','Furry skin from mammoths, sabre-tooths, aurochs and santuccimeryx.'],
  ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
  ['bseed','Plant it to grow a berry bush.'],['wseed','Plant it in dug-up ground to grow wheat.'],['tseed','Plant it to grow a tree.']]
  .forEach(([k,d,b])=>JRE.push({id:'m:'+k,g:'mat',k,n:b?'Boulder':NAMES[k],d,gives:b?'stone':'',src:b?{md:'rock'}:{ico:k}}));
@@ -72,7 +71,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
  ['iclub','A lump of iron on a handle. The hardest-hitting club.'],['iknife','A blade of sky iron. Skins animals and lasts longest.'],
  ['iaxe','An iron axe. Chops trees fastest.'],['ipick','An iron pick. Breaks rocks fastest.'],['ispear','An iron point. The hardest-hitting weapon of all.'],
  ['iarrow','Iron-tipped arrows. They hit hardest, and your bow uses them first.'],
- ['knife','A sharp stone. Use it to skin animals for leather or fur.'],['bknife','A sharp bone blade. Skins animals and lasts longer.'],
+ ['knife','A sharp stone. Use it to skin animals for raw hide or fur.'],['bknife','A sharp bone blade. Skins animals and lasts longer.'],
  ['axe','Chops trees for logs, twice as fast as your hands.'],['baxe','A bone axe. Chops trees and hits harder than the stone axe.'],
  ['pick','Breaks big rocks for stone, twice as fast.'],['bpick','A bone pick. Breaks rocks and hits harder.'],
  ['spear','A long stick with a stone point. Hit from further away, or spear fish.'],['bspear','A long bone point. The hardest-hitting spear.'],
@@ -93,7 +92,7 @@ const JFOOD={heal:[50,0],berry:[10,0],coco:[6,20],meat:[32,0],raw:[4,0],egg:[6,6
 [['fire','Light, warmth and cooking. Tap to cook or collect food. Hold Use to pack up the fire.'],['bench','A work table. Stand at it to make better things.'],
  ['spike','Sharp stakes. They hurt anything that pushes on them.'],['logw','A strong wall of logs.'],['stonew','The strongest wall. Mend it with the stone mallet.'],
  ['gate','A gate in your wall. It opens for you, not for animals.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
- ['tent','A cosy tent made of hides. Save and sleep here.'],['rack','Hang fur on it and it turns into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
+ ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Tap to smelt two meteorite iron with log fuel. Take the ingot when it cools.'],['rack','Turn hides or fur into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
  ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy egg in it and it hatches into a pet compy.'],
  ['trap','Set it in shallow water and it catches fish for you.'],['raft','Paddle across the sea to the other islands. Watch out for kronosaurus!'],
@@ -490,8 +489,8 @@ function jrPage(e){if(!e)return'';
   const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
   const hide=Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone=Math.max(1,Math.min(5,Math.round(s.meat*.4))),fur=FURRY[e.k];
   rows+=`<div class="jr"><b>Danger</b>${BAR(dng,'Danger')}<span>${tmp}</span></div><div class="jr"><b>Strength</b>${BAR(str,'Strength')}<span>${hp>=80?'Very hard to beat':hp>=40?'Tough':hp>=15?'Takes a few hits':'Easy to beat'}</span></div>`;
-  rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, ${fur?'fur':'leather'} ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}
- else if(e.g==='food'){const F=JFOOD[e.k];if(F)rows+=`<div class="jr"><b>Eat it</b><span>${F[0]?'+'+F[0]+' health':''}${F[1]?(F[0]?', ':'')+'+'+F[1]+' stamina':''}</span></div>`;
+  rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, ${fur?'fur':'raw hide'} ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}
+ else if(e.g==='food'){for(const [i,gain] of foodBenefits(e.k).entries())rows+=`<div class="jr"><b>${i?'':e.k==='heal'?'Use it':'Eat it'}</b><span>${gain}</span></div>`;
   const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
   const u=uses(e.k);if(u.length)rows+=`<div class="jr"><b>Used for</b><span>${u.join(', ')}</span></div>`}
  else if(e.g==='mat'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;

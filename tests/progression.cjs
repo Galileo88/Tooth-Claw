@@ -1,0 +1,70 @@
+/* Run with node tests/progression.cjs [seed] [size]. */
+require('./game-fixture.cjs')(`
+{
+ state='play';dayN=1;clk=60;dinos=[];nests=[];carcs=[];drops=[];texts=[];parts=[];svBase();
+ for(const k of ['kfurnace','hide','shaped','ingot'])model([()=>ICONM[k]()]);
+ model([()=>furnaceM(),()=>furnaceM(1,true)]);
+ const beach=props.filter(p=>Math.hypot(p.x-START[0],p.y-START[1])<=24);
+ for(const k of ['stick','stones','tree','bush'])assert.ok(beach.some(p=>p.k===k&&p.ts!=='anc'),k+' near spawn '+seed);
+ for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
+ const at={x:P.x+.6,y:P.y},prop=(k,data={})=>addProp({...at,k,sh:0,v:0,rg:0,...data});
+ const craftAt=id=>assert.equal(craft1(id),true,id);
+ const tap=p=>{stationTap(p);P.grabFn();P.grab=0};
+ updInv();renderHandCraft();
+ assert.equal(REC.length,64);
+ assert.deepEqual(Object.keys(P.known).sort(),['axe','club','fire','knife','lean']);
+ assert.equal(($('mCraft').innerHTML.match(/class="hs locked/g)||[]).length,7);
+ assert.equal(REC.filter(r=>stOf(r)==='hand').length,12);
+ for(const r of REC){
+  if(stOf(r)==='hand')assert.ok(HAND_ORDER.includes(r.id)&&Object.keys(r.c).length<=2);
+  if(r.g==='build'&&r.id!=='raft'&&r.id!=='gcanoe')assert.equal(KIT[RICO[r.id]],r.id);
+  for(const k of Object.keys(r.c))assert.ok(NAMES[k],k)}
+ Object.assign(P.inv,{wood:9,stone:12,fiber:16});updInv();
+ craftAt('club');craftAt('knife');craftAt('axe');craftAt('cord');craftAt('cord');
+ const chop=()=>{const tree=prop('tree',{hp:5});P.tool='axe';for(let i=0;i<5;i++)workHit(tree,true,'axe')};
+ chop();chop();assert.equal(P.inv.log,20);assert.equal(DID().trees,2);
+ craftAt('bench');craftAt('fire');craftAt('lean');
+ assert.equal(P.inv.log,1);assert.equal(P.inv.fiber,0);assert.equal(P.inv.stone,0);
+ const bench=prop('bench');openCraft();assert.ok(P.known.mallet&&P.known.pick);closeCraft();
+ Object.assign(P.inv,{bone:8,wood:20,stone:22,cord:6});updInv();
+ assert.ok(P.known.shaped&&!P.known.baxe&&!P.known.bpick);
+ const oldRoom=room;room=()=>0;
+ const oldWood=P.inv.wood;assert.equal(craft1('pick'),'room');assert.equal(P.inv.wood,oldWood);
+ assert.ok(!P.made.pick);
+ const blocked=prop('tree',{hp:5});workHit(blocked,true,'axe');
+ assert.equal(blocked.hp,5);assert.equal(durOf('axe'),20);room=oldRoom;
+ const ancient=prop('tree',{hp:8,ts:'anc'});workHit(ancient,true,'axe');assert.equal(ancient.hp,8);
+ craftAt('pick');craftAt('mallet');craftAt('axe');
+ repairTool('axe');assert.equal(durOf('axe'),30);assert.equal(P.axe,2);
+ for(let n=0;n<10;n++){
+  const rock=prop('rock',{amt:5});P.tool='pick';
+  for(let j=0;j<3;j++)workHit(rock,true,'pick')}
+ assert.equal(P.pick,0);assert.equal(DID().use_pick,10);assert.ok(P.known.bpick);
+ // Get space back after mining, then earn the axe recipe.
+ P.inv.stone=4;updInv();
+ for(let n=0;n<8;n++)chop();
+ assert.equal(P.axe,1);assert.equal(durOf('axe'),20);assert.ok(P.known.baxe);
+ craftAt('shaped');craftAt('shaped');craftAt('baxe');P.tool='baxe';
+ workHit(ancient,true,'baxe');assert.equal(durOf('baxe'),78);
+ const body={k:'compy',hide:1};skinDone(body);knifeWear(body);
+ assert.equal(DID().use_knife,1);assert.equal(P.inv.hide,1);assert.ok(P.known.rack&&P.known.spear);
+ const rack=prop('rack');tap(rack);assert.equal(rack.hides,1);
+ rackTick(60);tap(rack);assert.equal(P.inv.leather,1);
+ drinkWater();discover();assert.ok(P.known.flask&&P.known.larmor&&!P.known.barmor);
+ P.inv.miron=4;P.inv.log=0;P.inv.alog=1;updInv();assert.ok(P.known.furnace);
+ const f=prop('furnace');tap(f);assert.equal(P.inv.miron,2);assert.equal(f.embers,1);
+ rackTick(45);tap(f);assert.equal(P.inv.ingot,1);tap(f);assert.equal(f.embers,0);
+ rackTick(45);tap(f);assert.equal(P.inv.ingot,2);assert.ok(DID().smelt&&!P.known.iaxe);
+ for(let j=0;j<10;j++)countWork('use_baxe');discover();assert.ok(P.known.iaxe);
+ const b=prop('basket',{bx:'axe*2*50,wood*1'}),bundle=prop('bundle',{t_pick:1,u_pick:50});
+ const legacy=JSON.parse(JSON.stringify(svMake()));
+ delete legacy.toolVersion;delete legacy.P.toolVersion;legacy.P.dur.axe=50;
+ legacy.mp={other:{dur:{knife:40}}};legacy.P.known.raft=1;
+ migrateTools(legacy);migrateTools(legacy);
+ assert.equal(legacy.mp.other.dur.knife,15);assert.equal(legacy.P.dur.axe,15);
+ assert.equal(legacy.props.add.find(p=>p.k==='basket').bx,'axe*2*15,wood*1');
+ assert.equal(legacy.props.add.find(p=>p.k==='bundle').u_pick,15);
+ assert.ok(legacy.P.known.raft);
+ console.log('PASS starter camp, milestones, durability, repair, raw hides, smelting and save migration');
+}
+`);

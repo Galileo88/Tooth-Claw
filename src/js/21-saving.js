@@ -69,17 +69,33 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);o.feats=ftRecord(P);
+function svPlayer(){const o=svPick(P,SV_PP);o.toolVersion=1;o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
- return{v:SV_V,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
+ return{v:SV_V,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
   drops:drops.filter(o=>!o.got).map(o=>svPick(o)),carcs:carcs.filter(c=>!c.gone).map(c=>svPick(c,new Set(['by']))),fog:svFog()}}
 /* called by newGame once the island is rebuilt from the save's seed */
-function svApply(sv){DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
+// Old saves store points, not percentages. Scale once, including equipment in storage.
+function migrateTools(sv){
+ function points(id,v){
+  return Math.max(1,Math.min(DUR[id],Math.round(v*DUR[id]/OLD_TOOL_DUR[id])))}
+ for(const s of [sv.P,...Object.values(sv.mp||{})]){
+  if(!s||s.toolVersion)continue;
+  for(const id of Object.keys(OLD_TOOL_DUR))if(s.dur?.[id]!=null)s.dur[id]=points(id,s.dur[id]);
+  s.toolVersion=1}
+ if(sv.toolVersion)return;
+ for(const p of [...(sv.props?.add||[]),...(sv.props?.ch||[]).map(x=>x[1]),...(sv.drops||[])]){
+  if(p.k==='bundle')for(const id of Object.keys(OLD_TOOL_DUR)){
+   const k='u_'+id;if(p[k]!=null)p[k]=points(id,p[k])}
+  if(p.k==='basket'&&p.bx){
+   for(const e of getBox(p))if(e&&OLD_TOOL_DUR[e.id]&&e.u!=null)e.u=points(e.id,e.u);
+   saveBox(p);delete p.box}}
+ sv.toolVersion=1}
+function svApply(sv){migrateTools(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
  for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */

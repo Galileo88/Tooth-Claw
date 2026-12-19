@@ -43,7 +43,7 @@ require('./game-fixture.cjs')(`
   P.awakeDays=days;drawVitals();const moon=icons.sleep;
   assert.equal(moon.dataset.color,color);assert.equal(moon.dataset.zs,String(zs));
   assert.equal(moon.width,zs?18:14)}
- assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +30%'));
+ assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +25%'));
  wsTake({...WDEF(),temp:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,3);
  wsTake({...WDEF(),needs:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,1);
  assert.equal(hudC.needIcons.temperature.title,'Comfortable');
@@ -52,6 +52,36 @@ require('./game-fixture.cjs')(`
  P.inv.broth=1;eatItem('broth');assert.equal(P.fullness,100);assert.equal(P.hydration,80);
  P.warmT=0;P.hp=100;P.hydration=0;survivalTick(1,2,false);assert.ok(P.hp<100);
  P=mkP();WX.kind='clear';fires=[];LEANS.length=0;
+ P.hp=20;P.fullness=P.hydration=10;P.inv.berry=1;eatItem('berry');
+ assert.deepEqual([P.hp,P.fullness,P.hydration],[20,15,13]);
+ for(const k of Object.keys(FOODS)){
+  P.inv[k]=1;eatItem(k);assert.equal(P.hp,20,k);
+  assert.ok(!foodBenefits(k).join().includes('health'),k)}
+ P.inv.heal=1;startEat('heal');for(let i=0;i<30;i++)eatTick(.05);assert.equal(P.hp,70);
+ P=mkP();P.hp=40;
+ for(const [n,rate] of [[100,1],[75,1],[74,.5],[50,.5],[49,.25],[25,.25],[24,0],[0,0]]){
+  P.fullness=n;P.hydration=100;assert.equal(recoveryFraction(),rate);
+  P.fullness=100;P.hydration=n;assert.equal(recoveryFraction(),rate)}
+ P.hydration=100;hurtP(5,'burn');recoverHealth(10);assert.equal(P.hp,35);
+ recoverHealth(20);assert.equal(P.hp,36);
+ P.sit=1;recoverHealth(20);assert.equal(P.hp,38);
+ fires.push({x:P.x,y:P.y,fuel:10});recoverHealth(20);assert.equal(P.hp,41);
+ P.inv.meat=1;eatItem('meat');assert.equal(P.mealHours,2);
+ recoverHealth(20);assert.equal(P.hp,45.5);
+ P.inv.broth=1;eatItem('broth');assert.equal(P.mealHours,4);
+ recoverHealth(20);assert.equal(P.hp,51.5);
+ const remaining=P.mealHours;P.inv.cegg=1;eatItem('cegg');
+ assert.equal(P.mealRate,2);assert.equal(P.mealHours,remaining);
+ hurtP(1,'burn');const mealSave=JSON.parse(JSON.stringify(svMake()));
+ P=mkP();svApply(mealSave);
+ assert.equal(P.regenDelay,10);assert.equal(P.mealRate,2);assert.ok(Math.abs(P.mealHours-remaining)<.001);
+ assert.equal(netGuestSave({sv:netMe()}).P.mealRate,2);
+ P.hp=20;P.fullness=60;P.hydration=100;survivalSleep(CYCLE*.25);
+ assert.equal(P.hp,60);assert.equal(P.mealRate,1);assert.equal(P.regenDelay,0);
+ P.hydration=20;survivalSleep(20);assert.equal(P.hp,60);
+ wsTake({...WDEF(),needs:0});P.inv.berry=1;eatItem('berry');assert.equal(P.hp,65);
+ P.inv.meat=1;eatItem('meat');assert.equal(P.hp,97);
+ wsTake(WDEF());P=mkP();fires=[];
  const advance=(seconds,biome)=>{for(let i=0;i<seconds*20;i++)survivalTick(.05,biome,false)};
  advance(46,9);assert.equal(P.chill,1);assert.ok(P.hp<100&&P.hp>98);
  P.tool='torch';survivalTick(5,9,false);assert.equal(P.chill,0);

@@ -13,7 +13,7 @@ require('./game-fixture.cjs')(`
   for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
   texts=[];parts=[];dinos=[];
   svBase();
-  Object.assign(P.inv,{raw:2,fish:2,grain:2,berry:3,fiber:1,egg:1,alog:6,log:1,stone:8});
+  Object.assign(P.inv,{raw:2,fish:2,grain:2,berry:6,fiber:3,egg:1,alog:7,log:1,stone:8});
   P.flask=1;P.flaskW=2;updInv();
   assert.equal(craft1('fire'),true);
   assert.equal(P.inv.log,0);
@@ -37,7 +37,7 @@ require('./game-fixture.cjs')(`
   assert.equal(craft1('meat'),false,'cannot cook a subset');
   assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
   for(const r of fireRecipes.filter(r=>r.id!=='broth')){
-    for(const [k,n] of Object.entries(r.c))for(let i=0;i<n;i++)stageFood(k);
+    for(const [k,n] of Object.entries(r.c))for(let i=0;i<n;i+=portion(k))stageFood(k);
     assert.equal(mealPreview().meal.id,r.id);
     assert.equal(craft1(r.id),true);assert.ok(!ingredients.some(Boolean))}
   cookTick(f,90,1);assert.equal(f.dn.length,7);

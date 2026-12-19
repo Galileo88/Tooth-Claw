@@ -87,22 +87,23 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(!w.rp||w.dropped)return;
  if(m.t==='st'&&m.ev&&NET.srel)for(const e of m.ev){netSndPlay(e);NET.srel.push([w.pid,e])}
  if(m.t==='boff'||m.t==='bacc'||m.t==='bleave'){netBandDo(w.pid,m);return}
- if(m.t==='pvp'){netPvpRoute(w.pid,m);return}
+ if(m.t==='pvp'){if(firstPacket(w,m.event))netPvpRoute(w.pid,m);return}
+ if(m.t==='pvpAck'){netPvpCredit(w.pid,m.event);return}
  if(m.t==='rev'){netReviveRoute(w.pid,m);return}
  if(m.t==='fog'){if(m.to===NPID)netFogMerge(m.f);else{const o=NET.conns.find(c=>c.pid===m.to);if(o)o.send({t:'fog',f:m.f})}return}
  if(m.t==='box'){netHostBox(w,m);return}
  if(m.t==='claim'){netHostClaim(w,m);return}
  if(m.t==='w'){
-  m.c=(m.c||[]).filter(([id])=>{const p=netLookup(id);return p&&!NDEL.has(p)&&!['basket','dry','fire','torch'].includes(p.k)});
-  m.g=(m.g||[]).filter(id=>!['basket','dry','fire','torch'].includes(netLookup(id)?.k));
+  m.c=(m.c||[]).filter(([id])=>{const p=netLookup(id);return p&&!NDEL.has(p)&&!['basket','dry','fire','torch','furnace','rack'].includes(p.k)});
+  m.g=(m.g||[]).filter(id=>!['basket','dry','fire','torch','rack','furnace'].includes(netLookup(id)?.k));
   if(m.s){netKeep(w,m.s);delete m.s}
   netWApply(m);for(const o of NET.conns)if(o!==w&&o.rp)o.send(m);return}
 
  if(m.t==='da'){if(!drops.some(o=>o._n===m.o[0])){const d={drop:1,x:m.o[2],y:m.o[3],b:m.o[4],_n:m.o[0]};if(m.o[1])d.k=m.o[1];drops.push(d)}return}
  /* Harvesting is an ordered request. Never accept a guest's absolute carcass counts. */
  if(m.t==='me'){netKeep(w,m.s);return}
- if(m.t==='dd'){const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
-   if(!was&&(d.dying||d.dead))w.send({t:'kill',i:m.i})}return}
+ if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
+   if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast(`${w.rp&&w.rp.pnm||'A friend'} left your world`);
@@ -165,12 +166,16 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='mtl'&&NET.role==='guest')mtrFall(m,1);/* one of its meteors starting to fall */
  else if(m.t==='band')netBandSet(m);
  else if(m.t==='boff')netOffered(m.from,m.nm);
- else if(m.t==='pvph'&&NET.role==='guest')netTakeHit(m.dmg,m.fx,m.fy,m.from);
+ else if(m.t==='pvph'&&NET.role==='guest'){
+  if(firstPacket(NET,m.event)&&netTakeHit(m.dmg,m.fx,m.fy,m.from)&&m.event)NET.hc.send({t:'pvpAck',event:m.event})}
+ else if(m.t==='pvpWear'&&NET.role==='guest'&&firstPacket(NET,m.event))wear(m.tool);
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
  else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow={gone:m.gone}}
  else if(m.t==='hurt'&&NET.role==='guest'){if(P.alive)hurtP(m.a,m.c)}
- else if(m.t==='kill'&&NET.role==='guest'){const d=NET.mir.get(m.i);P.kills=(P.kills||0)+1;if(d){try{jrKill(d)}catch(e){}try{if(typeof featKill==='function')featKill(d)}catch(e){}}}
+ else if((m.t==='strike'||m.t==='kill')&&!firstPacket(NET,m.event))return;
+ else if(m.t==='strike'&&NET.role==='guest')huntCredit(m.tool,false);
+ else if(m.t==='kill'&&NET.role==='guest'){huntCredit(m.tool,true);const d=NET.mir.get(m.i);P.kills=(P.kills||0)+1;if(d){try{jrKill(d)}catch(e){}try{if(typeof featKill==='function')featKill(d)}catch(e){}}}
  else if(m.t==='hit'&&NET.role==='guest'){const d=NET.mir.get(m.i);if(d&&P.alive)hitPlayer(d)}
  else if(m.t==='full')netFail('That game is full (4 players).');
  else if(m.t==='hoh'){NET.hoParts=new Array(m.n);NET.hoGot=0}
@@ -234,7 +239,7 @@ function netTick(dt){const t=performance.now();
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
    w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),ns:netNestsNear(rx,ry),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
-  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r)}
+  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   netGTake();
@@ -297,7 +302,7 @@ function netDirty(p){if(!NET.role||!NET.wq||NET.ap||NDEL.has(p))return;
 function netFlushGuest(){if(!NET.wq||!NET.hc)return;netWScan();const m=netWFlush();if(m){m.s=netMe();NET.hc.send(m)}}
 function netWScan(){const q=NET.wq,x0=Math.max(0,Math.floor(P.x-NWR)),x1=Math.min(N-1,Math.floor(P.x+NWR)),y0=Math.max(0,Math.floor(P.y-NWR)),y1=Math.min(N-1,Math.floor(P.y+NWR));
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){if(['basket','dry','fire','torch'].includes(p.k))continue;const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
+  for(const p of L){if(['basket','dry','fire','torch','rack','furnace'].includes(p.k))continue;const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
 function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))return null;
  const m={t:'w',c:[],a:[],g:[...q.g]};for(const[r,p]of q.c)m.c.push([r,netRec(p)]);for(const[n,p]of q.a)m.a.push([n,netRec(p)]);
  for(const r of q.g)if(typeof r==='string')NET.byN.delete(r);q.c.clear();q.a.clear();q.g.clear();return m}
@@ -342,12 +347,15 @@ function netGTake(){
  for(const o of drops)if(!o._n&&!o.got){
   o._n=netId();NET.hc.send({t:'da',o:[o._n,o.k||0,nr2(o.x),nr2(o.y),nr2(o.b||0)]})}}
 /* a friend's blow on a creature: seen and felt at once on their screen, dealt on the host (as them) */
-{const dd0=damageDino;damageDino=function(d,dmg,fx,fy,byP,by){
+{const dd0=damageDino;damageDino=function(d,dmg,fx,fy,byP,by,tool){
  if(NET.role==='guest'&&d&&d.mir){if(!byP||d.dead||d.dying||d.tame)return;d.hurt=.12;
   const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1,fk=Math.min(1,Math.max(.3,dmg/(d.sp.hp*.2)))*Math.min(1,.75/Math.max(.3,d.r));d.fl={e:0,k:fk,x:ax/q,y:ay/q};if(fk>=.6)HITSTOP=Math.max(HITSTOP,.045);
   const hz=d.sp.fly?(d.alt||0)+4:d.sp.hz;burst(d.x,d.y,'#fff3c8',5,hz*.7,1,1);burst(d.x,d.y,'#c8303a',3,hz*.6,1,1);ftext(d.x,d.y,'-'+dmg,'#ffffff',hz+6);
-  try{muHit(d)}catch(e){}if(NET.hc)NET.hc.send({t:'dd',i:d.nid,dmg,fx:nr2(fx),fy:nr2(fy)});return}
- return dd0(d,dmg,fx,fy,byP,by)}}
+  try{muHit(d)}catch(e){}if(NET.hc)NET.hc.send({t:'dd',event:netId(),i:d.nid,tool,dmg,fx:nr2(fx),fy:nr2(fy)});return}
+ const alive=tool&&live(d)&&!d.tame;
+ const result=dd0(d,dmg,fx,fy,byP,by);
+ if(alive)huntCredit(tool,!!(d.dying||d.dead));
+ return result}}
 {const fk0=typeof featKill==='function'?featKill:null;if(fk0)featKill=function(d){if(NET.noFeat)return;return fk0(d)}}
 function netHurt(p,a,cause){const w=NET.conns.find(c=>c.rp===p);if(w)w.send({t:'hurt',a,c:cause})}
 /* sounds */
@@ -405,16 +413,7 @@ function netClaim(op,p,args={}){
  netFlushGuest();
  const id=netId(),s=netMe();NET.claim={id,op,p,args};
  NET.hc.send({t:'claim',id,op,r:netRef(p),args,s});return true}
-function netKit(p){
- if(p.k==='torch')return {[torchPickup(p)]:1};
- const items={[p.tent?'ktent':'k'+p.k]:1};
- function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
- put('fur',p.fur);put('leather',p.lth);put('fish',p.fish);
- for(const h of p.hang||[])put(h.k,1);
- put('jerky',p.dm);put('dfish',p.df);
- if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
- if(p.k==='nbox'){put('cmpegg',p.inc?1:0);put('egg',p.eggs)}
- return items}
+
 function netSpend(w,m){
  const {op,r,args:a={},s}=m;
  const near=p=>p&&!p.gone&&!p.fade&&Math.hypot(p.x-w.rp.x,p.y-w.rp.y)<5;
@@ -426,15 +425,19 @@ function netSpend(w,m){
   n.eggs--;nestAlarm(n);return {[n.k==='compy'?'cmpegg':'egg']:1}}
  if(['meat','bone','hide','fur'].includes(op)){
   const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'&&c.aq?.5:1)))return;
-  const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op==='hide'?(c.furSkin?'fur':'leather'):op;
+  const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op==='hide'?(c.furSkin?'fur':'hide'):op;
   c[op]=Math.max(0,c[op]-1);c.jolt=.25;if(op==='hide'&&!c.hide)c.skinned=1;
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
+ if(['tan','smelt','ingot','leather'].includes(op)){
+  const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
-  if(!['torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
+  if(p.k==='furnace'&&(p.ready||p.smeltT>0))return;
+  if(!['furnace','torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
   if(p.k==='basket'&&(netBoxBusy(p)||getBox(p).some(Boolean)))return;
-  const items=netKit(p);if(p.k==='fire')m.fire=fireRecord(p);
+  const items=kitContents(p);if(a.contents&&Object.keys(items).some(k=>items[k]>(a.contents[k]||0)))return;
+  if(p.k==='fire')m.fire=fireRecord(p);
   delProp(p);return items}
  if(p.k==='fire'){
   if(op==='fuel'&&['log','alog'].includes(a.k)&&s.inv[a.k]>0&&p.fuel<FMAX-5){
@@ -463,8 +466,15 @@ function netSpend(w,m){
 function netCredit(player,k,n){
  if(k==='water')player.flaskW=(player.flaskW||0)+n;
  else player.inv[k]=(player.inv[k]||0)+n}
+// Suppress delayed duplicate actions as well as immediate retransmissions.
+function firstPacket(peer,id){
+ if(!id)return true;
+ const ids=peer.receivedActions??=new Set();
+ if(ids.has(id))return false;
+ ids.add(id);if(ids.size>256)ids.delete(ids.values().next().value);
+ return true}
 function netHostClaim(w,m){
- if(!m.id||w.lastClaim===m.id)return;
+ if(!m.id||!firstPacket(w,m.id))return;
  const items=m.s?.inv&&m.r!=null&&netSpend(w,m);
  if(items){
   for(const [k,n] of Object.entries(items))netCredit(m.s,k,n);
@@ -474,13 +484,15 @@ function netHostClaim(w,m){
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
- const {op,p}=c;
+ const {op,p}=c;stationResult(op);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
- if(op==='kit'){if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
+ if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
  if(m.fire)(P.packedFires??=[]).push(m.fire);
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
- if(['meat','bone','hide','fur'].includes(op)){jrHarv(p);if(op!=='bone')knifeWear();else if(p.sp.hp>=50)DID().skull=1}
+ if(['meat','bone','hide','fur'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide'||op==='fur')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
+ if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
+ if(op==='meal'&&(m.items.meat||m.items.cfish))DID().cooked=1;
  if(op==='cook'){
   (P.made??={})[c.args.id]=1;if(CFIRE===p)ingredients.fill(null);
   toast('On the fire: '+NAMES[c.args.id])}
@@ -562,17 +574,32 @@ function netMapMarks(g,at,F){if(!NET.role)return;netSpotMarks(g,at,F);for(const 
  const nm=p.pnm||'';if(nm){const tx=Math.round(X+r+3),ty=Math.round(Y+4);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(nm,tx,ty);g.fillStyle='#cfeeff';g.fillText(nm,tx,ty)}}}
 /* rivals: anyone alive, on your level, not in your band */
 function netRival(reach,maxd){if(!NET.role||NET.role==='joining'||!WSET.pvp)return null;let b=null,bd=maxd;
- for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;
+ for(const p of netOthers()){if(p.iv>0||!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;
   if(lvlGap(P,{x,y,jz:p.jz||0}))continue;const dd=Math.hypot(x-P.x,y-P.y)-P.r-(p.r||.3)-.2;/* a little generous: they're a moment behind */if(dd<reach&&dd<bd){bd=dd;b=p}}
  return b}
 function netArrowRival(a){if(!NET.role||!WSET.pvp)return null;for(const p of netOthers()){if(!(p.alive||p.dn>0)||!p.pid||sameBand(NPID,p.pid))continue;const x=p._x??p.x,y=p._y??p.y;if(Math.hypot(x-a.x,y-a.y)<(p.r||.3)+.3)return p}return null}
-function netPvp(p,dmg){const m={t:'pvp',to:p.pid,dmg:Math.round(dmg*10)/10,fx:nr2(P.x),fy:nr2(P.y)};if(NET.role==='host')netPvpRoute(NPID,m);else if(NET.hc)NET.hc.send(m)}
-function netPvpRoute(from,m){if(sameBand(from,m.to)||!WSET.pvp)return;if(m.to===NPID){netTakeHit(m.dmg,m.fx,m.fy,from);return}
- const w=NET.conns.find(c=>c.pid===m.to);if(w)w.send({t:'pvph',dmg:m.dmg,fx:m.fx,fy:m.fy,from})}
+function netPvp(p,dmg,tool){
+ const m={t:'pvp',to:p.pid,dmg:Math.round(dmg*10)/10,fx:nr2(P.x),fy:nr2(P.y),event:netId(),tool};
+ if(NET.role==='host')netPvpRoute(NPID,m);else if(NET.hc)NET.hc.send(m)}
+function netPvpRoute(from,m){
+ if(sameBand(from,m.to)||!WSET.pvp)return;
+ const w=NET.conns.find(c=>c.pid===m.to);
+ if(m.to!==NPID&&!w)return;
+ if(TOOLS[m.tool]&&m.event){
+  const pending=NET.blows??=new Map();
+  if(pending.size>=128)pending.delete(pending.keys().next().value);
+  pending.set(m.event,{from,to:m.to,tool:m.tool})}
+ if(m.to===NPID){if(netTakeHit(m.dmg,m.fx,m.fy,from))netPvpCredit(NPID,m.event)}
+ else w.send({t:'pvph',dmg:m.dmg,fx:m.fx,fy:m.fy,from,event:m.event})}
+function netPvpCredit(to,event){
+ const hit=NET.blows?.get(event);if(!hit||hit.to!==to)return;
+ NET.blows.delete(event);
+ if(hit.from===NPID)wear(hit.tool);
+ else NET.conns.find(w=>w.pid===hit.from)?.send({t:'pvpWear',event,tool:hit.tool})}
 /* struck by another player: as a creature's blow (armour counts), pushed away from them */
-function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return}if(P.iv>0||!P.alive)return;P.hp-=dmg*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1);try{armWear()}catch(e){}
+function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return true}if(P.iv>0||!P.alive)return;loseHealth(dmg*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1));try{armWear()}catch(e){}
  P.iv=.3;P.hurt=.3;flash=1;shake=Math.max(shake,.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
- const ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(`Killed by ${netName(from)}.`)}
+ const ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(`Killed by ${netName(from)}.`);return true}
 /* the Co-op screen's part: your name, your band, offers */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function netBandHTML(){if(NET.role!=='host'&&NET.role!=='guest')return'';const mates=bandMates(),me=bandOf(NPID);let h='<p class="lbl">Your tribe</p>';
