@@ -23,7 +23,8 @@ require('./game-fixture.cjs')(`
   const {bar,gap}=vitalLayout(H,1600,3);assert.equal(bar*2+gap,H);
   for(const height of [320,375,430,568,768])for(const count of [2,3]){
    const layout=vitalLayout(H,height,count);
-   assert.ok(layout.bar*count+layout.gap*(count-1)<=height/3);
+   const icons=count===3?layout.bar*14/9:0;
+   assert.ok(layout.bar*2+icons+layout.gap*(count-1)<=height/3);
    assert.ok(layout.gap>=2&&layout.bar>=14)}}
  restTick(CYCLE*1.6);assert.equal(restCap(),100);restTick(CYCLE*.4-.1);assert.equal(restCap(),100);restTick(.1);
  assert.equal(restCap(),75);assert.equal(P.hp,75);assert.equal(P.sta,75);

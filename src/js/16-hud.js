@@ -47,7 +47,7 @@ function barRow(cv,label,icon,value,max,color,frame,sprint=false){
  g.fillStyle='rgba(0,0,0,.3)';g.fillRect(12,7,fw,1);
  for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
   g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}
-/* Each silhouette has twelve fill steps and a one-pixel outline. */
+/* Twelve-pixel silhouettes with a one-pixel outline. */
 const survivalShapes={
  food:['...##.......','...##.......','...##..###..','...########.','....#######.','.....#######','.....#######','..#########.',
        '.###..####..','.##.........','.##.........','.##.........'],
@@ -58,31 +58,63 @@ const survivalShapes={
  sleep:['....####....','..####......','.####.......','.###.....#..','###.....###.','###......#..','###.........','####.......#',
         '.####.....##','.##########.','..########..','....####....']};
 function makeSurvivalIcons(){
- const icons={};
- function add(key,shape,base,light,shade){
-  icons[key]={full:maskIcon(shape,base,light,shade),
-   empty:maskIcon(shape,'#514d49','#777069','#36322f'),
-   alert:maskIcon(shape,'#da392d','#ff8365','#94241c')}}
- add('food',survivalShapes.food,'#e9ac43','#ffda7e','#ae6c21');
- add('water',survivalShapes.water,'#58bdee','#acecff','#2977ae');
- add('sleep',survivalShapes.sleep,'#b2a1ea','#ede2ff','#7761b8');
- add('comfort',survivalShapes.temperature,'#e8ddc2','#fff9e8','#aa997d');
- add('cold',survivalShapes.temperature,'#91ddff','#e8fcff','#529dcc');
- add('heat',survivalShapes.temperature,'#ff9040','#ffce73','#b4461d');
+ const colors={
+  green:['#76d854','#c0ff92','#388339'],
+  yellow:['#ffdf43','#fff8a0','#bb8c19'],
+  orange:['#ff8b28','#ffc870','#be5016'],
+  red:['#ee4035','#ff9181','#98241c'],
+  blue:['#8adfff','#defaff','#489ccf'],
+  deepBlue:['#327bff','#76bbff','#2145b8'],
+  purple:['#ae61f4','#dcabff','#7133b2'],
+  grey:['#95918d','#cfcbc6','#565250']};
+ function variants(shape,names){
+  return Object.fromEntries(names.map(name=>[name,maskIcon(shape,...colors[name])]))}
+ const levels=['green','yellow','orange','red','grey'];
+ const icons={
+  food:variants(survivalShapes.food,levels),water:variants(survivalShapes.water,levels),
+  temperature:variants(survivalShapes.temperature,['blue','green','orange']),
+  sleep:variants(survivalShapes.sleep,['green']),
+  // Remove the star and shorten the upper tip to leave room for the Zs.
+  tired:variants(survivalShapes.sleep.map((row,i)=>i<8?row.slice(0,7)+'.....':row),['yellow','orange','red','purple']),
+  z:maskIcon(['####','..#.','.#..','####'],'#fff4ce','#fff4ce','#fff4ce')};
+ // Replace the scale marks with a warning beside the thermometer stem.
+ const stem=['..###..','..###..','..###..','..###..','..###..','..###..','..###..',
+  '.#####.','#######','#######','.#####.','..###..'];
+ icons.stem=variants(stem,['deepBlue','red']);
+ icons.heat=maskIcon(['...#...','...##..','..###..','#.####.','######.','#######','.#####.'],
+  '#ff8725','#ffce56','#e44119');
+ icons.cold=maskIcon(['#..#..#','.#.#.#.','..###..','#######','..###..','.#.#.#.','#..#..#'],
+  '#96e6ff','#e5fbff','#50afff');
  return icons}
-function drawNeed(cv,label,kind,value,description){
+function drawNeed(cv,label,kind,value){
  const percent=Math.ceil(Math.max(0,Math.min(100,value)));
- if(cv.dataset.kind===kind&&cv.dataset.percent===String(percent))return;
- cv.dataset.kind=kind;cv.dataset.percent=String(percent);
- cv.title=description||label+' '+percent+'%';cv.setAttribute('aria-label',cv.title);
- const critical=percent<=10;
- cv.classList.toggle('critical',critical);
- const icon=hudC.needArt[kind],g=cv.getContext('2d');
- const filled=percent?Math.max(1,Math.round(12*percent/100)):0;
- const y=13-filled;
- g.clearRect(0,0,14,14);
- g.drawImage(icon.empty,0,0);
- if(filled)g.drawImage(critical?icon.alert:icon.full,0,y,14,filled,0,y,14,filled)}
+ const color=percent===0?'grey':percent<=10?'red':percent<=25?'orange':percent<=50?'yellow':'green';
+ paintNeed(cv,kind,color,label+' '+percent+'%')}
+function drawSleep(cv,days){
+ const cap=restCap();
+ if(cap<100)return paintNeed(cv,'tired',cap===50?'purple':'red','Sleep: '+(100-cap)+'% health and stamina penalty','',3);
+ if(days>=1.5)return paintNeed(cv,'tired','orange','Sleep: Exhausted','',2);
+ if(days>=1)return paintNeed(cv,'tired','yellow','Sleep: Tired','',1);
+ paintNeed(cv,'sleep','green','Sleep: Rested')}
+function drawTemperature(cv,exposure){
+ const n=Math.round(Math.abs(exposure)*100),cold=exposure<0;
+ if(!n)return paintNeed(cv,'temperature','green','Comfortable');
+ if(n<50)return paintNeed(cv,'temperature',cold?'blue':'orange',(cold?'Cold ':'Hot ')+n+'%');
+ paintNeed(cv,'stem',cold?'deepBlue':'red',(cold?'Freezing ':'Overheating ')+n+'%',cold?'cold':'heat')}
+function paintNeed(cv,kind,color,title,warning='',zs=0){
+ if(cv.title===title)return;
+ cv.title=title;cv.setAttribute('aria-label',title);
+ if(cv.dataset.color===color&&cv.dataset.warning===warning&&cv.dataset.zs===String(zs))return;
+ cv.dataset.color=color;cv.dataset.warning=warning;cv.dataset.zs=String(zs);
+ const width=warning||zs?18:14;
+ if(cv.width!==width)cv.width=width;
+ const g=cv.getContext('2d'),art=hudC.needArt;
+ g.clearRect(0,0,width,14);
+ g.drawImage(art[kind][color],0,0);
+ if(warning)g.drawImage(art[warning],9,1);
+ if(zs)g.drawImage(art.z,5,3);
+ if(zs>=2)g.drawImage(art.z,11,0);
+ if(zs===3)g.drawImage(art.z,12,5)}
 function drawSurvival(){
  const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
  if(hudC.survivalMode!==mode){
@@ -101,11 +133,8 @@ function drawSurvival(){
  if(WSET.needs){
   drawNeed(icons.food,'Hunger','food',P.fullness);
   drawNeed(icons.water,'Thirst','water',P.hydration);
-  drawNeed(icons.sleep,'Sleep','sleep',100-50*P.awakeDays)}
- if(WSET.temp){
-  const temp=Math.round((P.heat-P.chill)*100),n=Math.abs(temp);
-  drawNeed(icons.temperature,'Temperature',temp<0?'cold':temp>0?'heat':'comfort',
-   100-n,n?(temp<0?'Cold ':'Heat ')+n+'%':'Comfortable')}}
+  drawSleep(icons.sleep,P.awakeDays)}
+ if(WSET.temp)drawTemperature(icons.temperature,P.heat-P.chill)}
 function drawVitals(){
  if(!P)return;
  const icons=vitalIcons??=makeVitalIcons(),cap=restCap(),cold=P.chill>.5,t=performance.now();

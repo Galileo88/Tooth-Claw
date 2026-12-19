@@ -532,9 +532,10 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
    haven't looked at. Kept beside the clock's box whatever its size */
 /* Keep the full stack within roughly a third of a short landscape screen. */
 function vitalLayout(H,screenHeight,count){
- const scale=Math.min(H,Math.max(30,Math.floor(screenHeight*2/(3*count))));
+ const rows=count===3?2+14/9:2;
+ const scale=Math.min(H,Math.max(30,Math.floor(screenHeight*2/(3*rows))));
  const gap=scale-2*Math.round(scale*.46);
- const available=Math.floor((screenHeight/3-gap*(count-1))/count);
+ const available=Math.floor((screenHeight/3-gap*(count-1))/rows);
  const bar=Math.max(14,Math.min(Math.round(scale*.46),available));
  return {bar,gap,total:bar*95/9}}
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;

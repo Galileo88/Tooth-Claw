@@ -13,21 +13,29 @@ require('./game-fixture.cjs')(`
   assert.ok(emptyNeeds()&&lowNeeds())}
  drawVitals();
  const icons=hudC.needIcons;
- assert.deepEqual(Object.values(icons).map(cv=>cv.title),['Hunger 50%','Thirst 0%','Comfortable','Sleep 100%']);
+ assert.deepEqual(Object.values(icons).map(cv=>cv.title),['Hunger 50%','Thirst 0%','Comfortable','Sleep: Rested']);
  assert.ok(Object.values(icons).every(cv=>cv.width===14&&cv.height===14));
- // The remaining color occupies the bottom rows, with one outline pixel on either side.
- const calls=[],flags=[];
- const cv={dataset:{},setAttribute(){},classList:{toggle:(k,v)=>flags.push(v)},
-  getContext:()=>({clearRect(){},drawImage:(...a)=>calls.push(a)})};
- for(const [percent,y,h] of [[100,1,12],[50,7,6],[10,12,1],[0,13,0]]){
-  calls.length=0;drawNeed(cv,'Hunger','food',percent);
-  assert.equal(flags.at(-1),percent<=10);assert.equal(calls[0][0],hudC.needArt.food.empty);
-  if(h){assert.equal(calls[1][0],percent<=10?hudC.needArt.food.alert:hudC.needArt.food.full);
-   assert.deepEqual(calls[1].slice(1),[0,y,14,h,0,y,14,h])}
-  else assert.equal(calls.length,1)}
- P.chill=.5;drawVitals();assert.equal(icons.temperature.title,'Cold 50%');
- P.chill=0;P.heat=.5;drawVitals();assert.equal(icons.temperature.title,'Heat 50%');
- P.heat=.95;drawVitals();assert.equal(icons.temperature.dataset.percent,'5');P.heat=0;
+ // Each icon stays whole and only redraws when the displayed color changes.
+ for(const kind of ['food','water']){
+  const calls=[];
+  const cv={dataset:{},setAttribute(){},getContext:()=>({clearRect(){},drawImage:(...a)=>calls.push(a)})};
+  let previous;
+  for(const [percent,color] of [[100,'green'],[51,'green'],[50,'yellow'],[26,'yellow'],[25,'orange'],
+    [11,'orange'],[10,'red'],[1,'red'],[0.1,'red'],[0,'grey'],[100,'green']]){
+   calls.length=0;drawNeed(cv,kind,kind,percent);
+   assert.equal(cv.title,kind+' '+Math.ceil(percent)+'%');
+   assert.equal(cv.dataset.color,color);
+   assert.deepEqual(calls,color===previous?[]:[[hudC.needArt[kind][color],0,0]]);
+   previous=color}}
+ for(const [n,color,warning] of [[-1,'deepBlue','cold'],[-.5,'deepBlue','cold'],[-.49,'blue',''],
+   [0,'green',''],[.49,'orange',''],[.5,'red','heat'],[1,'red','heat'],[0,'green','']]){
+  P.chill=Math.max(0,-n);P.heat=Math.max(0,n);drawVitals();
+  const t=icons.temperature;assert.equal(t.dataset.color,color);assert.equal(t.dataset.warning,warning);
+  assert.equal(t.width,warning?18:14)}
+ for(const [days,color,zs] of [[.99,'green',0],[1,'yellow',1],[1.5,'orange',2],[2,'red',3],[3,'purple',3],[0,'green',0]]){
+  P.awakeDays=days;drawVitals();const moon=icons.sleep;
+  assert.equal(moon.dataset.color,color);assert.equal(moon.dataset.zs,String(zs));
+  assert.equal(moon.width,zs?18:14)}
  assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +30%'));
  wsTake({...WDEF(),temp:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,3);
  wsTake({...WDEF(),needs:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,1);

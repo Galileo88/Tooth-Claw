@@ -118,14 +118,12 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
 #vitals canvas{display:block;align-self:flex-start;height:var(--bar-height,23px);width:auto;image-rendering:pixelated}
-/* Spread the icons across the 81 visible pixels of the 95px bars. */
-#survival{display:flex;width:calc(9 * var(--bar-height,23px));justify-content:space-around;pointer-events:none;align-self:flex-start}
-#survival canvas{width:var(--bar-height,23px);flex:none}
-#survival .critical{filter:drop-shadow(0 0 2px #ff3927)}
+/* Match barRow's 70px track at x=11, using the same scale as the 9px bars. */
+#survival{--unit:calc(var(--bar-height,23px) / 9);display:flex;margin-left:calc(11 * var(--unit));width:calc(70 * var(--unit));justify-content:space-around;pointer-events:none;align-self:flex-start}
+#survival canvas{width:calc(14 * var(--unit));height:calc(14 * var(--unit));flex:none}
+/* Keep the same 14px layout slot for temperature and sleep warnings. */
+#survival canvas[width="18"]{width:calc(18 * var(--unit));margin-inline:calc(-2 * var(--unit))}
 #survival[hidden]{display:none}
-@media(prefers-reduced-motion:no-preference){
- #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
- @keyframes survivalPulse{50%{filter:brightness(1.5) drop-shadow(0 0 4px #ff321e)}}}
 /* your tribe, under the health and stamina */
 #tribe{grid-column:1/-1;display:flex;flex-direction:column;gap:1px;margin-top:4px;font-size:15px;line-height:1.15;color:#efe6d0;text-shadow:2px 2px 0 #1e140a,0 0 3px #000;pointer-events:none}
 #tribe b{color:var(--gold);font-size:16px;letter-spacing:.5px}#tribe span{padding-left:8px}#tribe .dn{color:#ff7a6a}
