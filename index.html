@@ -550,7 +550,8 @@ body:not(.touch) #options .tonly{display:none}
 .mn #mCraft .hv{display:inline}
 .mn #mCraft .rn{white-space:normal;line-height:1.05;font-size:clamp(11px,2.5vh,16px)}
 .mn #mCraft .rcp,.mn .bc .rcp{font-size:clamp(11px,2.6vh,15px);line-height:1.1}
-.mn .hs.locked>img{filter:brightness(0);opacity:.65}
+/* Keep locked artwork black even when unselected slots brighten their contents. */
+#bag #mCraft .hs.locked>img,#craft #cRec .hs.locked>img{filter:brightness(0);opacity:.65}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
 .mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}
@@ -719,7 +720,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <h2>New Game</h2>
     <div id="ngWS" class="mbody mscroll"></div>
     <p id="ngNote" class="msub small"></p>
-    <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
+    <div class="mrow"><button class="mb" data-back>Back</button><button id="ngTest" class="mb">Test World</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
   </div>
 </section>
 <section id="coop" class="ov menu">
@@ -772,11 +773,20 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
     <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
   </div>
 </section>
+<section id="testItems" class="ov menu">
+  <div class="tablet mpanel">
+    <h2>Test Items</h2>
+    <div id="testGrid" class="mbody mscroll"></div>
+    <div class="mrow"><button class="mb" data-back>Back</button><button class="mb sel" id="testPlay" style="flex:1">Play</button></div>
+    <p class="msub small" id="testNote" role="status"></p>
+  </div>
+</section>
 <section id="pause" class="ov menu">
   <div class="tablet mpanel" style="width:440px">
     <h2>Paused<span id="pWhere" class="pwhere"></span></h2>
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
+    <button id="pItems" class="mb" data-go="testItems" hidden>Test Items</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
     <button class="mb" data-go="coop">Multiplayer</button>
     <button class="mb" data-go="friends">Friends</button>
@@ -3044,7 +3054,7 @@ const MOBILE=(()=>{
 /* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
 const WSZ={small:384,medium:640,large:896,xl:1152,s1:192,m1:384,l1:512},
  SIZE_PICK=(()=>{let s=null;try{s=localStorage.getItem('dinoIsleSize')}catch(e){}return WSZ[s]?s:'medium'})(),
- WSIZE=(()=>{let s=null,go=false;try{go=sessionStorage.getItem('tcAutoStart')==='1'||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null;/* opening a shared world counts too (without it a world of another size reloaded for ever) */const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
+ WSIZE=(()=>{let s=null,go=false;try{go=['1','test'].includes(sessionStorage.getItem('tcAutoStart'))||sessionStorage.getItem('tcLoad')!=null||sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null;/* opening a shared world counts too (without it a world of another size reloaded for ever) */const m=/size=(small|medium|large|xl|s1|m1|l1)/.exec(location.hash);s=m?m[1]:SIZE_PICK}catch(e){}
   return go&&WSZ[s]?s:'small'})();
 /* the player: an early human, a man or a woman (picked on the title screen, like the world size) */
 let HLOOK=null;
@@ -3351,7 +3361,7 @@ const LATE=[
  ()=>{MD.talu=['cliffK','cliffB','cliffK','cliffS'].map(m=>[0,1,2,3,4,5].map(v=>model([()=>taluM(v,m)])))}];
 const big=(f,k)=>dec=>{f(dec);for(const p of PR){p.c=scl(p.c,k);p.r=scl(p.r,k)}for(const d of dec){d.p=scl(d.p,k);if(d.b)d.b*=k}};
 function boot(){let i=0;const step=()=>{const t0=performance.now();while(i<JOBS.length&&performance.now()-t0<30)JOBS[i++]();
- if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*.85);setTimeout(step,0)}else{b.textContent='New Game';b.disabled=false;ready=true;try{window.warmImgs&&warmImgs(Object.values(ICO).map(o=>o.u));window.warmMenus&&warmMenus()}catch(e){}if(MENU==='title')menuFocus(b);if(AUTOSTART){AUTOSTART=false;BOOT.runAfter(start)}else if(PENDLOAD!=null){const i=PENDLOAD;PENDLOAD=null;BOOT.runAfter(()=>SAVES.load(i))}setTimeout(late,BOOT.on?0:120)}};setTimeout(step,20)}
+ if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*.85);setTimeout(step,0)}else{b.textContent='New Game';b.disabled=false;ready=true;try{window.warmImgs&&warmImgs(Object.values(ICO).map(o=>o.u));window.warmMenus&&warmMenus()}catch(e){}if(MENU==='title')menuFocus(b);if(AUTOSTART){AUTOSTART=false;BOOT.runAfter(()=>start(AUTOTEST))}else if(PENDLOAD!=null){const i=PENDLOAD;PENDLOAD=null;BOOT.runAfter(()=>SAVES.load(i))}setTimeout(late,BOOT.on?0:120)}};setTimeout(step,20)}
 let lateI=0;function late(){if(lateI<LATE.length){logEv('baking model '+lateI);LATE[lateI++]();setTimeout(late,state==='play'&&!BOOT.on?250:BOOT.on?0:40)}}
 
 /* ---------- world generation ---------- */
@@ -9111,7 +9121,7 @@ function drawGhost(){if(!placing||state!=='play'||!P.alive)return;const s=placeS
  else{const cell=ok?SPR.cellOk:SPR.cellBad;px.drawImage(cell,X-16,Y-8)}px.globalAlpha=1;
  px.globalAlpha=Math.sin(now*6)>0?.95:.78;if(WALL[placing.id]){const g=placing.id==='gate';spr(ok?(g?SPR.gateG:SPR.spikeG):(g?SPR.gateR:SPR.spikeR),(s.dir+rot*2)%8,0,X,Y)}else{spr(ok?SPR.fireG:SPR.fireR,0,0,X,Y);spr(ok?SPR.fireFG:SPR.fireFR,0,0,X,Y)}
  px.globalAlpha=1}
-function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','saves','quit','ach','coop','join','friends'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
+function show(id){slotTip(null);const OVS=['title','dead','pause','testItems','craft','bag','newgame','options','saves','quit','ach','coop','join','friends'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
  if(id!==SHOWN){if(id!=='bag'&&SHOWN!=='bag'&&id!=='dead')uiClick();SHOWN=id}for(const s of OVS)$(s).classList.toggle('on',s===id);document.body.classList.toggle('title',state==='title');MENU=MENUS.includes(id)?id:null;if(!MENU)MSTACK=[];else{for(const e of $(id).querySelectorAll('.mscroll'))e.scrollTop=0;menuFocus(null);requestAnimationFrame(()=>mFade($(id)))}if(document.body.classList.contains('touch'))requestAnimationFrame(homeStick);
  if(state==='play'&&!id){
   if(inMode!=='pad'&&touchFirst())useTouch();
@@ -9437,8 +9447,10 @@ function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L
  if(dx||dy){const b=navMove(L,el,dx,dy,true);if(b){el=b;uiSnd('click')}}
  navPaint(el);return el}
 function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];
+ $('pItems').hidden=!P.testWorld;
+ for(const b of $('pause').querySelectorAll('#pSave,[data-go="coop"],[data-go="friends"]'))b.hidden=!!P.testWorld;
  /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
- $('pWhere').textContent=`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
+ $('pWhere').textContent=P.testWorld?'Test World (no saves)':`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */
@@ -9493,8 +9505,8 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
  else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp(Object.assign({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.rideGC=null;P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
 function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
-function start(){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(start);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
- const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;autoSave();
+function start(test=false){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
+ const go=()=>{if(!fresh)newGame();fresh=false;if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;if(test){updInv();pause();menuOpen('testItems')}else autoSave();
   if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
 /* the fallback for a creature sound with no recording: silent (every sound is a recording) */
@@ -10384,7 +10396,7 @@ function dragOff(){if(!DRG)return;DRG.g.remove();if(DRG.ov)DRG.ov.classList.remo
 /* ---------- menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
-const MENUS=['title','newgame','options','saves','pause','quit','dead','ach','coop','join','friends'];let MENU='title',MSTACK=[],MF=null;
+const MENUS=['title','newgame','options','saves','pause','testItems','quit','dead','ach','coop','join','friends'];let MENU='title',MSTACK=[],MF=null;
 const mBtns=()=>MENU?[...$(MENU).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent):[];
 function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;if(!el||!L.includes(el))el=L.find(b=>b.hasAttribute('data-def'))||L[0];MF=el;UNAV.scr=MENU;navSet(el,keep);
  for(const b of $(MENU).querySelectorAll('button')){b.classList.toggle('f',b===el&&b.classList.contains('mb'));b.classList.toggle('kf',b===el&&!b.classList.contains('mb'))}
@@ -10395,7 +10407,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){const gt=$('optTabs').querySelector('[data-otab=game]'),tl=state==='title';gt.hidden=tl;if(tl&&OPT_TAB==='game')OPT_TAB='snd';optSync();optTab(OPT_TAB)}if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(id==='testItems'){if(!P?.testWorld||state!=='pause')return;renderTestItems()}if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){const gt=$('optTabs').querySelector('[data-otab=game]'),tl=state==='title';gt.hidden=tl;if(tl&&OPT_TAB==='game')OPT_TAB='snd';optSync();optTab(OPT_TAB)}if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent=P?.testWorld?'This temporary test world will be discarded.':"Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){/* leaving the world stops sharing it (a host with friends still in hands it over) */if(NET.role){if(NET.role==='host')netHandOver();else netStop()}if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -10457,11 +10469,50 @@ function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelecto
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
 setInterval(fitTitle,1500);{const t=document.getElementById('title');if(t)new MutationObserver(()=>setTimeout(fitTitle,0)).observe(t,{attributes:true,attributeFilter:['class']})}
+/* Test worlds are disposable. Keep the flag on this player, never on the
+   saved New Game settings or the shared recipe definitions. */
+function setupTestWorld(){
+ DEATH='things';
+ wsTake({...WDEF(),...WPRE.peace,dif:'peace',lmq:1,inf:1,pvp:0,day:'long'});
+ P.testWorld=true;P.wake=0;
+ for(const r of REC)P.known[r.id]=1}
+function testGroups(){
+ const ids=[...new Set([...HB_ALL,...MATS])].filter(k=>k!=='map');
+ const groups={'Building kits':[],'Tools and weapons':[],'Clothing and gear':[],'Materials':[],'Food and supplies':[]};
+ for(const k of ids){
+  const group=KIT[k]||k==='raft'||k==='gcanoe'?'Building kits':TOOLS[k]||k.endsWith('arrow')?'Tools and weapons':
+   WEAR[k]||k==='flask'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
+  groups[group].push(k)}
+ return groups}
+function renderTestItems(){
+ $('testNote').textContent='Temporary world. Tap an item to add it to your bag. No saves.';
+ $('testGrid').innerHTML=Object.entries(testGroups()).map(([name,ids])=>
+  '<h3>'+name+'</h3><div class="testGroup">'+ids.map(k=>
+   '<button class="mb" data-test-item="'+k+'">'+hsIcon(k)+hbName(k)+'</button>').join('')+'</div>').join('')}
+function takeTestItem(k){
+ if(!P?.testWorld||state!=='pause'||MENU!=='testItems'||k==='map'||!(HB_ALL.includes(k)||MATS.includes(k)))return;
+ const n=Math.min(room(k),solo(k)||KIT[k]?1:10);
+ if(!n){$('testNote').textContent='Bag full. Drop an item to make room.';return}
+ if(TOOLS[k]||k==='raft'||k==='gcanoe'||k==='flask'){
+  if(!P[k]&&P.dur)delete P.dur[k];
+  P[k]=(P[k]||0)+1;
+  if(k==='raft')P.raftMade=1;
+  if(k==='flask')P.flaskW=FCAP()}
+ else P.inv[k]=(P.inv[k]||0)+n;
+ updInv();
+ $('testNote').textContent='Added '+n+' '+hbName(k)+' to '+(P.slots.includes(k)?'hotbar':'bag')+'.'}
+$('ngTest').addEventListener('click',()=>{
+ if(NG.size===WSIZE&&NG.look===LOOK){start(true);return}
+ try{sessionStorage.setItem('tcAutoStart','test')}catch(e){start(true);return}
+ reloadWith(NG.size,NG.look)});
+$('testGrid').addEventListener('click',e=>{
+ const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
+$('testPlay').addEventListener('click',resume);
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
-let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
+let AUTOSTART=false,AUTOTEST=false;try{const mode=sessionStorage.getItem('tcAutoStart');AUTOTEST=mode==='test';AUTOSTART=AUTOTEST||mode==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],
@@ -10680,6 +10731,7 @@ function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioCont
  const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv()};
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
 function autoSave(){
+ if(P?.testWorld)return;
  if(NET.role==='guest')return;
  const ok=SAVES.save(svSlot());
  if(!ok)toast(svMsg||"Couldn't autosave. Please save manually.");
@@ -10690,7 +10742,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
  info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
- save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
+ save(i){if(P?.testWorld){svMsg='Test worlds are temporary.';return false}if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
   let data;try{data=JSON.stringify(svMake())}catch(e){logEv('save failed '+e.message);svMsg="Couldn't prepare the save. Please try again.";return false}
   try{localStorage.setItem(SV_KEY(i),data)}catch(e){svMsg="Couldn't save. Browser storage is full or disabled.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
@@ -12449,7 +12501,7 @@ function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.
  if(b.jz>0&&typeof b.jv==='number')p.jz=Math.max(0,b.jz+b.jv*e-.5*JUMP_G*e*e);for(const k of NDOWN)if(b[k]>0)p[k]=Math.max(0,b[k]-e);if(b.it>0)p.it=b.it+e;if(b.dying>0)p.dying=b.dying+e}
 
 /* ---------- hosting ---------- */
-function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
+function netHost(fixed){if(NET.role||P?.testWorld&&state!=='title')return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
  const code=fixed||[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
  ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
   if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();clStart();return}
@@ -14426,6 +14478,13 @@ body.pad #coPCcopy{display:none}
    row: its name, then a ‹ value › picker or an on / off switch. The lines between columns and under the group names
    are the same carved line */
 #newgame .mpanel{width:1060px}
+#testItems .mpanel{width:960px}
+#testGrid{display:block;overflow-y:auto;min-height:0}
+#testGrid .testGroup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:6px;margin:5px 0 12px}
+#testGrid .mb{display:flex;align-items:center;justify-content:flex-start;gap:7px;text-align:left;white-space:normal;font-size:18px;padding:5px 10px;min-height:48px;height:auto}
+#testGrid img{width:32px!important;height:32px;object-fit:contain;image-rendering:pixelated;flex:none}
+#testGrid h3{margin:4px 0;color:#efad6d}
+#pause button[hidden]{display:none}
 @media(max-height:620px){#options .mpanel{width:980px!important}#newgame .mpanel{width:980px}}
 @media(max-height:460px) and (orientation:landscape){#options .mpanel{width:900px!important}#newgame .mpanel{width:900px}}
 .ohd{display:flex;align-items:center;gap:18px}.ohd h2{flex:none;margin:0!important}.ohd .tabs{flex:1;margin:0!important}

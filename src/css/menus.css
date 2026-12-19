@@ -180,7 +180,8 @@ body:not(.touch) #options .tonly{display:none}
 .mn #mCraft .hv{display:inline}
 .mn #mCraft .rn{white-space:normal;line-height:1.05;font-size:clamp(11px,2.5vh,16px)}
 .mn #mCraft .rcp,.mn .bc .rcp{font-size:clamp(11px,2.6vh,15px);line-height:1.1}
-.mn .hs.locked>img{filter:brightness(0);opacity:.65}
+/* Keep locked artwork black even when unselected slots brighten their contents. */
+#bag #mCraft .hs.locked>img,#craft #cRec .hs.locked>img{filter:brightness(0);opacity:.65}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
 .mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}

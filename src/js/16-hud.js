@@ -562,7 +562,7 @@ function drawGhost(){if(!placing||state!=='play'||!P.alive)return;const s=placeS
  else{const cell=ok?SPR.cellOk:SPR.cellBad;px.drawImage(cell,X-16,Y-8)}px.globalAlpha=1;
  px.globalAlpha=Math.sin(now*6)>0?.95:.78;if(WALL[placing.id]){const g=placing.id==='gate';spr(ok?(g?SPR.gateG:SPR.spikeG):(g?SPR.gateR:SPR.spikeR),(s.dir+rot*2)%8,0,X,Y)}else{spr(ok?SPR.fireG:SPR.fireR,0,0,X,Y);spr(ok?SPR.fireFG:SPR.fireFR,0,0,X,Y)}
  px.globalAlpha=1}
-function show(id){slotTip(null);const OVS=['title','dead','pause','craft','bag','newgame','options','saves','quit','ach','coop','join','friends'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
+function show(id){slotTip(null);const OVS=['title','dead','pause','testItems','craft','bag','newgame','options','saves','quit','ach','coop','join','friends'],prev=OVS.filter(s=>s!==id&&$(s).classList.contains('on'));
  if(id!==SHOWN){if(id!=='bag'&&SHOWN!=='bag'&&id!=='dead')uiClick();SHOWN=id}for(const s of OVS)$(s).classList.toggle('on',s===id);document.body.classList.toggle('title',state==='title');MENU=MENUS.includes(id)?id:null;if(!MENU)MSTACK=[];else{for(const e of $(id).querySelectorAll('.mscroll'))e.scrollTop=0;menuFocus(null);requestAnimationFrame(()=>mFade($(id)))}if(document.body.classList.contains('touch'))requestAnimationFrame(homeStick);
  if(state==='play'&&!id){
   if(inMode!=='pad'&&touchFirst())useTouch();
@@ -888,8 +888,10 @@ function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L
  if(dx||dy){const b=navMove(L,el,dx,dy,true);if(b){el=b;uiSnd('click')}}
  navPaint(el);return el}
 function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];
+ $('pItems').hidden=!P.testWorld;
+ for(const b of $('pause').querySelectorAll('#pSave,[data-go="coop"],[data-go="friends"]'))b.hidden=!!P.testWorld;
  /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
- $('pWhere').textContent=`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
+ $('pWhere').textContent=P.testWorld?'Test World (no saves)':`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */
@@ -944,8 +946,8 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
  else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp(Object.assign({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.rideGC=null;P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
 function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
-function start(){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(start);return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
- const go=()=>{if(!fresh)newGame();fresh=false;DEATH=NEWDEATH;wsTake(NEWWS);wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;autoSave();
+function start(test=false){if(!ready)return;if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
+ const go=()=>{if(!fresh)newGame();fresh=false;if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}wsApply();PID=DEATH==='perma'?Date.now():0;state='play';show(null);[cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;if(test){updInv();pause();menuOpen('testItems')}else autoSave();
   if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}};
  if(!fresh)BOOT.loadThen(go);else if(state==='title')go();else{$('dTitle').textContent='Loading…';setTimeout(go,30)}}
 /* the fallback for a creature sound with no recording: silent (every sound is a recording) */

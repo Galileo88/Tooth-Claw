@@ -56,7 +56,7 @@ function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.
  if(b.jz>0&&typeof b.jv==='number')p.jz=Math.max(0,b.jz+b.jv*e-.5*JUMP_G*e*e);for(const k of NDOWN)if(b[k]>0)p[k]=Math.max(0,b[k]-e);if(b.it>0)p.it=b.it+e;if(b.dying>0)p.dying=b.dying+e}
 
 /* ---------- hosting ---------- */
-function netHost(fixed){if(NET.role)return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
+function netHost(fixed){if(NET.role||P?.testWorld&&state!=='title')return;if(DEATH==='perma'){netStatus("Permadeath worlds can't be shared.");return}
  const code=fixed||[...Array(4)].map(()=>NABC[Math.floor(Math.random()*NABC.length)]).join('');netStatus('Opening a room…');
  ntLoad().then(()=>{NET.role='host';NET.code=code;P.pid=NPID;P.pnm=NNAME;if(NET.death0==null){NET.death0=DEATH;DEATH='things'}NET.bd={};NET.boff={};netWReset();
   if(NT_TEST){NET.tr=ntBCHost(code,netAccept);netStatus('');coopSync();clStart();return}

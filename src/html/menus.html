@@ -35,7 +35,7 @@
     <h2>New Game</h2>
     <div id="ngWS" class="mbody mscroll"></div>
     <p id="ngNote" class="msub small"></p>
-    <div class="mrow"><button class="mb" data-back>Back</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
+    <div class="mrow"><button class="mb" data-back>Back</button><button id="ngTest" class="mb">Test World</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
   </div>
 </section>
 <section id="coop" class="ov menu">
@@ -88,11 +88,20 @@
     <div class="mrow"><button class="mb" data-back data-def style="flex:1">Back</button></div>
   </div>
 </section>
+<section id="testItems" class="ov menu">
+  <div class="tablet mpanel">
+    <h2>Test Items</h2>
+    <div id="testGrid" class="mbody mscroll"></div>
+    <div class="mrow"><button class="mb" data-back>Back</button><button class="mb sel" id="testPlay" style="flex:1">Play</button></div>
+    <p class="msub small" id="testNote" role="status"></p>
+  </div>
+</section>
 <section id="pause" class="ov menu">
   <div class="tablet mpanel" style="width:440px">
     <h2>Paused<span id="pWhere" class="pwhere"></span></h2>
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
+    <button id="pItems" class="mb" data-go="testItems" hidden>Test Items</button>
     <button id="pSave" class="mb" data-go="both">Save / Load</button>
     <button class="mb" data-go="coop">Multiplayer</button>
     <button class="mb" data-go="friends">Friends</button>

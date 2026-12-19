@@ -1,7 +1,7 @@
 ------ menus: main menu, New Game, Options, Controls, Save / Load, Pause, Quit and the death screen. One shows at a
    time and Back returns to the one before. Arrow keys, WASD or the d-pad move the flint cursor between buttons; Enter,
    Space or A presses; Esc or B goes back (and leaves the pause menu) ---------- */
-const MENUS=['title','newgame','options','saves','pause','quit','dead','ach','coop','join','friends'];let MENU='title',MSTACK=[],MF=null;
+const MENUS=['title','newgame','options','saves','pause','testItems','quit','dead','ach','coop','join','friends'];let MENU='title',MSTACK=[],MF=null;
 const mBtns=()=>MENU?[...$(MENU).querySelectorAll('button:not([disabled])')].filter(b=>b.offsetParent):[];
 function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;if(!el||!L.includes(el))el=L.find(b=>b.hasAttribute('data-def'))||L[0];MF=el;UNAV.scr=MENU;navSet(el,keep);
  for(const b of $(MENU).querySelectorAll('button')){b.classList.toggle('f',b===el&&b.classList.contains('mb'));b.classList.toggle('kf',b===el&&!b.classList.contains('mb'))}
@@ -12,7 +12,7 @@ function menuFocus(el,keep){if(!MENU)return;const L=mBtns();if(!L.length)return;
 function menuNav(dx,dy){const L=mBtns();if(!L.length)return;
  if(!MF||!L.includes(MF)){menuFocus(navCur(MENU,L,()=>L.find(b=>b.hasAttribute('data-def'))),1);return}
  const b=navMove(L,MF,dx,dy,false);if(b){menuFocus(b,1);uiSnd('click')}}
-function menuOpen(id){if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){const gt=$('optTabs').querySelector('[data-otab=game]'),tl=state==='title';gt.hidden=tl;if(tl&&OPT_TAB==='game')OPT_TAB='snd';optSync();optTab(OPT_TAB)}if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent="Anything you haven't saved will be lost.";show(id)}
+function menuOpen(id){if(id==='testItems'){if(!P?.testWorld||state!=='pause')return;renderTestItems()}if(MENU)MSTACK.push(MENU);if(id==='save'||id==='load'||id==='both'){svMode=id;renderSaves();id='saves'}if(id==='newgame')ngReset();if(id==='options'){const gt=$('optTabs').querySelector('[data-otab=game]'),tl=state==='title';gt.hidden=tl;if(tl&&OPT_TAB==='game')OPT_TAB='snd';optSync();optTab(OPT_TAB)}if(id==='join')joinSync();if(id==='friends')friendsSync();if(id==='ach'){ftDirty=1;ftRender()}if(id==='coop')worldSync();if(id==='quit')$('qMsg').textContent=P?.testWorld?'This temporary test world will be discarded.':"Anything you haven't saved will be lost.";show(id)}
 function menuBack(){const id=MSTACK.pop();if(id)show(id);else if(MENU==='pause')resume()}
 function menuEsc(){if(MENU==='pause')resume();else if(MENU&&MENU!=='title'&&MENU!=='dead')menuBack()}
 function toTitle(){/* leaving the world stops sharing it (a host with friends still in hands it over) */if(NET.role){if(NET.role==='host')netHandOver();else netStop()}if(placing)endPlace();if(P&&P.slp>0){P.slp=0;fadeTo(0,0)}document.body.classList.remove('bagopen');state='title';MSTACK=[];show('title')}
@@ -74,11 +74,50 @@ function fitTitle(){const t=document.getElementById('title'),c=t&&t.querySelecto
 for(const ev of['resize','orientationchange','load'])addEventListener(ev,()=>setTimeout(fitTitle,60));
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>setTimeout(fitTitle,60));
 setInterval(fitTitle,1500);{const t=document.getElementById('title');if(t)new MutationObserver(()=>setTimeout(fitTitle,0)).observe(t,{attributes:true,attributeFilter:['class']})}
+/* Test worlds are disposable. Keep the flag on this player, never on the
+   saved New Game settings or the shared recipe definitions. */
+function setupTestWorld(){
+ DEATH='things';
+ wsTake({...WDEF(),...WPRE.peace,dif:'peace',lmq:1,inf:1,pvp:0,day:'long'});
+ P.testWorld=true;P.wake=0;
+ for(const r of REC)P.known[r.id]=1}
+function testGroups(){
+ const ids=[...new Set([...HB_ALL,...MATS])].filter(k=>k!=='map');
+ const groups={'Building kits':[],'Tools and weapons':[],'Clothing and gear':[],'Materials':[],'Food and supplies':[]};
+ for(const k of ids){
+  const group=KIT[k]||k==='raft'||k==='gcanoe'?'Building kits':TOOLS[k]||k.endsWith('arrow')?'Tools and weapons':
+   WEAR[k]||k==='flask'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
+  groups[group].push(k)}
+ return groups}
+function renderTestItems(){
+ $('testNote').textContent='Temporary world. Tap an item to add it to your bag. No saves.';
+ $('testGrid').innerHTML=Object.entries(testGroups()).map(([name,ids])=>
+  '<h3>'+name+'</h3><div class="testGroup">'+ids.map(k=>
+   '<button class="mb" data-test-item="'+k+'">'+hsIcon(k)+hbName(k)+'</button>').join('')+'</div>').join('')}
+function takeTestItem(k){
+ if(!P?.testWorld||state!=='pause'||MENU!=='testItems'||k==='map'||!(HB_ALL.includes(k)||MATS.includes(k)))return;
+ const n=Math.min(room(k),solo(k)||KIT[k]?1:10);
+ if(!n){$('testNote').textContent='Bag full. Drop an item to make room.';return}
+ if(TOOLS[k]||k==='raft'||k==='gcanoe'||k==='flask'){
+  if(!P[k]&&P.dur)delete P.dur[k];
+  P[k]=(P[k]||0)+1;
+  if(k==='raft')P.raftMade=1;
+  if(k==='flask')P.flaskW=FCAP()}
+ else P.inv[k]=(P.inv[k]||0)+n;
+ updInv();
+ $('testNote').textContent='Added '+n+' '+hbName(k)+' to '+(P.slots.includes(k)?'hotbar':'bag')+'.'}
+$('ngTest').addEventListener('click',()=>{
+ if(NG.size===WSIZE&&NG.look===LOOK){start(true);return}
+ try{sessionStorage.setItem('tcAutoStart','test')}catch(e){start(true);return}
+ reloadWith(NG.size,NG.look)});
+$('testGrid').addEventListener('click',e=>{
+ const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
+$('testPlay').addEventListener('click',resume);
 function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(){NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}if(NG.size!==WSIZE||NG.look!==LOOK){try{sessionStorage.setItem('tcAutoStart','1');sessionStorage.setItem('tcDeath',NG.death);sessionStorage.setItem('tcWS',JSON.stringify(NG.ws))}catch(e){}reloadWith(NG.size,NG.look)}else start()}
 
-let AUTOSTART=false;try{AUTOSTART=sessionStorage.getItem('tcAutoStart')==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
+let AUTOSTART=false,AUTOTEST=false;try{const mode=sessionStorage.getItem('tcAutoStart');AUTOTEST=mode==='test';AUTOSTART=AUTOTEST||mode==='1';sessionStorage.removeItem('tcAutoStart')}catch(e){}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
 const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / hold a slot','Drop a stack'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['Esc','Pause']],

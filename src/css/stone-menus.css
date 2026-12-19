@@ -186,6 +186,13 @@ body.pad #coPCcopy{display:none}
    row: its name, then a ‹ value › picker or an on / off switch. The lines between columns and under the group names
    are the same carved line */
 #newgame .mpanel{width:1060px}
+#testItems .mpanel{width:960px}
+#testGrid{display:block;overflow-y:auto;min-height:0}
+#testGrid .testGroup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:6px;margin:5px 0 12px}
+#testGrid .mb{display:flex;align-items:center;justify-content:flex-start;gap:7px;text-align:left;white-space:normal;font-size:18px;padding:5px 10px;min-height:48px;height:auto}
+#testGrid img{width:32px!important;height:32px;object-fit:contain;image-rendering:pixelated;flex:none}
+#testGrid h3{margin:4px 0;color:#efad6d}
+#pause button[hidden]{display:none}
 @media(max-height:620px){#options .mpanel{width:980px!important}#newgame .mpanel{width:980px}}
 @media(max-height:460px) and (orientation:landscape){#options .mpanel{width:900px!important}#newgame .mpanel{width:900px}}
 .ohd{display:flex;align-items:center;gap:18px}.ohd h2{flex:none;margin:0!important}.ohd .tabs{flex:1;margin:0!important}

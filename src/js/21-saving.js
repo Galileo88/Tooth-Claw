@@ -133,6 +133,7 @@ function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioCont
  const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv()};
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
 function autoSave(){
+ if(P?.testWorld)return;
  if(NET.role==='guest')return;
  const ok=SAVES.save(svSlot());
  if(!ok)toast(svMsg||"Couldn't autosave. Please save manually.");
@@ -143,7 +144,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
  info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
- save(i){if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
+ save(i){if(P?.testWorld){svMsg='Test worlds are temporary.';return false}if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
   let data;try{data=JSON.stringify(svMake())}catch(e){logEv('save failed '+e.message);svMsg="Couldn't prepare the save. Please try again.";return false}
   try{localStorage.setItem(SV_KEY(i),data)}catch(e){svMsg="Couldn't save. Browser storage is full or disabled.";return false}
   svMsg=`Saved to ${this.name(i)}.`;contSync();return true},
