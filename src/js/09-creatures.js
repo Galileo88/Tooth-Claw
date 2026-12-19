@@ -53,7 +53,8 @@ function addBaby(m,age){const a=R()*TAU,off=m.r+.6;let x=m.x+Math.cos(a)*off,y=m
  /* a fresh creature (not a copy of the mother: the renderer keeps its own notes on each one) */
  const b={k:m.k,sp:SP[m.k],x,y,r:m.r,hp:0,g:m.g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:m.ang+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,baby:true,age,mom:m};
- babySet(b);b.hp=b.sp.hp;dinos.push(b);return b}
+ babySet(b);if(spireGap(b,fpOf(b),x,y,b.ang)<0){b.x=b.tx=m.x;b.y=b.ty=m.y;b.ang=m.ang}
+ b.hp=b.sp.hp;dinos.push(b);return b}
 function babyTick(d,dt){d.age+=dt/GROW;if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;if(d.age>=1)return growUp(d);babySet(d)}
  /* a baby never fights: anything that would make it turn on something makes it run instead */
  if(d.mad>0){d.mad=0;if(d.goal!=='flee')setG(d,'flee',null,2.5)}if(d.goal==='fight'||d.goal==='bunch')setG(d,'flee',d.tgt,2.5);d.prov=0;d.ram=null;
@@ -82,7 +83,7 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt
  let ax,ay,run=0;
  if(d.mode==='follow'){
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
-  if(dist>30&&!inV(d.x,d.y,4)){const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)){d.x=x;d.y=y;break}}}
+  if(dist>30&&!inV(d.x,d.y,4)){const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
  else{if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
@@ -137,7 +138,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
    else if(s.fly){e.st='soar';e.cruise=e.alt=54+R()*20;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=3.5+R()*3;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*(.55+R()*.3);e.flap=0;e.cd=25+R()*25}
    /* clear of every cliff, nose to tail (turned whichever way fits): nothing spawns with its head in the rock or its
       body against a face (Tavis: "dinos still spawn on cliffs", Apex Island's too; dg224) */
-   if(bodyCk(e)&&land(e.x,e.y)){let ok=false;for(let i=0;i<8&&!ok;i++){const a=e.ang+i*PI/4;if(bodyClr(e,e.x,e.y,a)>=.15){e.ang=a;ok=true}}if(!ok){if(!m)break;continue}}
+   if(bodyCk(e)&&land(e.x,e.y)){if(scale!==1)e.bsz=scale;let ok=false;for(let i=0;i<8&&!ok;i++){const a=e.ang+i*PI/4;if(bodyClr(e,e.x,e.y,a)>=.15){e.ang=a;ok=true}}if(!ok){if(!m)break;continue}}
    dinos.push(e);if(k==='aurochs'&&!m)bullSet(e)}
   if(!dinos.some(o=>o.g===g)){if(at)return false;continue}
   {const B=BABY[k],NS=NEST[k];if(NS&&R()<NS.ch){const ad=dinos.filter(o=>o.g===g);addNest(ad[Math.floor(R()*ad.length)])}else if(B&&R()<B.ch){const ad=dinos.filter(o=>o.g===g);for(let i=0,nb=B.n[0]+Math.floor(R()*(B.n[1]-B.n[0]+1));i<nb;i++)addBaby(ad[Math.floor(R()*ad.length)],Math.pow(R(),1.6)*.78)}}
@@ -661,7 +662,7 @@ function victoryRoar(d){if(!live(d))return;d.call=1.3;d.st='call';d.wind=0;if(vo
  if(state==='play'){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<26){shake=Math.max(shake,.35*(1-q/26));rumble(.5*(1-q/26),.3,350)}}}
 function rivalCheck(d,G){if(d.rivCd>0||d.baby||d.st==='chase'||!land(d.x,d.y))return false;const rk=RIVAL[d.k];let o=null,od=RIV_R;
  for(const e of dinos)if(e.k===rk&&live(e)&&!e.baby&&!(e.rivCd>0)&&e.goal!=='flee'&&land(e.x,e.y)&&!lvlGap(d,e)){const q=near2(e,d);if(q<od){od=q;o=e}}if(!o)return false;
- const toDeath=R()<1/8;for(const[a,b]of[[d,o],[o,d]]){setG(a,'fight',b,12);a.rivF=b;a.toDeath=toDeath;a.cd=Math.max(a.cd,1.4+R()*.6);a.call=.9;a.ang=Math.atan2(b.y-a.y,b.x-a.x)}
+ const toDeath=R()<1/8;for(const[a,b]of[[d,o],[o,d]]){setG(a,'fight',b,12);a.rivF=b;a.toDeath=toDeath;a.cd=Math.max(a.cd,1.4+R()*.6);a.call=.9;const face=Math.atan2(b.y-a.y,b.x-a.x);if(spireGap(a,fpOf(a),a.x,a.y,face)>=0)a.ang=face}
  if(vox(d,'R',50)<0)sfxAt('roar',d.x,d.y,50);setTimeout(()=>{if(live(o)&&vox(o,'R',50)<0)sfxAt('roar',o.x,o.y,50)},450);
  if(state==='play'){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<20)shake=Math.max(shake,.25*(1-q/20))}return true}
 function rivalHit(d,o,dmg){if(!(d.rivF===o&&o.rivF===d)||o.toDeath)return dmg;dmg*=.4;/* a contest: bites hold back */const floor=o.sp.hp*.3;dmg=Math.min(dmg,Math.max(0,o.hp-floor));

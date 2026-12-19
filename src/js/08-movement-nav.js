@@ -85,17 +85,34 @@ const FPC={};function fpOf(e){const k=(e.mdk||e.k)+'|'+(e.bsz||1);if(FPC[k]!==un
  const sc=(e.bsz||1)/TU,F=md.ex[1]*sc,B=-md.ex[0]*sc,W=md.ex[3]*sc,pts=[],n=Math.max(2,Math.ceil((F+B)*.9/.45));
  for(let i=0;i<=n;i++){const t=-B*.9+(F+B)*.9*i/n;if(Math.abs(t)<.2)continue;const end=Math.min(Math.abs(t)/(t>0?F:B),1);pts.push([t,0,end>.8?.03:.1])}
  if(W>.25)pts.push([0,W*.7,.06],[0,-W*.7,.06]);return FPC[k]={F,B,W,pts}}
+/* Keep the player's small vine-foot blocker. For animals, measure from the
+   stone column to the whole rotated model, from nose to tail. A signed gap lets a creature already in the rock work its way out. */
+function spireGap(e,f,x,y,a){
+ const radius=20/TU,range=radius+(f?Math.max(f.F,f.B)+f.W:e.r);
+ let gap=Infinity;
+ for(const v of SVINES){
+  const dx=v.spire.x-x,dy=v.spire.y-y;
+  if(Math.abs(dx)>range+.15||Math.abs(dy)>range+.15)continue;
+  if(!f){gap=Math.min(gap,Math.hypot(dx,dy)-radius-e.r);continue}
+  const c=Math.cos(a),s=Math.sin(a),along=dx*c+dy*s;
+  const u=Math.max(along-f.F,-along-f.B),w=Math.abs(dy*c-dx*s)-f.W;
+  gap=Math.min(gap,(u>0&&w>0?Math.hypot(u,w):Math.max(u,w))-radius)}
+ return gap}
 /* (when something is in the way, how much: the shortfalls added up, a whole one for each point at another height, so
    backing a head out of the rock bit by bit counts as better each step and the animal can work itself free) */
-function bodyClr(e,x,y,a){const f=fpOf(e),c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return c0;const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=c0,bad=c0<0?-c0:0;
+function bodyClr(e,x,y,a){const f=fpOf(e),gap=spireGap(e,f,x,y,a);if(!CDG)return gap;
+ const c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return Math.min(gap,c0);const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=Math.min(gap,c0),bad=Math.max(0,-gap)+Math.max(0,-c0);
  for(const[t,l,nd]of f.pts){const px=x+ca*t-sa*l,py=y+sa*t+ca*l,c=gridAt(CDG,px,py)-nd;if(c<m)m=c;if(c<0)bad-=c;
   if(Math.abs(cliffH(px,py)-h)>12&&land(px,py))bad+=1+Math.max(0,c)}/* (past the band: the further past, the worse) */
  return bad>0?-bad:m}
-const bodyCk=e=>CDG&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
+const bodyCk=e=>(CDG||SVINES.length)&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
 function cliffClear(e,x,y){if(!bodyCk(e))return true;
  /* never a step that changes level (a shove by a boulder, a knock-back: across a thin band onto the top, a pop) */
  const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
- const q=Math.hypot(x-e.x,y-e.y);if(q>.3)for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false}
+ const q=Math.hypot(x-e.x,y-e.y);if(q>.3){
+  const f=fpOf(e),start=Math.min(0,spireGap(e,f,e.x,e.y,e.ang));
+  for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(CDG&&land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false;
+  if(spireGap(e,f,mx,my,e.ang)<start)return false}}
  const c=bodyClr(e,x,y,e.ang);if(c>=0)return true;
  /* one already too close may still move to where it's less so */
  return c>bodyClr(e,e.x,e.y,e.ang)+1e-5}

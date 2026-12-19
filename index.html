@@ -4297,17 +4297,34 @@ const FPC={};function fpOf(e){const k=(e.mdk||e.k)+'|'+(e.bsz||1);if(FPC[k]!==un
  const sc=(e.bsz||1)/TU,F=md.ex[1]*sc,B=-md.ex[0]*sc,W=md.ex[3]*sc,pts=[],n=Math.max(2,Math.ceil((F+B)*.9/.45));
  for(let i=0;i<=n;i++){const t=-B*.9+(F+B)*.9*i/n;if(Math.abs(t)<.2)continue;const end=Math.min(Math.abs(t)/(t>0?F:B),1);pts.push([t,0,end>.8?.03:.1])}
  if(W>.25)pts.push([0,W*.7,.06],[0,-W*.7,.06]);return FPC[k]={F,B,W,pts}}
+/* Keep the player's small vine-foot blocker. For animals, measure from the
+   stone column to the whole rotated model, from nose to tail. A signed gap lets a creature already in the rock work its way out. */
+function spireGap(e,f,x,y,a){
+ const radius=20/TU,range=radius+(f?Math.max(f.F,f.B)+f.W:e.r);
+ let gap=Infinity;
+ for(const v of SVINES){
+  const dx=v.spire.x-x,dy=v.spire.y-y;
+  if(Math.abs(dx)>range+.15||Math.abs(dy)>range+.15)continue;
+  if(!f){gap=Math.min(gap,Math.hypot(dx,dy)-radius-e.r);continue}
+  const c=Math.cos(a),s=Math.sin(a),along=dx*c+dy*s;
+  const u=Math.max(along-f.F,-along-f.B),w=Math.abs(dy*c-dx*s)-f.W;
+  gap=Math.min(gap,(u>0&&w>0?Math.hypot(u,w):Math.max(u,w))-radius)}
+ return gap}
 /* (when something is in the way, how much: the shortfalls added up, a whole one for each point at another height, so
    backing a head out of the rock bit by bit counts as better each step and the animal can work itself free) */
-function bodyClr(e,x,y,a){const f=fpOf(e),c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return c0;const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=c0,bad=c0<0?-c0:0;
+function bodyClr(e,x,y,a){const f=fpOf(e),gap=spireGap(e,f,x,y,a);if(!CDG)return gap;
+ const c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return Math.min(gap,c0);const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=Math.min(gap,c0),bad=Math.max(0,-gap)+Math.max(0,-c0);
  for(const[t,l,nd]of f.pts){const px=x+ca*t-sa*l,py=y+sa*t+ca*l,c=gridAt(CDG,px,py)-nd;if(c<m)m=c;if(c<0)bad-=c;
   if(Math.abs(cliffH(px,py)-h)>12&&land(px,py))bad+=1+Math.max(0,c)}/* (past the band: the further past, the worse) */
  return bad>0?-bad:m}
-const bodyCk=e=>CDG&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
+const bodyCk=e=>(CDG||SVINES.length)&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
 function cliffClear(e,x,y){if(!bodyCk(e))return true;
  /* never a step that changes level (a shove by a boulder, a knock-back: across a thin band onto the top, a pop) */
  const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
- const q=Math.hypot(x-e.x,y-e.y);if(q>.3)for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false}
+ const q=Math.hypot(x-e.x,y-e.y);if(q>.3){
+  const f=fpOf(e),start=Math.min(0,spireGap(e,f,e.x,e.y,e.ang));
+  for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(CDG&&land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false;
+  if(spireGap(e,f,mx,my,e.ang)<start)return false}}
  const c=bodyClr(e,x,y,e.ang);if(c>=0)return true;
  /* one already too close may still move to where it's less so */
  return c>bodyClr(e,e.x,e.y,e.ang)+1e-5}
@@ -4655,7 +4672,8 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
   wMove(d,d.x,d.y,0,dt,null,false);if(d.look!=null){face=d.look;if(Math.abs(angD(d.look,d.ang))<.05)d.look=null}}
  if(d.wv>.05)face=d.hd;return face}
 
-/* ---------- entities ---------- */
+/* ----
+------ entities ---------- */
 /* The pale shallows end 1.6 tiles from the shore. Reserve a full turn of
    the longer end of the body, plus one tile for irregular beach edges.
    Steer using the underlying distance field so decorative shoreline
@@ -4710,7 +4728,8 @@ function addBaby(m,age){const a=R()*TAU,off=m.r+.6;let x=m.x+Math.cos(a)*off,y=m
  /* a fresh creature (not a copy of the mother: the renderer keeps its own notes on each one) */
  const b={k:m.k,sp:SP[m.k],x,y,r:m.r,hp:0,g:m.g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:m.ang+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,baby:true,age,mom:m};
- babySet(b);b.hp=b.sp.hp;dinos.push(b);return b}
+ babySet(b);if(spireGap(b,fpOf(b),x,y,b.ang)<0){b.x=b.tx=m.x;b.y=b.ty=m.y;b.ang=m.ang}
+ b.hp=b.sp.hp;dinos.push(b);return b}
 function babyTick(d,dt){d.age+=dt/GROW;if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;if(d.age>=1)return growUp(d);babySet(d)}
  /* a baby never fights: anything that would make it turn on something makes it run instead */
  if(d.mad>0){d.mad=0;if(d.goal!=='flee')setG(d,'flee',null,2.5)}if(d.goal==='fight'||d.goal==='bunch')setG(d,'flee',d.tgt,2.5);d.prov=0;d.ram=null;
@@ -4739,7 +4758,7 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt
  let ax,ay,run=0;
  if(d.mode==='follow'){
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
-  if(dist>30&&!inV(d.x,d.y,4)){const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)){d.x=x;d.y=y;break}}}
+  if(dist>30&&!inV(d.x,d.y,4)){const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
  else{if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
@@ -4794,7 +4813,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
    else if(s.fly){e.st='soar';e.cruise=e.alt=54+R()*20;e.cx=e.wx=ax;e.cy=e.wy=ay;e.cr=3.5+R()*3;e.ca=R()*TAU;e.cw=(R()<.5?-1:1)*(.55+R()*.3);e.flap=0;e.cd=25+R()*25}
    /* clear of every cliff, nose to tail (turned whichever way fits): nothing spawns with its head in the rock or its
       body against a face (Tavis: "dinos still spawn on cliffs", Apex Island's too; dg224) */
-   if(bodyCk(e)&&land(e.x,e.y)){let ok=false;for(let i=0;i<8&&!ok;i++){const a=e.ang+i*PI/4;if(bodyClr(e,e.x,e.y,a)>=.15){e.ang=a;ok=true}}if(!ok){if(!m)break;continue}}
+   if(bodyCk(e)&&land(e.x,e.y)){if(scale!==1)e.bsz=scale;let ok=false;for(let i=0;i<8&&!ok;i++){const a=e.ang+i*PI/4;if(bodyClr(e,e.x,e.y,a)>=.15){e.ang=a;ok=true}}if(!ok){if(!m)break;continue}}
    dinos.push(e);if(k==='aurochs'&&!m)bullSet(e)}
   if(!dinos.some(o=>o.g===g)){if(at)return false;continue}
   {const B=BABY[k],NS=NEST[k];if(NS&&R()<NS.ch){const ad=dinos.filter(o=>o.g===g);addNest(ad[Math.floor(R()*ad.length)])}else if(B&&R()<B.ch){const ad=dinos.filter(o=>o.g===g);for(let i=0,nb=B.n[0]+Math.floor(R()*(B.n[1]-B.n[0]+1));i<nb;i++)addBaby(ad[Math.floor(R()*ad.length)],Math.pow(R(),1.6)*.78)}}
@@ -5318,7 +5337,7 @@ function victoryRoar(d){if(!live(d))return;d.call=1.3;d.st='call';d.wind=0;if(vo
  if(state==='play'){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<26){shake=Math.max(shake,.35*(1-q/26));rumble(.5*(1-q/26),.3,350)}}}
 function rivalCheck(d,G){if(d.rivCd>0||d.baby||d.st==='chase'||!land(d.x,d.y))return false;const rk=RIVAL[d.k];let o=null,od=RIV_R;
  for(const e of dinos)if(e.k===rk&&live(e)&&!e.baby&&!(e.rivCd>0)&&e.goal!=='flee'&&land(e.x,e.y)&&!lvlGap(d,e)){const q=near2(e,d);if(q<od){od=q;o=e}}if(!o)return false;
- const toDeath=R()<1/8;for(const[a,b]of[[d,o],[o,d]]){setG(a,'fight',b,12);a.rivF=b;a.toDeath=toDeath;a.cd=Math.max(a.cd,1.4+R()*.6);a.call=.9;a.ang=Math.atan2(b.y-a.y,b.x-a.x)}
+ const toDeath=R()<1/8;for(const[a,b]of[[d,o],[o,d]]){setG(a,'fight',b,12);a.rivF=b;a.toDeath=toDeath;a.cd=Math.max(a.cd,1.4+R()*.6);a.call=.9;const face=Math.atan2(b.y-a.y,b.x-a.x);if(spireGap(a,fpOf(a),a.x,a.y,face)>=0)a.ang=face}
  if(vox(d,'R',50)<0)sfxAt('roar',d.x,d.y,50);setTimeout(()=>{if(live(o)&&vox(o,'R',50)<0)sfxAt('roar',o.x,o.y,50)},450);
  if(state==='play'){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<20)shake=Math.max(shake,.25*(1-q/20))}return true}
 function rivalHit(d,o,dmg){if(!(d.rivF===o&&o.rivF===d)||o.toDeath)return dmg;dmg*=.4;/* a contest: bites hold back */const floor=o.sp.hp*.3;dmg=Math.min(dmg,Math.max(0,o.hp-floor));
