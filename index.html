@@ -12873,16 +12873,17 @@ function ancScat(r){const q=3,s=ISL[q];if(!s)return;const cx=s.x*N,cy=s.y*N,R0=s
    Existing groves keep their original yield and positions. No giants on the frozen isle. */
 function ancForests(r){
  const span=24,cols=Math.ceil(N/span),patches=new Map(),giants=[];
- for(const p of props){
-  if(p.k!=='tree'||p.lmc||p.hp<=0)continue;
-  if(p.ts==='anc'){giants.push(p);continue}
-  if(p.ts==='dead'||p.ts==='spine')continue;
+ function eligible(p){
+  if(p.k!=='tree'||p.lmc||p.hp<=0||p.ts==='anc'||p.ts==='dead'||p.ts==='spine')return false;
   const b=tile(Math.floor(p.x),Math.floor(p.y));
-  if(b!==2&&b!==3&&b!==4&&b!==5&&b!==7&&b!==TALL)continue;
+  return b===2||b===3||b===4||b===5||b===7||b===TALL}
+ for(const p of props){
+  if(p.ts==='anc'&&!p.lmc&&p.hp>0){giants.push(p);continue}
+  if(!eligible(p))continue;
   const cell=Math.floor(p.y/span)*cols+Math.floor(p.x/span);
   if(!patches.has(cell))patches.set(cell,[]);
   patches.get(cell).push(p)}
- const hp=giants[0]?.hp||ANC_HITS*3;
+ const hp=giants[0]?.hp||ANC_HITS*3,original=giants.length;
  function wooded(x,y){
   let count=0;
   for(let j=Math.floor(y-4);j<=y+4;j++)for(let i=Math.floor(x-4);i<=x+4;i++){
@@ -12890,14 +12891,39 @@ function ancForests(r){
    for(const p of L)if(p.k==='tree'&&p.ts!=='dead'&&(p.x-x)**2+(p.y-y)**2<16&&++count>=6)return true}
   return false}
  const close=(L,x,y,d)=>L.some(p=>(p.x-x)**2+(p.y-y)**2<d*d);
+ function safe(x,y){
+  return x>=10&&y>=10&&x<=N-10&&y<=N-10&&!frozenZone(x,y)&&
+   !close(LMS,x,y,10)&&!close(LMPOOL,x,y,6)&&!close(TABP,x,y,5)&&
+   Math.hypot(P.x-x,P.y-y)>=6&&wooded(x,y)&&lmFit(x,y,1,1,0)>=0}
  for(const candidates of patches.values()){
   for(let t=0;t<16&&candidates.length;t++){
    const i=Math.floor(r()*candidates.length),p=candidates[i],{x,y}=p;
    candidates[i]=candidates[candidates.length-1];candidates.pop();
-   if(x<10||y<10||x>N-10||y>N-10||frozenZone(x,y)||lmNoGo(x,y))continue;
-   if(close(giants,x,y,12)||close(LMS,x,y,10)||close(LMPOOL,x,y,6)||close(TABP,x,y,5)||Math.hypot(P.x-x,P.y-y)<6)continue;
-   if(!wooded(x,y)||lmFit(x,y,1,1,0)<0)continue;
-   p.ts='anc';p.hp=hp;p.sz=.95+r()*.2;giants.push(p);break}}}
+   if(lmNoGo(x,y)||close(giants,x,y,12)||!safe(x,y))continue;
+   p.ts='anc';p.hp=hp;p.sz=.95+r()*.2;giants.push(p);break}}
+ /* Grow a few of the scattered giants into groves. Try ordinary trees
+    too, so forests without a lone giant (including Apex) are eligible.
+    Only change existing trunks, after the original seed sequence ends. */
+ const groves=[];
+ const groveSite=(x,y)=>(crtZone(x,y)||islOf(x,y)!==3)&&safe(x,y);
+ function grove(p){
+  const {x,y}=p;
+  if(close(groves,x,y,32)||!groveSite(x,y))return;
+  const group=[p],want=4+Math.floor(r()*3),near=[];
+  if(p.ts!=='anc'&&close(giants,x,y,2.7))return;
+  for(let j=Math.floor(y-6);j<=y+6;j++)for(let i=Math.floor(x-6);i<=x+6;i++){
+   const L=pg[j*N+i];if(!L)continue;
+   for(const t of L)if(eligible(t)&&(t.x-x)**2+(t.y-y)**2<=36)near.push(t)}
+  while(near.length&&group.length<want){
+   const i=Math.floor(r()*near.length),t=near[i];near[i]=near[near.length-1];near.pop();
+   if(close(group,t.x,t.y,2.7)||close(giants,t.x,t.y,2.7)||!groveSite(t.x,t.y))continue;
+   group.push(t)}
+  if(group.length<4)return;
+  groves.push(p);
+  for(const t of group)if(t.ts!=='anc'){t.ts='anc';t.hp=hp;t.sz=.92+r()*.16;giants.push(t)}}
+ for(const p of giants.slice(original))grove(p);
+ for(const candidates of patches.values())for(let t=0;t<6&&candidates.length;t++){
+  const p=candidates[Math.floor(r()*candidates.length)];if(p.ts!=='anc')grove(p)}}
 mat('abark',['#26140c','#3c2014','#56301c','#704226','#8a5630','#a46c3e'],'#140a06');
 mat('aleaf',['#0c2418','#123420','#1a4628','#245a30','#327038','#468846','#62a256'],'#071510');
 TRUNKM.add('abark');

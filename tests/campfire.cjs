@@ -2,6 +2,13 @@
 require('./game-fixture.cjs')(`
   const giants=props.filter(p=>p.ts==='anc');
   assert.ok(giants.some(p=>islOf(p.x,p.y)!==3),'ancient trees outside the green isle');
+  const groves=giants.filter(p=>islOf(p.x,p.y)!==3&&
+    giants.filter(t=>(t.x-p.x)**2+(t.y-p.y)**2<=36).length>=4);
+  assert.ok(groves.some(p=>groves.some(t=>Math.hypot(t.x-p.x,t.y-p.y)>24)),
+    'separate ancient groves beyond the Green Isle');
+  if(seed===1388796852&&size==='small'&&layout===3){
+    for(const b of [3,4,5])assert.ok(groves.some(p=>tile(p.x|0,p.y|0)===b),'grove in biome '+b);
+  }
   assert.ok(!giants.some(p=>frozenZone(p.x,p.y)||[9,10,11].includes(tile(p.x|0,p.y|0))));
   for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
   texts=[];parts=[];dinos=[];
@@ -46,6 +53,8 @@ require('./game-fixture.cjs')(`
   // A hold targets the closer structure and preserves food even when the fire is out.
   {
     P=mkP();state='play';CFIRE=null;updInv();
+    // Random starting pickups can take priority over the test campfire.
+    for(const p of props.slice())if((p.k==='stones'||p.k==='stick')&&Math.hypot(p.x-P.x,p.y-P.y)<2)delProp(p);
     const tent=place('lean',{tent:1,x:P.x-1.25,d:0});
     const fire=place('fire',{x:P.x+.85,fuel:0,ck:['broth'],ckT:4.5,dn:['meat']});
     delProp(f);delProp(pile);
