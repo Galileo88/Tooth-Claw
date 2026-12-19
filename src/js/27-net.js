@@ -430,7 +430,7 @@ function netSpend(w,m){
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
- if(['tan','startForge','loadForge','unloadForge','ingot','leather'].includes(op)){
+ if(['tan','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
   if(p.k==='furnace'&&forgeBusy(p))return;

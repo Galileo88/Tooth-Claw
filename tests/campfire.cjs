@@ -34,14 +34,14 @@ require('./game-fixture.cjs')(`
   choose('raw');assert.equal(ivPick.food,'raw');assert.ok(!ingredients.some(Boolean));
   choose('raw');assert.equal(ivPick,null);
   choose('raw');tapIngredient(3);
-  assert.deepEqual(ingredients.map(e=>e&&e.k),[null,null,null,'raw']);
+  assert.deepEqual(ingredients.slice(0,4).map(e=>e&&e.k),[null,null,null,'raw']);
   assert.equal(ingredients[3].n,1);
   assert.equal(mealPreview().meal.id,'meat');
   choose('fish');tapIngredient(3);assert.equal(ingredients[3].k,'fish');
-  tapIngredient(3);assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.fish,2);
+  choose('fish');tapIngredient(3);assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.fish,2);
   putTray('raw',3);tapIngredient(0);assert.equal(ingredients[0],null);
   choose('flask');assert.equal(mealPreview().meal.id,'broth');
-  assert.deepEqual(ingredients.map(e=>e&&e.k),['water',null,null,'raw']);
+  assert.deepEqual(ingredients.slice(0,4).map(e=>e&&e.k),['water',null,null,'raw']);
   assert.equal(craft1('broth'),'station');
   assert.equal(P.inv.raw,2);assert.equal(P.flaskW,2);
   addFuel('alog');assert.equal(f.fuel,90);assert.equal(P.inv.alog,3);

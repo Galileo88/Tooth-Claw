@@ -348,7 +348,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'sap':if(MD.sap){pushM(MD.sap,(p.kind==='palm'?2:0)+(p.g<.5?0:1),-1,0,W,p.v*.5);shadow(p.x,p.y,gz(p.x,p.y),3)}break;
  case'furnace':if(MD.furnace){
   const a=p.ang||0,lit=p.smeltT>0;
-  pushM(MD.furnace,lit?1+(Math.floor(now*7+p.x)&1):p.ready||p.jobs?3:0,-1,0,W,a);
+  pushM(MD.furnace,lit?1+(Math.floor(now*7+p.x)&1):p.ready||p.ore>=2?3:0,-1,0,W,a);
   shadow(p.x,p.y,gz(p.x,p.y),10);
   if(lit)DSC.push(W[0]-Math.sin(a)*10,W[1]+.6,W[2]+Math.cos(a)*10,15,1,.47,.12,.32+.06*Math.sin(now*9+p.x),1,0,0,1)}break;
  case'bench':if(MD.bench){pushM(MD.bench,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),9)}break;

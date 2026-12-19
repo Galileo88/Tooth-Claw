@@ -157,7 +157,7 @@ function rackTick(dt){
    r.tt-=TAN_T;if(r.hides)r.hides--;else r.fur--;
    r.lth=(r.lth||0)+1;netDirty(r)}
   if(!r.hides&&!r.fur)r.tt=0}
- for(const f of FURNACES)if(f.smeltT>0||f.jobs)forgeTick(f,dt)}
+ for(const f of FURNACES)if(f.smeltT>0||f.ore>=2&&forgeFuel(f)&&!(f.ready>=STACK))forgeTick(f,dt)}
 /* fish traps: each in-game day a trap catches 1-5 fish at random times through the day; it holds up to 5 until
    emptied (catches while it's full are lost). The day's catch times are kept on the trap (pl), so they survive a save */
 const TRAP_MAX=5,trapPlan=()=>Array.from({length:1+Math.floor(R()*5)},()=>Math.round(R()*CYCLE)).sort((a,b)=>a-b);

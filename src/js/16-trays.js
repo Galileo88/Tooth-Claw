@@ -35,7 +35,41 @@ function splitMove(src,w,i,mode){
  nSnd('move_items_inventory',.45);return true}
 function trayRefresh(){
  if(state==='bag')renderBag();else updInv()}
-const ingredients=Array(4).fill(null);
+const ingredients=Array(9).fill(null);
+const gridSize=()=>state==='craft'&&craftMode==='bench'?3:2;
+// Each letter is a cell. Split the existing recipe cost over repeated letters,
+// with odd remainders in the first cells. The same plans fit either work surface.
+const patternKeys={W:'wood',S:'stone',B:'shaped',I:'ingot',C:'cord',L:'leather',F:'fiber',T:'log'};
+const toolPlans={
+ club:'W/W',knife:'WS',spear:'S/W',axe:'SS/W.',pick:'SS/WW',arrow:'.S/W.',
+ bclub:'BB/.C/.W',bknife:'B/C',bspear:'B/C/W',baxe:'BB/WC/W.',bpick:'BCB/.W./.W.',
+ bbow:'.BC/W.C/.BC',barrow:'B/W/F',
+ iclub:'III/.L./.W.',iknife:'I/L',ispear:'I/L/W',iaxe:'II/WL/W.',ipick:'ILI/.W./.W.',iarrow:'I/W/F',
+ mallet:'SSS/.C./.W.',sickle:'.SS/S.C/..W',hoe:'SS/.C/.W',shovel:'S/C/T',bow:'.WC/W.C/.WC'};
+const planCache=new Map();
+function toolLayouts(r,size){
+ const key=r.id+size;
+ if(planCache.has(key))return planCache.get(key);
+ const rows=toolPlans[r.id].split('/'),width=rows[0].length,cells=[],layouts=[];
+ for(let y=0;y<rows.length;y++)for(let x=0;x<width;x++){
+  const k=patternKeys[rows[y][x]];if(k)cells.push({x,y,k})}
+ for(const [k,total] of Object.entries(r.c)){
+  const parts=cells.filter(c=>c.k===k);
+  parts.forEach((c,i)=>c.n=Math.floor(total/parts.length)+(i<total%parts.length?1:0))}
+ for(let y=0;y<=size-rows.length;y++)for(let x=0;x<=size-width;x++)for(const flip of [false,true]){
+  const slots=Array(size*size).fill(null);
+  for(const c of cells)slots[(c.y+y)*size+x+(flip?width-1-c.x:c.x)]=c;
+  layouts.push(slots)}
+ planCache.set(key,layouts);return layouts}
+function toolLayout(r,guide=false){
+ if(!r||!toolPlans[r.id])return null;
+ const layouts=toolLayouts(r,gridSize());
+ let best=null,score=-1;
+ for(const slots of layouts){
+  if(!slots.every((c,i)=>ingredients[i]?c?.k===ingredients[i].k:guide||!c))continue;
+  const count=slots.reduce((n,c,i)=>c&&ingredients[i]?Math.min(n,Math.floor(ingredients[i].n/c.n)):n,Infinity);
+  if(count>score){best=slots;score=count}}
+ return best||(guide?layouts[0]:null)}
 let recipePinned=false;
 function resetTray(){ingredients.fill(null);ivPick=null;recipePinned=false}
 // Show reserved quantities without putting temporary station state in a save.
@@ -64,10 +98,13 @@ function trayCounts(){
  return c}
 const trayTotal=(c,k)=>k==='log'?(c.log||0)+(c.alog||0):c[k]||0;
 function trayLimit(r){
+ if(toolPlans[r.id]){
+  const plan=toolLayout(r);if(!plan)return 0;
+  return plan.reduce((n,c,i)=>c?Math.min(n,Math.floor(ingredients[i].n/c.n)):n,Infinity)}
  const c=trayCounts();
  return Math.min(...Object.entries(r.c).map(([k,n])=>Math.floor(trayTotal(c,k)/n)))}
 function batchLimit(r){
- const max=trayLimit(r);if(!max||stOf(r)==='fire')return max;
+ const max=r.id==='map'?Math.min(1,trayLimit(r)):trayLimit(r);if(!max||stOf(r)==='fire')return max;
  const out=KIT['k'+r.id]?'k'+r.id:r.id,space=room(out);
  for(let n=max;n>0;n--){
   const needed=solo(out)?1:n*(r.out||1);
@@ -83,7 +120,14 @@ function trayCost(r,n){
  const c=Object.fromEntries(Object.entries(r.c).map(([k,v])=>[k,n*v]));
  if(c.log){const a=Math.max(0,c.log-(trayCounts().log||0));if(a){c.log-=a;c.alog=a}}
  return c}
-function useTray(cost){
+function useTray(cost,plan,count){
+ if(plan){
+  plan.forEach((c,i)=>{
+   if(!c)return;
+   const e=ingredients[i];e.n-=count*c.n;
+   if(e.anc)e.anc=Math.min(e.anc,e.n);
+   if(!e.n)ingredients[i]=null});
+  ivPick=null;return}
  for(const [k,n] of Object.entries(cost)){
   let left=n;
   for(let i=0;i<ingredients.length&&left;i++){
@@ -101,8 +145,8 @@ function trayPickItem(k,w,v,mode){
  if(ivPick?.w==='ingredient'){putTray(k,ivPick.v,{w,v,mode});return}
  ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,food:k,mode};
  uiSnd('click');trayRefresh()}
-function putTray(k,i,source={},amount){
- if(!Number.isInteger(i)||i<0||i>=(handTray()?2:4))return;
+function putTray(k,i,source={},amount,quiet=false){
+ if(!Number.isInteger(i)||i<0||i>=gridSize()**2)return;
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
  const fire=state==='craft'&&craftMode==='fire';
@@ -114,7 +158,28 @@ function putTray(k,i,source={},amount){
  if(!(n>0)){toast('No more room or materials');return}
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
  if(source.w&&!same)e.source=source.w==='hb'?source.v:P.slots.length+source.v;
- ingredients[i]=e;ivPick=null;matchTray();uiSnd('click');trayRefresh()}
+ ingredients[i]=e;
+ if(!quiet)finishPlacement(k,source);
+ return n}
+function finishPlacement(k,source){
+ const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
+ ivPick=left>0?{...source,food:k,carry:true}:null;
+ matchTray();uiSnd('click');trayRefresh()}
+function distributeTray(source,indices,mode){
+ if(!source||!isPack(source.w)||!indices.length)return;
+ if(state==='craft'&&craftMode==='furnace'){ivPick=source;forgeSlot(indices.at(-1),mode);return}
+ const id=ivGet(source.w,source.v),k=id==='flask'?'water':id;
+ if(!k)return;
+ const targets=[...new Set(indices)].filter(i=>!ingredients[i]||ingredients[i].k===(k==='alog'?'log':k));
+ if(targets.length<2){ivPick=source;tapIngredient(indices.at(-1),mode);return}
+ const left=k==='water'?invN(k)-(trayCounts().water||0):freeStack(source.w,source.v,k);
+ const qty=mode||source.mode||stackMode;
+ const total=qty==="one"?Math.min(left,targets.length):stackAmount(left,qty),share=Math.floor(total/targets.length);
+ let placed=0;
+ targets.forEach((i,j)=>{
+  const n=share+(j<total%targets.length?1:0);
+  if(n)placed+=putTray(k,i,source,n,true)||0});
+ if(placed)finishPlacement(k,source)}
 function tapIngredient(i,mode){
  if(state==='craft'&&craftMode==='furnace'){forgeSlot(i,mode);return}
  if(ivPick&&isPack(ivPick.w)){
@@ -127,56 +192,59 @@ function tapIngredient(i,mode){
  if(!ingredients.some(Boolean))recipePinned=false;
  uiSnd('click');trayRefresh()}
 function traySlots(r,n){
+ const plan=toolLayout(r,true);
  const keys=Object.keys(r?.c||{}),ghosts=keys.filter(k=>!ingredients.some(e=>e?.k===k||k==='alog'&&e?.anc));
  return ingredients.slice(0,n).map((e,i)=>{
-  const k=e?.k||ghosts.shift(),icon=k==='water'?'flask':e&&e.anc===e.n?'alog':k;
+  const cell=plan?.[i],k=e?.k||(plan?cell?.k:ghosts.shift()),icon=k==='water'?'flask':e&&e.anc===e.n?'alog':k;
   const selected=ivPick?.w==='ingredient'&&ivPick.v===i;
-  const need=r?.c[k]??(e?.anc?r?.c.alog:0);
+  const need=plan?(cell&&cell.k===k?cell.n:0):r?.c[k]??(e?.anc?r?.c.alog:0);
+  const wrong=e&&plan&&cell?.k!==e.k;
   const count=(e?.n||0)+(need?'/'+need:'');
   const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1);
-  return '<button class="hs traySlot'+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
+  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
 function batchButtons(verb,n,attr='batch',out=1){
  return '<div class="batch">'+[1,0].map(one=>'<button class="sq" data-'+attr+'="'+(one?'one':'all')+'" '+(n?'':'disabled')+'>'+verb+(one?' 1':' All'+(n?' ('+(n*out)+')':''))+'</button>').join('')+'</div>'}
 function recipePanel(r,hand){
  const known=r&&recShown(r),n=known?batchLimit(r):0;
- const inputs=traySlots(known?r:null,hand?2:4)+'<span class="arw">&rarr;</span>'+
-  slotI(known?RICO[r.id]||r.id:null,n*(r?.out||1),' res'+(n?' ok':' dim'));
- const actions=known?batchButtons('Craft',n,'batch',r.out||1):'<div class="trayHint">'+(r?recipeHint(r):'Select materials and place them in slots.')+'</div>';
+ const label=known?'Craft '+r.n+(n?' (hold for all)':''):'Locked';
+ const output='<button class="hs res '+(n?'ok':'dim')+'" data-result="1" title="'+label+'" aria-label="'+label+'" '+(n?'':'disabled')+'>'+
+  (known?hsIcon(RICO[r.id]||r.id):'')+(n?'<span class="n">'+(n*(r.out||1))+'</span>':'')+'</button>';
+ const hint=!known?(r?recipeHint(r):'Place materials') : n?'Tap for one. Hold for all.':
+  trayLimit(r)?'Bag full':toolPlans[r.id]?'Follow the pattern':'Place in any order';
  $(hand?'bagCraftTitle':'cdLbl').textContent=known?r.n:'Discovery';
- return hand?'<div class="krow">'+inputs+'</div>'+actions:inputs+'<div class="trayHint">'+(known?'Place materials above. Tap to return.':'')+'</div>'+actions+repairButton(r?.id)}
+ return '<div class="workGrid">'+traySlots(known?r:null,hand?4:9)+'</div>'+(known?output:'')+
+  '<div class="trayHint">'+hint+'</div>'+(hand?'':repairButton(r?.id))}
 function bulkCraft(all){
  const hand=handTray(),fire=!hand&&craftMode==='fire';
  const r=fire?mealPreview().meal:REC.find(q=>q.id===(hand?hcSel:cSel));
  if(!r||!recShown(r)||(hand?stOf(r)!=='hand':!inCM(r)))return;
  const n=Math.min(batchLimit(r),all?Infinity:1);if(!n)return;
- const cost=trayCost(r,n),ok=craft1(r.id,n,cost);
+ const cost=trayCost(r,n),plan=toolLayout(r),ok=craft1(r.id,n,cost);
  if(ok===true){
-  if(!fire)useTray(cost);
+  if(!fire)useTray(cost,plan,n);
   nSnd(fire?'move_items_inventory':'finish_craft',.55);toast(r.n+' × '+n*(r.out||1))}
  else if(ok!=='pending')toast(ok==='room'?'No room for more':'Missing materials or station');
  trayRefresh()}
 
 // Furnace contents are stored on the prop. A job spends two ore and one
 // 45-second fuel unit only as it starts. One ancient log supplies two units.
-const forgeBusy=p=>!!(p.ore||p.logs||p.alogs||p.embers||p.ready||p.smeltT>0||p.jobs);
+const forgeBusy=p=>!!(p.ore||p.logs||p.alogs||p.embers||p.ready||p.smeltT>0);
 const forgeFuel=p=>(p.logs|0)+2*(p.alogs|0)+(p.embers|0);
-const forgeFree=p=>Math.max(0,Math.floor((p.ore||0)/2)-(p.jobs||0));
+const forgeQueued=p=>Math.floor((p.ore||0)/2)+(p.smeltT>0?1:0);
 function forgeTick(p,dt){
  const before=Math.ceil((p.smeltT||0)/5),out=p.ready|0;
  while(true){
   if(!(p.smeltT>0)){
-   if(!p.jobs||p.ore<2||!forgeFuel(p)||p.ready>=STACK)break;
+   if(!(p.ore>=2)||!forgeFuel(p)||p.ready>=STACK)break;
    if(p.embers)p.embers--;else if(p.logs)p.logs--;else{p.alogs--;p.embers=1}
-   p.jobs--;p.ore-=2;p.smeltT=45}
+   p.ore-=2;p.smeltT=45}
   if(dt<p.smeltT){p.smeltT-=dt;break}
   dt-=p.smeltT;p.smeltT=0;p.ready=(p.ready|0)+1}
  if(out!==(p.ready|0)||before!==Math.ceil((p.smeltT||0)/5))netDirty(p)}
 function forgeSpend(p,op,a,inv){
  const {k,n}=a;
  if(!Number.isInteger(n)||n<=0||n>STACK)return;
- if(op==='startForge'){
-  if(n>forgeFree(p))return;
-  p.jobs=(p.jobs||0)+n;forgeTick(p,0);return {}}
+
  if(op==='ingot'){
   if(!(p.ready>=n&&a.space>=n))return;
   p.ready-=n;forgeTick(p,0);return {ingot:n}}
@@ -190,7 +258,7 @@ function forgeSpend(p,op,a,inv){
   if(n>have+(k==='log'?p.embers|0:0))return;
   if(n>have)p.embers=0;
   p[field]=Math.max(0,have-n);
-  if(k==='miron')p.jobs=Math.min(p.jobs|0,Math.floor(p.ore/2));
+
   return {[k]:n}}}
 function forgeAction(op,k,n){
  const p=CFIRE;if(!p||p.k!=='furnace'||!hasProp(p)||!(n>0))return;
@@ -213,18 +281,19 @@ function forgeSlot(i,mode){
   forgeAction('unloadForge',k,n);return}
  ivPick=ivPick?.w==='ingredient'&&ivPick.v===i?null:{w:'ingredient',v:i};updInv()}
 function forgeStatus(p){
- return p.smeltT>0?'Smelting':p.ready>=STACK?'Output full':p.jobs?'Add fuel':p.ready?'Ready':p.ore||forgeFuel(p)?'Loaded':'Empty'}
+ return p.smeltT>0?'Smelting':p.ready>=STACK?'Output full':p.ore>=2?'Add fuel':p.ore||forgeFuel(p)?'Add ore':p.ready?'Ready':'Empty'}
 function renderForge(){
- const p=CFIRE,n=forgeFree(p),fuel=forgeFuel(p),lit=p.smeltT>0;
+ const p=CFIRE,n=forgeQueued(p),fuel=forgeFuel(p),lit=p.smeltT>0;
  const slot=(i,k,count)=>'<button class="hs traySlot'+(count?'':' ghost')+(ivPick?.w==='ingredient'&&ivPick.v===i?' pk':'')+'" data-ingredient="'+i+'" aria-label="'+(i?'Fuel':'Ore')+'">'+hsIcon(k)+'<span class="n">'+(count||0)+'</span></button>';
  $('cdLbl').innerHTML='<span>Smelting</span><span>Furnace</span>';
  $('cDet').innerHTML='<div class="prep forge"><div class="dish">'+slot(0,'miron',p.ore)+'Meteorite iron</div>'+
  '<div class="dish">'+slot(1,p.alogs&&!p.logs?'alog':'log',(p.logs|0)+(p.alogs|0)+(p.embers|0))+'Logs or ancient logs</div>'+
- '<div>Tap a stack, then a slot. Tap a slot to withdraw.</div><div class="dish">'+slotI('ingot',n,'')+'Iron ingots × '+n+'</div>'+batchButtons('Smelt',n,'smelt')+
+ '<div class="forgeHelp">Smelting starts automatically with two ore and fuel. Tap an input to withdraw.</div><div class="dish">'+slotI('ingot',n,'')+'Iron ingots x '+n+'</div>'+
  '</div><div class="hearth forge"><div class="dish '+(lit?'burning':'')+'">'+hsIcon('kfurnace')+forgeStatus(p)+'</div>'+
  '<div class="fb"><p>Fuel · '+(fuel*45+Math.ceil(p.smeltT||0))+'s</p><i><b style="width:'+Math.min(100,(fuel+(p.smeltT||0)/45)*100/STACK)+'%"></b></i></div>'+
- '<div class="fb"><p>Queued · '+((p.jobs|0)+(lit?1:0))+'</p><i class="pb"><b style="width:'+(lit?100-p.smeltT*100/45:0)+'%"></b></i></div>'+
- '<div class="dish">'+slotI(p.ready?'ingot':null,p.ready,'')+'Ready · '+(p.ready|0)+' / 30</div>'+
- '<button class="sq" data-ingots="1" '+(p.ready?'':'disabled')+'>Take All</button></div>';
+ '<div class="fb"><p>Queued · '+n+'</p><i class="pb"><b style="width:'+(lit?100-p.smeltT*100/45:0)+'%"></b></i></div>'+
+ '<div class="dish"><button class="hs" data-ingots="1" aria-label="Collect ingots" '+(p.ready?'':'disabled')+'>'+
+ (p.ready?hsIcon('ingot')+'<span class="n">'+p.ready+'</span>':'')+'</button>Ready '+(p.ready|0)+' / 30</div>'+
+ '<div>Tap the output to collect.</div></div>';
  fuelLoop.sig=fireSig(p)}
 /* ----

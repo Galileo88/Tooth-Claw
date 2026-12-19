@@ -64,14 +64,14 @@ require('./game-fixture.cjs')(`
  P.inv.miron=4;P.inv.log=0;P.inv.alog=1;updInv();assert.ok(P.known.furnace);
  const f=prop('furnace');stationTap(f);assert.equal(CFIRE,f);assert.equal(craftMode,'furnace');
  forgeAction('loadForge','miron',2);forgeAction('loadForge','alog',1);
- assert.ok(!f.smeltT);forgeAction('startForge',null,1);
+ assert.equal(f.smeltT,45);
  assert.equal(P.inv.miron,2);assert.equal(f.embers,1);
  const puffStart=parts.length;furnaceSmoke(.25);
  assert.equal(parts.length,puffStart+1);assert.equal(parts.at(-1).pf,'smoke');
  assert.ok(parts.at(-1).z*HU>21&&parts.at(-1).vz>0);
  rackTick(45);furnaceSmoke(.25);assert.equal(parts.length,puffStart+1);
  forgeAction('ingot','ingot',1);assert.equal(P.inv.ingot,1);
- forgeAction('loadForge','miron',2);forgeAction('startForge',null,1);assert.equal(f.embers,0);
+ forgeAction('loadForge','miron',2);assert.equal(f.smeltT,45);assert.equal(f.embers,0);
  rackTick(45);forgeAction('ingot','ingot',1);closeCraft();
  assert.equal(P.inv.ingot,2);assert.ok(DID().smelt&&!P.known.iaxe);
  for(let j=0;j<10;j++)countWork('use_baxe');discover();assert.ok(P.known.iaxe);

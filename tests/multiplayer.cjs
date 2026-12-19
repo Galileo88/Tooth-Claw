@@ -32,8 +32,7 @@ require('./game-fixture.cjs')(`
  Object.assign(ore.inv,{miron:4,log:2});
  assert.deepEqual(claim(a,'loadForge',forge,{k:'miron',n:2},ore).items,{miron:-2});
  assert.deepEqual(claim(a,'loadForge',forge,{k:'log',n:1},ore).items,{log:-1});
- assert.deepEqual(claim(a,'startForge',forge,{n:1}).items,{});
- assert.equal(claim(b,'startForge',forge,{n:1}).items,null);
+ assert.equal(forge.smeltT,45);assert.equal(claim(b,'unloadForge',forge,{k:'miron',n:2,space:2}).items,null);
  assert.equal(claim(b,'kit',forge).items,null);
  rackTick(45);
  assert.equal(claim(a,'ingot',forge,{space:1,n:1}).items.ingot,1);
