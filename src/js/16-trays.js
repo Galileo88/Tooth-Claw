@@ -1,10 +1,13 @@
 ------ manual crafting and shared stack controls ------ */
-let stackMode='all';
+let stackMode='all',mealQuantity=false;
+const isRackMode=()=>state==='craft'&&(craftMode==='rack'||craftMode==='dry');
+const guidedMeal=()=>state==='craft'&&craftMode==='fire'&&!mealQuantity?fireRecipes.find(r=>r.id===cSel&&recShown(r)):null;
 const stackAmount=(n,mode=stackMode)=>mode==='one'?Math.min(n,1):mode==='half'?Math.ceil(n/2):n;
 function quantityBar(){
  return '<span class="qty">'+[['one','1'],['half','Half'],['all','All']].map(([id,label])=>
-  '<button class="sq" data-qty="'+id+'" aria-pressed="'+(stackMode===id)+'">'+label+'</button>').join('')+'</span>'}
+  '<button class="sq" data-qty="'+id+'" aria-pressed="'+(!guidedMeal()&&stackMode===id)+'">'+label+'</button>').join('')+'</span>'}
 function setQuantity(mode){
+ if(state==='craft'&&craftMode==='fire')mealQuantity=true;
  stackMode=mode;if(ivPick)delete ivPick.mode;
  for(const b of document.querySelectorAll('[data-qty]'))b.setAttribute('aria-pressed',b.dataset.qty===mode)}
 // Split and merge stackable items. Leave equipment and whole-slot swaps
@@ -22,8 +25,8 @@ function splitMove(src,w,i,mode){
  if(!n)return true;
  const j=(area,v)=>area==='hb'?v:P.slots.length+v;
  const dest=toBox?(b||{id,n:0}):P;
- if(id==='kfire'&&fromBox!==toBox)movePackedFires(fromBox?a:P,dest,n);
- if(id==='kfire'&&fromBox&&toBox)movePackedFires(a,dest,n);
+ if(fromBox!==toBox)movePacked(id,fromBox?a:P,dest,n);
+ if(fromBox&&toBox)movePacked(id,a,dest,n);
  if(fromBox){a.n-=n;if(!a.n)getBox(BOX)[src.v]=null}
  else{
   SC.n[j(src.w,src.v)]=count-n;
@@ -155,6 +158,8 @@ function putTray(k,i,source={},amount,quiet=false){
  const old=ingredients[i],same=old?.k===key;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
  const stack=k==='water'||!source.w?available:Math.min(available,freeStack(source.w,source.v,k));
+ const required=fire&&!source.mode&&guidedMeal()?.c[k];
+ if(required&&amount==null)amount=Math.max(1,required-(trayCounts()[k]||0));
  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-(same?old.n:0));
  if(!(n>0)){toast('No more room or materials');return}
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
@@ -164,10 +169,11 @@ function putTray(k,i,source={},amount,quiet=false){
  return n}
 function finishPlacement(k,source){
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0?{...source,food:k,carry:true}:null;
+ ivPick=left>0&&!(guidedMeal()?.c[k]<=trayCounts()[k])?{...source,food:k,carry:true}:null;
  matchTray();uiSnd('click');trayRefresh()}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
+ if(isRackMode()){rackDistribute(source,indices,mode);return}
  if(state==='craft'&&craftMode==='furnace'){ivPick=source;forgeSlot(indices.at(-1),mode);return}
  const id=ivGet(source.w,source.v),k=id==='flask'?'water':id;
  if(!k)return;
@@ -185,6 +191,7 @@ function distributeTray(source,indices,mode){
   if(n)placed+=putTray(k,i,source,n,true)||0});
  if(placed)finishPlacement(k,source)}
 function tapIngredient(i,mode){
+ if(isRackMode()){rackSlot(i,mode);return}
  if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){forgeSlot(i,mode);return}
  if(ivPick&&isPack(ivPick.w)){
@@ -207,8 +214,6 @@ function traySlots(r,n){
   const count=(e?.n||0)+(need?'/'+need:'');
   const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
   return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
-function batchButtons(verb,n,attr='batch',out=1){
- return '<div class="batch">'+[1,0].map(one=>'<button class="sq" data-'+attr+'="'+(one?'one':'all')+'" '+(n?'':'disabled')+'>'+verb+(one?' 1':' All'+(n?' ('+(n*out)+')':''))+'</button>').join('')+'</div>'}
 function recipePanel(r,hand){
  const known=r&&recShown(r),n=known?batchLimit(r):0;
  const label=known?'Craft '+r.n+(n?' (hold for all)':''):'Locked';

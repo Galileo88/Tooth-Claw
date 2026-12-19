@@ -19,9 +19,8 @@ require('./game-fixture.cjs')(`
  for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
  const at={x:P.x+.6,y:P.y},prop=(k,data={})=>addProp({...at,k,sh:0,v:0,rg:0,...data});
  const craftAt=id=>assert.equal(craft1(id),true,id);
- const tap=p=>{stationTap(p);P.grabFn();P.grab=0};
  updInv();renderHandCraft();
- assert.equal(REC.length,64);
+ assert.equal(REC.length,65);
  assert.deepEqual(Object.keys(P.known).sort(),['axe','club','fire','knife','lean']);
  assert.equal(($('mCraft').innerHTML.match(/class="hs locked/g)||[]).length,7);
  assert.equal(REC.filter(r=>stOf(r)==='hand').length,12);
@@ -58,8 +57,8 @@ require('./game-fixture.cjs')(`
  workHit(ancient,true,'baxe');assert.equal(durOf('baxe'),78);
  const body={k:'compy',hide:1};skinDone(body);knifeWear(body);
  assert.equal(DID().use_knife,1);assert.equal(P.inv.hide,1);assert.ok(P.known.rack&&P.known.spear);
- const rack=prop('rack');tap(rack);assert.equal(rack.hides,1);
- rackTick(60);tap(rack);assert.equal(P.inv.leather,1);
+ const rack=prop('rack');stationTap(rack);assert.equal(rack.hides||0,0);rackAction('tan',{k:'hide',n:1});assert.equal(rack.hides,1);
+ rackTick(60);rackCollect('leather');closeCraft();assert.equal(P.inv.leather,1);
  drinkWater();discover();assert.ok(P.known.flask&&P.known.larmor&&!P.known.barmor);
  P.inv.miron=4;P.inv.log=0;P.inv.alog=1;updInv();assert.ok(P.known.furnace);
  const f=prop('furnace');stationTap(f);assert.equal(CFIRE,f);assert.equal(craftMode,'furnace');

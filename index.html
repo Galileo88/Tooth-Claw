@@ -590,24 +590,32 @@ body:not(.touch) #options .tonly{display:none}
 .mn .bc{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g);align-items:center}
 .mn .bc .res{grid-area:2/4/3/5}
 /* Campfire: the middle column previews a single portion, the last manages the fire. */
-#craft.fire #cRecCol{display:none}
+#craft.fire #cRecCol,#craft.rackMode #cRecCol{display:none}
+#craft.rackMode #cDet{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g);align-items:center;width:calc(4*var(--s) + 3*var(--g));text-align:center;font-size:clamp(11px,calc(var(--s)*.38),17px);color:#eadfc7}
+#craft.rackMode .hooks{display:grid;grid-row:1/3;grid-template-columns:repeat(3,var(--s));gap:var(--g);justify-content:center}
+#craft.rackMode .rackRow{display:flex;gap:var(--g);justify-content:center}
+#craft.rackMode .fb{padding:0 6%;gap:3px}
+#craft.rackMode .fb p{font-size:inherit}
+#craft.rackMode .hooks .db b,#craft.fire .cooking .db b{display:block;height:100%;background:#f1b24d}
+#craft.rackMode .hooks .db,#craft.fire .cooking .db{display:block;height:5px;position:absolute;left:3px;right:3px;bottom:1px;background:#211b15}
+#craft .mn .hs.incompatible img,#hotbar .hs.incompatible img{opacity:.38}
 #craft.fire button:focus-visible,body.bagopen #hotbar button:focus-visible{outline:2px solid #ffd25e;outline-offset:1px}
 #craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:calc(5*var(--s) + 4*var(--g)) calc(4*var(--s) + 3*var(--g));column-gap:calc(2*var(--G))}
 #craft.fire .prep,#craft.fire .hearth{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
 #craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
-#craft.fire .mealChoices{grid-row:3/5;display:flex;flex-wrap:wrap;gap:var(--g);justify-content:center;width:calc(4*var(--s) + 3*var(--g));justify-self:center}
-#craft.fire .mealChoices .hs{flex:0 0 var(--s)}
+#craft.fire .mealChoices{grid-row:4/6;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);justify-self:center}
 #craft.fire .inputs{grid-row:1;gap:var(--g);justify-content:center}
 #craft.fire .inputs>span[aria-hidden]{color:#ffd27a;font-size:calc(.6*var(--s))}
 #craft.fire .inputs .e{color:#efd5a4;font-size:calc(var(--s)*.55)}
-#craft.fire .cookHint{grid-row:2;font-size:clamp(10px,calc(var(--s)*.30),16px);align-self:center;text-align:center;color:#eadfc7;line-height:1.05}
-#craft.fire .cookHint strong{display:block;color:#ffd27a}
+#craft.fire .cookHint{grid-row:2/4;font-size:clamp(11px,calc(var(--s)*.32),16px);align-self:center;text-align:center;color:#eadfc7;line-height:1.05}
+#craft.fire .cookHint strong{display:block;color:#ffd27a;font-size:1.12em;margin-bottom:3px}
 #craft.fire .forgeHelp{grid-row:3/5;align-self:center}
 #craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
-#craft.fire .cooking{grid-row:4}
-#craft.fire .fuelSlot{grid-row:2/4}
+#craft.fire .fuelSlot{grid-row:1}
+#craft.fire .cooking{grid-row:3}
+#craft.fire .readyFood{grid-row:5}
 #craft.fire .fb{min-width:0;padding:0}
 #craft.fire .fb p{font-size:inherit}
 #craft.fire .sq{display:flex;justify-content:center;align-items:center;gap:var(--g);min-height:0;padding:0;line-height:1;font-size:inherit}
@@ -2850,6 +2858,9 @@ const ICONM={
     of broth (a chunk of meat, or of fish, and green herbs); a heap of bone meal with a bone fragment; a water drop */
  /* two thin, wide flatbreads stacked a little askew, the top one
     with a few soft scorch patches, slightly irregular edges */
+ cake:dec=>{E([0,1.5,0],[5.4,1.8,4.8],ID,'bread',1);E([0,3,0],[5.1,.85,4.6],ID,'bread',2);
+  for(const[x,z]of[[-2,-1],[1,-2],[2,1],[-1,1.5],[0,0]])ball([x,3.7,z],1.05,'berry',x>0?1:2);
+  for(const[x,z]of[[-3,2],[2,3],[3,-2],[-1,-3]])dec.push({p:[x,3.55,z],c:'#b8344c',b:1})},
  flatbread:dec=>{E([-.6,.55,.5],[6,.55,4.6],Ry(.2),'bread',1);E([.5,1.5,-.4],[5.8,.55,4.4],Ry(-.35),'bread',2);E([1.6,1.55,1.6],[1.5,.5,1.1],Ry(-.35),'bread',2);
   for(const[x,z]of[[-1.4,-.8],[1.8,-1.2],[.2,1.4]])for(const[u,v]of[[0,0],[.5,.2],[-.3,.4]])dec.push({p:[x+u,2.15,z+v],c:'#c48a40',b:1})},
  broth:dec=>{brothBowl('brothA','cook',dec)},fbroth:dec=>{brothBowl('brothF','fishI',dec)},
@@ -3196,10 +3207,10 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={hide:'Raw hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const NAMES={hide:'Raw hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Berry cake',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fur:'Fur',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Fur coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
-const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,broth:14,fbroth:12};
+const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
 const REC=[
  {id:'shaped',g:'supplies',n:'Shaped bone',d:'Shape two bones into a strong edge for bone equipment.',c:{bone:2}},
  {id:'furnace',g:'build',n:'Furnace',d:'Load iron and logs. Each ingot takes two ore and 45 seconds.',c:{stone:20,log:8,cord:4}},
@@ -3251,6 +3262,7 @@ const REC=[
  {id:'cfish',g:'supplies',st:'fire',n:'Cooked fish',d:'A fish roasted over the fire.',c:{fish:1}},
  /* flatbread gives grain its use; warm broth takes a drink from your waterskin and warms you through; bone meal
     doubles a crop's growing speed */
+ {id:'cake',g:'supplies',st:'fire',n:'Berry cake',d:'Stone-baked grain with crushed berries. Restores hunger and stamina.',c:{grain:2,berry:3}},
  {id:'flatbread',g:'supplies',st:'fire',n:'Flatbread',d:'Grain pressed flat and baked on a hot stone. Fills you up and keeps you going.',c:{grain:2}},
  {id:'broth',g:'supplies',st:'fire',n:'Warm broth',d:'Meat simmered in water from your waterskin. Supports recovery, restores stamina and keeps you warm.',c:{raw:1,water:1}},
  {id:'fbroth',g:'supplies',st:'fire',n:'Warm fish broth',d:'Fish simmered in water from your waterskin. Supports recovery, restores stamina and keeps you warm.',c:{fish:1,water:1}},
@@ -6184,8 +6196,8 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
- TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','fur','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,broth:1,fbroth:1};
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+ TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','fur','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* one-of-a-kind items show no count; the raft stays yours (and in its slot) while it is out on the water */
 /* things you wear: crafted into the inventory, then put on in a worn slot. WEAR says which slot each goes in */
 const WEAR={skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',fcoat:'back',pouch:'belt'},WSLOT=['head','body','back','feet','belt'],WSNAME={head:'Head',body:'Body',back:'Back',feet:'Feet',belt:'Belt'};
@@ -6322,8 +6334,7 @@ function iTarget(){if(!P.alive||placing)return null;
  {let bb=null,bd=.9;for(const p of near(P.x,P.y).p)if(p.k==='bundle'){const q=Math.hypot(p.x-P.x,p.y-P.y);if(q<bd){bd=q;bb=p}}if(bb)return{k:'bundle',p:bb,label:'Pick up things'}}
  {let bb=null,bd=.75;for(const p of near(P.x,P.y).p)if(p.k==='basket'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.3-P.r;if(q<bd){bd=q;bb=p}}if(bb)return{k:'basket',p:bb,label:'Open basket',hint:'hold: pick up'}}
  {let br=null,bd=.8;for(const r of RACKS){const q=Math.hypot(r.x-P.x,r.y-P.y)-.3-P.r;if(q<bd){bd=q;br=r}}
-  if(br){const f=(br.fur|0)+(br.hides|0),l=br.lth|0;if(l>0)return{k:'rack',p:br,label:`Take leather (${l})`,hint:'hold: pick up'};if(P.inv.hide||P.inv.fur)return{k:'rack',p:br,label:P.inv.hide?'Hang hide':'Hang fur',hint:'hold: pick up'};
-   return{k:'rack',p:br,label:f?`Curing: ${f}`:'Tanning rack',hint:'hold: pick up'}}}
+  if(br)return{k:'rack',p:br,label:'Tanning rack',hint:'hold: pick up'}}
  /* a mound of buried iron (29-apex-island) */
  {let bm=null,bd=.9;for(const p of near(P.x,P.y).p)if(p.k==='imnd'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.45-P.r;if(q<bd){bd=q;bm=p}}if(bm)return{k:'imnd',p:bm,label:P.shovel?'Dig up the mound':'Mound: dig it with a shovel'}}
  /* a dug hole: plant a seed or coconut in it */
@@ -6339,10 +6350,7 @@ function iTarget(){if(!P.alive||placing)return null;
  {let bw=null,bd=.8;for(const p of near(P.x,P.y).p)if(p.k==='fwp'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.4-P.r;if(q<bd){bd=q;bw=p}}
   if(bw){const n=bw.logs|0;return{k:'fwp',p:bw,label:logCount()>0&&n<FWP_N?'Stack logs':n?`Take logs (${n})`:'Firewood pile: empty',hint:'hold: pick up'}}}
  {let bd2=null,bd=.8;for(const r of DRYS){const q=Math.hypot(r.x-P.x,r.y-P.y)-.35-P.r;if(q<bd){bd=q;bd2=r}}
-  if(bd2){const r=bd2,dn=(r.dm|0)+(r.df|0),w=(r.hang||[]).length,hs=held(),can=w+dn<DRY_N&&(P.inv.raw>0||P.inv.fish>0);
-   if(dn)return{k:'dry',p:r,label:`Take dried food (${dn})`,hint:'hold: pick up'};
-   if(can)return{k:'dry',p:r,label:(hs==='fish'||!(P.inv.raw>0))?'Hang fish to dry':'Hang meat to dry',hint:'hold: pick up'};
-   return{k:'dry',p:r,label:w?`Drying: ${w}`:'Drying rack: empty',hint:'hold: pick up'}}}
+  if(bd2)return{k:'dry',p:bd2,label:'Drying rack',hint:'hold: pick up'}}
  {let bc=null,bd=.8;for(const r of RAINS){const q=Math.hypot(r.x-P.x,r.y-P.y)-.4-P.r;if(q<bd){bd=q;bc=r}}
   if(bc){const n=Math.floor(bc.w||0);if(n<1)return{k:'rain',p:bc,label:'Rain catcher: empty',hint:'hold: pick up'};
    return{k:'rain',p:bc,label:held()==='flask'&&(P.flaskW||0)<FCAP()?`Fill waterskin (${n})`:`Drink (${n})`,hint:'hold: pick up'}}}
@@ -6362,7 +6370,7 @@ function iTarget(){if(!P.alive||placing)return null;
  if(lp&&(!camp||Math.hypot(lp.x-P.x,lp.y-P.y)<Math.hypot(camp.x-P.x,camp.y-P.y)))
   return{k:'lean',p:lp,label:isNight()?'Sleep':'Save',hint:'hold: pick up'};
  if(lt)return{k:'loose',p:lt,label:'Pick up '+(lt.k==='mtr'?'meteorite':lt.k==='arrow'?'arrow':lt.k==='stick'?'stick':lt.k==='dlog'?'driftwood':lt.k==='coco'?'coconut':'stones')};
- if(camp)return{k:'fire',p:camp,label:camp.dn?.length?'Take food':'Use campfire',hint:'hold: pick up'};
+ if(camp)return{k:'fire',p:camp,label:'Use campfire',hint:'hold: pick up'};
  /* chopping and mining are only offered with the right tool in hand: an axe for trees and palm trunks, a pick for rock */
  let bp=null,bd=9;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L){if(!useful(p)||!toolFits(p))continue;const[qx,qy]=cpt(p,P.x,P.y),dd=Math.hypot(qx-P.x,qy-P.y)-(solidR(p)||.25)-P.r+(WALL[p.k]?.2:0);if(dd<.55&&dd<bd){bd=dd;bp=p}}}
  if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):bp.k==='torch'?(torchPickup(bp)==='wood'?'Take stick':'Take torch'):LBL[bp.k]||'Use'};
@@ -6619,19 +6627,19 @@ function dropSlot(w,i){const L=w==='hb'?P.slots:P.bag,id=L&&L[i];if(!id||id==='h
  const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};
  if(B_TOOLS.includes(id)){if(!P[id])return false;b['t_'+id]=P[id]|0||1;if(P.dur&&P.dur[id]!=null){b['u_'+id]=P.dur[id];delete P.dur[id]}P[id]=0}
  else if(id==='flask'){if(!P.flask)return false;b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0}
- else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;if(id==='kfire')movePackedFires(P,b,n);P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
+ else{const n=slotN(w,i);if(n<=0)return false;b['b_'+id]=n;movePacked(id,P,b,n);P.inv[id]=Math.max(0,(P.inv[id]||0)-n)}
  L[i]=null;
  /* join a bundle already lying within reach rather than scattering a new one per drop (a tool or flask the bundle
     already holds gets its own, so no wear or water is lost) */
  {let hb=null,hd=1.5;for(const p of near(P.x,P.y).p)if(p.k==='bundle'&&!NDEL.has(p)){const q=Math.hypot(p.x-P.x,p.y-P.y);if(q<hd){hd=q;hb=p}}
   if(hb&&!Object.keys(b).some(k=>k[0]==='t'&&k[1]==='_'&&hb[k])){for(const k in b)if(/^[btu]_|^fw$/.test(k))hb[k]=k[0]==='b'&&k[1]==='_'?(hb[k]||0)+b[k]:b[k];
-   if(b.b_kfire)movePackedFires(b,hb,b.b_kfire);
+   movePacked(id,b,hb,b['b_'+id]);
    hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}}
  let sp=null;for(let r=.5;r<=3&&!sp;r+=.4)for(let a=0;a<12&&!sp;a++){const x=P.x+Math.cos(P.ang+a/12*TAU)*r,y=P.y+Math.sin(P.ang+a/12*TAU)*r;if(canStand(x,y,.2))sp=[x,y]}
  if(sp){b.x=sp[0];b.y=sp[1]}addProp(b);hbSync();updInv();nSnd('move_items_inventory',.5);ftext(P.x,P.y,'Dropped '+(NAMES[id]||id).toLowerCase(),'#e8dcc0');return true}
 function bundleUp(){const b={k:'bundle',x:P.x,y:P.y,ang:R()*TAU,v:0,sh:0,rg:0};let n=0;
  for(const k in P.inv)if(P.inv[k]>0){b['b_'+k]=P.inv[k];P.inv[k]=0;n++}
- if(b.b_kfire)movePackedFires(P,b,b.b_kfire);
+ for(const id of Object.keys(packedKey))movePacked(id,P,b,b['b_'+id]);
  for(const t of B_TOOLS)if(P[t]){b['t_'+t]=P[t]|0||1;if(P.dur&&P.dur[t]!=null)b['u_'+t]=P.dur[t];P[t]=0;n++}
  if(P.flask){b.t_flask=P.flask|0||1;b.fw=P.flaskW||0;P.flask=0;P.flaskW=0;n++}
  if(P.raft){b.t_raft=P.raft|0||1;P.raft=0;n++}
@@ -6654,7 +6662,7 @@ function goBack(){
    less worn. Anything that doesn't fit stays in the bundle */
 function takeBundle(p){if(!hasProp(p))return;let left=0;
  for(const k of Object.keys(p)){
-  if(k.startsWith('b_')){const id=k.slice(2),n=p[k],a=Math.min(n,room(id));if(a>0){if(id==='kfire')movePackedFires(p,P,a);P.inv[id]=(P.inv[id]||0)+a;hbSync()}if(a<n){p[k]=n-a;left++}else delete p[k]}
+  if(k.startsWith('b_')){const id=k.slice(2),n=p[k],a=Math.min(n,room(id));if(a>0){movePacked(id,p,P,a);P.inv[id]=(P.inv[id]||0)+a;hbSync()}if(a<n){p[k]=n-a;left++}else delete p[k]}
   else if(k.startsWith('t_')){const id=k.slice(2);
    if(id==='flask'){const cn=p[k]|0||1;if(P.flask){P.flask+=cn;P.flaskW=Math.min(FCAP(),(P.flaskW||0)+(p.fw||0))}else if(room('flask')){P.flask=cn;P.flaskW=p.fw||0}else{left++;continue}delete p.fw}
    else if(id==='gcanoe'){const cn=p[k]|0||1;if(!P.gcanoe&&!room('gcanoe')){left++;continue}P.gcanoe=(P.gcanoe|0)+cn}
@@ -6690,7 +6698,7 @@ function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
 function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  /* you lie in the doorway, head in under the roof, so you stand up clear of it */
  if(p){if(!p.tent)DID().leanSleep=1;const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
- const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
+ const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);dryTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
  P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
@@ -6803,7 +6811,7 @@ const FOOD_EFFECTS={
  berry:{food:5,water:3,hp:5},coco:{food:10,water:25,hp:6,sta:20},
  raw:{food:10,hp:4},fish:{food:8,hp:3},egg:{food:8,hp:6,sta:6},
  meat:{food:40,hp:32,rate:1.5},cfish:{food:35,hp:24,sta:4,rate:1.5},cegg:{food:20,hp:20,sta:12,rate:1.5},
- jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},flatbread:{food:35,hp:22,sta:15},
+ jerky:{food:30,hp:42,sta:10},dfish:{food:25,hp:32,sta:12},cake:{food:45,water:5,hp:28,sta:25},flatbread:{food:35,hp:22,sta:15},
  broth:{food:50,water:40,hp:26,sta:30,rate:2},fbroth:{food:45,water:40,hp:24,sta:30,rate:2}};
 const mealDuration=rate=>rate===2?4:2;
 function eatNeeds(k){
@@ -7068,7 +7076,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
 /* tanning racks: fur hung on one cures into leather, one piece per in-game hour (60 s) */
 /* drying rack: each hanging piece dries in DRY_T (2 in-game hours); rain catcher: fills with rain (or snow melt)
    at up to about a drink per in-game hour of heavy rain, holding 3 */
-const DRY_T=120,DRY_N=6;function dryTick(dt){if(netMirr())return;for(const r of DRYS){const h=r.hang;if(!h||!h.length)continue;for(let i=h.length-1;i>=0;i--){h[i].t+=dt;if(h[i].t>=DRY_T){if(h[i].k==='raw')r.dm=(r.dm|0)+1;else r.df=(r.df|0)+1;h.splice(i,1);netDirty(r)}}}}
+const DRY_T=120,DRY_N=6;function dryTick(dt){if(!netMirr())for(const r of DRYS)if(r.hang?.length)advanceRack(r,dt)}
 function catchTick(dt){if(WX.rain<.15)return;for(const r of RAINS)r.w=Math.min(3,(r.w||0)+dt*WX.rain/60)}
 const TAN_T=60;
 // The chimney rim is 21 model units high. Particle heights use screen pixels.
@@ -7076,12 +7084,7 @@ function furnaceSmoke(dt){
  for(const f of FURNACES)if(f.smeltT>0&&Math.abs(f.x-P.x)+Math.abs(f.y-P.y)<60&&R()<dt*4)puff(f.x,f.y,'smoke',22/HU)}
 function rackTick(dt){
  if(netMirr())return;
- for(const r of RACKS)if(r.fur>0||r.hides>0){
-  r.tt=(r.tt||0)+dt;
-  while(r.tt>=TAN_T&&(r.hides||r.fur)){
-   r.tt-=TAN_T;if(r.hides)r.hides--;else r.fur--;
-   r.lth=(r.lth||0)+1;netDirty(r)}
-  if(!r.hides&&!r.fur)r.tt=0}
+ for(const r of RACKS)if(tanCount(r))advanceRack(r,dt);
  for(const f of FURNACES)if(f.smeltT>0||f.ore>=2&&forgeFuel(f)&&!(f.ready>=STACK))forgeTick(f,dt)}
 /* fish traps: each in-game day a trap catches 1-5 fish at random times through the day; it holds up to 5 until
    emptied (catches while it's full are lost). The day's catch times are kept on the trap (pl), so they survive a save */
@@ -8323,7 +8326,11 @@ function render3D(dt){rdt=dt;
  let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  R3.tcl=tcFrame(r,u,bx,by);
- COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90))propM(p,PW,pX,pY);
+ const finished=[];
+ COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90)){
+  propM(p,PW,pX,pY);
+  if(state==='play'&&(p.lth||p.dm||p.df||p.dn?.length||p.k==='furnace'&&p.ready)&&
+   (p.x-P.x)**2+(p.y-P.y)**2<25)finished.push(p)}
   if(CLB&&MD.talu){const b0=Math.max(0,Math.floor((R3.fx-R3.vr)/8)),b1=Math.min(CLW-1,Math.floor((R3.fx+R3.vr)/8)),c0=Math.max(0,Math.floor((R3.fy-R3.vr)/8)),c1=Math.min(CLW-1,Math.floor((R3.fy+R3.vr)/8));
   for(let bj=c0;bj<=c1;bj++)for(let bi=b0;bi<=b1;bi++){const b=bj*CLW+bi,L=CLB[b];if(!L||!L.length)continue;const cx=(b%CLW)*8+4,cy=Math.floor(b/CLW)*8+4;if(!inV(cx,cy,200))continue;
    for(const c of L){if(c.vine&&c.vine.md)pushM(c.vine.md,0,-1,0,c.vine.W,0);/* the cliff vine's model (06), once its bucket is built */
@@ -8491,6 +8498,12 @@ function render3D(dt){rdt=dt;
   if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
+ // Small pixel check above nearby stations with output to collect.
+ for(const p of finished){
+  const [u,v]=prj(p.x,p.y,gz(p.x,p.y)),x=Math.round(u)-4,y=Math.round(v)-(p.k==='fire'?20:29);
+  for(const border of [1,0]){
+   px.fillStyle=border?'#372617':'#ffd674';
+   for(let i=0;i<8;i++)px.fillRect(x+i-border,y+5-Math.abs(i-2)-border,1+2*border,2+2*border)}}
  if(state==='play'&&P.iT?.k==='till'&&hoeReady()&&!placing)drawTillTile(P.iT);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);
  {const el=$('pick'),hp=pickupProgress(),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||hp>0)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
@@ -8950,6 +8963,7 @@ const RECIPE_HINTS={
  "meat": "Find raw meat",
  "cfish": "Catch or collect fish",
  "cegg": "Find an egg",
+ "cake": "Find grain and berries",
  "flatbread": "Collect grain",
  "broth": "Discover meat and carry water",
  "fbroth": "Discover fish and carry water",
@@ -8971,19 +8985,20 @@ function tileHTML(r,sel,at,ready){
  if(!recShown(r))return '<button class="hs locked'+(r.id===sel?' on':'')+'" '+at+'="'+r.id+'" title="'+recipeHint(r)+'" aria-label="Locked. '+recipeHint(r)+'">'+hsIcon(RICO[r.id]||r.id)+'<i></i></button>';
  const own=oneOnly(r)&&owns(r.id),ok=!own&&(ready??(trayLimit(r)>0));
  return`<button class="hs${r.id===sel?' on':''}${ok?'':' dim'}${own?' own':''}" ${at}="${r.id}" title="${r.n}" aria-label="${r.n}${own?', made':ok?'':', missing materials'}">${hsIcon(RICO[r.id]||r.id)}</button>`}
-function bagView(){return P.bag.map((id,i)=>{const c=id&&slotLbl('bag',i,id);return`<button class="hs${i>=16?' pch':''}${id?'':' e'}${ivPick&&ivPick.w==='bag'&&ivPick.v===i?' pk':''}" data-iv="bag" data-i="${i}" title="${id?hbName(id):'Empty'}">${hsIcon(id)}${c?`<span class="n">${c}</span>`:''}${durBar(id)}</button>`}).join('')}
+function bagView(){return P.bag.map((id,i)=>{const c=id&&slotLbl('bag',i,id);return`<button class="hs${stationAccepts(id)?'':' incompatible'}${i>=16?' pch':''}${id?'':' e'}${ivPick&&ivPick.w==='bag'&&ivPick.v===i?' pk':''}" data-iv="bag" data-i="${i}" title="${id?hbName(id):'Empty'}">${hsIcon(id)}${c?`<span class="n">${c}</span>`:''}${durBar(id)}</button>`}).join('')}
 function craftSlot(el,quick,mode){if(!el?.dataset.iv)return;
  if(quick){quickMove(el);renderCraft();return}
  const w=el.dataset.iv,v=+el.dataset.i,k=ivGet(w,v);
  if(craftMode==='fire'&&ivPick?.w==='ingredient'&&ivPick.v===2){ivPick={w,v,mode};fireFuelSlot(mode);return}
+ if(isRackMode()){rackPick(w,v,k,mode);return}
  if(craftMode==='furnace'&&ivPick?.w==='ingredient'){const i=ivPick.v;ivPick={w,v,mode};forgeSlot(i,mode);return}
  trayPickItem(k,w,v,mode)}
-const fireRecipes=REC.filter(r=>stOf(r)==='fire');
+const fireRecipes=['meat','cfish','cegg','flatbread','broth','fbroth','cake','heal'].map(id=>REC.find(r=>r.id===id));
 const cookItems=new Set(fireRecipes.flatMap(r=>Object.keys(r.c)));
 function selectMeal(id){
  if(craftMode!=='fire'||!fireRecipes.some(r=>r.id===id))return;
  cSel=cSel===id?null:id;
- uiSnd('click');renderFire();craftNav(0,0)}
+ uiSnd('click');renderCraft()}
 function mealPreview(){
  const c=trayCounts(),keys=Object.keys(c),selected=fireRecipes.find(r=>r.id===cSel);
  if(selected&&!recShown(selected))return {locked:selected,hint:recipeHint(selected)};
@@ -9000,19 +9015,24 @@ function renderFire(){
  const f=CFIRE||{},C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const target=ivPick?.w==='ingredient'?ivPick.v:-1,food=ivPick?.food;
  const prompt=guide?hint:target===2?'Choose logs or ancient logs.':isFireLog(food)?'Place logs in the fuel slot.':food?'Choose a slot for '+(NAMES[food]||TNAME[food])+'.':target>=0?'Choose an ingredient for slot '+(target+1)+'.':hint;
+ const cooking=!!(meal&&lit),n=meal?trayLimit(meal):0;
+ const hintText=locked?hint:meal&&!lit?'Add fuel':meal?COOKT[meal.id]+'s each. Tap to cook'+(n>1?' or hold for all.':'.'):prompt;
+ const name=guide?.n||(locked?'Locked':'Meal preview');
+ const label=guide?'Cook '+name+' (hold for all)':'Choose ingredients';
  const slots=traySlots(guide,2);
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal',r===meal)).join('');
- $('cDet').innerHTML=`<div class="prep">
-  <div class="inputs">${slots}<span aria-hidden="true">&#8594;</span>${slotI(guide?.id,meal?trayLimit(meal):0,guide?meal?'':' dim':' e')}</div>
-  <div class="cookHint" aria-live="polite"><strong>${guide?.n||(locked?'Locked':'Meal preview')}</strong>${locked?hint:meal&&!lit?'Place logs in the fuel slot.':prompt}</div>
+ $('cDet').innerHTML=`<div class="prep cookPrep">
+  <div class="inputs">${slots}<span aria-hidden="true">&#8594;</span>
+   <button class="hs res ${cooking?'ok':'dim'}" data-result="1" title="${label}" aria-label="${label}" ${cooking?'':'disabled'}>${guide?hsIcon(guide.id):''}${n?'<span class="n">'+n+'</span>':''}</button></div>
+  <div class="cookHint" aria-live="polite"><strong>${name}</strong>${hintText}</div>
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
-  ${batchButtons('Cook',meal&&lit?trayLimit(meal):0)}
- </div><div class="hearth">
-  <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div>
-  <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel slot, ${f.fuelN||0} logs waiting">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
-   <span>${f.fuelN?NAMES[f.fuelKind]+' (tap to withdraw)':'Logs or ancient logs'}</span></div>
-  <div class="cooking">${slotI(C[0],0,C.length?'':' e')}<div class="fb"><p>${C.length?(lit?'Cooking':'Paused')+(C.length>1?' ('+C.length+')':''):'Nothing cooking'}</p><i class="pb"><b style="width:${cookPct()}%"></b></i></div></div>
-  <button class="sq" data-take="1" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0])+'Take ('+D.length+')':'Nothing ready'}</button>
+ </div><div class="hearth cookHearth">
+  <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
+   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div></div>
+  <div class="dish cooking"><span class="hs ${C.length?'':'e'}">${C.length?hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i>':''}</span>
+   <span>${C.length?(lit?'Cooking':'Paused')+' ('+C.length+')':'Cooking'}</span></div>
+  <div class="dish readyFood"><button class="hs ${D.length?'res ok':'e'}" data-take="1" aria-label="Collect cooked food" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0])+'<span class="n">'+D.length+'</span>':''}</button>
+   <span>${D.length?'Ready':'Finished'}</span></div>
  </div>`;
  fuelLoop.sig=fireSig(CFIRE);tipRefresh()}
 function recipeHint(r){
@@ -9037,12 +9057,14 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
-function renderCraft(){$('craftBagTitle').innerHTML='Bag'+quantityBar();const bench=craftMode==='bench';$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
+function renderCraft(){$('craftBagTitle').innerHTML='Bag'+quantityBar();const bench=craftMode==='bench';$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench&&!isRackMode());$('cBag').innerHTML=bagView();
+ for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
   $('cRec').innerHTML=list.map(r=>tileHTML(r,cSel,'data-id')).join('')+RCAT.map(([g,n],i)=>`<button class="sq tab${i===cTab?' on':''}" data-t="${i}" role="tab" aria-selected="${i===cTab}">${n}</button>`).join('');
   const selected=REC.find(q=>q.id===cSel);
   $('cDet').innerHTML='<div class="bc">'+recipePanel(selected,false)+'</div>'}
+ else if(isRackMode()){renderRack();fuelLoop()}
  else if(craftMode==='furnace'){renderForge();fuelLoop()}
  else{$('cdLbl').innerHTML='<span>Recipes</span><span>Campfire</span>';renderFire();fuelLoop()}
  if(state==='craft')craftNav(0,0);requestAnimationFrame(tipRefresh)}
@@ -9054,13 +9076,17 @@ function fuelLabel(f){
 const fuelPct=()=>CFIRE?Math.max(0,Math.min(100,CFIRE.fuel/FMAX*100)):0;
 function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
   /* Advance the open station while simulation is paused. Guests receive host snapshots. */
-  {const tn=performance.now(),e=Math.min(.5,(tn-(fuelLoop.tl||tn))/1000);fuelLoop.tl=tn;const f=CFIRE;if(!netMirr()&&f?.k==='furnace')forgeTick(f,e);else if(!netMirr()&&f&&f.fuel>0&&e>0){burnFire(f,e)}}
+  {const tn=performance.now(),e=Math.min(.5,(tn-(fuelLoop.tl||tn))/1000);fuelLoop.tl=tn;const f=CFIRE;if(isRackMode()){
+    if(!netMirr()&&e>0)advanceRack(f,e);
+    if(fuelLoop.sig!==rackSig(f)){renderRack();craftNav(0,0)}else rackProgress();
+    setTimeout(t,250);return}
+   if(!netMirr()&&f?.k==='furnace')forgeTick(f,e);else if(!netMirr()&&f&&f.fuel>0&&e>0){burnFire(f,e)}}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();tipRefresh();craftNav(0,0)}setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
   const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct()+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();craftNav(0,0)}
-  const pb=document.querySelector('#cDet .pb b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.tl=0;t()}
+  const pb=document.querySelector('#cDet .cooking .db b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.tl=0;t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const logFuel=k=>k==='alog'?90:45;
 const isFireLog=k=>k==='log'||k==='alog';
@@ -9181,7 +9207,7 @@ function refundWall(k){for(const [id,n] of Object.entries(WREF[k]))give(id,n)}
 function doPlace(){if(!placing)return;const id=placing.id,kid='k'+id;if(!(P.inv[kid]>0)){endPlace();return}
  const s=placeSpot();if(!placeOk(s)){toast('Blocked');P.cd=.3;return}
  logEv('placed '+id);P.inv[kid]--;jrSee('b:'+id);{const D=DID();if(id==='bench')D.bench=1;if(id==='fire')D.fire=1;if(id==='lean'||id==='tent'){D.shelter=1;feat('shelter')}if(id==='tent')D.tent=1;if(WALL[id]){featAdd('walls');D.wall=1;if(id==='spike')D.spikes=(D.spikes|0)+1;if(id==='logw')D.logw=1}}nSnd('place_build',.55);P.cd=.35;
- const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fur:0,lth:0,tt:0}:id==='furnace'?{k:'furnace',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
+ const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fur:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
  if(s.swap&&hasProp(s.swap)){const sk=s.swap.k;delProp(s.swap);refundWall(sk)}
  if(id==='fire'&&p.fuel>0)DID().lit=1;
  if(WALL[id]){
@@ -9206,7 +9232,7 @@ function show(id){slotTip(null);const OVS=['title','dead','pause','testItems','c
     stays on screen meanwhile, so the swap happens in one frame: no bare panel, and no empty frame between menus */
  if(id&&window.wallReady){const ov=$(id),w=wallReady(ov);if(w){ov.classList.add('veil');const held=prev.map(s=>$(s));held.forEach(e=>e.classList.add('hold'));
   let fin=0;const done=()=>{if(fin++)return;ov.classList.remove('veil');held.forEach(e=>e.classList.remove('hold'))};w.then(done,done);setTimeout(done,500)}}}
-function openCraft(mode='bench',fire){if(state!=='play')return;if(mode==='bench'&&atBench()){DID().bench=1;discover()}craftMode=mode;cSel=null;resetTray();CFIRE=mode!=='bench'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
+function openCraft(mode='bench',fire){if(state!=='play')return;mealQuantity=false;if(mode==='bench'&&atBench()){DID().bench=1;discover()}craftMode=mode;cSel=null;resetTray();CFIRE=mode!=='bench'?fire||nearCamp(P.x,P.y,2.4):null;logEv('opened '+mode);state='craft';UNAV.scr='';document.body.classList.add('bagopen');hbSync();renderCraft();show('craft');craftNav(0,0)}
 function closeCraft(){if(state!=='craft')return;state='play';resetTray();dragOff();CFIRE=null;document.body.classList.remove('bagopen');show(null);hudC.hb=null;
  updInv();
  /* the last kit you made goes in your hand as you leave, ready to place */
@@ -9241,44 +9267,22 @@ const holdDown=()=>!!(keys.KeyF||GP.act||actHeld||mouseL);
 /* basket, tanning rack and lean-to: a tap uses it, holding the button picks it up (like packing up the raft) */
 function basketHold(dt){if(!BH)return;const p=BH.p,k=BH.k||'basket',by=state==='play'&&P.alive&&!placing&&hasProp(p)&&P.iT&&P.iT.k===k&&P.iT.p===p;
  if(!by){BH=null;return}
- if(!holdDown()){if(!BH.done){if(k==='basket'){faceTo(p);lidOpen(p)}else if(k==='rack'||k==='furnace')stationTap(p);else if(k==='trap')trapTap(p);else if(k==='dry')dryTap(p);else if(k==='seat')sitDown(p);else if(k==='cairn')nameCairn(p);else if(k==='nbox')nboxTap(p);else if(k==='fwp')fwpTap(p);else if(k==='rain')rainTap(p);else if(k==='bench')openCraft('bench');else if(k==='fire')fireTap(p);else useLean(p)}BH=null;return}
+ if(!holdDown()){if(!BH.done){if(k==='basket'){faceTo(p);lidOpen(p)}else if(k==='rack'||k==='dry'||k==='furnace')stationTap(p);else if(k==='trap')trapTap(p);else if(k==='seat')sitDown(p);else if(k==='cairn')nameCairn(p);else if(k==='nbox')nboxTap(p);else if(k==='fwp')fwpTap(p);else if(k==='rain')rainTap(p);else if(k==='bench')openCraft('bench');else if(k==='fire')fireTap(p);else useLean(p)}BH=null;return}
  if(BH.done)return;BH.t+=dt;if(BH.t>=HOLD_T){BH.done=1;P.holdLock=1;if(k==='basket')takeBasket(p);else takeKit(p,k)}}
 /* picking up a rack or lean-to: back to a kit in your pack; anything on the rack comes with it */
 // Local and guest actions use the same station transaction. Only the host advances timers.
 function stationSpend(p,op,a,inv){
- if(p.k==='rack'){
-  if(op==='leather'&&p.lth>0&&a.space>0){
-   const n=Math.min(p.lth,a.space);p.lth-=n;return {leather:n}}
-  if(op==='tan'&&['hide','fur'].includes(a.k)){
-   const n=Math.min(inv[a.k]|0,8-(p.hides|0)-(p.fur|0));
-   if(n<=0)return;
-   const field=a.k==='hide'?'hides':'fur';p[field]=(p[field]||0)+n;return {[a.k]:-n}}}
+ if(p.k==='rack'||p.k==='dry')return rackSpend(p,op,a,inv);
  if(p.k==='furnace')return forgeSpend(p,op,a,inv)}
 function stationResult(op){
  if(op==='leather')DID().leather=1;
  if(op==='ingot')DID().smelt=1;
 
- if(op==='tan')toast('Curing on the rack')}
-function stationTap(p){
- faceTo(p);P.cd=.35;
- if(p.k==='furnace'){openCraft('furnace',p);return}
- const op=p.lth?'leather':'tan';
- const a={k:P.inv.hide?'hide':'fur',space:room(op)};
- if(op==='leather'&&!a.space){packFull();return}
-
- if(op==='tan'&&!P.inv[a.k]){toast('Bring raw hide or fur');return}
- grab(()=>{
-  if(!hasProp(p))return;
-  a.space=room(op);
-  if(netClaim(op,p,a))return;
-  const delta=stationSpend(p,op,a,P.inv);
-  if(!delta){toast('Station full or unavailable');return}
-  netDirty(p);stationResult(op);
-  for(const [k,n] of Object.entries(delta))if(n>0)give(k,n);else P.inv[k]+=n;
-  pickSnd();updInv()},p)}
+ if(op==='tan')uiSnd('click')}
+function stationTap(p){faceTo(p);P.cd=.35;openCraft(p.k,p)}
 function trapTap(t){faceTo(t);const n=Math.min(t.fish|0,room('fish'));if(!(t.fish>0)){toast('Nothing in the trap yet');P.cd=.3;return}if(n<1){packFull();return}
  grab(()=>{t.fish-=n;give('fish',n);DID().fished=(DID().fished||0)+n;pickSnd();burst(t.x,t.y,'#d8f6ff',6,3,1.2)},t)}
-/* Tap to collect or cook. Hold to pack up the fire. The save format supports
+/* Tap to open cooking. Hold to pack up the fire. The save format supports
    arrays of primitives, so each kit carries a snapshot string. Cooking pauses in transit.
    As with other stacked items, packed kits share a count. Place the last packed one first. */
 function fireRecord(f){return JSON.stringify([Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[],f.fuelKind,f.fuelN])}
@@ -9288,12 +9292,23 @@ function unpackFire(){
  if(!record)return{fuel:100}; // newly crafted kit
  const [fuel,ckT,ck,dn,fuelKind,fuelN]=JSON.parse(record);
  return {fuel,ckT,ck,dn,...(fuelN?{fuelKind,fuelN}:{})}}
-function movePackedFires(from,to,n){
- if(!n||!from.packedFires?.length)return;
- (to.packedFires??=[]).push(...from.packedFires.splice(-n))}
-function fireTap(f){faceTo(f);if(f.dn&&f.dn.length){fireTake(f);P.cd=.3;return}openCraft('fire',f)}
-/* the cooking: the fire cooks what's on it one piece at a time while it burns (it pauses when the fire is out);
-   cooked food waits on the fire (f.dn) until you take it: tap the fire, or the ready slot in its panel */
+const packedKey={kfire:'packedFires',krack:'packedRacks',kdry:'packedDry',kfurnace:'packedFurnaces'};
+const stationFields={rack:['hides','fur','tt','curing','lth'],dry:['hang','dm','df'],furnace:['ore','logs','alogs','embers','smeltT','ready']};
+function stationRecord(p){
+ const data={};for(const field of stationFields[p.k])data[field]=p[field];
+ return JSON.stringify(data)}
+function unpackStation(k){
+ const record=P[packedKey['k'+k]]?.pop();
+ if(!record)return {};
+ const data=JSON.parse(record),out={};
+ for(const field of stationFields[k])if(data[field]!=null)out[field]=data[field];
+ return out}
+function movePacked(id,from,to,n){
+ const key=packedKey[id];
+ if(!key||!n||!from[key]?.length)return;
+ (to[key]??=[]).push(...from[key].splice(-n))}
+function fireTap(f){faceTo(f);openCraft('fire',f)}
+/* Cook one dish at a time while lit. Completed food waits in the output slot. */
 function cookTick(f,dt,quiet){if(!(f.ck&&f.ck.length)||!(f.fuel>0))return;f.ckT=(f.ckT||0)+dt;
  while(f.ck.length&&f.ckT>=(COOKT[f.ck[0]]||10)){f.ckT-=COOKT[f.ck[0]]||10;const id=f.ck.shift();(f.dn=f.dn||[]).push(id);if(!quiet)cookDone(f,id)}if(!f.ck.length)f.ckT=0}
 function cookDone(f,id){if(NET.role==='host')netDirty(f);puff(f.x,f.y,'smoke',8);if(!P||state==='title')return;const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<9){ftext(f.x,f.y,NAMES[id]+' ready','#ffd27a');if(q<6)nSnd(lookK('cooking_done'),.45)}}
@@ -9337,9 +9352,7 @@ function kitContents(p){
  if(p.k==='torch')return {[torchPickup(p)]:1};
  const items={[p.tent?'ktent':'k'+p.k]:1};
  function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
- put('hide',p.hides);put('fur',p.fur);put('leather',p.lth);put('fish',p.fish);
- for(const h of p.hang||[])put(h.k,1);
- put('jerky',p.dm);put('dfish',p.df);
+ put('fish',p.fish);
  if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
  if(p.k==='nbox'){put('cmpegg',p.inc?1:0);put('egg',p.eggs)}
  return items}
@@ -9349,27 +9362,22 @@ function kitFits(items){
  return free>=0}
 /* drying rack and rain catcher */
 function nestAlarm(n){const m=n.mom;if(live(m)&&near2(m,n)<10){if(m.k==='para')paraAlarm(m,null);else if(m.k==='compy'){/* the whole pack turns on you */for(const o of dinos)if(o.g===m.g&&live(o)&&!o.tame){o.mad=10;o.calm=0;o.bored=0;if(o.goal==='flee')setG(o,null)}vox(m,'C',24)}else{m.mad=Math.max(m.mad,10);m.calm=0;if(m.k==='stego')m.prov=12;if(CALL[m.k])sfxAt(CALL[m.k][0],m.x,m.y,CALL[m.k][1])}}}
-function dryTap(r){faceTo(r);const dm=r.dm|0,df=r.df|0;
- if(dm+df){grab(()=>{if(!hasProp(r)||netClaim('dry',r,{a:room('jerky'),b:room('dfish')}))return;const a=Math.min(r.dm|0,room('jerky'));if(a>0){r.dm-=a;give('jerky',a)}const b=Math.min(r.df|0,room('dfish'));if(b>0){r.df-=b;give('dfish',b)}if(a+b<1){packFull();return}netDirty(r);pickSnd()},r);return}
- const hs=held(),k=hs==='fish'&&P.inv.fish>0?'fish':P.inv.raw>0?'raw':P.inv.fish>0?'fish':null;if(!r.hang)r.hang=[];
- if(!k){toast(r.hang.length?'Still drying':'Hang raw meat or raw fish here to dry');P.cd=.3;return}
- const n=Math.min(P.inv[k],DRY_N-r.hang.length);if(n<1){toast('The rack is full');P.cd=.4;return}
- grab(()=>{if(!hasProp(r)||netClaim('hang',r,{k,n})||P.inv[k]<n||r.hang.length+n>DRY_N)return;P.inv[k]-=n;for(let i=0;i<n;i++)r.hang.push({k,t:0});netDirty(r);hbSync();updInv();pickSnd();toast(`Hung ${n} ${k==='raw'?'meat':'fish'} to dry`)},r)}
 function rainTap(r){faceTo(r);const n=Math.floor(r.w||0);if(n<1){toast('Empty: it fills when it rains');P.cd=.3;return}
  if(held()==='flask'&&(P.flaskW||0)<FCAP()){grab(()=>{const m=Math.min(Math.floor(r.w||0),FCAP()-(P.flaskW||0));r.w-=m;P.flaskW=(P.flaskW||0)+m;pSnd('fill');ftext(P.x,P.y,P.flaskW>=FCAP()?'Waterskin full':'Waterskin filled','#bfe8ff');hudC.hb=null;updInv()},r);return}
  grab(()=>{r.w-=1;drinkWater();DID().drink=1;pSnd('player_drinking');},r)}
 function takeKit(p,k){
  function canPack(){
   if(!hasProp(p))return false;
-  if(k==='furnace'&&forgeBusy(p)){toast('Empty the furnace before packing up');return false}
+  if(CFIRE===p&&NET.claim)return false;
   if(!kitFits(kitContents(p))){packFull();return false}
   return true}
  if(!canPack())return;
- faceTo(p);if((k==='fire'||k==='furnace')&&state==='craft')closeCraft();
+ faceTo(p);if(CFIRE===p&&state==='craft')closeCraft();
  grab(()=>{
   if(!canPack())return;
   const contents=kitContents(p);if(netClaim('kit',p,{contents}))return;
   if(k==='fire')packFire(p);
+  else if(stationFields[k])(P[packedKey['k'+k]]??=[]).push(stationRecord(p));
   delProp(p);if(contents.leather)DID().leather=1;
   for(const [id,n] of Object.entries(contents))give(id,n);
   if(P.sit===p)P.sit=null;nSnd('basket_pickup',.55);burst(p.x,p.y,'#a8875a',8,5);logEv('picked up '+(p.tent?'tent':k))},p)}
@@ -9385,17 +9393,17 @@ function lidTick(dt){for(const p of LIDS){p.lid=Math.max(0,Math.min(1,(p.lid||0)
   else if(p.lidV<0&&p.lid<=0){p.lidV=0;LIDS.delete(p)}}}
 function getBox(p){if(!p.box){p.box=Array(20).fill(null);if(p.bx)p.bx.split(',').forEach((t,i)=>{
  if(t&&i<20){const[a,b,c,d]=t.split('*');const e=p.box[i]={id:a,n:+b||1,u:c!=null&&c!==''?+c:null};
-  if(a==='kfire'&&d)e.packedFires=d.split(':').map(decodeURIComponent)}})}return p.box}
+  if(packedKey[a]&&d)e[packedKey[a]]=d.split(':').map(decodeURIComponent)}})}return p.box}
 function saveBox(p){p.bx=getBox(p).map(e=>{
  if(!e)return'';
- const extra=e.packedFires?.length?'**'+e.packedFires.map(encodeURIComponent).join(':'):e.u!=null?'*'+e.u:'';
+ const records=e[packedKey[e.id]],extra=records?.length?'**'+records.map(encodeURIComponent).join(':'):e.u!=null?'*'+e.u:'';
  return e.id+'*'+e.n+extra}).join(',').replace(/,+$/,'')}
 /* out of a pack slot: the whole stack (or tool) in it. Bare hands and the raft can't be stored */
 function packTake(w,i){const id=ivGet(w,i);if(!id||id==='hand'||id==='raft')return null;let e;
  if(id==='flask'){e={id,n:P.flask|0||1,u:P.flaskW||0};P.flask=0;P.flaskW=0}
  else if(id==='map'){e={id,n:1,u:null};P.map=0}
  else if(TOOLS[id]){e={id,n:P[id]|0||1,u:durOf(id)};P[id]=0;if(P.dur)delete P.dur[id];if(P.tool===id)P.tool='fist'}
- else{const n=WEAR[id]?P.inv[id]|0:slotN(w,i);if(!n)return null;e={id,n,u:null};if(id==='kfire')movePackedFires(P,e,n);P.inv[id]-=n}
+ else{const n=WEAR[id]?P.inv[id]|0:slotN(w,i);if(!n)return null;e={id,n,u:null};movePacked(id,P,e,n);P.inv[id]-=n}
  ivSet(w,i,null);return e}
 /* into an empty pack slot; gives back what didn't go in (a second axe when you have one, say) */
 function packPut(w,i,e){const id=e.id;
@@ -9403,17 +9411,17 @@ function packPut(w,i,e){const id=e.id;
  if(TOOLS[id]&&P[id]){P[id]+=e.n||1;return null}
  if(id==='flask'&&P.flask){P.flask+=e.n||1;P.flaskW=Math.min(FCAP(),(P.flaskW||0)+(e.u||0));return null}
  if(id==='flask'||id==='map'||TOOLS[id]){if(id==='flask'?P.flask:P[id])return e;P[id]=TOOLS[id]||id==='flask'?e.n||1:1;if(id==='flask')P.flaskW=e.u||0;else if(TOOLS[id]&&e.u!=null){P.dur=P.dur||{};P.dur[id]=e.u}ivSet(w,i,id);return null}
- const a=Math.min(e.n,STACK);if(id==='kfire')movePackedFires(e,P,a);ivSet(w,i,id);P.inv[id]=(P.inv[id]||0)+a;e.n-=a;return e.n>0?e:null}
+ const a=Math.min(e.n,STACK);movePacked(id,e,P,a);ivSet(w,i,id);P.inv[id]=(P.inv[id]||0)+a;e.n-=a;return e.n>0?e:null}
 const isPack=w=>w==='hb'||w==='bag';
 function boxMove(k,w,i){if(!BOX||!netBoxReady(BOX))return;const B=getBox(BOX);if(k.w==='box'&&!B[k.v])return;let ok=true;
- if(k.w==='box'&&w==='box'){const a=B[k.v],b=B[i];if(b&&a&&b.id===a.id&&!solo(a.id)){const m=Math.min(a.n,STACK-b.n);if(a.id==='kfire')movePackedFires(a,b,m);b.n+=m;a.n-=m;if(!a.n)B[k.v]=null}else{B[k.v]=b;B[i]=a}}
+ if(k.w==='box'&&w==='box'){const a=B[k.v],b=B[i];if(b&&a&&b.id===a.id&&!solo(a.id)){const m=Math.min(a.n,STACK-b.n);movePacked(a.id,a,b,m);b.n+=m;a.n-=m;if(!a.n)B[k.v]=null}else{B[k.v]=b;B[i]=a}}
  else if(isPack(k.w)){const e=packTake(k.w,k.v);if(!e)ok=false;else{const b=B[i];
   if(!b)B[i]=e;
-  else if(b.id===e.id&&!solo(e.id)){const m=Math.min(e.n,STACK-b.n);if(e.id==='kfire')movePackedFires(e,b,m);b.n+=m;e.n-=m;if(e.n)packPut(k.w,k.v,e)}
+  else if(b.id===e.id&&!solo(e.id)){const m=Math.min(e.n,STACK-b.n);movePacked(e.id,e,b,m);b.n+=m;e.n-=m;if(e.n)packPut(k.w,k.v,e)}
   else{B[i]=e;if(packPut(k.w,k.v,b)){B[i]=b;packPut(k.w,k.v,e);ok=false}}}}
  else{const b=B[k.v];if(w==='hb'&&i===0)ok=false;else{const cur=ivGet(w,i);
   if(!cur)B[k.v]=packPut(w,i,b);
-  else if(cur===b.id&&!solo(cur)){const m=Math.min(b.n,room(cur));if(cur==='kfire')movePackedFires(b,P,m);P.inv[cur]+=m;b.n-=m;if(!b.n)B[k.v]=null;if(!m)ok=false}
+  else if(cur===b.id&&!solo(cur)){const m=Math.min(b.n,room(cur));movePacked(cur,b,P,m);P.inv[cur]+=m;b.n-=m;if(!b.n)B[k.v]=null;if(!m)ok=false}
   else{const e=packTake(w,i);if(!e)ok=false;else if(packPut(w,i,b)){packPut(w,i,e);ok=false}else B[k.v]=e}}}
  saveBox(BOX);netBoxSave(BOX);sfx(ok?'craft':'chop',ok?1:.3)}
 const durBarF=f=>f>=1?'':`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.2?'#ffd25e':'#ff5a46'}"></i></span>`;
@@ -9614,12 +9622,15 @@ function start(test=false){
 function sfx(){}
 /* ----
 ------ manual crafting and shared stack controls ------ */
-let stackMode='all';
+let stackMode='all',mealQuantity=false;
+const isRackMode=()=>state==='craft'&&(craftMode==='rack'||craftMode==='dry');
+const guidedMeal=()=>state==='craft'&&craftMode==='fire'&&!mealQuantity?fireRecipes.find(r=>r.id===cSel&&recShown(r)):null;
 const stackAmount=(n,mode=stackMode)=>mode==='one'?Math.min(n,1):mode==='half'?Math.ceil(n/2):n;
 function quantityBar(){
  return '<span class="qty">'+[['one','1'],['half','Half'],['all','All']].map(([id,label])=>
-  '<button class="sq" data-qty="'+id+'" aria-pressed="'+(stackMode===id)+'">'+label+'</button>').join('')+'</span>'}
+  '<button class="sq" data-qty="'+id+'" aria-pressed="'+(!guidedMeal()&&stackMode===id)+'">'+label+'</button>').join('')+'</span>'}
 function setQuantity(mode){
+ if(state==='craft'&&craftMode==='fire')mealQuantity=true;
  stackMode=mode;if(ivPick)delete ivPick.mode;
  for(const b of document.querySelectorAll('[data-qty]'))b.setAttribute('aria-pressed',b.dataset.qty===mode)}
 // Split and merge stackable items. Leave equipment and whole-slot swaps
@@ -9637,8 +9648,8 @@ function splitMove(src,w,i,mode){
  if(!n)return true;
  const j=(area,v)=>area==='hb'?v:P.slots.length+v;
  const dest=toBox?(b||{id,n:0}):P;
- if(id==='kfire'&&fromBox!==toBox)movePackedFires(fromBox?a:P,dest,n);
- if(id==='kfire'&&fromBox&&toBox)movePackedFires(a,dest,n);
+ if(fromBox!==toBox)movePacked(id,fromBox?a:P,dest,n);
+ if(fromBox&&toBox)movePacked(id,a,dest,n);
  if(fromBox){a.n-=n;if(!a.n)getBox(BOX)[src.v]=null}
  else{
   SC.n[j(src.w,src.v)]=count-n;
@@ -9770,6 +9781,8 @@ function putTray(k,i,source={},amount,quiet=false){
  const old=ingredients[i],same=old?.k===key;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
  const stack=k==='water'||!source.w?available:Math.min(available,freeStack(source.w,source.v,k));
+ const required=fire&&!source.mode&&guidedMeal()?.c[k];
+ if(required&&amount==null)amount=Math.max(1,required-(trayCounts()[k]||0));
  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-(same?old.n:0));
  if(!(n>0)){toast('No more room or materials');return}
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
@@ -9779,10 +9792,11 @@ function putTray(k,i,source={},amount,quiet=false){
  return n}
 function finishPlacement(k,source){
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0?{...source,food:k,carry:true}:null;
+ ivPick=left>0&&!(guidedMeal()?.c[k]<=trayCounts()[k])?{...source,food:k,carry:true}:null;
  matchTray();uiSnd('click');trayRefresh()}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
+ if(isRackMode()){rackDistribute(source,indices,mode);return}
  if(state==='craft'&&craftMode==='furnace'){ivPick=source;forgeSlot(indices.at(-1),mode);return}
  const id=ivGet(source.w,source.v),k=id==='flask'?'water':id;
  if(!k)return;
@@ -9800,6 +9814,7 @@ function distributeTray(source,indices,mode){
   if(n)placed+=putTray(k,i,source,n,true)||0});
  if(placed)finishPlacement(k,source)}
 function tapIngredient(i,mode){
+ if(isRackMode()){rackSlot(i,mode);return}
  if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){forgeSlot(i,mode);return}
  if(ivPick&&isPack(ivPick.w)){
@@ -9822,8 +9837,6 @@ function traySlots(r,n){
   const count=(e?.n||0)+(need?'/'+need:'');
   const label=(e?'Remove ':'Place ')+(k?NAMES[icon]||TNAME[icon]:'ingredient')+(e?' from':' in')+' slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
   return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
-function batchButtons(verb,n,attr='batch',out=1){
- return '<div class="batch">'+[1,0].map(one=>'<button class="sq" data-'+attr+'="'+(one?'one':'all')+'" '+(n?'':'disabled')+'>'+verb+(one?' 1':' All'+(n?' ('+(n*out)+')':''))+'</button>').join('')+'</div>'}
 function recipePanel(r,hand){
  const known=r&&recShown(r),n=known?batchLimit(r):0;
  const label=known?'Craft '+r.n+(n?' (hold for all)':''):'Locked';
@@ -9916,6 +9929,134 @@ function renderForge(){
  (p.ready?hsIcon('ingot')+'<span class="n">'+p.ready+'</span>':'')+'</button>Ready '+(p.ready|0)+' / 30</div>'+
  '<div>Tap the output to collect.</div></div>';
  fuelLoop.sig=fireSig(p)}
+/* ----
+------ rack controls and processing ------ */
+const tanCount=r=>(r.hides|0)+(r.fur|0);
+const tanKind=r=>r.curing==='fur'&&r.fur?'fur':r.hides?'hide':r.fur?'fur':null;
+const dryField={jerky:'dm',dfish:'df'};
+// Old saves store a compact list. Assign stable positions before a piece finishes.
+function dryingSlots(r){
+ const slots=Array(DRY_N).fill(null);
+ for(const h of r.hang||[]){
+  if(!Number.isInteger(h.i)||h.i<0||h.i>=DRY_N||slots[h.i])h.i=slots.indexOf(null);
+  if(h.i>=0)slots[h.i]=h}
+ return slots}
+function advanceRack(r,dt){
+ if(r.k==='dry'){
+  if(!r.hang?.length)return;
+  if(r.hang.some(h=>h.i==null))dryingSlots(r);
+  for(let i=r.hang.length-1;i>=0;i--){
+   const h=r.hang[i];h.t+=dt;
+   if(h.t<DRY_T)continue;
+   const key=h.k==='raw'?'dm':'df';
+   r[key]=(r[key]|0)+1;r.hang.splice(i,1);netDirty(r)}
+ }else if(tanCount(r)){
+  r.tt=(r.tt||0)+dt;
+  while(r.tt>=TAN_T&&tanCount(r)){
+   r.tt-=TAN_T;r[tanKind(r)==='hide'?'hides':'fur']--;r.curing=null;
+   r.lth=(r.lth||0)+1;netDirty(r)}
+  if(!tanCount(r))r.tt=0}}
+function rackSpend(r,op,a,inv){
+ const {k,n}=a;
+ if(!Number.isInteger(n)||n<1||n>STACK)return;
+ if(r.k==='rack'){
+  if(op==='leather'&&r.lth>=n&&a.space>=n){r.lth-=n;return {leather:n}}
+  if(k!=='hide'&&k!=='fur')return;
+  const field=k==='hide'?'hides':'fur';
+  if(op==='tan'&&inv[k]>=n&&tanCount(r)+n<=8){
+   r.curing=tanKind(r)||k;r[field]=(r[field]|0)+n;return {[k]:-n}}
+  if(op==='untan'&&r[field]>=n&&a.space>=n){
+   if(tanKind(r)===k&&n===r[field]){r.tt=0;r.curing=null}
+   r[field]-=n;return {[k]:n}}
+ }else if(r.k==='dry'){
+  const slots=dryingSlots(r);
+  if(op==='dry'&&(k==='jerky'||k==='dfish')&&r[dryField[k]]>=n&&a.space>=n){
+   r[dryField[k]]-=n;return {[k]:n}}
+  if(k!=='raw'&&k!=='fish')return;
+  if(op==='hang'&&inv[k]>=n){
+   const target=a.slots;
+   if(!Array.isArray(target)||target.length!==n||new Set(target).size!==n||
+    target.some(i=>!Number.isInteger(i)||slots[i]!==null))return;
+   for(const i of target)(r.hang??=[]).push({k,i,t:0});
+   return {[k]:-n}}
+  if(op==='unhang'&&n===1&&a.space>=1&&Number.isInteger(a.i)&&slots[a.i]?.k===k){
+   r.hang.splice(r.hang.indexOf(slots[a.i]),1);return {[k]:1}}}}
+function rackAction(op,a){
+ const r=CFIRE;
+ if(!isRackMode()||!r||!hasProp(r))return;
+ ivPick=null;
+ if(netClaim(op,r,a)){updInv();return}
+ const delta=rackSpend(r,op,a,P.inv);
+ if(!delta){toast('Check the rack and bag space');updInv();return}
+ netDirty(r);stationResult(op);
+ for(const [k,n] of Object.entries(delta))if(n>0)give(k,n);else P.inv[k]+=n;
+ pickSnd();updInv()}
+function rackCollect(k){
+ const count=k==='leather'?CFIRE.lth:CFIRE[dryField[k]],space=room(k);
+ if(!space){packFull();return}
+ if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,STACK),space})}
+function rackPick(w,v,k,mode){
+ if(!k)return;
+ if(!stationAccepts(k)){ivPick=null;trayRefresh();return}
+ const target=ivPick?.w==='ingredient'?ivPick.v:null;
+ ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,mode};
+ if(target!=null)rackSlot(target,mode);else trayRefresh()}
+function rackDistribute(source,indices,mode){
+ const r=CFIRE,k=ivGet(source.w,source.v),i=indices.at(-1);
+ const amount=stackAmount(slotN(source.w,source.v),mode||source.mode);
+ if(!amount||!stationAccepts(k)){toast(r.k==='dry'?'Choose meat or fish':'Choose hide or fur');return}
+ if(r.k==='rack'){
+  if(k!==(i?'fur':'hide')){toast('Use the matching slot');return}
+  const n=Math.min(amount,8-tanCount(r));
+  if(n>0)rackAction('tan',{k,n});else toast('Rack full');
+  return}
+ const free=dryingSlots(r),targets=[...new Set(indices)].filter(j=>free[j]===null);
+ if(!targets.length){toast('Choose an empty hook');return}
+ if(indices.length===1)for(let d=1;d<DRY_N;d++){
+  const j=(i+d)%DRY_N;if(!free[j])targets.push(j)}
+ const slots=targets.slice(0,amount);
+ rackAction('hang',{k,n:slots.length,slots})}
+function rackSlot(i,mode){
+ if(ivPick&&isPack(ivPick.w)){rackDistribute(ivPick,[i],mode);return}
+ const r=CFIRE,dry=r.k==='dry',entry=dry?dryingSlots(r)[i]:null;
+ const k=dry?entry?.k:i?'fur':'hide',count=dry?+!!entry:(i?r.fur:r.hides)|0;
+ if(!count){
+  ivPick=ivPick?.w==='ingredient'&&ivPick.v===i?null:{w:'ingredient',v:i};trayRefresh();return}
+ const space=room(k);if(!space){packFull();return}
+ rackAction(dry?'unhang':'untan',{k,i,n:Math.min(space,stackAmount(count,mode)),space})}
+function stationAccepts(k){
+ if(!k||state!=='craft'||craftMode==='bench')return true;
+ if(craftMode==='rack')return k==='hide'||k==='fur';
+ if(craftMode==='dry')return k==='fish'||k==='raw';
+ if(isFireLog(k))return true;
+ if(craftMode==='furnace')return k==='miron';
+ const guide=fireRecipes.find(r=>r.id===cSel&&recShown(r)),id=k==='flask'?'water':k;
+ return guide?!!guide.c[id]:cookItems.has(id)}
+function rackSig(r){
+ return r.k==='dry'?[r.dm,r.df,...dryingSlots(r).map(h=>h?.k)].join('|'):[r.hides,r.fur,r.lth,tanKind(r)].join('|')}
+function rackProgress(){
+ const r=CFIRE;
+ if(r.k==='dry'){
+  for(const h of r.hang||[]){
+   const el=$('hookTime'+h.i);if(el)el.style.width=h.t*100/DRY_T+'%'}}
+ else if(tanCount(r)){
+  $('tanTime').textContent=Math.ceil(TAN_T-(r.tt||0))+'s';
+  $('tanBar').style.width=(r.tt||0)*100/TAN_T+'%'}}
+function renderRack(){
+ const r=CFIRE,dry=r.k==='dry';
+ const input=(k,n,i,active=false)=>{
+  const title=(k?NAMES[k]:'Meat or fish')+(n?' (tap to remove)':'');
+  const picked=ivPick?.w==='ingredient'&&ivPick.v===i;
+  return '<button data-ingredient="'+i+'" class="hs traySlot'+(!n?' ghost':'')+(picked?' pk':'')+'" title="'+title+'" aria-label="'+title+'">'+
+   (k?hsIcon(k):'+')+(n&&!dry?'<span class="n">'+n+'</span>':'')+
+   (active?'<span class="db"><b id="hookTime'+i+'"></b></span>':'')+'</button>'};
+ const out=(k,n)=>'<button data-rack-out="'+k+'" class="hs res '+(n?'ok':'ghost')+'" title="'+NAMES[k]+'" aria-label="Collect '+NAMES[k]+'" '+(n?'':'disabled')+'>'+hsIcon(k)+(n?'<span class="n">'+n+'</span>':'')+'</button>';
+ $('cdLbl').textContent=dry?'Drying rack':'Tanning rack';
+ const active=tanKind(r);
+ $('cDet').innerHTML=dry?
+  '<div class="hooks">'+dryingSlots(r).map((h,i)=>input(h?.k,h?1:0,i,!!h)).join('')+'</div><div>Raw meat or fish</div><div class="rackRow">'+out('jerky',r.dm)+out('dfish',r.df)+'</div><div>Jerky &amp; dried fish</div>':
+  '<div class="rackRow">'+input('hide',r.hides,0)+input('fur',r.fur,1)+'</div><div>Hide &amp; fur ('+tanCount(r)+'/8)</div><div class="fb"><p>'+(active?NAMES[active]+' &middot; <span id="tanTime"></span>':'Curing')+'</p><i><b id="tanBar" style="width:0"></b></i></div><div class="rackRow">'+out('leather',r.lth)+'</div><div>Leather</div>';
+ fuelLoop.sig=rackSig(r);rackProgress()}
 /* ----
 ------ volume: four channels, each Off / Low / Med / High (Options), kept between visits.
    Every sound goes to a channel (effects, ambience incl. weather, music), and those into the master ---------- */
@@ -10643,14 +10784,14 @@ $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t|
  if(d.meal)selectMeal(d.meal);
  else if(d.repair)repairTool(d.repair);
  else if(d.ingredient!=null)tapIngredient(+d.ingredient);
- else if(d.batch)bulkCraft(d.batch==='all');
+ else if(d.rackOut)rackCollect(d.rackOut);
  else if(d.result&&!d.held)bulkCraft(e.shiftKey);
  else if(d.ingots){const n=Math.min(room('ingot'),CFIRE.ready);if(n)forgeAction('ingot','ingot',n);else packFull()}
  else if(d.take){if(CFIRE)fireTake(CFIRE)}
  });
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
 /* A result tap crafts one batch, a hold crafts all. */
-function hcTap(t,all=false){if(t.dataset.result){if(!t.dataset.held)bulkCraft(all);return}if(t.dataset.ingredient!=null){tapIngredient(+t.dataset.ingredient);return}if(t.dataset.batch){bulkCraft(t.dataset.batch==='all');return}if(t.dataset.hc){recipePinned=true;hcSel=t.dataset.hc;uiSnd('click');renderHandCraft()}}
+function hcTap(t,all=false){if(t.dataset.result){if(!t.dataset.held)bulkCraft(all);return}if(t.dataset.ingredient!=null){tapIngredient(+t.dataset.ingredient);return}if(t.dataset.hc){recipePinned=true;hcSel=t.dataset.hc;uiSnd('click');renderHandCraft()}}
 $('mCraft').addEventListener('click',e=>{const t=e.target.closest('[data-hc],[data-result],[data-ingredient]');if(t)hcTap(t,e.shiftKey)});
 /* turning the player: the arrows, or a drag across the portrait (an eighth of a turn every 28px) */
 $('rotL').addEventListener('click',e=>{portTurn(1);e.currentTarget.blur()});$('rotR').addEventListener('click',e=>{portTurn(-1);e.currentTarget.blur()});
@@ -11075,7 +11216,7 @@ const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
 function svPick(o,skip){const r={};for(const k in o){if(skip&&skip.has(k))continue;const v=o[k],t=typeof v;
  if(t==='number'){if(isFinite(v))r[k]=svNum(v)}else if(t==='string'||t==='boolean'||v===null)r[k]=v;
- else if(k==='hang'&&o.k==='dry'&&Array.isArray(v))r.hang=v.map(h=>({k:h.k,t:svNum(h.t)}));
+ else if(k==='hang'&&o.k==='dry'&&Array.isArray(v))r.hang=v.map(h=>({k:h.k,t:svNum(h.t),...(Number.isInteger(h.i)?{i:h.i}:{})}));
  else if(Array.isArray(v)&&v.every(x=>x===null||typeof x!=='object'))r[k]=v.map(svNum)}return r}
 const svSame=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>x===b[i]));
 /* the island's things: which generated ones changed (and how), which are gone, and what was added (built, planted) */
@@ -12239,7 +12380,7 @@ function featKill(d){const w=FTW||P.tool||'fist',k=d.k;featAdd('kills');feat('fi
  if(k==='ptero'&&/bow/.test(w))feat('sky_shot');
  if(d.apex&&(k==='rex'||k==='spino'||k==='quetz'))feat(k==='rex'?'apex_rex':k==='spino'?'apex_spino':'apex');
  const M={rex:'rex',spino:'spino',mammoth:'mammoth',saber:'saber',bronto:'bronto',terrorbird:'terror',krono:'krono'};if(M[k])feat(M[k])}
-const BONET=['bclub','bknife','bspear','baxe','bpick','bbow'],IRONT=['iclub','iknife','ispear','iaxe','ipick'],TOOLT=['club','knife','spear','axe','pick','bow','mallet','sickle','hoe','shovel',...BONET,...IRONT],MEALS=['meat','cfish','cegg','flatbread','broth','fbroth'];
+const BONET=['bclub','bknife','bspear','baxe','bpick','bbow'],IRONT=['iclub','iknife','ispear','iaxe','ipick'],TOOLT=['club','knife','spear','axe','pick','bow','mallet','sickle','hoe','shovel',...BONET,...IRONT],MEALS=['meat','cfish','cegg','flatbread','cake','broth','fbroth'];
 let ftT=0,ftSlow=0;
 function featTick(dt){if(!ftLive())return;
  /* the T-rex: it has to have been after you for a few seconds, then lose you while you live */
@@ -12417,7 +12558,7 @@ const JRE=[];
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
  ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
- ['grain','Cut from wheat.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
+ ['grain','Cut from wheat.'],['cake','Bake two grain and three berries on a fire. Restores stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
  ['fbroth','Fish and water cooked together. It warms you up.'],['water','Get it from lakes, streams or a rain catcher. Carry it in a waterskin.'],
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
@@ -12633,6 +12774,7 @@ const JPIC=(()=>{const T={};
  D('f_cegg',({c,e,cut})=>{c([[26,60],[36,40],[60,32],[86,30],[110,44],[114,64],[94,78],[62,80],[36,76]]);cut(()=>e(70,55,17,13));e(70,55,12,9);cut(()=>e(66,52,3,2))});
  D('f_meat',({c,e,t,l,cut})=>{c([[28,62],[38,44],[64,38],[90,46],[96,66],[78,82],[48,82]]);t(90,58,112,70,8,6);e(114,66,5,5);e(114,75,5,5);cut(()=>{l([[44,56],[60,52]],1.8);l([[52,68],[74,64]],1.8)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_jerky',({l,cut})=>{for(const y of[34,54,74])l([[26,y],[44,y-5],[62,y+3],[80,y-4],[98,y+3],[112,y-2]],9);cut(()=>{for(const y of[34,54,74])for(const x of[40,58,76,94])l([[x,y-2],[x+3,y+2]],1.4)})});
+ D('f_cake',({e,cut})=>{e(69,66,40,23);e(69,54,40,22);cut(()=>{e(69,54,36,18)});for(const[x,y]of[[53,51],[69,44],[83,53],[64,61]])e(x,y,6,6)});
  D('f_flatbread',({e,cut})=>{e(69,58,44,20);cut(()=>{e(69,55,40,16)});e(69,55,37,14);cut(()=>{for(const[x,y,r]of[[54,50,4],[76,48,3],[88,58,4],[62,62,3],[44,58,2.5],[96,50,2.5],[72,58,2]])e(x,y,r,r*.7)})});
  D('f_broth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(56,55,4,2);e(76,54,5,2.2);e(88,56,3,1.6)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
@@ -13168,7 +13310,7 @@ function netTick(dt){const t=performance.now();
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
    w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),ns:netNestsNear(rx,ry),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
-  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
+  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const r of RACKS)if(tanCount(r))netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   netGTake();
@@ -13359,14 +13501,15 @@ function netSpend(w,m){
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
- if(['tan','loadForge','unloadForge','ingot','leather'].includes(op)){
+ if(['tan','untan','hang','unhang','dry','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
-  if(p.k==='furnace'&&forgeBusy(p))return;
+  delete m.station;delete m.fire;
   if(!['furnace','torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
   if(p.k==='basket'&&(netBoxBusy(p)||getBox(p).some(Boolean)))return;
   const items=kitContents(p);if(a.contents&&Object.keys(items).some(k=>items[k]>(a.contents[k]||0)))return;
   if(p.k==='fire')m.fire=fireRecord(p);
+  else if(stationFields[p.k])m.station={id:'k'+p.k,record:stationRecord(p)};
   delProp(p);return items}
  if(p.k==='fire'){
   if(op==='fuel'||op==='unfuel')return changeFireFuel(p,op,a,s.inv);
@@ -13383,15 +13526,7 @@ function netSpend(w,m){
     items[k]=(items[k]||0)+1;return false});
    if(Object.keys(items).length){netDirty(p);return items}}
   return}
- if(p.k!=='dry')return;
- if(op==='hang'&&['raw','fish'].includes(a.k)&&Number.isInteger(a.n)&&a.n>0&&s.inv[a.k]>=a.n){
-  const h=p.hang??=[];if(h.length+a.n>DRY_N)return;
-  for(let i=0;i<a.n;i++)h.push({k:a.k,t:0});
-  netDirty(p);return {[a.k]:-a.n}}
- if(op==='dry'){
-  const j=Math.min(p.dm|0,Math.max(0,a.a|0)),f=Math.min(p.df|0,Math.max(0,a.b|0));
-  if(!j&&!f)return;
-  p.dm=(p.dm|0)-j;p.df=(p.df|0)-f;netDirty(p);return {jerky:j,dfish:f}}}
+}
 function netCredit(player,k,n){
  if(k==='water')player.flaskW=(player.flaskW||0)+n;
  else player.inv[k]=(player.inv[k]||0)+n}
@@ -13407,15 +13542,17 @@ function netHostClaim(w,m){
  const items=m.s?.inv&&m.r!=null&&netSpend(w,m);
  if(items){
   for(const [k,n] of Object.entries(items))netCredit(m.s,k,n);
+  if(m.station&&m.op==='kit')(m.s[packedKey[m.station.id]]??=[]).push(m.station.record);
   if(m.fire)(m.s.packedFires??=[]).push(m.fire);
   netKeep(w,m.s)}
- w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire})}
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station})}
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
  const {op,p}=c;stationResult(op);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
  if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
+ if(m.station&&op==='kit')(P[packedKey[m.station.id]]??=[]).push(m.station.record);
  if(m.fire)(P.packedFires??=[]).push(m.fire);
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}

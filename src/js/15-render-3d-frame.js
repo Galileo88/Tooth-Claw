@@ -418,7 +418,11 @@ function render3D(dt){rdt=dt;
  let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  R3.tcl=tcFrame(r,u,bx,by);
- COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90))propM(p,PW,pX,pY);
+ const finished=[];
+ COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90)){
+  propM(p,PW,pX,pY);
+  if(state==='play'&&(p.lth||p.dm||p.df||p.dn?.length||p.k==='furnace'&&p.ready)&&
+   (p.x-P.x)**2+(p.y-P.y)**2<25)finished.push(p)}
   if(CLB&&MD.talu){const b0=Math.max(0,Math.floor((R3.fx-R3.vr)/8)),b1=Math.min(CLW-1,Math.floor((R3.fx+R3.vr)/8)),c0=Math.max(0,Math.floor((R3.fy-R3.vr)/8)),c1=Math.min(CLW-1,Math.floor((R3.fy+R3.vr)/8));
   for(let bj=c0;bj<=c1;bj++)for(let bi=b0;bi<=b1;bi++){const b=bj*CLW+bi,L=CLB[b];if(!L||!L.length)continue;const cx=(b%CLW)*8+4,cy=Math.floor(b/CLW)*8+4;if(!inV(cx,cy,200))continue;
    for(const c of L){if(c.vine&&c.vine.md)pushM(c.vine.md,0,-1,0,c.vine.W,0);/* the cliff vine's model (06), once its bucket is built */
@@ -586,6 +590,12 @@ function render3D(dt){rdt=dt;
   if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
+ // Small pixel check above nearby stations with output to collect.
+ for(const p of finished){
+  const [u,v]=prj(p.x,p.y,gz(p.x,p.y)),x=Math.round(u)-4,y=Math.round(v)-(p.k==='fire'?20:29);
+  for(const border of [1,0]){
+   px.fillStyle=border?'#372617':'#ffd674';
+   for(let i=0;i<8;i++)px.fillRect(x+i-border,y+5-Math.abs(i-2)-border,1+2*border,2+2*border)}}
  if(state==='play'&&P.iT?.k==='till'&&hoeReady()&&!placing)drawTillTile(P.iT);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);
  {const el=$('pick'),hp=pickupProgress(),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||hp>0)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);

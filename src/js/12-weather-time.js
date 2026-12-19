@@ -143,7 +143,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
 /* tanning racks: fur hung on one cures into leather, one piece per in-game hour (60 s) */
 /* drying rack: each hanging piece dries in DRY_T (2 in-game hours); rain catcher: fills with rain (or snow melt)
    at up to about a drink per in-game hour of heavy rain, holding 3 */
-const DRY_T=120,DRY_N=6;function dryTick(dt){if(netMirr())return;for(const r of DRYS){const h=r.hang;if(!h||!h.length)continue;for(let i=h.length-1;i>=0;i--){h[i].t+=dt;if(h[i].t>=DRY_T){if(h[i].k==='raw')r.dm=(r.dm|0)+1;else r.df=(r.df|0)+1;h.splice(i,1);netDirty(r)}}}}
+const DRY_T=120,DRY_N=6;function dryTick(dt){if(!netMirr())for(const r of DRYS)if(r.hang?.length)advanceRack(r,dt)}
 function catchTick(dt){if(WX.rain<.15)return;for(const r of RAINS)r.w=Math.min(3,(r.w||0)+dt*WX.rain/60)}
 const TAN_T=60;
 // The chimney rim is 21 model units high. Particle heights use screen pixels.
@@ -151,12 +151,7 @@ function furnaceSmoke(dt){
  for(const f of FURNACES)if(f.smeltT>0&&Math.abs(f.x-P.x)+Math.abs(f.y-P.y)<60&&R()<dt*4)puff(f.x,f.y,'smoke',22/HU)}
 function rackTick(dt){
  if(netMirr())return;
- for(const r of RACKS)if(r.fur>0||r.hides>0){
-  r.tt=(r.tt||0)+dt;
-  while(r.tt>=TAN_T&&(r.hides||r.fur)){
-   r.tt-=TAN_T;if(r.hides)r.hides--;else r.fur--;
-   r.lth=(r.lth||0)+1;netDirty(r)}
-  if(!r.hides&&!r.fur)r.tt=0}
+ for(const r of RACKS)if(tanCount(r))advanceRack(r,dt);
  for(const f of FURNACES)if(f.smeltT>0||f.ore>=2&&forgeFuel(f)&&!(f.ready>=STACK))forgeTick(f,dt)}
 /* fish traps: each in-game day a trap catches 1-5 fish at random times through the day; it holds up to 5 until
    emptied (catches while it's full are lost). The day's catch times are kept on the trap (pl), so they survive a save */

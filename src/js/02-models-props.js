@@ -601,6 +601,9 @@ const ICONM={
     of broth (a chunk of meat, or of fish, and green herbs); a heap of bone meal with a bone fragment; a water drop */
  /* two thin, wide flatbreads stacked a little askew, the top one
     with a few soft scorch patches, slightly irregular edges */
+ cake:dec=>{E([0,1.5,0],[5.4,1.8,4.8],ID,'bread',1);E([0,3,0],[5.1,.85,4.6],ID,'bread',2);
+  for(const[x,z]of[[-2,-1],[1,-2],[2,1],[-1,1.5],[0,0]])ball([x,3.7,z],1.05,'berry',x>0?1:2);
+  for(const[x,z]of[[-3,2],[2,3],[3,-2],[-1,-3]])dec.push({p:[x,3.55,z],c:'#b8344c',b:1})},
  flatbread:dec=>{E([-.6,.55,.5],[6,.55,4.6],Ry(.2),'bread',1);E([.5,1.5,-.4],[5.8,.55,4.4],Ry(-.35),'bread',2);E([1.6,1.55,1.6],[1.5,.5,1.1],Ry(-.35),'bread',2);
   for(const[x,z]of[[-1.4,-.8],[1.8,-1.2],[.2,1.4]])for(const[u,v]of[[0,0],[.5,.2],[-.3,.4]])dec.push({p:[x+u,2.15,z+v],c:'#c48a40',b:1})},
  broth:dec=>{brothBowl('brothA','cook',dec)},fbroth:dec=>{brothBowl('brothF','fishI',dec)},

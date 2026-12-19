@@ -19,7 +19,7 @@ const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
 function svPick(o,skip){const r={};for(const k in o){if(skip&&skip.has(k))continue;const v=o[k],t=typeof v;
  if(t==='number'){if(isFinite(v))r[k]=svNum(v)}else if(t==='string'||t==='boolean'||v===null)r[k]=v;
- else if(k==='hang'&&o.k==='dry'&&Array.isArray(v))r.hang=v.map(h=>({k:h.k,t:svNum(h.t)}));
+ else if(k==='hang'&&o.k==='dry'&&Array.isArray(v))r.hang=v.map(h=>({k:h.k,t:svNum(h.t),...(Number.isInteger(h.i)?{i:h.i}:{})}));
  else if(Array.isArray(v)&&v.every(x=>x===null||typeof x!=='object'))r[k]=v.map(svNum)}return r}
 const svSame=(a,b)=>a===b||(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((x,i)=>x===b[i]));
 /* the island's things: which generated ones changed (and how), which are gone, and what was added (built, planted) */

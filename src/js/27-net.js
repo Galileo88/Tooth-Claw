@@ -239,7 +239,7 @@ function netTick(dt){const t=performance.now();
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
    w.send({t:'snap',hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),ns:netNestsNear(rx,ry),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
-  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
+  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const r of RACKS)if(tanCount(r))netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   netGTake();
@@ -430,14 +430,15 @@ function netSpend(w,m){
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
- if(['tan','loadForge','unloadForge','ingot','leather'].includes(op)){
+ if(['tan','untan','hang','unhang','dry','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
-  if(p.k==='furnace'&&forgeBusy(p))return;
+  delete m.station;delete m.fire;
   if(!['furnace','torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
   if(p.k==='basket'&&(netBoxBusy(p)||getBox(p).some(Boolean)))return;
   const items=kitContents(p);if(a.contents&&Object.keys(items).some(k=>items[k]>(a.contents[k]||0)))return;
   if(p.k==='fire')m.fire=fireRecord(p);
+  else if(stationFields[p.k])m.station={id:'k'+p.k,record:stationRecord(p)};
   delProp(p);return items}
  if(p.k==='fire'){
   if(op==='fuel'||op==='unfuel')return changeFireFuel(p,op,a,s.inv);
@@ -454,15 +455,7 @@ function netSpend(w,m){
     items[k]=(items[k]||0)+1;return false});
    if(Object.keys(items).length){netDirty(p);return items}}
   return}
- if(p.k!=='dry')return;
- if(op==='hang'&&['raw','fish'].includes(a.k)&&Number.isInteger(a.n)&&a.n>0&&s.inv[a.k]>=a.n){
-  const h=p.hang??=[];if(h.length+a.n>DRY_N)return;
-  for(let i=0;i<a.n;i++)h.push({k:a.k,t:0});
-  netDirty(p);return {[a.k]:-a.n}}
- if(op==='dry'){
-  const j=Math.min(p.dm|0,Math.max(0,a.a|0)),f=Math.min(p.df|0,Math.max(0,a.b|0));
-  if(!j&&!f)return;
-  p.dm=(p.dm|0)-j;p.df=(p.df|0)-f;netDirty(p);return {jerky:j,dfish:f}}}
+}
 function netCredit(player,k,n){
  if(k==='water')player.flaskW=(player.flaskW||0)+n;
  else player.inv[k]=(player.inv[k]||0)+n}
@@ -478,15 +471,17 @@ function netHostClaim(w,m){
  const items=m.s?.inv&&m.r!=null&&netSpend(w,m);
  if(items){
   for(const [k,n] of Object.entries(items))netCredit(m.s,k,n);
+  if(m.station&&m.op==='kit')(m.s[packedKey[m.station.id]]??=[]).push(m.station.record);
   if(m.fire)(m.s.packedFires??=[]).push(m.fire);
   netKeep(w,m.s)}
- w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire})}
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station})}
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
  const {op,p}=c;stationResult(op);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
  if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
+ if(m.station&&op==='kit')(P[packedKey[m.station.id]]??=[]).push(m.station.record);
  if(m.fire)(P.packedFires??=[]).push(m.fire);
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}

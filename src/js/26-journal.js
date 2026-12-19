@@ -54,7 +54,7 @@ const JRE=[];
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
  ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
- ['grain','Cut from wheat.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
+ ['grain','Cut from wheat.'],['cake','Bake two grain and three berries on a fire. Restores stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
  ['fbroth','Fish and water cooked together. It warms you up.'],['water','Get it from lakes, streams or a rain catcher. Carry it in a waterskin.'],
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
@@ -270,6 +270,7 @@ const JPIC=(()=>{const T={};
  D('f_cegg',({c,e,cut})=>{c([[26,60],[36,40],[60,32],[86,30],[110,44],[114,64],[94,78],[62,80],[36,76]]);cut(()=>e(70,55,17,13));e(70,55,12,9);cut(()=>e(66,52,3,2))});
  D('f_meat',({c,e,t,l,cut})=>{c([[28,62],[38,44],[64,38],[90,46],[96,66],[78,82],[48,82]]);t(90,58,112,70,8,6);e(114,66,5,5);e(114,75,5,5);cut(()=>{l([[44,56],[60,52]],1.8);l([[52,68],[74,64]],1.8)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_jerky',({l,cut})=>{for(const y of[34,54,74])l([[26,y],[44,y-5],[62,y+3],[80,y-4],[98,y+3],[112,y-2]],9);cut(()=>{for(const y of[34,54,74])for(const x of[40,58,76,94])l([[x,y-2],[x+3,y+2]],1.4)})});
+ D('f_cake',({e,cut})=>{e(69,66,40,23);e(69,54,40,22);cut(()=>{e(69,54,36,18)});for(const[x,y]of[[53,51],[69,44],[83,53],[64,61]])e(x,y,6,6)});
  D('f_flatbread',({e,cut})=>{e(69,58,44,20);cut(()=>{e(69,55,40,16)});e(69,55,37,14);cut(()=>{for(const[x,y,r]of[[54,50,4],[76,48,3],[88,58,4],[62,62,3],[44,58,2.5],[96,50,2.5],[72,58,2]])e(x,y,r,r*.7)})});
  D('f_broth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(56,55,4,2);e(76,54,5,2.2);e(88,56,3,1.6)});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});
  D('f_fbroth',({e,p,l,cut})=>{p([[28,54],[110,54],[102,76],[86,86],[52,86],[36,76]]);e(69,54,41,8);cut(()=>e(69,54,35,5.5));e(69,55,32,4);cut(()=>{e(66,55,9,2.2);p([[74,55],[82,52],[82,58]])});l([[56,30],[52,22],[58,14],[54,6]],2.4);l([[70,28],[66,20],[72,12],[68,4]],2.4);l([[84,30],[80,22],[86,14],[82,6]],2.4)});

@@ -13,7 +13,7 @@ require('./game-fixture.cjs')(`
   for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
   texts=[];parts=[];dinos=[];
   svBase();
-  Object.assign(P.inv,{raw:2,fish:2,grain:2,berry:6,fiber:3,egg:1,alog:7,log:1,stone:8});
+  Object.assign(P.inv,{raw:2,fish:2,grain:4,berry:9,fiber:3,egg:1,alog:7,log:1,stone:8});
   P.flask=1;P.flaskW=2;updInv();
   assert.equal(craft1('fire'),true);
   assert.equal(P.inv.log,0);
@@ -37,7 +37,7 @@ require('./game-fixture.cjs')(`
   for(const r of fireRecipes){
     selectMeal(r.id);
     const ui=$('cDet').innerHTML;
-    assert.equal((ui.match(/data-meal=/g)||[]).length,7);
+    assert.equal((ui.match(/data-meal=/g)||[]).length,8);
     assert.equal(mealPreview().guide,r);
     assert.ok(!mealPreview().meal&&!ingredients.some(Boolean));
     for(const n of Object.values(r.c))assert.ok(ui.includes('0/'+n+'</span>'),r.id);
@@ -64,7 +64,7 @@ require('./game-fixture.cjs')(`
   const html=$('cDet').innerHTML;
   assert.ok(!html.includes('Pack up')&&!html.includes('Add log'));
   assert.equal((html.match(/data-ingredient=/g)||[]).length,3);
-  assert.ok(html.includes('data-fire-fuel'));
+  assert.ok(html.includes('data-fire-fuel')&&html.includes('data-result')&&!html.includes('data-batch'));
   choose('alog');tapIngredient(2);assert.equal(f.fuel,90);assert.equal(P.inv.alog,3);
   assert.equal(mealPreview().meal.id,'broth');
   tapIngredient(2);choose('alog');assert.equal(f.fuelN,1);
@@ -85,7 +85,7 @@ require('./game-fixture.cjs')(`
     assert.equal(craft1(r.id),true);assert.ok(!ingredients.some(Boolean))}
   choose('flask');assert.equal(ivPick.food,'water');
   closeCraft();assert.equal(ivPick,null);
-  cookTick(f,90,1);assert.equal(f.dn.length,7);
+  cookTick(f,120,1);assert.equal(f.dn.length,8);
   fireTake(f);assert.ok(fireRecipes.every(r=>P.inv[r.id]===1));
   const torch=place('torch',{fuel:.01}),lit=place('torch',{fuel:30});
   world(.05);assert.equal(torch.fuel,0);assert.ok(hasProp(torch));
