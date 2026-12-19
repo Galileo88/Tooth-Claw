@@ -430,10 +430,10 @@ function netSpend(w,m){
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
- if(['tan','smelt','ingot','leather'].includes(op)){
+ if(['tan','startForge','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
-  if(p.k==='furnace'&&(p.ready||p.smeltT>0))return;
+  if(p.k==='furnace'&&forgeBusy(p))return;
   if(!['furnace','torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
   if(p.k==='basket'&&(netBoxBusy(p)||getBox(p).some(Boolean)))return;
   const items=kitContents(p);if(a.contents&&Object.keys(items).some(k=>items[k]>(a.contents[k]||0)))return;
@@ -444,9 +444,10 @@ function netSpend(w,m){
    p.fuel=Math.min(FMAX,Math.max(0,p.fuel)+logFuel(a.k));netDirty(p);return {[a.k]:-1}}
   if(op==='cook'&&p.fuel>0){
    const recipe=fireRecipes.find(q=>q.id===a.id);if(!recipe)return;
-   const cost=Object.entries(recipe.c);
+   const count=a.count??1;if(!Number.isInteger(count)||count<1||count>4*STACK)return;
+   const cost=Object.entries(recipe.c).map(([k,n])=>[k,n*count]);
    if(!cost.every(([k,v])=>(k==='water'?s.flaskW:s.inv[k])>=v))return;
-   (p.ck??=[]).push(recipe.id);netDirty(p);
+   (p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);
    return Object.fromEntries(cost.map(([k,v])=>[k,-v]))}
   if(op==='meal'&&p.dn?.length){
    const items={};p.dn=p.dn.filter(k=>{
@@ -494,7 +495,7 @@ function netReceipt(m){
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
  if(op==='meal'&&(m.items.meat||m.items.cfish))DID().cooked=1;
  if(op==='cook'){
-  (P.made??={})[c.args.id]=1;if(CFIRE===p)ingredients.fill(null);
+  (P.made??={})[c.args.id]=1;if(CFIRE===p)useTray(Object.fromEntries(Object.entries(m.items).map(([k,v])=>[k,-v])))
   toast('On the fire: '+NAMES[c.args.id])}
  updInv();pickSnd();NET.hc.send({t:'me',s:netMe()})}
 

@@ -364,8 +364,7 @@ function gcUse(t){
    else{const need=[30-(r.lj|0)?`${30-(r.lj|0)} jerky`:'',30-(r.lb|0)?`${30-(r.lb|0)} flatbread`:'',5-(r.lw|0)?`${5-(r.lw|0)} full waterskins`:''].filter(Boolean).join(', ');
     toast(any?`Loaded. It still needs ${need}`:(P.flask|0)&&(r.lw|0)<5&&(P.flaskW|0)<6&&!(P.inv.jerky>0)&&!(P.inv.flatbread>0)?'Fill your waterskins first':`It still needs ${need}`)}},r)}}
 /* the model (dg289): an ocean-going double canoe. Two long hulls of the ancient wood (ends swept up, dark hollows), a
-   deck of lashed logs between them, a tall mast with a great sail of leather patches sewn together (dg294; was mammoth hide: the
-   seams show) on a yard and boom, cord stays fore and aft, and bundles of food lashed on deck. About 3.2 tiles long */
+   deck of lashed logs between them, a tall mast with a great sail of leather patches sewn together on a yard and boom, cord stays fore and aft, and bundles of food lashed on deck. About 3.2 tiles long */
 mat('gcin',['#160b06','#1f1009','#2a160c','#361d10'],'#0a0503');
 mat('gsail',['#3e2412','#583418','#734622','#8e5a2e','#a8703c','#c0884e'],'#1c0e06');/* leather */
 const gcPat=pc=>[null,(Math.sin(pc[0]*.5+vn3(pc[0]*.1,pc[1]*.2,pc[2]*.1)*3)>.7?-.2:0)+(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.1];
@@ -402,7 +401,6 @@ LATE.push(()=>{MD.gcanoe=model([()=>gcanoeM()])});
 ICONM.gcanoe=()=>{const T=Rx(-.5);for(const z of[-2.2,2.2]){E(mv(T,[0,0,z]),[8,1.3,1.3],T,'abark',1);for(const s of[-1,1])seg(mv(T,[s*6.5,.5,z]),mv(T,[s*8.8,2.4,z]),.7,'abark',1)}seg(mv(T,[1,1,0]),mv(T,[1,12,0]),.45,'abark',2);
  for(let r=0;r<3;r++)for(let c=0;c<3;c++)E(mv(T,[1.6,3.8+r*2.6,-2.8+c*2.8]),[.35,1.6,1.7],T,r*3+c===4||r*3+c===2?'hide':'gsail',3);
  seg(mv(T,[1.2,11.3,-4.2]),mv(T,[1.2,11.3,4.2]),.3,'abark',2);seg(mv(T,[1.2,2.8,-4]),mv(T,[1.2,2.8,4]),.3,'abark',2)};
-ICONM.mhide=()=>{const T=Rx(-.9);E(mv(T,[0,0,0]),[6.4,.6,5],T,'hide',1,pc=>[null,(hsh3(pc[0]*1.5|0,pc[1]*1.5|0,pc[2]*1.5|0)-.5)*.3]);for(const[x,z]of[[5,4],[-5,4],[5,-4],[-5,-4]])E(mv(T,[x,0,z]),[1.8,.5,1.3],T,'hide',2)};
 /* ===================== the ending (story step 6, dg297) =====================
    Sail the loaded Great Canoe to the edge of the world (EDGE_GC tiles from any side of the map) and the ending starts:
    the canoe sails on by itself out past the edge, the credits roll, then the screen fades to "Thank you for playing"

@@ -3,7 +3,17 @@ require('./game-fixture.cjs')(`
 {
  state='play';dayN=1;clk=60;dinos=[];nests=[];carcs=[];drops=[];texts=[];parts=[];svBase();
  for(const k of ['kfurnace','hide','shaped','ingot'])model([()=>ICONM[k]()]);
- model([()=>furnaceM(),()=>furnaceM(1,true)]);
+ const furnaceFrames=model([()=>furnaceM(),()=>furnaceM(1,true),()=>furnaceM(1,true,1)]).fr;
+ assert.ok(furnaceFrames[0].sl.every(v=>v===0));
+ assert.ok(furnaceFrames[1].sl.some(v=>v>0));
+ assert.notDeepEqual(furnaceFrames[1].D,furnaceFrames[2].D);
+ assert.ok(!MATS.includes('mhide')&&!NAMES.mhide&&!ICONM.mhide);
+ const hides={P:{inv:{mhide:4,hide:3},bag:['mhide']},mp:{a:{inv:{mhide:1},slots:['hand','mhide']}},
+  props:{add:[{k:'bundle',b_mhide:3,b_hide:1},{k:'basket',bx:'wood*1,mhide*2'}]}};
+ migrateHides(hides);migrateHides(hides);
+ assert.equal(hides.P.inv.hide,7);assert.equal(hides.P.bag[0],'hide');
+ assert.equal(hides.mp.a.slots[1],'hide');assert.equal(hides.props.add[0].b_hide,4);
+ assert.equal(hides.props.add[1].bx,'wood*1,hide*2');
  const beach=props.filter(p=>Math.hypot(p.x-START[0],p.y-START[1])<=24);
  for(const k of ['stick','stones','tree','bush'])assert.ok(beach.some(p=>p.k===k&&p.ts!=='anc'),k+' near spawn '+seed);
  for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
@@ -52,9 +62,18 @@ require('./game-fixture.cjs')(`
  rackTick(60);tap(rack);assert.equal(P.inv.leather,1);
  drinkWater();discover();assert.ok(P.known.flask&&P.known.larmor&&!P.known.barmor);
  P.inv.miron=4;P.inv.log=0;P.inv.alog=1;updInv();assert.ok(P.known.furnace);
- const f=prop('furnace');tap(f);assert.equal(P.inv.miron,2);assert.equal(f.embers,1);
- rackTick(45);tap(f);assert.equal(P.inv.ingot,1);tap(f);assert.equal(f.embers,0);
- rackTick(45);tap(f);assert.equal(P.inv.ingot,2);assert.ok(DID().smelt&&!P.known.iaxe);
+ const f=prop('furnace');stationTap(f);assert.equal(CFIRE,f);assert.equal(craftMode,'furnace');
+ forgeAction('loadForge','miron',2);forgeAction('loadForge','alog',1);
+ assert.ok(!f.smeltT);forgeAction('startForge',null,1);
+ assert.equal(P.inv.miron,2);assert.equal(f.embers,1);
+ const puffStart=parts.length;furnaceSmoke(.25);
+ assert.equal(parts.length,puffStart+1);assert.equal(parts.at(-1).pf,'smoke');
+ assert.ok(parts.at(-1).z*HU>21&&parts.at(-1).vz>0);
+ rackTick(45);furnaceSmoke(.25);assert.equal(parts.length,puffStart+1);
+ forgeAction('ingot','ingot',1);assert.equal(P.inv.ingot,1);
+ forgeAction('loadForge','miron',2);forgeAction('startForge',null,1);assert.equal(f.embers,0);
+ rackTick(45);forgeAction('ingot','ingot',1);closeCraft();
+ assert.equal(P.inv.ingot,2);assert.ok(DID().smelt&&!P.known.iaxe);
  for(let j=0;j<10;j++)countWork('use_baxe');discover();assert.ok(P.known.iaxe);
  const b=prop('basket',{bx:'axe*2*50,wood*1'}),bundle=prop('bundle',{t_pick:1,u_pick:50});
  const legacy=JSON.parse(JSON.stringify(svMake()));

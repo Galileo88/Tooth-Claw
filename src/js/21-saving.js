@@ -69,7 +69,8 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);o.toolVersion=1;o.feats=ftRecord(P);
+function svPlayer(){const o=svPick(P,SV_PP);
+ if(SC.P===P){scSync();o.stacks=SC.n.slice()}o.toolVersion=1;o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
@@ -95,7 +96,19 @@ function migrateTools(sv){
    for(const e of getBox(p))if(e&&OLD_TOOL_DUR[e.id]&&e.u!=null)e.u=points(e.id,e.u);
    saveBox(p);delete p.box}}
  sv.toolVersion=1}
-function svApply(sv){migrateTools(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
+// The retired test item may still occupy slots in an older world.
+function migrateHides(sv){
+ for(const s of [sv.P,...Object.values(sv.mp||{})]){
+  if(!s)continue;
+  if(s.inv?.mhide!=null){s.inv.hide=(s.inv.hide||0)+s.inv.mhide;delete s.inv.mhide}
+  for(const slots of [s.slots,s.bag])if(slots)for(let i=0;i<slots.length;i++)if(slots[i]==='mhide')slots[i]='hide';
+  if(s.seen?.mhide){s.seen.hide=1;delete s.seen.mhide}}
+ function update(p){
+  if(p.k==='bundle'&&p.b_mhide){p.b_hide=(p.b_hide||0)+p.b_mhide;delete p.b_mhide}
+  if(p.k==='basket'&&p.bx?.includes('mhide')){p.bx=p.bx.replace(/(^|,)mhide(?=\*|,|$)/g,'$1hide');delete p.box}}
+ for(const p of sv.props?.add||[])update(p);
+ for(const [,p] of sv.props?.ch||[])update(p)}
+function svApply(sv){migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
  for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
@@ -116,6 +129,9 @@ function svApply(sv){migrateTools(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{in
   if(sp.coat)P.worn.back='fcoat';
   if(sp.bag&&sp.bag.length===20)P.worn.belt='pouch'}
  Object.assign(P.inv,sp.inv||{});if(sp.slots)P.slots=Array.from({length:8},(_,i)=>sp.slots[i]??null);if(sp.bag)P.bag=Array.from({length:P.worn.belt==='pouch'?20:16},(_,i)=>sp.bag[i]??null);
+ if(Array.isArray(sp.stacks)&&sp.stacks.length===P.slots.length+P.bag.length){
+  SC={P,pos:P.slots.concat(P.bag),n:sp.stacks.map(n=>Math.max(0,Math.min(STACK,n|0)))};scSync()}
+ delete P.stacks;
  P.wake=0;P.alive=true;P.dying=0;P.hurt=0;P.atk=0;P.grab=0;
  clk=sv.clk;time=clkPhase(clk);dayN=sv.day;Object.assign(WX,sv.wx||{});WX.bolt=null;WX.fl=0;
  gid=sv.gid||0;spawnT=sv.spawnT||0;rexRoar=sv.rexRoar||0;BACK={rex:+(sv.back&&sv.back.rex)||0,spino:+(sv.back&&sv.back.spino)||0};kronoSeen=sv.kronoSeen||0;

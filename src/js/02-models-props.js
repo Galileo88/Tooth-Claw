@@ -573,15 +573,21 @@ function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'
 function craterM(){const r=mkR(4417);for(let i=0;i<15;i++){const a=i/15*TAU+(r()-.5)*.35,d=13.5+r()*3,k=1.05+r()*.65;
  E([Math.cos(a)*d,1.1*k,Math.sin(a)*d],[3.4*k,1.5*k,2.4*k],Ry(-a),r()<.45?'ash':'soil',1+i%3,(pc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
 // Tapered stone courses, an open kiln mouth and a short capped flue.
-function furnaceM(k=1,lit=false){
- const block=(x,y,z,w,h,d,m,i)=>E([x*k,y*k,z*k],[w*k,h*k,d*k],ID,m,i);
+function furnaceM(k=1,lit=false,phase=0){
+ const block=(x,y,z,w,h,d,m,i,heat=0)=>E([x*k,y*k,z*k],[w*k,h*k,d*k],ID,m,i,heat?()=>[null,heat]:null);
  for(let r=0;r<5;r++){
   const y=1.6+r*3,w=10-r*.55;
   block(0,y,-2,w,1.6,w-2,'stone',r+1);
   for(const side of [-1,1])block(side*(w+4)/2,y,w-2,(w-4)/2,1.6,2.4,'mstone',r+2);
   if(!r||r>2)block(0,y,w-2,4.2,1.6,2.2,'stone',r+4)}
  block(0,6,5.9,4,3.1,.4,'ash',1);
- if(lit)for(let i=-2;i<=2;i++)block(i*1.45,4.4,6.6,.75,2.3-Math.abs(i)*.6,.6,'lavaM',i+4);
+ if(lit==='coals')block(0,4,7.6,3.5,.8,.7,'lavaM',5,.08);
+ else if(lit){
+  block(0,6.1,6.65,3.95,2.95,.65,'lavaM',5,.28);
+  for(let i=-2;i<=2;i++){
+   const h=2.1-Math.abs(i)*.45+((i+phase)&1)*.7;
+   block(i*1.38,3.5+h,7.4,.89,h,.65,'lavaM',6,.57);
+   block(i*1.38,4.35,8,.8,.95,.45,'lavaM',7,.92)}}
  block(0,17,0,5,2.5,5,'stone',3);
  block(0,20,0,6,1,6,'mstone',4);
  block(0,21,0,4,.25,4,'ash',1)}

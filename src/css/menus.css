@@ -185,6 +185,24 @@ body:not(.touch) #options .tonly{display:none}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
 .mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}
+.mn #bagLbl,.mn #craftBagTitle{justify-content:space-between;align-items:center;opacity:1}
+.mn .qty,.mn .batch{display:flex;gap:var(--g);align-items:stretch}
+.mn .qty{width:76%;height:calc(var(--hh) - 2px)}
+.mn .qty .sq,.mn .batch .sq{min-height:0;min-width:0;flex:1;padding:0 1px;height:auto;font-size:clamp(11px,calc(var(--s)*.34),16px);line-height:1.05;letter-spacing:0}
+.mn .qty .sq[aria-pressed=true]{color:#ffda73;outline:2px solid #e7a547;outline-offset:-2px}
+.mn .batch .sq:disabled{opacity:.48}
+.mn .bc .batch{grid-area:4/1/5/-1;height:var(--s)}
+.mn .bc .trayHint{grid-area:3/1/4/-1}
+.mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
+.mn .bc .trayHint+.trayHint{grid-row:3/5}
+.mn #bagCraftTitle,.mn #cdLbl{padding-right:var(--cb);box-sizing:border-box;line-height:1.08}
+.mn .hs.ghost img{opacity:.31}
+.mn .traySlot{color:#efd5a4;font-size:calc(var(--s)*.55)}
+.mn .hs.traySlot .n{font-size:clamp(9px,calc(var(--s)*.27),13px);color:#fff0c7}
+#craft.fire .forge .dish img{max-height:var(--s);max-width:var(--s);image-rendering:pixelated}
+#craft.fire .forge .dish>.hs img{max-height:66%;max-width:66%}
+#craft.fire .forge .burning>img{animation:forgeLight .6s steps(3) infinite alternate}
+@keyframes forgeLight{to{filter:brightness(1.4) drop-shadow(0 0 4px #ed8528)}}
 .mn .kg{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g)}
 .mn #mCraft .rcp{grid-row:2/3}.mn #mCraft .rg{grid-row:3/6;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
 /* bench: recipes 6 across on rows 1-3,the tabs on row 5; craft column: 2x2 ingredients,arrow and result on rows 1-2,the recipe on rows 3-4 */

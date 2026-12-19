@@ -110,7 +110,8 @@ function world(dt){
   let k=dt*11;while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
     parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
- for(const f of fires)if(f.fuel>0){cookTick(f,dt);f.fuel-=dt;if(f.fuel<=0&&NET.role==='host')netDirty(f);if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
+ furnaceSmoke(dt);
+ for(const f of fires)if(f.fuel>0){cookTick(f,Math.min(f.fuel,dt));f.fuel-=dt;if(f.fuel<=0&&NET.role==='host')netDirty(f);if(f.fuel<=0&&f.k!=='torch'&&P)(P.did||(P.did={})).fireOut=1;
   /* a lit campfire beside a firewood pile feeds itself from it when it burns low */
   if(f.k!=='torch'&&f.fuel<40){let w=null;/* only the tiles round the fire (not every prop in the world, every frame) */for(let j=Math.max(0,Math.floor(f.y-3));j<=Math.min(N-1,Math.floor(f.y+3))&&!w;j++)for(let i=Math.max(0,Math.floor(f.x-3));i<=Math.min(N-1,Math.floor(f.x+3))&&!w;i++){const L=pg[j*N+i];if(L)for(const q of L)if(q.k==='fwp'&&q.logs>0&&Math.hypot(q.x-f.x,q.y-f.y)<2.6){w=q;break}}if(w){f.fuel+=logFuel(popLog(w));burst(f.x,f.y,'#ffd24a',6,8)}}
   if(f.k==='torch'){if(R()<dt*5)parts.push({x:f.x,y:f.y,z:13,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});if(f.fuel<=0)f.fuel=0;continue}
@@ -145,6 +146,9 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
 const DRY_T=120,DRY_N=6;function dryTick(dt){if(netMirr())return;for(const r of DRYS){const h=r.hang;if(!h||!h.length)continue;for(let i=h.length-1;i>=0;i--){h[i].t+=dt;if(h[i].t>=DRY_T){if(h[i].k==='raw')r.dm=(r.dm|0)+1;else r.df=(r.df|0)+1;h.splice(i,1);netDirty(r)}}}}
 function catchTick(dt){if(WX.rain<.15)return;for(const r of RAINS)r.w=Math.min(3,(r.w||0)+dt*WX.rain/60)}
 const TAN_T=60;
+// The chimney rim is 21 model units high. Particle heights use screen pixels.
+function furnaceSmoke(dt){
+ for(const f of FURNACES)if(f.smeltT>0&&Math.abs(f.x-P.x)+Math.abs(f.y-P.y)<60&&R()<dt*4)puff(f.x,f.y,'smoke',22/HU)}
 function rackTick(dt){
  if(netMirr())return;
  for(const r of RACKS)if(r.fur>0||r.hides>0){
@@ -153,10 +157,7 @@ function rackTick(dt){
    r.tt-=TAN_T;if(r.hides)r.hides--;else r.fur--;
    r.lth=(r.lth||0)+1;netDirty(r)}
   if(!r.hides&&!r.fur)r.tt=0}
- for(const f of FURNACES)if(f.smeltT>0){
-  const before=Math.ceil(f.smeltT/5);f.smeltT=Math.max(0,f.smeltT-dt);
-  if(!f.smeltT)f.ready=1;
-  if(Math.ceil(f.smeltT/5)!==before)netDirty(f)}}
+ for(const f of FURNACES)if(f.smeltT>0||f.jobs)forgeTick(f,dt)}
 /* fish traps: each in-game day a trap catches 1-5 fish at random times through the day; it holds up to 5 until
    emptied (catches while it's full are lost). The day's catch times are kept on the trap (pl), so they survive a save */
 const TRAP_MAX=5,trapPlan=()=>Array.from({length:1+Math.floor(R()*5)},()=>Math.round(R()*CYCLE)).sort((a,b)=>a-b);

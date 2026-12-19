@@ -346,7 +346,11 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'trap':if(MD.trap)pushM(MD.trap,p.fish>0?1:0,-1,0,W,p.ang||0);break;
  case'farm':if(MD.farm){const fr=!p.crop?0:p.crop==='wheat'?(p.g<.34?1:p.g<1?2:3):(p.g<.5?4:5);pushM(MD.farm,fr,-1,0,W,0,!p.crop&&p.t>FARM_T*.6?FADE_LV(1-(p.t-FARM_T*.6)/(FARM_T*.4))|512:0)}break;
  case'sap':if(MD.sap){pushM(MD.sap,(p.kind==='palm'?2:0)+(p.g<.5?0:1),-1,0,W,p.v*.5);shadow(p.x,p.y,gz(p.x,p.y),3)}break;
- case'furnace':if(MD.furnace){pushM(MD.furnace,p.smeltT>0?1:0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),10)}break;
+ case'furnace':if(MD.furnace){
+  const a=p.ang||0,lit=p.smeltT>0;
+  pushM(MD.furnace,lit?1+(Math.floor(now*7+p.x)&1):p.ready||p.jobs?3:0,-1,0,W,a);
+  shadow(p.x,p.y,gz(p.x,p.y),10);
+  if(lit)DSC.push(W[0]-Math.sin(a)*10,W[1]+.6,W[2]+Math.cos(a)*10,15,1,.47,.12,.32+.06*Math.sin(now*9+p.x),1,0,0,1)}break;
  case'bench':if(MD.bench){pushM(MD.bench,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),9)}break;
  case'rack':if(MD.rack){pushM(MD.rack,p.fur>0||p.hides>0?1:p.lth>0?2:0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),6)}break;
  case'lean':pushM(p.tent&&MD.tent?MD.tent:MD.lean,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),16);break}}
@@ -570,6 +574,9 @@ function render3D(dt){rdt=dt;
   if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&p.tool==='torch'){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
   for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
   /* meteors: the ground brightening under one as it comes down; the flash where it lands; a hot one glowing faintly */
+  for(const f of FURNACES)if(f.smeltT>0){
+   const a=f.ang||0,[x,y]=prjW([f.x*TU-7*Math.sin(a),gz(f.x,f.y)*HU+6,f.y*TU+7*Math.cos(a)]);
+   L.push({x,y,r:48+3*Math.sin(now*9+f.x),w:1})}
   for(const m of METS)if(m.big){const lo=1-Math.max(0,Math.min(1,(m.za-m.tz)/m.z0));if(lo>.25){const[X,Y]=prj(m.imp.x,m.imp.y,m.tz);L.push({x:X,y:Y,r:40+150*lo*lo,w:1})}}
   for(const f of MSH.fl){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y)),k=f.l/f.L;L.push({x:X,y:Y-4,r:f.r*(f.lin?k:k*k),w:k<.6||f.lin?1:0})}
   for(const c of CRATS){const ht=mHeat(c,75);if(ht>0){const[X,Y]=prj(c.x,c.y,gz(c.x,c.y));L.push({x:X,y:Y-1,r:12+26*Math.min(1,ht/60),w:1})}}

@@ -28,18 +28,32 @@ require('./game-fixture.cjs')(`
   assert.equal(logFuel(popLog(pile)),90);
   fwpTap(pile);P.grabFn();
   assert.equal(P.inv.alog,4);assert.equal(pile.logs,0);
-  CFIRE=f;craftMode='fire';
-  stageFood('raw',3);assert.equal(mealPreview().meal.id,'meat');
-  stageFood('water',0);assert.equal(mealPreview().meal.id,'broth');
+  CFIRE=f;craftMode='fire';state='craft';
+  const choose=k=>craftSlot({dataset:P.slots.includes(k)?{iv:'hb',i:P.slots.indexOf(k)}:{iv:'bag',i:P.bag.indexOf(k)}});
+  setQuantity('one');putTray('raw');assert.ok(!ingredients.some(Boolean),'no default destination');
+  choose('raw');assert.equal(ivPick.food,'raw');assert.ok(!ingredients.some(Boolean));
+  choose('raw');assert.equal(ivPick,null);
+  choose('raw');tapIngredient(3);
+  assert.deepEqual(ingredients.map(e=>e&&e.k),[null,null,null,'raw']);
+  assert.equal(ingredients[3].n,1);
+  assert.equal(mealPreview().meal.id,'meat');
+  choose('fish');tapIngredient(3);assert.equal(ingredients[3].k,'fish');
+  tapIngredient(3);assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.fish,2);
+  putTray('raw',3);tapIngredient(0);assert.equal(ingredients[0],null);
+  choose('flask');assert.equal(mealPreview().meal.id,'broth');
+  assert.deepEqual(ingredients.map(e=>e&&e.k),['water',null,null,'raw']);
   assert.equal(craft1('broth'),'station');
   assert.equal(P.inv.raw,2);assert.equal(P.flaskW,2);
   addFuel('alog');assert.equal(f.fuel,90);assert.equal(P.inv.alog,3);
   assert.equal(craft1('meat'),false,'cannot cook a subset');
   assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
   for(const r of fireRecipes.filter(r=>r.id!=='broth')){
-    for(const [k,n] of Object.entries(r.c))for(let i=0;i<n;i+=portion(k))stageFood(k);
+    let slot=3;
+    for(const [k,n] of Object.entries(r.c))putTray(k,slot--,{},n);
     assert.equal(mealPreview().meal.id,r.id);
     assert.equal(craft1(r.id),true);assert.ok(!ingredients.some(Boolean))}
+  choose('flask');assert.equal(ivPick.food,'water');
+  closeCraft();assert.equal(ivPick,null);
   cookTick(f,90,1);assert.equal(f.dn.length,7);
   fireTake(f);assert.ok(fireRecipes.every(r=>P.inv[r.id]===1));
   const torch=place('torch',{fuel:.01}),lit=place('torch',{fuel:30});
