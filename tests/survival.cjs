@@ -12,17 +12,26 @@ require('./game-fixture.cjs')(`
   assert.equal(P.fullness,50);assert.equal(P.hydration,0);
   assert.ok(emptyNeeds()&&lowNeeds())}
  drawVitals();
- const bars=hudC.survivalBars;
- assert.deepEqual(Object.values(bars).map(cv=>cv.title),['Hunger 50 of 100','Thirst 0 of 100','Comfortable','Sleep 100 of 100']);
- assert.ok(Object.values(bars).every(cv=>cv.width===95&&cv.height===9));
- assert.equal(bars.water.dataset.critical,'true');
- P.chill=.5;drawVitals();assert.equal(bars.temperature.title,'Cold 50%');
- P.chill=0;P.heat=.95;drawVitals();assert.equal(bars.temperature.title,'Heat 95%');
- assert.equal(bars.temperature.dataset.critical,'true');P.heat=0;
+ const icons=hudC.needIcons;
+ assert.deepEqual(Object.values(icons).map(cv=>cv.title),['Hunger 50%','Thirst 0%','Comfortable','Sleep 100%']);
+ assert.ok(Object.values(icons).every(cv=>cv.width===14&&cv.height===14));
+ // The remaining color occupies the bottom rows, with one outline pixel on either side.
+ const calls=[],flags=[];
+ const cv={dataset:{},setAttribute(){},classList:{toggle:(k,v)=>flags.push(v)},
+  getContext:()=>({clearRect(){},drawImage:(...a)=>calls.push(a)})};
+ for(const [percent,y,h] of [[100,1,12],[50,7,6],[10,12,1],[0,13,0]]){
+  calls.length=0;drawNeed(cv,'Hunger','food',percent);
+  assert.equal(flags.at(-1),percent<=10);assert.equal(calls[0][0],hudC.needArt.food.empty);
+  if(h){assert.equal(calls[1][0],percent<=10?hudC.needArt.food.alert:hudC.needArt.food.full);
+   assert.deepEqual(calls[1].slice(1),[0,y,14,h,0,y,14,h])}
+  else assert.equal(calls.length,1)}
+ P.chill=.5;drawVitals();assert.equal(icons.temperature.title,'Cold 50%');
+ P.chill=0;P.heat=.5;drawVitals();assert.equal(icons.temperature.title,'Heat 50%');
+ P.heat=.95;drawVitals();assert.equal(icons.temperature.dataset.percent,'5');P.heat=0;
  assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +30%'));
- wsTake({...WDEF(),temp:0});drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,3);
- wsTake({...WDEF(),needs:0});drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,1);
- assert.equal(hudC.survivalBars.temperature.title,'Comfortable');
+ wsTake({...WDEF(),temp:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,3);
+ wsTake({...WDEF(),needs:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,1);
+ assert.equal(hudC.needIcons.temperature.title,'Comfortable');
  wsTake(WDEF());
  P.flask=1;P.flaskW=3;useFlask();assert.equal(P.hydration,40);
  P.inv.broth=1;eatItem('broth');assert.equal(P.fullness,100);assert.equal(P.hydration,80);
@@ -48,7 +57,7 @@ require('./game-fixture.cjs')(`
  delete saved.ws.needs;delete saved.ws.temp;delete saved.P.fullness;delete saved.P.hydration;
  P=mkP();svApply(saved);survivalTick(1,9,false);
  assert.equal(P.hydration,100);assert.equal(P.fullness,100);assert.ok(P.chill>0&&P.hp<100);
- drawVitals();assert.equal(Object.keys(hudC.survivalBars).length,0);assert.ok($('survival').hidden);
+ drawVitals();assert.equal(Object.keys(hudC.needIcons).length,0);assert.ok($('survival').hidden);
  assert.ok($('cvHp').title.startsWith('Health '));assert.ok($('cvSta').title.startsWith('Stamina '));
  console.log('PASS survival presets, food, water, climate, rest, saves and guests');
 }
