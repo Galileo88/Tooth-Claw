@@ -83,6 +83,7 @@ function survivalTick(dt,biome,running){
 /* A 25px dial. Cache the pixel geometry once; only repaint a changed dial.
    The outside track wipes clockwise from twelve, with hatched pixels for lost capacity. */
 const dialGlyph={
+ Health:['...........','..###.###..','.#+#######.','##+########','###########','.#########.','..#######..','...#####...','....###....','.....#.....','...........'],
  Stamina:['......##...','.....##....','....###....','...###.....','..########.','.########..','.....###...','....###....','....##.....','...##......','..#........'],
  Food:['...##......','...##......','...##..##..','...######+.','....#####+.','.....#####.','..#######..','.##..###...','.##........','.##........','...........'],
  Water:['.....#.....','....###....','....###....','...#####...','..#######..','..#+#####..','.##+######.','.##++#####.','..#######..','...#####...','...........'],
@@ -92,7 +93,7 @@ const dialPixels=[];
 for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
  const r=Math.hypot(x,y);if(r>12.5)continue;
  dialPixels.push([x+12,y+12,r,(Math.atan2(x,-y)/TAU+1)%1*100])}
-function paintDial(cv,name,value,color,limit=100,warning=false){
+function paintDial(cv,name,value,color,limit=100,warning=false,flash=false){
  const g=cv.getContext('2d');g.clearRect(0,0,25,25);
  for(const [x,y,r,a] of dialPixels){
   let ink=r>=11.6||r<8.6&&r>=7.6?'#16110e':r<7.6?(y<12?'#40372f':'#302721'):
@@ -100,29 +101,39 @@ function paintDial(cv,name,value,color,limit=100,warning=false){
   g.fillStyle=ink;g.fillRect(x,y,1,1);
   if(r>=8.6&&r<11.6&&a<value&&(r>10.6||r<9.4)){
    g.fillStyle=r>10.6?'#fff7d94f':'#24140e55';g.fillRect(x,y,1,1)}}
- const glyph=dialGlyph[name];
+ const glyph=dialGlyph[name],heart=name==='Health',sprint=name==='Stamina'&&runOn;
  for(let pass=0;pass<2;pass++)glyph.forEach((row,y)=>{
   for(let x=0;x<row.length;x++)if(row[x]!=='.'){
-   g.fillStyle=!pass?'#130f0c':row[x]==='+'?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
+   const highlight=row[x]==='+';
+   g.fillStyle=!pass?'#130f0c':flash?'#fffbe5':
+    heart?(highlight?'#ffb6a1':y<6?'#ff5544':'#cd3229'):
+    sprint?(y<6?'#ffe169':'#f3a12c'):highlight?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
    g.fillRect(x+7,y+(pass?7:8),1,1)}})}
 function drawSurvival(){
  const box=$('survival'),cap=restCap(),temp=Math.round((P.heat-P.chill)*100);
- const rows=[['Stamina',Math.ceil(P.sta),'#b5df56',cap]];
+ const hp=Math.max(0,Math.ceil(P.hp)),t=performance.now();
+ // A hit flashes once. Continuous exposure should not leave the heart white.
+ if(hudC.vitalPlayer!==P){hudC.vitalPlayer=P;hudC.flashEnd=0}
+ else if(hp<hudC.lastHP&&cap===hudC.lastCap&&t>hudC.flashEnd+500)hudC.flashEnd=t+115;
+ hudC.lastHP=hp;hudC.lastCap=cap;
+ const rows=[['Health',hp,P.chill>.5?'#9fd8f2':'#ef4c3c',cap],
+  ['Stamina',Math.max(0,Math.ceil(P.sta)),P.ex?'#88945e':'#b5df56',cap]];
  if(WSET.needs)rows.push(['Food',Math.ceil(P.fullness),'#e9ac43'],['Water',Math.ceil(P.hydration),'#58bdee']);
  if(WSET.temp)rows.push(['Temperature',100-Math.abs(temp),temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2']);
  if(WSET.needs)rows.push(['Sleep',Math.max(0,Math.ceil(100-50*P.awakeDays)),'#b2a1ea']);
  const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
  if(hudC.survivalMode!==mode){
-  hudC.survivalMode=mode;box.hidden=false;box.replaceChildren();
+  hudC.survivalMode=mode;box.hidden=false;requestAnimationFrame(()=>hudFit());box.replaceChildren();
   hudC.dials=rows.map(([name])=>{
    const cv=document.createElement('canvas');cv.width=cv.height=25;cv.setAttribute('role','img');box.appendChild(cv);return cv})}
  rows.forEach(([name,v,color,max=100],i)=>{
   const cv=hudC.dials[i],climate=name==='Temperature';
-  const key=v+'|'+color+'|'+max+'|'+cap;if(cv.dataset.dial===key)return;
-  cv.dataset.dial=key;const critical=v<=10;
+  const heart=name==='Health',flash=heart&&t<hudC.flashEnd,sprint=name==='Stamina'&&runOn;
+  const key=[v,color,max,flash,sprint].join('|');if(cv.dataset.dial===key)return;
+  cv.dataset.dial=key;const critical=heart?v<25:v<=10;
   const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):
-   name+' '+v+'%'+(max<100?' of '+max+'% maximum':'');
+   name+' '+v+'%'+(max<100?', maximum '+max+'%':'')+(sprint?', sprint on':'');
   cv.setAttribute('aria-label',label);cv.title=label;cv.classList.toggle('critical',critical);
-  paintDial(cv,name,v,climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical)})}
+  paintDial(cv,name,v,heart||climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical,flash)})}
 
 /* ----

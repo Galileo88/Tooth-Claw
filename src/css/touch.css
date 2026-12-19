@@ -74,7 +74,7 @@ body.touch #mapw{flex-direction:column;align-items:flex-end}
    three in a row under the hotbar, which runs along the top there) */
 #vitals{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));bottom:auto;transform:none;width:auto;display:flex;flex-direction:column;gap:4px;padding:0;
  background:none;border:0;box-shadow:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45));pointer-events:none}
-#vitals canvas{display:block;width:190px;height:18px;image-rendering:pixelated}
+#vitals{--hud-size:50px}
 /* the sky clock top right (on phones, just left of the pause button); a compass top centre */
 #hud{top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));left:auto;transform:none;width:auto;max-width:none;padding:4px 8px 5px}
 body.touch #hud{right:calc(max(10px,env(safe-area-inset-right)) + 54px)}
@@ -88,11 +88,11 @@ body.title #compass,body.nocomp #compass{display:none}
 #mapw{top:max(8px,env(safe-area-inset-top))}#mm{display:none!important}body:not(.touch) #mapw{display:none!important}
 body.touch #mapw{flex-direction:row-reverse;align-items:flex-start}
 /* desktop: bigger hearts,bolts and clock; no Eat / Craft / Bag / action buttons (E, C, I and F do those, and the prompt by the player shows F) */
-body:not(.touch) #vitals canvas{width:380px;height:36px}body:not(.touch) #vitals{gap:8px}body:not(.touch) #clock{width:176px;height:60px}
+body:not(.touch) #vitals{--hud-size:80px;gap:8px}body:not(.touch) #clock{width:176px;height:60px}
 /* whole-pixel steps only (the art is 81x9 and 44x15),so it stays crisp: 4x on desktop,5x from 1600px wide,6x on 4K,3x on phones */
-@media(min-width:1600px) and (min-height:860px){body:not(.touch) #vitals canvas{width:475px;height:45px}body:not(.touch) #clock{width:220px;height:75px}body:not(.touch) #cmp{width:320px;height:55px}}
-@media(min-width:2800px) and (min-height:1500px){body:not(.touch) #vitals canvas{width:570px;height:54px}body:not(.touch) #clock{width:264px;height:90px}body:not(.touch) #cmp{width:384px;height:66px}}
-body.touch #vitals canvas{width:285px;height:27px}body.touch #vitals{gap:5px}body.touch #clock{width:132px;height:45px}
+@media(min-width:1600px) and (min-height:860px){body:not(.touch) #vitals{--hud-size:98px}body:not(.touch) #clock{width:220px;height:75px}body:not(.touch) #cmp{width:320px;height:55px}}
+@media(min-width:2800px) and (min-height:1500px){body:not(.touch) #vitals{--hud-size:116px}body:not(.touch) #clock{width:264px;height:90px}body:not(.touch) #cmp{width:384px;height:66px}}
+body.touch #vitals{gap:5px}body.touch #clock{width:132px;height:45px}
 body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:none!important}
 /* phones: the hotbar and the Bag button sit together at the bottom,between the joystick and the action buttons */
 body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
@@ -117,9 +117,9 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
-#survival{display:flex;width:var(--vitalWidth,162px);justify-content:flex-start;gap:3.75%;pointer-events:none;align-self:flex-start}
+#survival{--diameter:var(--hud-size);display:grid;grid-auto-flow:column;gap:var(--ring-gap,4px);pointer-events:none;align-self:flex-start}
 #survival[hidden]{display:none}
-#vitals #survival canvas{display:block;width:17%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+#survival canvas{display:block;width:var(--diameter);height:var(--diameter);image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
  #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
  @keyframes survivalPulse{50%{filter:brightness(1.4)}}}

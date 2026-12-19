@@ -54,4 +54,4 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 #toast{font-weight:400}
 #pause .row{flex-wrap:nowrap;gap:10px}#pause .go{padding:0 22px;font-size:24px}#pause .sq{white-space:nowrap;min-height:52px}
 /* narrow windows: the desktop-sized bars and compass would meet in the middle,so they drop a size */
-@media(max-width:980px){body:not(.touch) #vitals canvas{width:285px;height:27px}body:not(.touch) #cmp{width:192px;height:33px}body:not(.touch) #clock{width:132px;height:45px}}
+@media(max-width:980px){body:not(.touch) #vitals{--hud-size:62px}body:not(.touch) #cmp{width:192px;height:33px}body:not(.touch) #clock{width:132px;height:45px}}

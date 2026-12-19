@@ -214,7 +214,7 @@ body.asking #toast{margin-top:calc(var(--askH,0px) + 8px)}
 <div id="lmCard" class="ui" aria-live="polite"><p class="k"></p><h3></h3></div>
 <div id="ftCard" class="ui" aria-live="polite"><img alt=""><div><p class="k">Achievement</p><h3></h3><p class="d"></p></div></div>
 <div id="hbName" class="ui" aria-live="polite"></div>
-<div id="vitals" class="ui"><canvas id="cvHp" width="95" height="9" role="img" aria-label="Health"></canvas><div id="survival" hidden></div><div id="tribe" hidden></div></div>
+<div id="vitals" class="ui"><div id="survival" hidden></div><div id="tribe" hidden></div></div>
 <div id="hotbar" class="ui pn" role="toolbar" aria-label="Hotbar"></div>
 <button id="bBag" class="sq ui touchonly">Bag</button>
 <div id="pick" class="ui pn" aria-live="polite"></div>
@@ -295,7 +295,7 @@ body.touch #mapw{flex-direction:column;align-items:flex-end}
    three in a row under the hotbar, which runs along the top there) */
 #vitals{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));bottom:auto;transform:none;width:auto;display:flex;flex-direction:column;gap:4px;padding:0;
  background:none;border:0;box-shadow:none;filter:drop-shadow(0 2px 0 rgba(0,0,0,.45));pointer-events:none}
-#vitals canvas{display:block;width:190px;height:18px;image-rendering:pixelated}
+#vitals{--hud-size:50px}
 /* the sky clock top right (on phones, just left of the pause button); a compass top centre */
 #hud{top:max(8px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));left:auto;transform:none;width:auto;max-width:none;padding:4px 8px 5px}
 body.touch #hud{right:calc(max(10px,env(safe-area-inset-right)) + 54px)}
@@ -309,11 +309,11 @@ body.title #compass,body.nocomp #compass{display:none}
 #mapw{top:max(8px,env(safe-area-inset-top))}#mm{display:none!important}body:not(.touch) #mapw{display:none!important}
 body.touch #mapw{flex-direction:row-reverse;align-items:flex-start}
 /* desktop: bigger hearts,bolts and clock; no Eat / Craft / Bag / action buttons (E, C, I and F do those, and the prompt by the player shows F) */
-body:not(.touch) #vitals canvas{width:380px;height:36px}body:not(.touch) #vitals{gap:8px}body:not(.touch) #clock{width:176px;height:60px}
+body:not(.touch) #vitals{--hud-size:80px;gap:8px}body:not(.touch) #clock{width:176px;height:60px}
 /* whole-pixel steps only (the art is 81x9 and 44x15),so it stays crisp: 4x on desktop,5x from 1600px wide,6x on 4K,3x on phones */
-@media(min-width:1600px) and (min-height:860px){body:not(.touch) #vitals canvas{width:475px;height:45px}body:not(.touch) #clock{width:220px;height:75px}body:not(.touch) #cmp{width:320px;height:55px}}
-@media(min-width:2800px) and (min-height:1500px){body:not(.touch) #vitals canvas{width:570px;height:54px}body:not(.touch) #clock{width:264px;height:90px}body:not(.touch) #cmp{width:384px;height:66px}}
-body.touch #vitals canvas{width:285px;height:27px}body.touch #vitals{gap:5px}body.touch #clock{width:132px;height:45px}
+@media(min-width:1600px) and (min-height:860px){body:not(.touch) #vitals{--hud-size:98px}body:not(.touch) #clock{width:220px;height:75px}body:not(.touch) #cmp{width:320px;height:55px}}
+@media(min-width:2800px) and (min-height:1500px){body:not(.touch) #vitals{--hud-size:116px}body:not(.touch) #clock{width:264px;height:90px}body:not(.touch) #cmp{width:384px;height:66px}}
+body.touch #vitals{gap:5px}body.touch #clock{width:132px;height:45px}
 body:not(.touch) #bEat,body:not(.touch) #bCraft,body:not(.touch) #bBagD{display:none!important}
 /* phones: the hotbar and the Bag button sit together at the bottom,between the joystick and the action buttons */
 body.touch #hotbar{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:calc(50% - 42px)}
@@ -338,9 +338,9 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 .rc.gsel{box-shadow:inset 4px 0 0 var(--gold);background:linear-gradient(90deg,rgba(255,210,94,.16),transparent 70%)}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
-#survival{display:flex;width:var(--vitalWidth,162px);justify-content:flex-start;gap:3.75%;pointer-events:none;align-self:flex-start}
+#survival{--diameter:var(--hud-size);display:grid;grid-auto-flow:column;gap:var(--ring-gap,4px);pointer-events:none;align-self:flex-start}
 #survival[hidden]{display:none}
-#vitals #survival canvas{display:block;width:17%;height:auto;aspect-ratio:1;image-rendering:pixelated}
+#survival canvas{display:block;width:var(--diameter);height:var(--diameter);image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
  #survival .critical{animation:survivalPulse 1.3s ease-in-out infinite}
  @keyframes survivalPulse{50%{filter:brightness(1.4)}}}
@@ -6756,6 +6756,7 @@ function survivalTick(dt,biome,running){
 /* A 25px dial. Cache the pixel geometry once; only repaint a changed dial.
    The outside track wipes clockwise from twelve, with hatched pixels for lost capacity. */
 const dialGlyph={
+ Health:['...........','..###.###..','.#+#######.','##+########','###########','.#########.','..#######..','...#####...','....###....','.....#.....','...........'],
  Stamina:['......##...','.....##....','....###....','...###.....','..########.','.########..','.....###...','....###....','....##.....','...##......','..#........'],
  Food:['...##......','...##......','...##..##..','...######+.','....#####+.','.....#####.','..#######..','.##..###...','.##........','.##........','...........'],
  Water:['.....#.....','....###....','....###....','...#####...','..#######..','..#+#####..','.##+######.','.##++#####.','..#######..','...#####...','...........'],
@@ -6765,7 +6766,7 @@ const dialPixels=[];
 for(let y=-12;y<=12;y++)for(let x=-12;x<=12;x++){
  const r=Math.hypot(x,y);if(r>12.5)continue;
  dialPixels.push([x+12,y+12,r,(Math.atan2(x,-y)/TAU+1)%1*100])}
-function paintDial(cv,name,value,color,limit=100,warning=false){
+function paintDial(cv,name,value,color,limit=100,warning=false,flash=false){
  const g=cv.getContext('2d');g.clearRect(0,0,25,25);
  for(const [x,y,r,a] of dialPixels){
   let ink=r>=11.6||r<8.6&&r>=7.6?'#16110e':r<7.6?(y<12?'#40372f':'#302721'):
@@ -6773,30 +6774,40 @@ function paintDial(cv,name,value,color,limit=100,warning=false){
   g.fillStyle=ink;g.fillRect(x,y,1,1);
   if(r>=8.6&&r<11.6&&a<value&&(r>10.6||r<9.4)){
    g.fillStyle=r>10.6?'#fff7d94f':'#24140e55';g.fillRect(x,y,1,1)}}
- const glyph=dialGlyph[name];
+ const glyph=dialGlyph[name],heart=name==='Health',sprint=name==='Stamina'&&runOn;
  for(let pass=0;pass<2;pass++)glyph.forEach((row,y)=>{
   for(let x=0;x<row.length;x++)if(row[x]!=='.'){
-   g.fillStyle=!pass?'#130f0c':row[x]==='+'?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
+   const highlight=row[x]==='+';
+   g.fillStyle=!pass?'#130f0c':flash?'#fffbe5':
+    heart?(highlight?'#ffb6a1':y<6?'#ff5544':'#cd3229'):
+    sprint?(y<6?'#ffe169':'#f3a12c'):highlight?'#fffbe5':warning?'#ff7353':y<6?'#fff2c9':'#e5c591';
    g.fillRect(x+7,y+(pass?7:8),1,1)}})}
 function drawSurvival(){
  const box=$('survival'),cap=restCap(),temp=Math.round((P.heat-P.chill)*100);
- const rows=[['Stamina',Math.ceil(P.sta),'#b5df56',cap]];
+ const hp=Math.max(0,Math.ceil(P.hp)),t=performance.now();
+ // A hit flashes once. Continuous exposure should not leave the heart white.
+ if(hudC.vitalPlayer!==P){hudC.vitalPlayer=P;hudC.flashEnd=0}
+ else if(hp<hudC.lastHP&&cap===hudC.lastCap&&t>hudC.flashEnd+500)hudC.flashEnd=t+115;
+ hudC.lastHP=hp;hudC.lastCap=cap;
+ const rows=[['Health',hp,P.chill>.5?'#9fd8f2':'#ef4c3c',cap],
+  ['Stamina',Math.max(0,Math.ceil(P.sta)),P.ex?'#88945e':'#b5df56',cap]];
  if(WSET.needs)rows.push(['Food',Math.ceil(P.fullness),'#e9ac43'],['Water',Math.ceil(P.hydration),'#58bdee']);
  if(WSET.temp)rows.push(['Temperature',100-Math.abs(temp),temp<0?'#91ddff':temp>0?'#ff9040':'#e8ddc2']);
  if(WSET.needs)rows.push(['Sleep',Math.max(0,Math.ceil(100-50*P.awakeDays)),'#b2a1ea']);
  const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
  if(hudC.survivalMode!==mode){
-  hudC.survivalMode=mode;box.hidden=false;box.replaceChildren();
+  hudC.survivalMode=mode;box.hidden=false;requestAnimationFrame(()=>hudFit());box.replaceChildren();
   hudC.dials=rows.map(([name])=>{
    const cv=document.createElement('canvas');cv.width=cv.height=25;cv.setAttribute('role','img');box.appendChild(cv);return cv})}
  rows.forEach(([name,v,color,max=100],i)=>{
   const cv=hudC.dials[i],climate=name==='Temperature';
-  const key=v+'|'+color+'|'+max+'|'+cap;if(cv.dataset.dial===key)return;
-  cv.dataset.dial=key;const critical=v<=10;
+  const heart=name==='Health',flash=heart&&t<hudC.flashEnd,sprint=name==='Stamina'&&runOn;
+  const key=[v,color,max,flash,sprint].join('|');if(cv.dataset.dial===key)return;
+  cv.dataset.dial=key;const critical=heart?v<25:v<=10;
   const label=climate?(temp?(temp<0?'Cold ':'Heat ')+Math.abs(temp)+'%':'Comfortable'):
-   name+' '+v+'%'+(max<100?' of '+max+'% maximum':'');
+   name+' '+v+'%'+(max<100?', maximum '+max+'%':'')+(sprint?', sprint on':'');
   cv.setAttribute('aria-label',label);cv.title=label;cv.classList.toggle('critical',critical);
-  paintDial(cv,name,v,climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical)})}
+  paintDial(cv,name,v,heart||climate?color:critical?'#f16041':v<=25?'#f5953d':color,max,critical,flash)})}
 
 /* ----
 ------ weather ----------
@@ -8502,32 +8513,7 @@ function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){const c=
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x,y,h-1-y)/h,k=y*w+x,d=1-e/reach+(FROST.n[k]-.5)*.7;if(d<=B4[(x&3)+((y&3)<<2)])continue;
   const c=d>1.25?[255,255,255]:d>.75?[220,242,255]:[150,204,232];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=d>.75?235:200}
  g.putImageData(im,0,0)}
-/* ---------- health and stamina, Minecraft style: 10 hearts and 10 bolts, in halves; empty ones stay as dark outlines.
-   Hearts shake when health is low; bolts go grey while you're out of breath ---------- */
-const VI={};
-function vIcons(){if(VI.h)return;const H=['.##.##.','#######','#######','.#####.','..###..','...#...'],B=['...##','..##.','.##..','#####','..##.','.##..','##...'];
- VI.h=[maskIcon(H,'#e8473b','#ff9a8a','#a02a22'),maskIcon(H,'#3a1a16','#4e2622','#2a100e')];VI.f=maskIcon(H,'#9fd8f0','#e6f8ff','#5a9ab8');
- VI.b=[maskIcon(B,'#c8ef5a','#f2ffb0','#7a9a2a'),maskIcon(B,'#26301a','#34402a','#1a2212')];VI.bx=maskIcon(B,'#8e9a7a','#b8c2a8','#5e6a50');
- /* sprint switched on: a gold double chevron after the stamina bar (the bolt stays: it stands for stamina) */
- const RN=['##...##..','.##...##.','..##...##','.##...##.','##...##..'];/* a fast-forward double chevron (the user's pick) */
- VI.r=maskIcon(RN,'#ffcf3a','#fff0a0','#a8741a');VI.rx=maskIcon(RN,'#9a8a5a','#c2b48a','#6a5a3a')}
-/* health and stamina as bars: the little heart (or frost) / bolt in front, then a framed bar that fills from the left,
-   lit along its top edge and shaded along the bottom. Low health makes the frame flash red; exhausted, the stamina bar
-   goes dull until it has recovered */
-function barRow(cv,icon,v,col,warn,frame,tail){const g=cv.getContext('2d'),W=81,H=cv.height;g.clearRect(0,0,cv.width,H);if(tail)g.drawImage(tail,83,Math.max(0,Math.round((H-tail.height)/2)));
- g.drawImage(icon,Math.max(0,Math.floor((9-icon.width)/2)),Math.max(0,Math.round((H-icon.height)/2)));const x0=11,bw=W-x0;
- g.fillStyle=warn?'#ff5a4a':frame||'#1b1611';g.fillRect(x0,0,bw,H);g.fillStyle='#2c261f';g.fillRect(x0+1,1,bw-2,H-2);
- const fw=Math.round((bw-2)*Math.max(0,Math.min(100,v))/100);if(fw>0){g.fillStyle=col;g.fillRect(x0+1,1,fw,H-2);
-  g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x0+1,1,fw,1);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x0+1,H-2,fw,1)}}
-function drawVitals(){if(!P)return;drawSurvival();vIcons();const low=P.alive&&P.hp<=20,blink=low&&Math.floor(now*4)%2===0,frz=(P.chill||0)>.5,
- kh=[Math.round(P.hp),blink,frz,restCap(),runOn].join('|');
- if(hudC.vh!==kh){
-  hudC.vh=kh;const cv=$('cvHp'),max=restCap();
-  barRow(cv,frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink,null,runOn?VI.r:null);
-  cv.setAttribute('aria-label','Health '+Math.ceil(P.hp)+' of '+max);
-  if(max<100){const g=cv.getContext('2d');
-   for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
-    g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}}}
+function drawVitals(){if(P)drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of
@@ -11994,27 +11980,33 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
 
 /* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you
    haven't looked at. Kept beside the clock's box whatever its size */
-/* one height for the whole top row: health+stamina, compass, map button, clock and (touch) pause. The height is the
-   bars' own CSS size (PC) or 50 px on touch (the clock's own size there; an easy tap); each canvas keeps its shape, so widths follow. */
+/* The compass, clock, buttons and every dial share a single height. */
+function vitalColumns(count,H,gap,space){
+ const fit=Math.max(1,Math.floor((space+gap)/(H+gap)));
+ return count<=fit?count:Math.ceil(count/Math.ceil(count/fit))}
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
- for(const e of [$('cvHp'),$('cmp'),$('clock')])e.style.width=e.style.height='';
+ for(const e of [$('cmp'),$('clock')])e.style.width=e.style.height='';
  for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
- const hp=$('cvHp').getBoundingClientRect(),gap=parseFloat(getComputedStyle(v).rowGap)||4,T=Math.round(h.getBoundingClientRect().top);
- const H=H0||Math.round(document.body.classList.contains('touch')?50:2*hp.height+gap);
- const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
+ const rings=$('survival'),T=Math.round(h.getBoundingClientRect().top);
+ const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
+ const gap=Math.max(2,Math.round(H*.08));
+ rings.style.setProperty('--diameter',H+'px');rings.style.setProperty('--ring-gap',gap+'px');
+  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
     padding stayed full size and squeezed the clock into a small window in a big panel */
  if(document.body.classList.contains('touch')){const bw=Math.max(4,Math.min(7,Math.round(H*.14)))+'px';for(const e of [h,c]){e.style.borderWidth=e.style.borderImageWidth=bw;e.style.padding='1px 2px'}}
- const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);v.style.setProperty('--vitalWidth',Math.round($('cvHp').getBoundingClientRect().width*81/95)+'px');v.style.gap=Math.max(0,H-2*vh)+'px';
  if(c.offsetWidth)fitC($('cmp'),$('cmp').offsetHeight+H-c.offsetHeight);
  fitC($('clock'),$('clock').offsetHeight+H-h.offsetHeight);
  v.style.top=c.style.top=h.style.top=T+'px';
  if(bp&&bp.offsetWidth){const n=bp.offsetWidth;sq(bp,H+'px');const pz=bp.querySelector('.pzi');if(pz)pz.style.transform=`scale(${(H/n).toFixed(3)})`;
   mw.style.top=T+'px';h.style.right=Math.round(innerWidth-bp.getBoundingClientRect().left+6)+'px'}
  const r=h.getBoundingClientRect();sq(bm,H+'px');$('bMapI').style.width=Math.round(H*.62)+'px';bm.style.top=T+'px';bm.style.right=Math.round(innerWidth-r.left+8)+'px';
- if(c.offsetWidth&&H>34){const cr=c.getBoundingClientRect(),vr=$('cvHp').getBoundingClientRect(),mr=bm.getBoundingClientRect();
-  if(cr.left<vr.right+8||cr.right>mr.left-8){HF=0;return hudFit(H-4)}}/* small screens: shrink the row until the compass clears both sides */
+ const cr=c.offsetWidth?c.getBoundingClientRect():null,mr=bm.getBoundingClientRect();
+ const count=rings.childElementCount||2,space=(cr?cr.left:mr.left)-v.getBoundingClientRect().left-8;
+ const cols=vitalColumns(count,H,gap,space);
+ if(H>34&&(cols<count||cr&&cr.right>mr.left-8)){HF=0;return hudFit(Math.max(34,H-4))}
+ rings.style.gridAutoFlow='row';rings.style.gridTemplateColumns='repeat('+cols+',var(--diameter))';
  requestAnimationFrame(()=>HF=0)}
 function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
@@ -13838,7 +13830,7 @@ body.placing #bCraft{border-image-source:url(data:image/png;base64,iVBORw0KGgoAA
 #toast{font-weight:400}
 #pause .row{flex-wrap:nowrap;gap:10px}#pause .go{padding:0 22px;font-size:24px}#pause .sq{white-space:nowrap;min-height:52px}
 /* narrow windows: the desktop-sized bars and compass would meet in the middle,so they drop a size */
-@media(max-width:980px){body:not(.touch) #vitals canvas{width:285px;height:27px}body:not(.touch) #cmp{width:192px;height:33px}body:not(.touch) #clock{width:132px;height:45px}}
+@media(max-width:980px){body:not(.touch) #vitals{--hud-size:62px}body:not(.touch) #cmp{width:192px;height:33px}body:not(.touch) #clock{width:132px;height:45px}}
 </style>
 
 <style id="stone-menus">

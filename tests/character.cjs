@@ -16,17 +16,25 @@ require('./game-fixture.cjs')(`
  }
  EDIT=null;Object.assign(P,s);drawPort();assert.ok(PORT);
  const rp=mkP();netApplyP(rp,netPState(P));assert.deepEqual(charStyle(rp),s);
- drawVitals();assert.equal(hudC.dials.length,5);
+ drawVitals();assert.equal(hudC.dials.length,6);
+ assert.equal(hudC.dials[0].title,'Health 100%');assert.equal(hudC.dials[1].title,'Stamina 100%');
+ for(const space of [120,220,300,480,740])for(const count of [2,3,5,6]){
+  const cols=vitalColumns(count,50,4,space);
+  assert.ok(cols*50+(cols-1)*4<=space);assert.ok(cols<=count)}
+ assert.equal(vitalColumns(6,50,4,320),6);assert.equal(vitalColumns(6,34,3,200),3);
  restTick(CYCLE*1.6);assert.equal(restCap(),100);restTick(CYCLE*.4-.1);assert.equal(restCap(),100);restTick(.1);
  assert.equal(restCap(),75);assert.equal(P.hp,75);assert.equal(P.sta,75);
- drinkWater();assert.equal(P.sta,75);drawVitals();
+ drinkWater();assert.equal(P.sta,75);drawVitals();assert.equal(hudC.dials[0].title,'Health 75%, maximum 75%');
  const saved=JSON.parse(JSON.stringify(svMake()));P=mkP();svApply(saved);
  assert.deepEqual(charStyle(P),s);assert.equal(restCap(),75);
  restTick(CYCLE);assert.equal(P.hp,50);assert.equal(P.sta,50);restTick(CYCLE*2);
  assert.equal(restCap(),50);P.hp=31;restTick(.1);assert.equal(P.hp,31);
  wakeUp(12);assert.equal(restCap(),100);assert.equal(P.hp,100);assert.equal(P.sta,100);
  wsTake({...WDEF(),needs:0,temp:0});restTick(4*CYCLE);drawVitals();
- assert.equal(restCap(),100);assert.equal(hudC.dials.length,1);
+ assert.equal(restCap(),100);assert.equal(hudC.dials.length,2);
+ for(const [needs,temp,count] of [[0,1,3],[1,0,5],[1,1,6],[0,0,2]]){
+  wsTake({...WDEF(),needs,temp});drawVitals();assert.equal(hudC.dials.length,count);
+  assert.ok(hudC.dials[0].title.startsWith('Health '));assert.ok(hudC.dials[1].title.startsWith('Stamina '))}
  console.log('PASS 64 preview poses, palette swaps, co-op appearance, saves, sleep limits, HUD');
 }
 `);

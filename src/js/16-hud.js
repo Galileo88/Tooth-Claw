@@ -20,32 +20,7 @@ function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){const c=
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x,y,h-1-y)/h,k=y*w+x,d=1-e/reach+(FROST.n[k]-.5)*.7;if(d<=B4[(x&3)+((y&3)<<2)])continue;
   const c=d>1.25?[255,255,255]:d>.75?[220,242,255]:[150,204,232];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=d>.75?235:200}
  g.putImageData(im,0,0)}
-/* ---------- health and stamina, Minecraft style: 10 hearts and 10 bolts, in halves; empty ones stay as dark outlines.
-   Hearts shake when health is low; bolts go grey while you're out of breath ---------- */
-const VI={};
-function vIcons(){if(VI.h)return;const H=['.##.##.','#######','#######','.#####.','..###..','...#...'],B=['...##','..##.','.##..','#####','..##.','.##..','##...'];
- VI.h=[maskIcon(H,'#e8473b','#ff9a8a','#a02a22'),maskIcon(H,'#3a1a16','#4e2622','#2a100e')];VI.f=maskIcon(H,'#9fd8f0','#e6f8ff','#5a9ab8');
- VI.b=[maskIcon(B,'#c8ef5a','#f2ffb0','#7a9a2a'),maskIcon(B,'#26301a','#34402a','#1a2212')];VI.bx=maskIcon(B,'#8e9a7a','#b8c2a8','#5e6a50');
- /* sprint switched on: a gold double chevron after the stamina bar (the bolt stays: it stands for stamina) */
- const RN=['##...##..','.##...##.','..##...##','.##...##.','##...##..'];/* a fast-forward double chevron (the user's pick) */
- VI.r=maskIcon(RN,'#ffcf3a','#fff0a0','#a8741a');VI.rx=maskIcon(RN,'#9a8a5a','#c2b48a','#6a5a3a')}
-/* health and stamina as bars: the little heart (or frost) / bolt in front, then a framed bar that fills from the left,
-   lit along its top edge and shaded along the bottom. Low health makes the frame flash red; exhausted, the stamina bar
-   goes dull until it has recovered */
-function barRow(cv,icon,v,col,warn,frame,tail){const g=cv.getContext('2d'),W=81,H=cv.height;g.clearRect(0,0,cv.width,H);if(tail)g.drawImage(tail,83,Math.max(0,Math.round((H-tail.height)/2)));
- g.drawImage(icon,Math.max(0,Math.floor((9-icon.width)/2)),Math.max(0,Math.round((H-icon.height)/2)));const x0=11,bw=W-x0;
- g.fillStyle=warn?'#ff5a4a':frame||'#1b1611';g.fillRect(x0,0,bw,H);g.fillStyle='#2c261f';g.fillRect(x0+1,1,bw-2,H-2);
- const fw=Math.round((bw-2)*Math.max(0,Math.min(100,v))/100);if(fw>0){g.fillStyle=col;g.fillRect(x0+1,1,fw,H-2);
-  g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x0+1,1,fw,1);g.fillStyle='rgba(0,0,0,.3)';g.fillRect(x0+1,H-2,fw,1)}}
-function drawVitals(){if(!P)return;drawSurvival();vIcons();const low=P.alive&&P.hp<=20,blink=low&&Math.floor(now*4)%2===0,frz=(P.chill||0)>.5,
- kh=[Math.round(P.hp),blink,frz,restCap(),runOn].join('|');
- if(hudC.vh!==kh){
-  hudC.vh=kh;const cv=$('cvHp'),max=restCap();
-  barRow(cv,frz?VI.f:VI.h[0],P.hp,frz?'#9fd8f2':'#e8473b',blink,null,runOn?VI.r:null);
-  cv.setAttribute('aria-label','Health '+Math.ceil(P.hp)+' of '+max);
-  if(max<100){const g=cv.getContext('2d');
-   for(let x=12+Math.round(68*max/100);x<80;x++)for(let y=1;y<8;y++){
-    g.fillStyle=(x+y)%5<2?'#785548':'#382923';g.fillRect(x,y,1,1)}}}}
+function drawVitals(){if(P)drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
 /* the map canvas covers the whole screen: the 768-unit square view (BMS CSS px across, as before) sits in the middle of

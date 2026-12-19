@@ -530,27 +530,33 @@ function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journa
 
 /* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you
    haven't looked at. Kept beside the clock's box whatever its size */
-/* one height for the whole top row: health+stamina, compass, map button, clock and (touch) pause. The height is the
-   bars' own CSS size (PC) or 50 px on touch (the clock's own size there; an easy tap); each canvas keeps its shape, so widths follow. */
+/* The compass, clock, buttons and every dial share a single height. */
+function vitalColumns(count,H,gap,space){
+ const fit=Math.max(1,Math.floor((space+gap)/(H+gap)));
+ return count<=fit?count:Math.ceil(count/Math.ceil(count/fit))}
 let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$('bMap'),bp=$('bPause'),mw=$('mapw');if(!h||!h.offsetWidth||HF)return;HF=1;
- for(const e of [$('cvHp'),$('cmp'),$('clock')])e.style.width=e.style.height='';
+ for(const e of [$('cmp'),$('clock')])e.style.width=e.style.height='';
  for(const e of [h,c,v,bm,mw])e.style.top=e.style.right='';v.style.gap='';for(const e of [h,c])e.style.borderWidth=e.style.borderImageWidth=e.style.padding='';
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
- const hp=$('cvHp').getBoundingClientRect(),gap=parseFloat(getComputedStyle(v).rowGap)||4,T=Math.round(h.getBoundingClientRect().top);
- const H=H0||Math.round(document.body.classList.contains('touch')?50:2*hp.height+gap);
- const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
+ const rings=$('survival'),T=Math.round(h.getBoundingClientRect().top);
+ const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
+ const gap=Math.max(2,Math.round(H*.08));
+ rings.style.setProperty('--diameter',H+'px');rings.style.setProperty('--ring-gap',gap+'px');
+  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
     padding stayed full size and squeezed the clock into a small window in a big panel */
  if(document.body.classList.contains('touch')){const bw=Math.max(4,Math.min(7,Math.round(H*.14)))+'px';for(const e of [h,c]){e.style.borderWidth=e.style.borderImageWidth=bw;e.style.padding='1px 2px'}}
- const vh=Math.round((H-gap)/2);fitC($('cvHp'),vh);v.style.setProperty('--vitalWidth',Math.round($('cvHp').getBoundingClientRect().width*81/95)+'px');v.style.gap=Math.max(0,H-2*vh)+'px';
  if(c.offsetWidth)fitC($('cmp'),$('cmp').offsetHeight+H-c.offsetHeight);
  fitC($('clock'),$('clock').offsetHeight+H-h.offsetHeight);
  v.style.top=c.style.top=h.style.top=T+'px';
  if(bp&&bp.offsetWidth){const n=bp.offsetWidth;sq(bp,H+'px');const pz=bp.querySelector('.pzi');if(pz)pz.style.transform=`scale(${(H/n).toFixed(3)})`;
   mw.style.top=T+'px';h.style.right=Math.round(innerWidth-bp.getBoundingClientRect().left+6)+'px'}
  const r=h.getBoundingClientRect();sq(bm,H+'px');$('bMapI').style.width=Math.round(H*.62)+'px';bm.style.top=T+'px';bm.style.right=Math.round(innerWidth-r.left+8)+'px';
- if(c.offsetWidth&&H>34){const cr=c.getBoundingClientRect(),vr=$('cvHp').getBoundingClientRect(),mr=bm.getBoundingClientRect();
-  if(cr.left<vr.right+8||cr.right>mr.left-8){HF=0;return hudFit(H-4)}}/* small screens: shrink the row until the compass clears both sides */
+ const cr=c.offsetWidth?c.getBoundingClientRect():null,mr=bm.getBoundingClientRect();
+ const count=rings.childElementCount||2,space=(cr?cr.left:mr.left)-v.getBoundingClientRect().left-8;
+ const cols=vitalColumns(count,H,gap,space);
+ if(H>34&&(cols<count||cr&&cr.right>mr.left-8)){HF=0;return hudFit(Math.max(34,H-4))}
+ rings.style.gridAutoFlow='row';rings.style.gridTemplateColumns='repeat('+cols+',var(--diameter))';
  requestAnimationFrame(()=>HF=0)}
 function mapDot(){for(const d of [$('bMapDot'),$('jrTabDot')])if(d){d.hidden=!JNEW;d.textContent=JNEW>9?'9+':JNEW}}/* the same badge on the map button and on the Journal tab */
 {const b=$('bMap');if(b){b.addEventListener('click',()=>{if(state==='play')openMap();b.blur()});
