@@ -440,19 +440,17 @@ function fuelLabel(f){
  return seconds?'Fuel '+stationTime(seconds):'Fire out'}
 const fuelPct=f=>Math.min(100,fuelSeconds(f)/FMAX*100);
 function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
-  /* Advance the open station while simulation is paused. Guests receive host snapshots. */
-  {const tn=performance.now(),e=Math.min(.5,(tn-(fuelLoop.tl||tn))/1000);fuelLoop.tl=tn;const f=CFIRE;if(isRackMode()){
-    if(!netMirr()&&e>0)advanceRack(f,e);
-    if(fuelLoop.sig!==rackSig(f)){renderRack();craftNav(0,0)}else rackProgress();
+  /* Simulation owns all timers. This loop only refreshes the open menu. */
+  if(isRackMode()){
+    if(fuelLoop.sig!==rackSig(CFIRE)){renderRack();craftNav(0,0)}else rackProgress();
     setTimeout(t,250);return}
-   if(!netMirr()&&f?.k==='furnace')forgeTick(f,e);else if(!netMirr()&&f&&f.fuel>0&&e>0){burnFire(f,e)}}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
   const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct(CFIRE)+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();craftNav(0,0)}
   if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
-  const pb=document.querySelector('#cDet .cooking .db b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.tl=0;t()}
+  const pb=document.querySelector('#cDet .cooking .db b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const logFuel=k=>k==='alog'?90:45;
 const isFireLog=k=>k==='log'||k==='alog';

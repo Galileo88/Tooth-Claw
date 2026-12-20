@@ -98,6 +98,15 @@ view ${pbW}x${pbH} px, x${S} · screen ${innerWidth}x${innerHeight} @${DPR}
 ---- pauses over 40 ms: ${HCNT} (F4 saves the log) ----
 ${HLOG.slice(-5).map(l=>l.slice(9,150)).join('\n')}`;
  PRF.upd=PRF.wld=PRF.rnd=PRF.n=0;if(PRF.gn>8){PRF.gs/=PRF.gn;PRF.gn=1}}
+function stepSimulation(dt){
+ const inventory=state==='craft'||state==='bag';
+ const liveMenu=(inventory&&NET.role==='host')||state==='pause'||state==='tablet';
+ if(state==='play'||state==='ending')update(dt);
+ else if(NET.role==='host'&&(liveMenu||state==='dead'))worldTime(dt);
+ else if(!NET.role&&inventory)menuStationTick(dt);
+ const p1=performance.now();
+ if(state==='play'||state==='ending'||state==='title'||state==='dead'||(NET.role&&liveMenu))world(dt);
+ return p1}
 function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;now=t/1000;
  /* the gap since the last frame covers that frame's work and anything between frames: log it before this frame starts */
  hitchCheck(rawMs,PRF.lastW||0);const fw0=performance.now();
@@ -105,7 +114,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */if(state==='play'||state==='ending')update(gdt);else if(NET.role==='host'&&(state==='pause'||state==='dead'||state==='tablet'))worldTime(gdt);const p1=performance.now();if(state==='play'||state==='ending'||state==='title'||state==='dead'||(NET.role&&(state==='pause'||state==='tablet')))world(gdt);/* in co-op the world goes on while you're in the menu */PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */const p1=stepSimulation(gdt);PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
  const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
