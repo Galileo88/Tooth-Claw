@@ -5,7 +5,7 @@ const TW={iclub:[9,.85,.5],iknife:[4,.62,.24],ispear:[13,1.15,.42],iaxe:[5,.75,.
 /* durability: every hit a tool lands (on a creature, a tree, a rock or a wall) uses one point; at none it breaks and is
    gone from the hotbar, and you can craft another */
 const OLD_TOOL_DUR={iclub:170,iknife:200,ispear:180,iaxe:240,ipick:240,mallet:90,hoe:90,shovel:90,sickle:80,bspear:120,baxe:160,bpick:160,bbow:130,club:70,knife:80,bclub:110,bknife:130,spear:80,axe:100,pick:100,bow:80};
-const DUR={iclub:150,iknife:200,ispear:180,iaxe:200,ipick:200,iarmor:160,ihelm:140,mallet:50,hoe:40,shovel:40,sickle:35,bspear:75,baxe:80,bpick:80,bbow:100,larmor:60,barmor:100,fcoat:100,skull:80,club:20,knife:30,bclub:50,bknife:75,spear:30,axe:30,pick:30,bow:40};
+const DUR={hcap:80,hmoc:100,lmoc:100,iclub:150,iknife:200,ispear:180,iaxe:200,ipick:200,iarmor:160,ihelm:140,mallet:50,hoe:40,shovel:40,sickle:35,bspear:75,baxe:80,bpick:80,bbow:100,larmor:60,barmor:100,fcoat:100,skull:80,club:20,knife:30,bclub:50,bknife:75,spear:30,axe:30,pick:30,bow:40};
 const durOf=id=>P.dur&&P.dur[id]!=null?P.dur[id]:DUR[id];
 function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  const before=durOf(id),warn=DUR[id]*.1;P.dur[id]=before-cost;
@@ -14,14 +14,14 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
  TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* one-of-a-kind items show no count; the raft stays yours (and in its slot) while it is out on the water */
 /* things you wear: crafted into the inventory, then put on in a worn slot. WEAR says which slot each goes in */
-const WEAR={skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',fcoat:'back',pouch:'belt'},WSLOT=['head','body','back','feet','belt'],WSNAME={head:'Head',body:'Body',back:'Back',feet:'Feet',belt:'Belt'};
+const WEAR={hcap:'head',hmoc:'feet',lmoc:'feet',skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',fcoat:'back',pouch:'belt'},WSLOT=['head','body','back','feet','belt'],WSNAME={head:'Head',body:'Body',back:'Back',feet:'Feet',belt:'Belt'};
 /* what you wear sets the armour level, the coat, the helmet and the pouch's extra row; the inventory grows to 20 slots
    while the pouch is on */
-function wornSync(){const W=P.worn||(P.worn={});const b=W.body;P.armor=b==='iarmor'?3:b==='barmor'?2:b==='larmor'?1:0;P.coat=W.back==='fcoat'?1:0;P.helm=W.head==='ihelm'?2:W.head==='skull'?1:0;
+function wornSync(){const W=P.worn||(P.worn={});P.cap=W.head==='hcap'?1:0;P.shoes=W.feet==='hmoc'?1:W.feet==='lmoc'?2:0;const b=W.body;P.armor=b==='iarmor'?3:b==='barmor'?2:b==='larmor'?1:0;P.coat=W.back==='fcoat'?1:0;P.helm=W.head==='ihelm'?2:W.head==='skull'?1:0;
  const n=16+(W.belt==='pouch'?POUCH_SLOTS:0);if(!P.bag)P.bag=Array(16).fill(null);while(P.bag.length<n)P.bag.push(null);if(P.bag.length>n)P.bag.length=n;if(typeof armBuild==='function')armBuild()}
 const solo=id=>id==='hand'||!!TOOLS[id]||!!WEAR[id]||id==='raft'||id==='gcanoe'||id==='map'||id==='flask',hbHas=id=>id==='map'?!!P.map:id==='gcanoe'?!!P.gcanoe:id==='flask'?!!P.flask:id==='raft'?!!(P.raftMade&&(P.raft||P.riding||raftProp())):TOOLS[id]?!!P[id]:P.inv[id]>0,held=()=>{const v=P.slots[P.sel];return v&&v!=='hand'?v:null},hbName=id=>id==='hand'?'Bare hands':id?TNAME[id]||NAMES[id]:'Empty';
 /* everything you own sits in the 8-slot hotbar or the 16-slot backpack. Tools, the map and the raft take one slot each;
@@ -232,10 +232,14 @@ function workHit(p,chop,tool){
  wear(tool,ancient?2:1)}
 
 const grassCut=d=>d.cutT!==undefined&&now-d.cutT<(d.cutR||GRASS_T)||FARMT.size>0&&FARMT.has(Math.floor(d.y)*N+Math.floor(d.x));
-const coatDur=()=>Math.ceil(durOf('fcoat'));
-function coatWear(dt){if(!P.coat)return;P.dur=P.dur||{};const b=coatDur();P.dur.fcoat=durOf('fcoat')-dt/6;
- if(b>15&&coatDur()<=15)toast('Your hide coat is wearing thin');
- if(P.dur.fcoat<=0){delete P.dur.fcoat;P.worn.back=null;wornSync();toast('Hide coat fell apart');nSnd('tool_weapon_break',.5);burst(P.x,P.y,'#c8b894',10,6)}}
+function wearClothing(slot,cost){
+ const id=P.worn?.[slot];if(!id||!CLOTHING[id])return;
+ P.dur??={};const before=durOf(id),left=P.dur[id]=before-cost;
+ if(left<=0){delete P.dur[id];P.worn[slot]=null;wornSync();toast(NAMES[id]+' fell apart');nSnd('tool_weapon_break',.5);burst(P.x,P.y,'#c8b894',10,6)}
+ else if(before>15&&left<=15)toast(NAMES[id]+' wearing thin')}
+function coatWear(dt){
+ if(P.coat)wearClothing('back',dt/6);
+ if(P.cap)wearClothing('head',dt/6)}
 function skinDone(c){if(!(c.hide>0))return;jrHarv(c);const out='hide';if(room(out)<1){packFull();return}if(netClaim('hide',c,{tool:workTool('knife')}))return;DID().skinned=1;c.hide--;c.jolt=.3;give(out,1);knifeWear(c);pickSnd();burst(c.x,c.y,'#8e1a1a',5,5);
  if(!c.hide){c.skinned=1;puff(c.x,c.y,'dust')}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5}
 function shakePalm(p){faceTo(p);P.shk=SHK_T;P.shkDone=0;P.cd=SHK_T;P.shkP=p;nSnd('tree_shake',.55);leaves(p.x,p.y,3);
@@ -577,9 +581,11 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  const ox=P.x,oy=P.y;
  if(moving&&!rooted&&!P.climb&&deck){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;deckWalk(wx*1.3*Math.max(.45,mag)*dt,wy*1.3*Math.max(.45,mag)*dt);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  else if(moving&&!rooted&&!P.climb&&!P.perch){let[wx,wy]=v2w(ix/16+iy/8,iy/8-ix/16);const q=Math.hypot(wx,wy);wx/=q;wy/=q;
-  const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?(P.rideGC?2.2:2.9)/* the Great Canoe is heavy: slower than the raft (dg300) */:P.swim?(running?2.3:1.6):(running?4.2:2.2)*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
+  const sea=!land(P.x,P.y),an=running||!(GP.lx||GP.ly)?1:Math.max(.42,Math.min(1,mag*1.12)),sp=(P.riding?(P.rideGC?2.2:2.9)/* the Great Canoe is heavy: slower than the raft (dg300) */:P.swim?(running?2.3:1.6):(running?4.2:2.2)*landSpeedFactor()*(sea?1-.45*Math.min(1,P.dep/1.5):1))*an;/* a jump on the move carries you forward a little faster than a walk *//* up a ramp you slow with the climb (a little going down too) */const upS=PHG&&!P.riding?(cliffH(P.x+wx*.3,P.y+wy*.3)-cliffH(P.x,P.y))/.3:0,spS=sp/(1+Math.max(0,upS)*.05+Math.max(0,-upS)*.015);const spJ=P.jz>0?Math.max(spS,3.4):spS;if(!P.fall)move(P,wx*spJ*dt,wy*spJ*dt);if(sea&&R()<dt*8)wake(P);P.fx=wx;P.fy=wy;turn(P,Math.atan2(wy,wx),dt,16)}
  if(P.riding&&P.row&&dt>0){P.rvx=(P.x-ox)/dt;P.rvy=(P.y-oy)/dt;P.rx=P.x;P.ry=P.y;P.ra=P.ang}
- const mvd=Math.hypot(P.x-ox,P.y-oy)/* ox,oy are taken after raftDrift, so the drift is already out (taking it off again made the current count as walking) */;P.mv=mvd>dt*.25;P.sea=!land(P.x,P.y);
+ const mvd=Math.hypot(P.x-ox,P.y-oy)/* ox,oy are taken after raftDrift, so the drift is already out (taking it off again made the current count as walking) */;P.mv=mvd>dt*.25;
+ if(P.shoes&&P.mv&&moving&&!P.riding&&!P.swim&&!P.climb&&!P.perch&&!P.fall&&!(P.jz>0))wearClothing('feet',Math.min(mvd,6*dt)/30);
+ P.sea=!land(P.x,P.y);
  /* in the river the current carries you, swimming or rowing (after the stroke, so drifting alone doesn't count as swimming forward) */
  {const f=P.alive&&(wet||P.riding&&P.row)?flowAt(P.x,P.y):null;if(f){const kf=!P.riding&&!P.swim?.3:1;/* wading (a ford, the shallows) only nudges you */move(P,f[0]*kf*dt,f[1]*kf*dt);P.sea=!land(P.x,P.y);if(P.riding){P.rx=P.x;P.ry=P.y}}}/* rowing, you are the raft: it goes with you (standing on the deck, raftDrift carries it) */
  P.run=running;P.gait=running?'run':'walk';if(P.mv){const pw=P.wp;P.wp+=mvd/(P.swim?(running?.9:.7):gaitTiles(HG[P.gait]));if(Math.floor(pw*2)!==Math.floor(P.wp*2))pStep();if(!P.sea&&P.gait!=='walk'&&Math.floor(pw*2)!==Math.floor(P.wp*2))puff(P.x-P.fx*.2,P.y-P.fy*.2,'dust')}else P.it+=dt;

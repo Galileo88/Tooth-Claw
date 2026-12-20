@@ -2,7 +2,7 @@
 require('./game-fixture.cjs')(`
 {
  state='play';dayN=1;clk=60;dinos=[];nests=[];carcs=[];drops=[];texts=[];parts=[];svBase();
- for(const k of ['kfurnace','hide','shaped','ingot'])model([()=>ICONM[k]()]);
+ for(const k of ['kfurnace','hide','shaped','ingot','hcap','hmoc','lmoc'])model([()=>ICONM[k]()]);
  const furnaceFrames=model([()=>furnaceM(),()=>furnaceM(1,true),()=>furnaceM(1,true,1)]).fr;
  assert.ok(furnaceFrames[0].sl.every(v=>v===0));
  assert.ok(furnaceFrames[1].sl.some(v=>v>0));
@@ -33,7 +33,13 @@ require('./game-fixture.cjs')(`
  const at={x:P.x+.6,y:P.y},prop=(k,data={})=>addProp({...at,k,sh:0,v:0,rg:0,...data});
  const craftAt=id=>assert.equal(craft1(id),true,id);
  updInv();renderHandCraft();
- assert.equal(REC.length,65);
+ assert.equal(REC.length,68);
+ for(const [id,slot,materials] of [['hcap','head',{hide:3,cord:2}],['hmoc','feet',{hide:4,cord:2}],['lmoc','feet',{leather:4,cord:2}]]){
+  const recipe=REC.find(r=>r.id===id);
+  assert.equal(WEAR[id],slot);assert.equal(stOf(recipe),'bench');
+  assert.deepEqual(recipe.c,materials);assert.equal(UNL[id]({hide:1},{}),id==='lmoc'?undefined:1);
+  assert.ok(HB_ALL.includes(id)&&ICONM[id]&&NAMES[id])}
+ assert.ok(UNL.lmoc({},{leather:1}));
  assert.deepEqual(Object.keys(P.known).sort(),['axe','club','fire','knife','lean']);
  assert.equal(($('mCraft').innerHTML.match(/class="hs locked/g)||[]).length,7);
  assert.equal(REC.filter(r=>stOf(r)==='hand').length,12);

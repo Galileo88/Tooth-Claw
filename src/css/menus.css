@@ -197,6 +197,9 @@ body:not(.touch) #options .tonly{display:none}
 /* Reserve the same space for one or two stats so the name and status stay put. */
 .mn .bc .benchInfo:has(.stationStatus){grid-template-rows:auto repeat(2,1.15em) auto}
 .mn .benchInfo .benchName+:has(+.stationStatus){grid-row:2/4;align-self:center}
+/* Extra clothing stats use the full space between the grid and buttons. */
+.mn .bc .benchInfo:has(.benchStat:nth-child(4)){grid-template-columns:min(12em,100%);gap:0}
+.mn .bc .benchInfo:has(.benchStat:nth-child(5)){font-size:clamp(9px,calc(var(--s)*.32),15px)}
 .mn .benchStat{display:grid;grid-template-columns:1.12em 1fr auto;align-items:center;gap:.35em;line-height:1.15}
 .mn .benchStat img{width:1.12em;height:1.12em;image-rendering:pixelated}
 .mn .benchStat b{text-align:right;color:#ffd27a;font-variant-numeric:tabular-nums}

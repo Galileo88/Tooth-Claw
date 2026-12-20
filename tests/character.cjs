@@ -9,6 +9,9 @@ require('./game-fixture.cjs')(`
  const man=charPalette({...s,look:'man'});assert.equal(man[MI.furV],MI.clothTint4);
  assert.equal(man[MI.fur],MI.clothTint4);
  for(const look of ['woman','man']){
+  for(const shoes of [1,2]){
+   const preview=charBake({...s,look},[d=>humanM('idle',0,8,'fist',d,0,1,3,shoes)],[0,PI/2,PI]);
+   assert.ok(preview.fh>20&&preview.fw>6)}
   EDIT={style:{...s,look},cache:new Map(),turn:0};
   for(let i=0;i<32;i++){EDIT.turn=i;editPaint()}
   assert.equal(EDIT.cache.size,32);assert.equal(HLOOK,null);

@@ -537,6 +537,16 @@ function fishIcon(ck){const b0=PR.length,B=ck?'cook':'fishI',D=ck?'belt':'fishID
 /* cooked egg: fried over-easy, a white, slightly uneven disc with crisp browned edges and a round yolk on top */
 function eggFried(){E([0,4,-.3],[4.6,3.8,.3],ID,'cook',1);E([0,4,0],[4.2,3.4,.4],ID,'bone',1);E([1.7,5.3,0],[2.6,2.1,.4],ID,'bone',1);E([-1.9,2.8,0],[2.4,1.9,.4],ID,'bone',1);
  E([.3,4.2,.55],[1.7,1.6,1],ID,'yolk',2);E([-.2,4.8,1.3],[.45,.4,.3],ID,'bone',3)}
+function mocIcon(hide){
+ for(const side of[-1,1]){
+  const x=side*2.55,y=side===1?1:0;
+  E([x,y+1,1],[2.18,.8,3.8],ID,'belt',1);
+  E([x,y+2,1],[2.14,1.65,3.72],ID,hide?'hideD':'armL',2);
+  E([x,y+3,-.6],[2,hide?3.1:1.6,2.34],ID,hide?'hideD':'armL',2);
+  const top=y+(hide?5.9:4);
+  E([x,top,-.6],[2.32,hide?1:.5,2.56],ID,hide?'furL':'cord',3);
+  E([x,top+.48,-.6],[1.5,.59,1.65],ID,'belt',4);
+  for(const z of[1.9,2.8])seg([x-1,y+3.35,z],[x+1,y+3.35,z],.23,'cord',4)}}
 function coatIcon(){const cp=pc=>[null,(hsh3(pc[0]*1.4|0,pc[1]*1.4|0,pc[2]*1.4|0)-.5)*.35];
  E([0,4.2,-.3],[3.6,5,1.3],ID,'furL',1,cp);E([0,8.6,.2],[4.4,1.7,1.7],ID,'furL',2,cp);for(const s of[-1,1])seg([s*4,8.4,0],[s*4.9,2.6,.3],1.25,'furL',3);
  for(const y of[6.3,4.3])E([0,y,1.05],[.35,.3,.3],ID,'cord',4)}
@@ -693,6 +703,10 @@ const ICONM={
     bone slats across the chest and bone shoulder plates */
  krack:()=>rackIcon(),
  kbench:()=>benchM(.5),kseat:()=>{const b0=PR.length;seg([0,3.6,-5.5],[0,3.6,5.5],3.6,'bark',1,barkPat);E([0,3.6,5.6],[3.2,3.2,.5],ID,'woodL',2);for(let i=1;i<3;i++)E([0,3.6,5.9],[i*1,i*1,.2],ID,'woodE',3);E([0,6.9,-.5],[1.6,.35,4.8],ID,'wood',3);for(const[x,z]of[[3.4,-3.8],[3.4,3.8],[-3.4,-3.8],[-3.4,3.8]])E([x,1.2,z],[1.9,1.4,1.9],ID,'stone',4);xform(b0,[],Ry(-PI/4),0,0)},kfwp:()=>{const b0=PR.length;fwpM(3,1);xform(b0,[],Ry(-PI/4),0,0);for(let i=b0;i<PR.length;i++){const q=PR[i];q.c=scl(q.c,.6);q.r=q.r.map(v=>v*.6)}},kdry:()=>{const b0=PR.length;dryM(2,1);xform(b0,[],Ry(PI/2),0,0)},krain:()=>rainM(2,1),ktrap:()=>trapIcon(),fish:()=>fishIcon(0),cfish:()=>fishIcon(1),fcoat:()=>coatIcon(),
+ hcap:()=>{E([0,5,0],[5,4.4,4.6],ID,'hideD',1);E([0,3.6,0],[5.5,1.25,5],ID,'furL',2);
+  for(const side of[-1,1])E([side*4.1,2,0],[1.1,2.25,2],ID,'hideD',1);
+  for(let i=0;i<4;i++)ball([0,5+i,4.65-i*i*.15],.34,'cord',3)},
+ hmoc:()=>mocIcon(true),lmoc:()=>mocIcon(false),
  /* skull helmet: a bone dome with dark eye sockets, the snout jutting forward and a row of teeth */
  skull:()=>{E([0,4.6,0],[4.4,3.4,3.8],ID,'bone',1);E([3.6,3.6,0],[2.6,1.7,2.4],ID,'bone',1);for(const s of[-1,1])E([1.8,5.4,1.9*s],[1,.8,.8],ID,'belt',2);
   for(const z of[-1,0,1])E([5.4,2.1,z*.9],[.4,.7,.35],ID,'bone',2);E([-3.6,6.6,0],[1.4,.7,.7],Rz(.6),'bone',3)},

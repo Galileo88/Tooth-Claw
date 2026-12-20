@@ -1,5 +1,15 @@
 ------ optional survival rules ---------- */
-const COAT_CHILL_RATE=.25;
+// Percentage points add across slots. Only one torch bonus can apply.
+const CLOTHING={
+ fcoat:{cold:75,heat:40},hcap:{cold:10,heat:10},
+ hmoc:{cold:5,heat:15,speed:5},lmoc:{speed:15}
+};
+const TORCH_PROTECTION=10,WINTER_HEAT=(CLOTHING.fcoat.heat+CLOTHING.hcap.heat+CLOTHING.hmoc.heat)/100;
+function outfitBonus(key){
+ return (P.coat?CLOTHING.fcoat[key]||0:0)+(P.cap?CLOTHING.hcap[key]||0:0)+
+  (P.shoes===1?CLOTHING.hmoc[key]||0:P.shoes===2?CLOTHING.lmoc[key]||0:0)}
+function landSpeedFactor(){return 1+outfitBonus('speed')/100}
+
 function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0,mealHours:0,mealRate:1,regenDelay:0}}
 // Food, water and recovery apply with hunger enabled. Direct food healing is for other worlds.
 const FOOD_EFFECTS={
@@ -92,31 +102,41 @@ function survivalTick(dt,biome,running){
  restTick(dt);
  if(P.warmT>0)P.warmT-=dt;
  if(WSET.temp||WSET.legacyCold){
-  const fire=nearFire(P.x,P.y,3.2)||(P.tool==='torch'&&!P.swim)||P.warmT>0;
-  const snow=biome>=9&&biome<=11,coat=P.coat?COAT_CHILL_RATE:1;
+  const source=nearFire(P.x,P.y,3.2),planted=source?.k==='torch';
+  // A nearby torch must not mask a campfire later in the fire list.
+  const fire=P.warmT>0||(planted?nearFire(P.x,P.y,3.2,true):source);
+  const torch=planted||(P.tool==='torch'&&P.inv.torch>0&&!P.swim);
+  const snow=biome>=9&&biome<=11;
+  const coldRate=Math.max(0,100-outfitBonus('cold')-(torch?TORCH_PROTECTION:0))/100;
   if(!WSET.temp){
    // Worlds created before survival keep their original frozen-island rules.
-   if(snow&&!fire){coatWear(dt);P.chill=Math.min(1,P.chill+dt*coat/45);hurtP(dt*coat*(.35+.9*P.chill),'cold')}
+   if(snow&&!fire){coatWear(dt);P.chill=Math.min(1,P.chill+dt*coldRate/45);if(coldRate>0)hurtP(dt*coldRate*(.35+.9*P.chill),'cold')}
    else P.chill=Math.max(0,P.chill-dt/(fire?4:12))
   }else{
    const shelter=LEANS.some(p=>(p.x-P.x)**2+(p.y-P.y)**2<1.45**2);
    const rain=(WXK[WX.kind]?.rain||0)>0,night=dark()>.5;
-   const hot=biome===6||biome===8,shade=hot&&!night&&canopyAt(P.x,P.y,1.6)>0;
+   const hot=biome===6||biome===8,insulation=outfitBonus('heat')/100;
+   const shade=(hot||insulation>0)&&!snow&&!night&&!shelter&&!P.swim&&canopyAt(P.x,P.y,1.6)>0;
    // Ordinary nights and showers give a mild chill. Only severe exposure
    // can fill the ring. All tree species use the same shade radius.
    const cooling=(night?.12:0)+(rain?.22:0)+(P.swim?.35:0);
    let target=0;
    if(!shelter){
     if(hot&&!night&&!shade&&!P.swim)target=rain?.35:1;
+    else if(!hot&&!snow&&insulation&&!night&&!shade&&!rain&&!P.swim){
+     // Mild climates only reach dangerous heat in the full winter outfit.
+     target=Math.min(1,insulation/WINTER_HEAT)}
     else if(!fire)target=snow?-1:-cooling}
    let exposure=P.heat-P.chill;
    const colder=target<exposure,building=colder?exposure<=0:exposure>=0;
    let rate=1/(fire&&exposure<0||P.swim&&exposure>0?4:12);
-   if(building)rate=colder?coat/(snow?45:90):1/(biome===8?45:90);
+   if(building)rate=colder?coldRate/(snow?45:90):1/(biome===8?45:90);
+   if(building&&!colder&&insulation){
+    rate*=hot?1+insulation:insulation*(running?1.5:1)}
    if(snow&&target<0)coatWear(dt);
    exposure+=Math.sign(target-exposure)*Math.min(Math.abs(target-exposure),dt*rate);
    P.chill=Math.max(0,-exposure);P.heat=Math.max(0,exposure);
-   if(P.chill>=1)hurtP(dt*coat*1.25,'cold');
+   if(P.chill>=1&&coldRate>0)hurtP(dt*coldRate*1.25,'cold');
    else if(P.heat>=1)hurtP(dt,'heat')
   }}
  if(!WSET.needs||!P.alive)return;

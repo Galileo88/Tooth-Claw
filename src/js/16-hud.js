@@ -250,7 +250,7 @@ const UNL={
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
  larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
- fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
+ hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg,cairn:(s,d)=>d.map2,
  spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,logw:(s,d)=>d.fourSpikes,
@@ -297,6 +297,7 @@ const RECIPE_HINTS={
  "pouch": "Fill your pack and produce leather",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
+ "hcap":"Collect hide","hmoc":"Collect hide","lmoc":"Produce leather on a tanning rack",
  "fcoat": "Produce leather on a tanning rack",
  "seat": "Place a campfire",
  "fwp": "Refuel a lit campfire",
@@ -847,7 +848,7 @@ function renderBag(){hbSync();const cnt=(id,i)=>slotLbl('bag',i,id)?`<span class
    turns; the arrows under it, a drag across it or the right stick turn it an eighth at a time */
 let portI=0,PORT=null;
 function drawPort(){const cv=$('mPort');if(!cv||!P)return;const tool=P.tool&&PTOOLS.includes(P.tool)?P.tool:'fist',key=tool+'|'+gearK()+'|'+charKey(P);
- if(!PORT||PORT.key!==key){try{const b=charBake(P,[d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.helm|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
+ if(!PORT||PORT.key!==key){try{const b=charBake(P,[d=>humanM('idle',0,8,tool,d,P.armor|0,P.coat?1:0,P.cap?3:P.helm|0,P.shoes|0)],[0,1,2,3,4,5,6,7].map(i=>PI/4+i*PI/4));PORT={key,img:b.img,fw:b.fw,fh:b.fh}}catch(e){logEv('portrait failed '+e);return}}
  const{img,fw,fh}=PORT;if(cv.width!==fw||cv.height!==fh){cv.width=fw;cv.height=fh}const g=cv.getContext('2d');g.clearRect(0,0,fw,fh);g.drawImage(img,0,portI*fh,fw,fh,0,0,fw,fh)}
 function portTurn(d){portI=((portI+d)%8+8)%8;uiSnd('click');drawPort()}
 /* cairns: each one has a name, asked for when it's set down and changed by tapping it; named cairns show on

@@ -219,6 +219,7 @@ function makeBenchIcons(){
   pin:icon(['..#####..','.#######.','.##...##.','.##...##.','.#######.','..#####..','...###...','....#....','....#....'],'#ef8760','#ffcf9f','#a23e28'),
   growth:icon(['.......##','.....####','##..#####','###.####.','####.##..','.####....','....#....','....#....','....#....'],'#8bbc48','#daf680','#54802c'),
   stamina:icon(['....####.','...####..','..####...','.#######.','...####..','...###...','..###....','..##.....','..#......'],'#b9dc54','#eeffa1','#769732'),
+  speed:icon(['..###....','.####....','.####..##','..##..###','......###','..##..##.','..##.....','......##.','......##.'],'#c3d879','#efffbd','#6f8d43'),
   damage:icon(['.......##','......###','.....###.','....###..','.#.###...','.####....','..##.....','.##.#....','##.......'],'#e66a52','#ffb199','#922f23'),
   durability:icon(['..####...','..#####..','...#####.','....#####','...##.###','..##...#.','.##......','##.......','#........'],'#c99042','#ffe2a4','#88501f'),
   hp:icon(['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'],'#e8473b','#ff9a8a','#a02a22'),
@@ -244,10 +245,14 @@ function benchDetails(r,repair){
   if(id==='spike')stat('damage','Damage',SPIKE_DMG)}
  else if(BOW_POWER[id])stat('damage','Damage','&times;'+BOW_POWER[id]);
  else if(id==='arrow'||id==='barrow'||id==='iarrow')stat('damage','Damage',id==='iarrow'?ARROW_DMG_I:id==='barrow'?ARROW_DMG_B:ARROW_DMG);
+ else if(CLOTHING[id]){
+  const {cold,heat,speed}=CLOTHING[id];
+  if(cold)stat('cold','Cold protection','+'+cold+'%');
+  if(heat)stat('flame','Heat buildup','+'+heat+'%');
+  if(speed)stat('speed','Move speed','+'+speed+'%')}
  else if(WEAR[id]==='body'||WEAR[id]==='head'){
   const k={larmor:ARMK[1],barmor:ARMK[2],iarmor:ARMK[3],skull:HELMK[1],ihelm:HELMK[2]}[id];
   stat('protection','Protection',reduction(k))}
- else if(id==='fcoat')stat('cold','Chill buildup','&minus;'+reduction(COAT_CHILL_RATE));
  else if(TW[id]&&!['hoe','shovel','sickle','mallet'].includes(id))stat('damage','Damage',TW[id][0]);
  // The repair button already shows current and maximum durability.
  if(DUR[id]&&!repair)stat('durability','Durability',DUR[id]);
@@ -261,10 +266,11 @@ function recipePanel(r,hand){
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
  const description=hand?'':benchDetails(r,repair);
+ const sideStatus=repair||CLOTHING[r.id]?.cold;
  const help=ready?'Ready to craft':hint;
  return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite"><span class="benchName">'+r.n+'</span>'+
-   description+(repair?'':stationStatus(help))+'</div>'+(repair?stationStatus(help)+repair:''))}
+   description+(sideStatus?'':stationStatus(help))+'</div>'+(sideStatus?stationStatus(help)+repair:''))}
 function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
  if(isRackMode())return;

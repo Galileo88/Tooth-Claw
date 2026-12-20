@@ -801,7 +801,7 @@ const RISE=[
  {lean:.2,bob:-1.6,aL:.02,bL:.3,aR:.04,bR:.3,ab:.14,f:[[1.2,0],[-1,0]],hp:.05}];
 /* tool families: each bone tool works and poses like the stone or wooden one it upgrades */
 const FAM={baxe:'axe',bpick:'pick',bspear:'spear',bbow:'bow',iaxe:'axe',ipick:'pick',ispear:'spear'},fam=id=>FAM[id]||id;
-function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0){const wk=fam(wk0);const q=f/nf,base=PR.length,g=HG[an];
+function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0,shoes=0){const wk=fam(wk0);const q=f/nf,base=PR.length,g=HG[an];
  let ty=0,grip=0,feet=[{x:.8,y:0,p:0},{x:-.8,y:0,p:0}],bob=0,lean=0,aL=.12,aR=.12,bL=.3,bR=.3,abL=.08,abR=.08,fall=0,br=0,thr=null,tw=0,ptw=0,hz=0,hp=0,hy=0,fz=1.6,flat=0,kneel=0,hup=0;
  if(g){const foot=ph=>{ph=((ph%1)+1)%1;if(ph<g.sf){const s=ph/g.sf;return{x:g.st*(.5-s),y:0,p:s<.18?.32*(1-s/.18):s>.7?-.55*(s-.7)/.3:0}}
    const s=(ph-g.sf)/(1-g.sf);return{x:-g.st/2+g.st*sm(s)-g.kick*Math.sin(PI*s)*(1-s),y:g.lift*Math.sin(PI*s),p:-.55*(1-s)+.3*s}};
@@ -861,7 +861,14 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
  for(const s of[-1,1]){const i=s<0?0:1,F=feet[i],H=[Math.sin(ptw)*1.75*s,10.4+y0,1.75*s*Math.cos(ptw)+hz],hl=F.p<0&&F.y===0?-F.p*1.9:0,
   kn=kneel||F.kn,A=kn?[F.x,F.y+1.2,fz*s*1.1]:[F.x,F.y+1.7+hl,fz*s],K=ik2(H,A,5.2,5,1),pid=s<0?5:6,BR=Rz(kn?1.3:F.p);
   /* bare legs and feet */
-  seg(H,K,1.5,'skin',pid);seg(K,A,1.22,'skin',pid);E(add(A,mv(BR,[.8,-.95,0])),[1.85,.75,1.1],BR,'skin',pid);
+  seg(H,K,1.5,'skin',pid);seg(K,A,1.22,'skin',pid);if(shoes){
+   const hide=shoes===1,boot=v=>add(A,mv(BR,v));
+   E(boot([.85,-.86,0]),[2, .87,1.24],BR,hide?'hideD':'armL',pid);
+   E(boot([.8,-1.42,0]),[2.02,.33,1.25],BR,'belt',pid);
+   E(A,[1.46,hide?1.8:.86,1.36],BR,hide?'hideD':'armL',pid);
+   E(boot([0,hide?1.45:.35,0]),hide?[1.86,1.03,1.75]:[1.58,.24,1.52],BR,hide?'furL':'cord',pid);
+   for(const x of[1.1,1.65])seg(boot([x,-.22,-.8]),boot([x,-.22,.8]),.14,'cord',pid)
+  }else E(add(A,mv(BR,[.8,-.95,0])),[1.85,.75,1.1],BR,'skin',pid);
   /* armour: leather wraps round the shins; bone armour adds a knee cap */
   if(arm){seg(add(K,scl(sub(A,K),.22)),add(K,scl(sub(A,K),.78)),1.42,'armL',pid);if(arm>1)ball(add(K,[.75,0,0]),1.25,arm>2?'ihmr':'skullB',pid)}}
  /* an early human: a fur wrap at the hips (a longer hide one for the woman), a hide tunic tied with a cord, a hide bundle
@@ -933,7 +940,12 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
     a row of teeth along the edge, two dark eye sockets on top and a short horn at the back */
  /* iron helmet (user's icon, dg199): a round dome of hammered meteorite iron down over the hair to the brow, lit from
     above, with a dark rim band round its edge */
- if(helm===2){const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.12];
+ if(helm===3){
+  E(at([-.55,2.5,0]),[4.5,3.15,4.65],HY,'hideD',3,hpat);
+  E(at([-.4,1.5,0]),[4.7,.85,4.95],HY,'furL',3,hpat);
+  for(const side of[-1,1])E(at([-.6,.2,side*4.2]),[1.7,2.1,.66],HY,'hideD',3);
+  for(let i=-2;i<=2;i++)ball(at([i*1.35-.55,5.62-i*i*.15,0]),.25,'cord',3)}
+ else if(helm===2){const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.12];
   E(at([-.6,2.35,0]),[4.35,3.25,4.65],HY,'ihmr',3,ip);/* the dome */
   E(at([-.5,1.45,0]),[4.6,.62,4.9],HY,'miron',3)}/* the rim band */
  /* the skull helmet: a big predator's skull worn as a hood. The cranium caps the head; the upper jaw juts out over the

@@ -79,12 +79,15 @@ const JRE=[];
  ['arrow','Stone-tipped arrows for your bow. You can pick some up again.'],['barrow','Bone-tipped arrows. They hit harder, and your bow uses them first.'],
  ['mallet','A heavy stone hammer. Fixes your walls and gates.'],['sickle','A curved stone blade. Cuts grass and bushes for lots of fiber.'],
  ['hoe','Till a green tile to plant seeds. Hoe a gold tile to restore the ground and recover the seed.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
- ['torch','Fire on a stick. Carry it at night. Hunters stay away from it.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
+ ['torch','Keeps hunters away. A held or planted torch adds 10% cold protection. Use a campfire or warm broth to thaw.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
  ['map','Your map of the islands, drawn on a hide. It fills in as you explore.']]
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
 [['skull','A big skull worn on your head. Animals hurt you a bit less.'],['larmor','Leather armour. Animals hurt you a quarter less.'],
- ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['fcoat','A warm hide coat. You get cold much more slowly.'],
+ ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
+ ['hcap','Adds 10% cold protection and 10% heat buildup. Wears down in snow.'],
+ ['hmoc','Walk and run 5% faster. Adds 5% cold protection and 15% heat buildup.'],
+ ['lmoc','Walk and run 15% faster without extra heat.'],
  ['pouch','A leather pouch on your belt. It gives you 4 more slots.'],
  ['ihelm','An iron cap. Animals hurt you a quarter less.'],['iarmor','Leather armour under an iron breastplate. Animals do only a third of their damage.']]
  .forEach(([k,d])=>JRE.push({id:'g:'+k,g:'gear',k,n:NAMES[k],d,src:{ico:k}}));
@@ -160,7 +163,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
  for(const id of(P.lmF||[])){const L=LMS.find(l=>l.id===id);if(L)jrSee('l:'+L.t)}
  for(const k in P.inv)if(P.inv[k]>0){if(JRI['f:'+k])jrSee('f:'+k);else if(JRI['m:'+k])jrSee('m:'+k);else if(JRI['t:'+k])jrSee('t:'+k)}
  for(const k in TOOLS)if(P[k]>0)jrSee('t:'+k);if(P.flask)jrSee('t:flask');if(P.raftMade)jrSee('b:raft');if(P.map)jrSee('t:map');
- for(const k of['skull','larmor','barmor','fcoat','pouch','ihelm','iarmor'])if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k)}
+ for(const k of Object.keys(WEAR))if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k)}
 
 /* ---------- the pictures ---------- */
 const JRA={};
@@ -339,6 +342,10 @@ const JPIC=(()=>{const T={};
  D('g_larmor',({p,cut,l})=>{p([[38,26],[56,20],[69,30],[82,20],[100,26],[110,42],[98,48],[96,88],[42,88],[40,48],[28,42]]);cut(()=>{l([[69,32],[69,86]],1.6);for(const y of[44,56,68,80])l([[64,y],[74,y]],1.4)})});
  D('g_barmor',({p,l,cut})=>{p([[38,26],[56,20],[69,30],[82,20],[100,26],[110,42],[98,48],[96,88],[42,88],[40,48],[28,42]]);
   cut(()=>{l([[69,32],[69,82]],2.6);for(const y of[40,50,60,70])for(const sd of[-1,1])l([[69+sd*3,y],[69+sd*14,y-3],[69+sd*24,y+2],[69+sd*26,y+7]],2.2)})});
+ D('g_hcap',({e,p,l,cut})=>{e(69,52,42,34);p([[27,48],[111,48],[109,86],[94,86],[90,68],[48,68],[44,86],[29,86]]);cut(()=>{l([[26,50],[112,50]],3);l([[28,65],[110,65]],3);l([[69,16],[69,49]],2)})});
+ for(const id of ['hmoc','lmoc'])D('g_'+id,({p,l,cut})=>{const y=id==='hmoc'?18:39;
+  for(const x of[11,70]){p([[x,y],[x+33,y],[x+34,55],[x+55,68],[x+55,85],[x,85]]);
+   cut(()=>{l([[x,y+10],[x+33,y+10]],3);l([[x,78],[x+55,78]],3);l([[x+16,53],[x+14,67],[x+32,55]],3)})}});
  D('g_fcoat',({p})=>{p([[42,20],[96,20],[122,48],[110,56],[102,46],[106,90],[32,90],[36,46],[28,56],[16,48]]);for(let x=30;x<=104;x+=8)p([[x,86],[x+4,96],[x+8,86]]);
   for(const[x,y]of[[16,48],[122,48]])p([[x-5,y],[x,y+10],[x+5,y]]);p([[60,20],[69,30],[78,20]])});
  D('g_pouch',({c,l,e,cut})=>{l([[22,24],[116,24]],5);c([[38,28],[100,28],[108,62],[100,92],[38,92],[30,62]]);

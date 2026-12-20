@@ -14,7 +14,10 @@ require('./game-fixture.cjs')(`
  assert.match(details('iarrow'),/Damage <b>14</);
  assert.match(details('iarmor'),/Protection <b>65%<.*Durability <b>160</);
  assert.match(details('skull'),/Protection <b>15%</);
- assert.match(details('fcoat'),/Chill buildup <b>&minus;75%</);
+ assert.match(details('fcoat'),/Cold protection <b>[+]75%<.*Heat buildup <b>[+]40%</);
+ assert.match(details('hmoc'),/[+]5%<.*[+]15%<.*[+]5%<.*Durability <b>100</);
+ assert.match(details('lmoc'),/Move speed <b>[+]15%</);
+ assert.match(details('hcap'),/Cold protection <b>[+]10%</);
  assert.match(details('spike'),/HP <b>40<.*Damage <b>3</);
  assert.match(details('stonew'),/HP <b>200</);
  assert.match(details('hoe'),/Durability <b>40</);
