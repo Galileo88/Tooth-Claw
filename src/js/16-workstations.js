@@ -61,9 +61,6 @@ function rackCollect(k,all=true){
  const count=k==='leather'?CFIRE.lth:CFIRE[dryField[k]],space=room(k);
  if(!space){packFull();return}
  if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,all?STACK:1),space})}
-const dryInputs=['raw','fish'];
-function stationMax(){
- return cSel?Math.min(invN(cSel),DRY_N-(CFIRE.hang?.length||0)):0}
 function stationPick(k,mode){
  if(!k||!stationAccepts(k))return;
  if(craftMode==='rack'){
@@ -73,19 +70,11 @@ function stationPick(k,mode){
   if(n)rackAction('tan',{k:'hide',n});
   return}
  if(craftMode==='furnace'){loadForge(k,mode);return}
- resetTray();cSel=k;
- uiSnd('click');trayRefresh()}
-function confirmStation(all){
- const p=CFIRE;
- if(!p||!hasProp(p)||p.k!=='dry'||!dryInputs.includes(cSel))return;
- const n=stackAmount(stationMax(),all?'all':'one');
- if(!n)return;
- const slots=dryingSlots(p).flatMap((h,i)=>h?[]:[i]).slice(0,n);
- rackAction('hang',{k:cSel,n,slots})}
-function stationInput(i,k,need,chosen){
- const have=k==='log'?P.inv.log:invN(k),short=have<need;
- return '<button class="hs traySlot'+(chosen?' pk':' ghost')+(short?' wrong':'')+'" data-ingredient="'+i+'" aria-label="'+NAMES[k]+'">'+hsIcon(k)+
-  (need?'<span class="n">'+(short?have+'/':'')+need+'</span>':'')+'</button>'}
+ if(craftMode!=='dry'||!CFIRE)return;
+ const free=dryingSlots(CFIRE).flatMap((h,i)=>h?[]:[i]);
+ if(!free.length){toast('Rack full');return}
+ const n=stackAmount(Math.min(invN(k),free.length),mode);
+ if(n)rackAction('hang',{k,n,slots:free.slice(0,n)})}
 function stationAccepts(k){
  if(!k||state!=='craft'||craftMode==='bench')return true;
  if(craftMode==='rack')return k==='hide';
@@ -124,19 +113,20 @@ function renderRack(){
  else renderDrying(r);
  fuelLoop.sig=rackSig(r);rackProgress()}
 function renderDrying(r){
- const busy=r.hang?.length||0,max=stationMax();
- const product=cSel==='fish'?'dfish':'jerky';
- const hint=!cSel?'Choose meat or fish':busy>=DRY_N?'Rack full':!invN(cSel)?'Missing materials':NAMES[product]+' &middot; '+stationTime(DRY_T);
- $('cdLbl').innerHTML='<span>Drying rack</span><span>Processing</span>';
+ const busy=r.hang?.length||0;
+ $('cdLbl').textContent='Drying rack';
  const hooks='<div class="hooks">'+dryingSlots(r).map((h,i)=>'<button class="hs" '+(h?'data-retrieve="'+i+'" aria-label="Remove '+NAMES[h.k]+'"':'disabled')+'>'+
   (h?hsIcon(h.k)+'<i class="db"><b id="hookTime'+i+'"></b></i>':'')+'</button>').join('')+'</div>';
- $('cDet').innerHTML='<div class="prep rackPrep"><div class="inputs">'+dryInputs.map((k,i)=>stationInput(i,k,cSel===k?1:0,cSel===k)).join('')+
-  '<span aria-hidden="true">&rarr;</span>'+previewIcon(cSel?product:null)+'</div><div class="stationNote">'+hint+'</div>'+
-  '<div class="stationNote">'+(max>1?'Hold Dry for '+max:busy+' / '+DRY_N+' occupied')+'</div>'+actionButtons('Dry',max>0,max)+'</div>'+
-  '<div class="hearth">'+hooks+'<div class="stationNote">'+(busy?'Next in <span id="dryTime"></span>':'Idle')+'</div>'+
-  '<div class="dish">Ready '+rackOutput('jerky',r.dm)+rackOutput('dfish',r.df)+'</div></div>'}
+ const ready=Object.keys(dryField).filter(k=>r[dryField[k]]>0);
+ const time=busy?'Next in <span id="dryTime"></span>':stationTime(DRY_T)+' per piece';
+ $('cDet').innerHTML='<div class="dryFlow">'+hooks+
+  '<div>'+busy+' / '+DRY_N+' hooks &middot; '+time+'</div>'+
+  '<div class="dryReady">'+(ready.length?'Ready '+ready.map(k=>rackOutput(k,r[dryField[k]])).join(''):busy?'Tap a hook to take food back.':'')+'</div>'+
+  '<div>Tap raw meat or fish in your bag.<br>Hold to fill the rack.</div></div>'}
 function retrieveRack(id,mode){
- const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null,k=h?h.k:id;
+ const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;
+ if(!h&&craftMode!=='rack')return;
+ const k=h?h.k:id;
  if(!room(k)){packFull();return}
  const space=room(k),n=h?1:stackAmount(Math.min(space,tanCount(CFIRE)),mode);
  rackAction(h?'unhang':'untan',{k,i:+id,n,space})}

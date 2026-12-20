@@ -37,18 +37,17 @@ $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.t
    if(e.pointerId!==g.pointer)return;dragOff();if(state!=='craft')return;
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ingredient]');
    const mode=dragAmount(g);
-   if(target)distributeTray({w:g.w,v:g.v},[...(g.cells||[]),+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
+   if(target)distributeTray({w:g.w,v:g.v},[+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
    return}
   dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
-  const slot=t?.closest('#mCraft [data-ingredient]');if(slot){distributeTray(ivPick,[...(g.cells||[]),+slot.dataset.ingredient],dragAmount(g));return}
+  const slot=t?.closest('#mCraft [data-ingredient]');if(slot){distributeTray(ivPick,[+slot.dataset.ingredient],dragAmount(g));return}
   if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el,undefined,true);
   /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
   else if(!el&&g&&g.mv){ivPick=null;renderBag()}});
  addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
  addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
-  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');if(el?.dataset.ingredient!=null&&g.mv&&state==='craft'&&craftMode==='dry'){
-   (g.cells??=new Set()).add(+el.dataset.ingredient);(g.vis??=new Set()).add(el);el.classList.add('dov')}
-  if(g.ov!==el){g.overAt=performance.now();if(g.ov&&!g.vis?.has(g.ov))g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
+  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');
+  if(g.ov!==el){g.overAt=performance.now();if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='play'||state==='craft')&&!yawDrag){yawDrag={id:e.pointerId,x:e.clientX,t:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}P.turnTip=1;e.preventDefault()}return}if(inMode==='pad')setMode('kb');if(e.button===0&&state==='play')actQ=true;
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
@@ -96,7 +95,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.result||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(craftMode==='rack'||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.result||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;

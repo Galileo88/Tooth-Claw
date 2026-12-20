@@ -377,16 +377,16 @@ function renderFire(){
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
  const count=cooking?recipeMax(meal):0;
  const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
-  meal?(count>1?'Hold Cook for '+count+' servings':'Ready to cook'):hint;
+  meal?(count>1?'Tap Cook for one. Hold for '+count+'.':'Tap Cook for one.'):hint;
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
-  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span></div>
+  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span>${!guide&&!locked?'<span>Tap Cook for one. Hold for all.</span>':''}</div>
  </div><div class="hearth cookHearth">
   <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
-  ${actionButtons('Cook',cooking,count)}
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
    <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div></div>
+  ${actionButtons('Cook',cooking,count)}
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
   ${D.length?'<button class="sq collectMeal" data-take="1" aria-label="Collect '+D.length+' finished meals">'+hsIcon(D[0])+' Collect'+(D.length>1?' '+D.length:'')+'</button>':''}
  </div>`;
@@ -412,7 +412,7 @@ function repairTool(id){
  nSnd('finish_craft',.55);toast(TNAME[id]+' repaired');updInv()}
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
- return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
+ return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' &middot; '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
 function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));

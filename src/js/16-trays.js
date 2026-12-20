@@ -33,10 +33,10 @@ const ingredients=Array(4).fill(null);
 let autoBatch=false;
 function resetTray(){ingredients.fill(null);ivPick=null;autoBatch=false}
 // Tray entries reserve inventory. Releasing them never changes a station or credits items.
-const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='dry'&&cSel)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
+const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
 function clearTray(){
  if(!canClearTray())return;
- if(state==='craft'&&(craftMode==='fire'||craftMode==='dry'))cSel=null;
+ if(state==='craft'&&craftMode==='fire')cSel=null;
  resetTray();uiSnd('click');trayRefresh()}
 function clearTrayButton(){
  return '<button class="sq clearTray" data-clear-tray="1" aria-label="Clear unused ingredients" '+(canClearTray()?'':'disabled')+'>Clear</button>'}
@@ -162,8 +162,7 @@ function tapIngredient(i,mode){
  if(ivPick?.target!=null&&ivPick.target!==i){
   ivPick={w:'ingredient',v:i};uiSnd('click');trayRefresh();return}
  if(isRackMode()){
-  if(craftMode==='dry')stationPick(dryInputs[i]);
-  else if(tanCount(CFIRE))retrieveRack('hide',mode);
+  if(craftMode==='rack'&&tanCount(CFIRE))retrieveRack('hide',mode);
   return}
  if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){unloadForge(i,mode);return}
@@ -187,18 +186,45 @@ function actionButtons(verb,enabled,max){
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}
 function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
+// Short bench copy leaves room for the material warning and repair action.
+const benchUse={
+ club:'Dazes enemies and knocks them back.',knife:'Skins carcasses for raw hide.',
+ bclub:'Stuns enemies longer than wood.',bknife:'Skins hides and outlasts stone.',
+ barrow:'Bone tips deal extra damage.',iclub:'Delivers the longest stun.',
+ iknife:'A durable blade for skinning.',iarrow:'The hardest-hitting arrows.',
+ spear:'Strikes from a safe distance.',axe:'Chops trees for logs.',pick:'Breaks rocks for stone.',
+ ispear:'Hits hardest at long reach.',iaxe:'Fells trees faster than bone.',ipick:'Breaks rocks faster than bone.',
+ bspear:'Hits harder than a plain spear.',baxe:'Fells trees faster than stone.',bpick:'Breaks rocks faster than stone.',
+ bbow:'Adds 50% to arrow damage.',mallet:'Repairs walls and gates.',sickle:'Cuts down a bush for extra fiber.',
+ hoe:'Tills soil or restores a plot.',shovel:'Plants trees and digs up stumps.',bow:'Fires arrows at distant targets.',
+ arrow:'Some arrows can be recovered.',furnace:'Smelts iron ore using logs.',fire:'Cooks food and keeps you warm.',
+ bench:'Unlocks advanced crafting.',spike:'Hurts creatures on contact.',logw:'A sturdy barrier for your camp.',
+ stonew:'The strongest wall for your camp.',gate:'Lets you through your walls.',basket:'Stores 20 stacks of items.',
+ lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',rack:'Turns raw hide into leather.',
+ dry:'Preserves up to six cuts of meat or fish.',rain:'Collects three drinks of rainwater.',
+ seat:'Rest here to recover stamina faster.',fwp:'Refuels a nearby campfire.',cairn:'Marks a named spot on your map.',
+ nbox:'Hatches a tame compy.',trap:'Catches fish in shallow water.',raft:'Paddle between islands.',
+ gcanoe:'Launch from a beach to set sail.',shaped:'Makes edges for bone gear.',bmeal:'Helps crops grow faster.',
+ skull:'Reduces creature damage by 15%.',pouch:'Adds four bag slots.',larmor:'Reduces creature damage by 25%.',
+ iarmor:'Blocks most creature damage.',ihelm:'Reduces creature damage by 25%.',barmor:'Halves creature damage.',
+ flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.',
+ fcoat:'Slows heat loss in the cold.'
+};
 function recipePanel(r,hand){
  const known=r&&recShown(r),max=known?recipeMax(r):0,ready=max>0;
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
-  trayLimit(r)&&!ready?'Bag full':max>1?'Hold Craft for '+max*(r.out||1):'';
+  trayLimit(r)&&!ready?'Bag full':'';
  $(hand?'bagCraftTitle':'cdLbl').textContent=known?(hand&&hint&&!ready?hint:r.n):'Discovery';
  const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:traySize(r))+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
+ const repair=hand?'':repairButton(r.id);
+ const description=repair&&traySize(r)>2?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
+ const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe to fill slots.';
  return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
-  (hand?'':repairButton(r.id)||'<div class="trayHint" aria-live="polite">'+hint+'</div>')}
+  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}
 function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
- if(isRackMode()){confirmStation(all);return}
+ if(isRackMode())return;
  const hand=handTray(),fire=!hand&&craftMode==='fire';
  const r=fire?mealPreview().meal:trayRecipe();
  if(!r||!recShown(r)||(hand?stOf(r)!=='hand':!inCM(r)))return;

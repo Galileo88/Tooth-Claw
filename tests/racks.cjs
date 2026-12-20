@@ -22,11 +22,11 @@ require('./game-fixture.cjs')(`
  rackTick(22);closeCraft();takeKit(r,'rack');P.grabFn();P.grab=0;
  assert.equal(P.inv.krack,1);assert.equal(P.inv.hide,5);
  assert.equal(unpackStation('rack').tt,22);
- const d=prop('dry');stationTap(d);assert.equal(( $('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,2);
- pick('raw');assert.ok(!d.hang?.length);assert.ok(!$('cDet').innerHTML.includes('data-step'));
- confirmBatch();assert.equal(d.hang.length,1);confirmBatch();confirmBatch();
+ const d=prop('dry');stationTap(d);
+ assert.ok(!/data-ingredient|data-result|data-clear-tray|Processing/.test($('cDet').innerHTML));
+ assert.ok(isTrayControl(src('raw')));pick('raw');assert.equal(d.hang.length,1);pick('raw');pick('raw');
  assert.equal(d.hang.length,3);dryTick(40);rackProgress();assert.equal($('dryTime').textContent,'1:20');
- pick('fish');confirmBatch();confirmBatch();
+ pick('fish');pick('fish');
  assert.equal(d.hang.length,5);assert.equal($('dryTime').textContent,'1:20');assert.equal(P.inv.fish,2);
  retrieveRack('2');assert.equal(P.inv.raw,6);assert.equal(dryingSlots(d)[2],null);
  assert.equal(dryingSlots(d)[0].t,40);dryTick(80);
@@ -57,8 +57,8 @@ require('./game-fixture.cjs')(`
  assert.equal(P.inv.grain,0);assert.ok(!ingredients.some(Boolean));
  cookTick(fire,75,1);trayPress({dataset:{take:'1'}},false);assert.equal(fire.dn.length,4);
  trayPress({dataset:{take:'1'}},true);assert.equal(fire.dn.length,0);closeCraft();
- const rack=prop('dry');stationTap(rack);P.inv.raw=9;updInv();pick('raw');clearTray();
- confirmBatch(true);assert.ok(!rack.hang?.length);pick('raw');confirmBatch(true);
+ const rack=prop('dry');stationTap(rack);P.inv.raw=9;updInv();trayPress(src('raw'),true);
+ pick('raw');assert.equal(P.inv.raw,3);
  assert.equal(rack.hang.length,DRY_N);assert.equal(P.inv.raw,9-DRY_N);dryTick(DRY_T);
  const jerky={dataset:{rackOut:'jerky'}};
  trayPress(jerky,false);assert.equal(rack.dm,DRY_N-1);trayPress(jerky,true);assert.equal(rack.dm,0);closeCraft();

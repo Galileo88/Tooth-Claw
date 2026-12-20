@@ -555,7 +555,7 @@ body:not(.touch) #options .tonly{display:none}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .useLock{position:relative;display:inline-block;background:#e5c18a;width:.55em;height:.48em;box-shadow:0 1px #231609;margin-right:.22em;pointer-events:none}
 .useLock:before,.mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
-.mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}
+.mn .bc .repair{grid-area:5/1/6/-1;display:grid;place-items:center;line-height:1;font-size:clamp(10px,calc(.3*var(--s)),15px);padding:0;min-height:0;height:var(--s);letter-spacing:0}
 .mn .commit,.mn .clearTray{min-width:0;min-height:0;padding:0;height:var(--s);font-size:clamp(11px,calc(var(--s)*.36),18px);letter-spacing:0;line-height:1;touch-action:none}
 .mn .commit.holding,.mn .collectMeal.holding{filter:brightness(1.35)}
 .mn .commit:disabled,.mn .clearTray:disabled{opacity:.5}
@@ -563,12 +563,18 @@ body:not(.touch) #options .tonly{display:none}
 .mn .clearTray{grid-area:2/1/3/3}
 .mn .commit{grid-area:2/3/3/5}
 .mn .bc:has(.workGrid>:nth-child(3)) :is(.clearTray,.commit){grid-row:3}
+.mn .bc .benchInfo{grid-area:3/1/6/-1;display:grid;gap:var(--g);text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
+.mn .bc:has(.workGrid>:nth-child(3)) .benchInfo{grid-row-start:4}
+.mn .bc:has(.repair) .benchInfo{grid-row-end:5}
+.mn .bc .benchInfo strong{color:#ffd27a}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
 .mn .workGrid{display:grid;gap:var(--g);grid-template-columns:repeat(2,var(--s));grid-auto-rows:var(--s);grid-area:1/1/2/3}
 .mn .bc .workGrid:has(>:nth-child(3)){grid-row:1/3}
 .mn .kg .arw,.mn .bc .arw{grid-area:1/3/2/4;place-self:center}
 .mn .kg .preview,.mn .bc .preview{grid-area:1/4/2/5}
+#bag .mn #bagCraftTitle{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-right:0}
+#bag .mn #bagCraftTitle::after{content:'Tap for one. Hold for all.';font-size:clamp(9px,calc(.29*var(--s)),14px);text-transform:none;letter-spacing:0;color:#ffd27a;line-height:1.2}
 .mn #mCraft .trayHint{grid-area:1/3/3/5;text-align:center}
 .mn .traySlot.wrong{outline:2px solid #e26448;outline-offset:-2px}
 .mn .hs.traySlot.wrong .n{color:#ff9077}
@@ -599,10 +605,12 @@ body:not(.touch) #options .tonly{display:none}
 .mn .bc{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g);align-items:center}
 /* Processing stations supply their own recipe and status panels. */
 #craft.fire #cRecCol,#craft.rackMode #cRecCol{display:none}
-#craft.rackMode .hearth img{max-height:var(--s);max-width:var(--s);image-rendering:pixelated}
-#craft.rackMode:not(.tanning) :is(#cdLbl,#cDet){grid-template-columns:calc(4*var(--s) + 3*var(--g)) calc(3*var(--s) + 2*var(--g))}
-#craft.rackMode .hearth>.dish{display:grid;grid-template-columns:repeat(3,var(--s));gap:var(--g);text-align:center}
-#craft.rackMode .hooks{display:grid;grid-row:1/3;grid-template-columns:repeat(3,var(--s));gap:var(--g);justify-content:center}
+#craft.fire.rackMode:not(.tanning) :is(#cdLbl,#cDet){display:flex;width:calc(6*var(--s) + 5*var(--g))}
+#craft .dryFlow{display:grid;width:100%;grid-template-rows:repeat(4,var(--s));gap:var(--g);align-items:center;text-align:center;line-height:1.32;color:#eadfc7;font-size:clamp(11px,calc(.35*var(--s)),17px)}
+#craft .dryFlow .hooks{display:grid;grid-template-columns:repeat(6,var(--s));gap:var(--g)}
+#craft .dryReady{display:flex;align-items:center;justify-content:center;gap:var(--g);color:#ffd27a}
+#craft .dryReady:empty{display:none}
+#craft .dryFlow:has(.dryReady:empty)>div:last-child{grid-row:3/5}
 /* The tanning rack is a single input and output beside the bag. */
 #craft.fire.tanning #cdLbl,#craft.fire.tanning #cDet{display:flex;width:calc(5*var(--s) + 4*var(--g))}
 #craft.tanning .mn .mcw{min-height:0}
@@ -618,7 +626,7 @@ body:not(.touch) #options .tonly{display:none}
 #craft .mn .hs.incompatible img,#hotbar .hs.incompatible img{opacity:.38}
 #craft.fire button:focus-visible,body.bagopen #hotbar button:focus-visible{outline:2px solid #ffd25e;outline-offset:1px}
 #craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:repeat(2,calc(4*var(--s) + 3*var(--g)));column-gap:calc(2*var(--G))}
-#craft.fire .prep,#craft.fire .hearth{display:grid;grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
+#craft.fire .hearth{display:grid;grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
 #craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
 /* Three equal-width grids. All cooking controls stay under Campfire. */
 #craft.fire .mn .mcw{min-height:0}
@@ -627,16 +635,14 @@ body:not(.touch) #options .tonly{display:none}
 #craft.campMenu .mealInfo{grid-area:3/1/5/-1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:var(--g);color:#eadfc7;line-height:1.2}
 #craft.campMenu .mealInfo strong{color:#ffd27a}
 #craft.fire .inputs{grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(4,var(--s));text-align:center}
-#craft.campMenu .fuelSlot{grid-area:3/1/4/-1;gap:var(--g)}
+#craft.campMenu .clearTray,#craft.campMenu .commit{grid-row:3}
+#craft.campMenu .fuelSlot{grid-area:2/1/3/-1;gap:var(--g)}
 #craft.campMenu .cooking{grid-area:4/1/5/3;gap:var(--g)}
 #craft.campMenu .collectMeal{grid-area:4/3/5/5;touch-action:none;white-space:nowrap;outline:2px solid #edb35f;outline-offset:-2px}
 #craft.campMenu .cooking + .collectMeal img{display:none}
-#craft.campMenu .fuelSlot + .collectMeal{grid-column:1/-1}
-#craft.fire .prep{grid-template-columns:repeat(4,var(--s))}
-#craft.fire .prep>.inputs,#craft.fire .prep>.stationNote{grid-column:1/-1}
+#craft.campMenu .commit + .collectMeal{grid-column:1/-1}
 #craft.fire .inputs{gap:var(--g);justify-content:center}
 #craft.fire .inputs>span[aria-hidden]{color:#ffd27a;font-size:calc(.6*var(--s))}
-#craft.fire .stationNote{align-self:center;text-align:center;color:#eadfc7}
 #craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
@@ -9044,16 +9050,16 @@ function renderFire(){
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
  const count=cooking?recipeMax(meal):0;
  const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
-  meal?(count>1?'Hold Cook for '+count+' servings':'Ready to cook'):hint;
+  meal?(count>1?'Tap Cook for one. Hold for '+count+'.':'Tap Cook for one.'):hint;
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
-  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span></div>
+  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span>${!guide&&!locked?'<span>Tap Cook for one. Hold for all.</span>':''}</div>
  </div><div class="hearth cookHearth">
   <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
-  ${actionButtons('Cook',cooking,count)}
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
    <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div></div>
+  ${actionButtons('Cook',cooking,count)}
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
   ${D.length?'<button class="sq collectMeal" data-take="1" aria-label="Collect '+D.length+' finished meals">'+hsIcon(D[0])+' Collect'+(D.length>1?' '+D.length:'')+'</button>':''}
  </div>`;
@@ -9079,7 +9085,7 @@ function repairTool(id){
  nSnd('finish_craft',.55);toast(TNAME[id]+' repaired');updInv()}
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
- return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
+ return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' &middot; '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
 function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
@@ -9691,10 +9697,10 @@ const ingredients=Array(4).fill(null);
 let autoBatch=false;
 function resetTray(){ingredients.fill(null);ivPick=null;autoBatch=false}
 // Tray entries reserve inventory. Releasing them never changes a station or credits items.
-const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='dry'&&cSel)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
+const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
 function clearTray(){
  if(!canClearTray())return;
- if(state==='craft'&&(craftMode==='fire'||craftMode==='dry'))cSel=null;
+ if(state==='craft'&&craftMode==='fire')cSel=null;
  resetTray();uiSnd('click');trayRefresh()}
 function clearTrayButton(){
  return '<button class="sq clearTray" data-clear-tray="1" aria-label="Clear unused ingredients" '+(canClearTray()?'':'disabled')+'>Clear</button>'}
@@ -9820,8 +9826,7 @@ function tapIngredient(i,mode){
  if(ivPick?.target!=null&&ivPick.target!==i){
   ivPick={w:'ingredient',v:i};uiSnd('click');trayRefresh();return}
  if(isRackMode()){
-  if(craftMode==='dry')stationPick(dryInputs[i]);
-  else if(tanCount(CFIRE))retrieveRack('hide',mode);
+  if(craftMode==='rack'&&tanCount(CFIRE))retrieveRack('hide',mode);
   return}
  if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){unloadForge(i,mode);return}
@@ -9845,18 +9850,45 @@ function actionButtons(verb,enabled,max){
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}
 function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
+// Short bench copy leaves room for the material warning and repair action.
+const benchUse={
+ club:'Dazes enemies and knocks them back.',knife:'Skins carcasses for raw hide.',
+ bclub:'Stuns enemies longer than wood.',bknife:'Skins hides and outlasts stone.',
+ barrow:'Bone tips deal extra damage.',iclub:'Delivers the longest stun.',
+ iknife:'A durable blade for skinning.',iarrow:'The hardest-hitting arrows.',
+ spear:'Strikes from a safe distance.',axe:'Chops trees for logs.',pick:'Breaks rocks for stone.',
+ ispear:'Hits hardest at long reach.',iaxe:'Fells trees faster than bone.',ipick:'Breaks rocks faster than bone.',
+ bspear:'Hits harder than a plain spear.',baxe:'Fells trees faster than stone.',bpick:'Breaks rocks faster than stone.',
+ bbow:'Adds 50% to arrow damage.',mallet:'Repairs walls and gates.',sickle:'Cuts down a bush for extra fiber.',
+ hoe:'Tills soil or restores a plot.',shovel:'Plants trees and digs up stumps.',bow:'Fires arrows at distant targets.',
+ arrow:'Some arrows can be recovered.',furnace:'Smelts iron ore using logs.',fire:'Cooks food and keeps you warm.',
+ bench:'Unlocks advanced crafting.',spike:'Hurts creatures on contact.',logw:'A sturdy barrier for your camp.',
+ stonew:'The strongest wall for your camp.',gate:'Lets you through your walls.',basket:'Stores 20 stacks of items.',
+ lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',rack:'Turns raw hide into leather.',
+ dry:'Preserves up to six cuts of meat or fish.',rain:'Collects three drinks of rainwater.',
+ seat:'Rest here to recover stamina faster.',fwp:'Refuels a nearby campfire.',cairn:'Marks a named spot on your map.',
+ nbox:'Hatches a tame compy.',trap:'Catches fish in shallow water.',raft:'Paddle between islands.',
+ gcanoe:'Launch from a beach to set sail.',shaped:'Makes edges for bone gear.',bmeal:'Helps crops grow faster.',
+ skull:'Reduces creature damage by 15%.',pouch:'Adds four bag slots.',larmor:'Reduces creature damage by 25%.',
+ iarmor:'Blocks most creature damage.',ihelm:'Reduces creature damage by 25%.',barmor:'Halves creature damage.',
+ flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.',
+ fcoat:'Slows heat loss in the cold.'
+};
 function recipePanel(r,hand){
  const known=r&&recShown(r),max=known?recipeMax(r):0,ready=max>0;
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
-  trayLimit(r)&&!ready?'Bag full':max>1?'Hold Craft for '+max*(r.out||1):'';
+  trayLimit(r)&&!ready?'Bag full':'';
  $(hand?'bagCraftTitle':'cdLbl').textContent=known?(hand&&hint&&!ready?hint:r.n):'Discovery';
  const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:traySize(r))+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
+ const repair=hand?'':repairButton(r.id);
+ const description=repair&&traySize(r)>2?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
+ const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe to fill slots.';
  return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
-  (hand?'':repairButton(r.id)||'<div class="trayHint" aria-live="polite">'+hint+'</div>')}
+  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}
 function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
- if(isRackMode()){confirmStation(all);return}
+ if(isRackMode())return;
  const hand=handTray(),fire=!hand&&craftMode==='fire';
  const r=fire?mealPreview().meal:trayRecipe();
  if(!r||!recShown(r)||(hand?stOf(r)!=='hand':!inCM(r)))return;
@@ -10010,9 +10042,6 @@ function rackCollect(k,all=true){
  const count=k==='leather'?CFIRE.lth:CFIRE[dryField[k]],space=room(k);
  if(!space){packFull();return}
  if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,all?STACK:1),space})}
-const dryInputs=['raw','fish'];
-function stationMax(){
- return cSel?Math.min(invN(cSel),DRY_N-(CFIRE.hang?.length||0)):0}
 function stationPick(k,mode){
  if(!k||!stationAccepts(k))return;
  if(craftMode==='rack'){
@@ -10022,19 +10051,11 @@ function stationPick(k,mode){
   if(n)rackAction('tan',{k:'hide',n});
   return}
  if(craftMode==='furnace'){loadForge(k,mode);return}
- resetTray();cSel=k;
- uiSnd('click');trayRefresh()}
-function confirmStation(all){
- const p=CFIRE;
- if(!p||!hasProp(p)||p.k!=='dry'||!dryInputs.includes(cSel))return;
- const n=stackAmount(stationMax(),all?'all':'one');
- if(!n)return;
- const slots=dryingSlots(p).flatMap((h,i)=>h?[]:[i]).slice(0,n);
- rackAction('hang',{k:cSel,n,slots})}
-function stationInput(i,k,need,chosen){
- const have=k==='log'?P.inv.log:invN(k),short=have<need;
- return '<button class="hs traySlot'+(chosen?' pk':' ghost')+(short?' wrong':'')+'" data-ingredient="'+i+'" aria-label="'+NAMES[k]+'">'+hsIcon(k)+
-  (need?'<span class="n">'+(short?have+'/':'')+need+'</span>':'')+'</button>'}
+ if(craftMode!=='dry'||!CFIRE)return;
+ const free=dryingSlots(CFIRE).flatMap((h,i)=>h?[]:[i]);
+ if(!free.length){toast('Rack full');return}
+ const n=stackAmount(Math.min(invN(k),free.length),mode);
+ if(n)rackAction('hang',{k,n,slots:free.slice(0,n)})}
 function stationAccepts(k){
  if(!k||state!=='craft'||craftMode==='bench')return true;
  if(craftMode==='rack')return k==='hide';
@@ -10073,19 +10094,20 @@ function renderRack(){
  else renderDrying(r);
  fuelLoop.sig=rackSig(r);rackProgress()}
 function renderDrying(r){
- const busy=r.hang?.length||0,max=stationMax();
- const product=cSel==='fish'?'dfish':'jerky';
- const hint=!cSel?'Choose meat or fish':busy>=DRY_N?'Rack full':!invN(cSel)?'Missing materials':NAMES[product]+' &middot; '+stationTime(DRY_T);
- $('cdLbl').innerHTML='<span>Drying rack</span><span>Processing</span>';
+ const busy=r.hang?.length||0;
+ $('cdLbl').textContent='Drying rack';
  const hooks='<div class="hooks">'+dryingSlots(r).map((h,i)=>'<button class="hs" '+(h?'data-retrieve="'+i+'" aria-label="Remove '+NAMES[h.k]+'"':'disabled')+'>'+
   (h?hsIcon(h.k)+'<i class="db"><b id="hookTime'+i+'"></b></i>':'')+'</button>').join('')+'</div>';
- $('cDet').innerHTML='<div class="prep rackPrep"><div class="inputs">'+dryInputs.map((k,i)=>stationInput(i,k,cSel===k?1:0,cSel===k)).join('')+
-  '<span aria-hidden="true">&rarr;</span>'+previewIcon(cSel?product:null)+'</div><div class="stationNote">'+hint+'</div>'+
-  '<div class="stationNote">'+(max>1?'Hold Dry for '+max:busy+' / '+DRY_N+' occupied')+'</div>'+actionButtons('Dry',max>0,max)+'</div>'+
-  '<div class="hearth">'+hooks+'<div class="stationNote">'+(busy?'Next in <span id="dryTime"></span>':'Idle')+'</div>'+
-  '<div class="dish">Ready '+rackOutput('jerky',r.dm)+rackOutput('dfish',r.df)+'</div></div>'}
+ const ready=Object.keys(dryField).filter(k=>r[dryField[k]]>0);
+ const time=busy?'Next in <span id="dryTime"></span>':stationTime(DRY_T)+' per piece';
+ $('cDet').innerHTML='<div class="dryFlow">'+hooks+
+  '<div>'+busy+' / '+DRY_N+' hooks &middot; '+time+'</div>'+
+  '<div class="dryReady">'+(ready.length?'Ready '+ready.map(k=>rackOutput(k,r[dryField[k]])).join(''):busy?'Tap a hook to take food back.':'')+'</div>'+
+  '<div>Tap raw meat or fish in your bag.<br>Hold to fill the rack.</div></div>'}
 function retrieveRack(id,mode){
- const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null,k=h?h.k:id;
+ const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;
+ if(!h&&craftMode!=='rack')return;
+ const k=h?h.k:id;
  if(!room(k)){packFull();return}
  const space=room(k),n=h?1:stackAmount(Math.min(space,tanCount(CFIRE)),mode);
  rackAction(h?'unhang':'untan',{k,i:+id,n,space})}
@@ -10724,18 +10746,17 @@ $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.t
    if(e.pointerId!==g.pointer)return;dragOff();if(state!=='craft')return;
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ingredient]');
    const mode=dragAmount(g);
-   if(target)distributeTray({w:g.w,v:g.v},[...(g.cells||[]),+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
+   if(target)distributeTray({w:g.w,v:g.v},[+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
    return}
   dragOff();if(state!=='bag'||!ivDrag||!ivPick)return;const d=ivDrag;ivDrag=null;const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest('[data-iv]');
-  const slot=t?.closest('#mCraft [data-ingredient]');if(slot){distributeTray(ivPick,[...(g.cells||[]),+slot.dataset.ingredient],dragAmount(g));return}
+  const slot=t?.closest('#mCraft [data-ingredient]');if(slot){distributeTray(ivPick,[+slot.dataset.ingredient],dragAmount(g));return}
   if(el&&!(el.dataset.iv===d.w&&el.dataset.i===d.i))bagTap(el,undefined,true);
   /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
   else if(!el&&g&&g.mv){ivPick=null;renderBag()}});
  addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
  addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
-  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');if(el?.dataset.ingredient!=null&&g.mv&&state==='craft'&&craftMode==='dry'){
-   (g.cells??=new Set()).add(+el.dataset.ingredient);(g.vis??=new Set()).add(el);el.classList.add('dov')}
-  if(g.ov!==el){g.overAt=performance.now();if(g.ov&&!g.vis?.has(g.ov))g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
+  const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');
+  if(g.ov!==el){g.overAt=performance.now();if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){if((state==='play'||state==='craft')&&!yawDrag){yawDrag={id:e.pointerId,x:e.clientX,t:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}P.turnTip=1;e.preventDefault()}return}if(inMode==='pad')setMode('kb');if(e.button===0&&state==='play')actQ=true;
  if(e.button===2&&state==='play'){yawDrag={id:e.pointerId,x:e.clientX};try{cv.setPointerCapture(e.pointerId)}catch(_){}document.body.classList.add('spin');e.preventDefault()}});
@@ -10783,7 +10804,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.result||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(craftMode==='rack'||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.result||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;
