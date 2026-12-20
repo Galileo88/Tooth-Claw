@@ -562,15 +562,14 @@ body:not(.touch) #options .tonly{display:none}
 .mn .commit:enabled{color:#ffdc88;outline:2px solid #d4913b;outline-offset:-2px}
 .mn .clearTray{grid-area:2/1/3/3}
 .mn .commit{grid-area:2/3/3/5}
-.mn .bc:has(.workGrid>:nth-child(3)) :is(.clearTray,.commit){grid-row:3}
-.mn .bc .benchInfo{grid-area:3/1/6/-1;display:grid;gap:var(--g);text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
-.mn .bc:has(.workGrid>:nth-child(3)) .benchInfo{grid-row-start:4}
+.mn .bc :is(.clearTray,.commit){grid-row:3}
+.mn .bc .benchInfo{grid-area:4/1/6/-1;display:grid;gap:var(--g);text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
 .mn .bc:has(.repair) .benchInfo{grid-row-end:5}
 .mn .bc .benchInfo strong{color:#ffd27a}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
 .mn .workGrid{display:grid;gap:var(--g);grid-template-columns:repeat(2,var(--s));grid-auto-rows:var(--s);grid-area:1/1/2/3}
-.mn .bc .workGrid:has(>:nth-child(3)){grid-row:1/3}
+.mn .bc .workGrid{grid-row:1/3}
 .mn .kg .arw,.mn .bc .arw{grid-area:1/3/2/4;place-self:center}
 .mn .kg .preview,.mn .bc .preview{grid-area:1/4/2/5}
 #bag .mn #bagCraftTitle{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-right:0}
@@ -9061,7 +9060,7 @@ function renderFire(){
  </div><div class="hearth cookHearth">
   <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
-   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div></div>
+   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i></div></div>
   ${actionButtons('Cook',cooking,count)}
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
   ${D.length?'<button class="sq collectMeal" data-take="1" aria-label="Collect '+D.length+' finished meals">'+hsIcon(D[0])+' Collect'+(D.length>1?' '+D.length:'')+'</button>':''}
@@ -9106,11 +9105,13 @@ function stationTime(seconds){
  const t=Math.max(0,Math.ceil(seconds));
  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function cookRemaining(f){return stationTime((COOKT[f.ck[0]]||10)-(f.ckT||0))}
+// Both readouts include the current burn and all logs waiting in the slot.
+function fuelSeconds(f){
+ return f?Math.max(0,f.fuel||0)+(f.fuelN||0)*logFuel(f.fuelKind):0}
 function fuelLabel(f){
- if(!f)return 'Fire out';
- const seconds=Math.ceil(Math.max(0,f.fuel)+(f.fuelN||0)*logFuel(f.fuelKind));
+ const seconds=fuelSeconds(f);
  return seconds?'Fuel '+stationTime(seconds):'Fire out'}
-const fuelPct=()=>CFIRE?Math.max(0,Math.min(100,CFIRE.fuel/FMAX*100)):0;
+const fuelPct=f=>Math.min(100,fuelSeconds(f)/FMAX*100);
 function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
   /* Advance the open station while simulation is paused. Guests receive host snapshots. */
   {const tn=performance.now(),e=Math.min(.5,(tn-(fuelLoop.tl||tn))/1000);fuelLoop.tl=tn;const f=CFIRE;if(isRackMode()){
@@ -9120,7 +9121,7 @@ function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!==
    if(!netMirr()&&f?.k==='furnace')forgeTick(f,e);else if(!netMirr()&&f&&f.fuel>0&&e>0){burnFire(f,e)}}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
-  const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct()+'%';
+  const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct(CFIRE)+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();craftNav(0,0)}
   if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
@@ -9717,6 +9718,7 @@ function prefillRecipe(r=trayRecipe()){
  Object.entries(r.c).forEach(([k,n],i)=>{
   const e=ingredients[i]={k:k==='alog'?'log':k,n};
   if((k==='log'||k==='alog')&&cost.alog)e.anc=cost.alog})}
+// Recipe size limits batch counts independently of the visible workbench grid.
 function traySize(r){
  return r&&Object.keys(r.c).length>2?4:2}
 // Show reserved quantities without putting temporary station state in a save.
@@ -9784,7 +9786,7 @@ function trayPickItem(k,w,v,mode){
  uiSnd('click');trayRefresh()}
 function putTray(k,i,source={},amount){
  const fire=state==='craft'&&craftMode==='fire',r=trayRecipe();
- if(!Number.isInteger(i)||i<0||i>=(fire?2:traySize(r)))return;
+ if(!Number.isInteger(i)||i<0||i>=(fire||handTray()?2:ingredients.length))return;
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
  if(fire&&NET.claim?.op==='cook')return;
@@ -9793,7 +9795,7 @@ function putTray(k,i,source={},amount){
  const found=ingredients.findIndex(e=>e?.k===key);
  if(found>=0)i=found;
  else if(ingredients[i]){
-  const empty=ingredients.slice(0,fire?2:traySize(r)).indexOf(null);
+  const empty=ingredients.slice(0,fire||handTray()?2:ingredients.length).indexOf(null);
   if(empty<0){toast(fire?'Tap a loaded slot to empty it':'Use Clear to change ingredients');return}
   i=empty}
  const old=ingredients[i],same=!!old;
@@ -9886,10 +9888,10 @@ function recipePanel(r,hand){
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
   trayLimit(r)&&!ready?'Bag full':'';
  $(hand?'bagCraftTitle':'cdLbl').textContent=known?(hand&&hint&&!ready?hint:r.n):'Discovery';
- const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:traySize(r))+'</div>';
+ const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:ingredients.length)+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
- const description=repair&&traySize(r)>2?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
+ const description=repair?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
  const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe to fill slots.';
  return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}

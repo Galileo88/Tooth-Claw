@@ -52,6 +52,7 @@ function prefillRecipe(r=trayRecipe()){
  Object.entries(r.c).forEach(([k,n],i)=>{
   const e=ingredients[i]={k:k==='alog'?'log':k,n};
   if((k==='log'||k==='alog')&&cost.alog)e.anc=cost.alog})}
+// Recipe size limits batch counts independently of the visible workbench grid.
 function traySize(r){
  return r&&Object.keys(r.c).length>2?4:2}
 // Show reserved quantities without putting temporary station state in a save.
@@ -119,7 +120,7 @@ function trayPickItem(k,w,v,mode){
  uiSnd('click');trayRefresh()}
 function putTray(k,i,source={},amount){
  const fire=state==='craft'&&craftMode==='fire',r=trayRecipe();
- if(!Number.isInteger(i)||i<0||i>=(fire?2:traySize(r)))return;
+ if(!Number.isInteger(i)||i<0||i>=(fire||handTray()?2:ingredients.length))return;
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
  if(fire&&NET.claim?.op==='cook')return;
@@ -128,7 +129,7 @@ function putTray(k,i,source={},amount){
  const found=ingredients.findIndex(e=>e?.k===key);
  if(found>=0)i=found;
  else if(ingredients[i]){
-  const empty=ingredients.slice(0,fire?2:traySize(r)).indexOf(null);
+  const empty=ingredients.slice(0,fire||handTray()?2:ingredients.length).indexOf(null);
   if(empty<0){toast(fire?'Tap a loaded slot to empty it':'Use Clear to change ingredients');return}
   i=empty}
  const old=ingredients[i],same=!!old;
@@ -221,10 +222,10 @@ function recipePanel(r,hand){
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
   trayLimit(r)&&!ready?'Bag full':'';
  $(hand?'bagCraftTitle':'cdLbl').textContent=known?(hand&&hint&&!ready?hint:r.n):'Discovery';
- const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:traySize(r))+'</div>';
+ const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:ingredients.length)+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
- const description=repair&&traySize(r)>2?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
+ const description=repair?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
  const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe to fill slots.';
  return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}

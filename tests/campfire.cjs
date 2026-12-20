@@ -89,10 +89,16 @@ require('./game-fixture.cjs')(`
   tapIngredient(2);assert.equal(f.fuelN,0);assert.equal(P.inv.alog,3);
   choose('alog');choose('alog');
   assert.equal(P.inv.alog,1);assert.equal(f.fuelN,2);assert.equal(fuelLabel(f),'Fuel 4:30');
+  assert.equal(fuelPct(f),100);
+  const meter={k:'fire',fuel:45,fuelN:3,fuelKind:'log'};
+  assert.equal(fuelLabel(meter),'Fuel 3:00');assert.equal(fuelPct(meter),100);
+  burnFire(meter,45,1);
+  assert.equal(fuelLabel(meter),'Fuel 2:15');assert.equal(fuelPct(meter),75);
+  burnFire(meter,135,1);assert.equal(fuelLabel(meter),'Fire out');assert.equal(fuelPct(meter),0);
   assert.ok(svProps().add.some(q=>q.k==='fire'&&q.fuelN===2));
   packFire(f);const copy=unpackFire();burnFire(copy,181,1);
   assert.equal(copy.fuel,89);assert.equal(copy.fuelN,0);
-  tapIngredient(2,'all');assert.equal(P.inv.alog,3);
+  tapIngredient(2,'all');assert.equal(P.inv.alog,3);assert.equal(fuelPct(f),50);assert.equal(fuelLabel(f),'Fuel 1:30');
   assert.equal(craft1('meat'),false,'cannot cook a subset');
   assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
   putTray('raw',0);putTray('water',1);clearTray();

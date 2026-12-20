@@ -192,15 +192,14 @@ body:not(.touch) #options .tonly{display:none}
 .mn .commit:enabled{color:#ffdc88;outline:2px solid #d4913b;outline-offset:-2px}
 .mn .clearTray{grid-area:2/1/3/3}
 .mn .commit{grid-area:2/3/3/5}
-.mn .bc:has(.workGrid>:nth-child(3)) :is(.clearTray,.commit){grid-row:3}
-.mn .bc .benchInfo{grid-area:3/1/6/-1;display:grid;gap:var(--g);text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
-.mn .bc:has(.workGrid>:nth-child(3)) .benchInfo{grid-row-start:4}
+.mn .bc :is(.clearTray,.commit){grid-row:3}
+.mn .bc .benchInfo{grid-area:4/1/6/-1;display:grid;gap:var(--g);text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
 .mn .bc:has(.repair) .benchInfo{grid-row-end:5}
 .mn .bc .benchInfo strong{color:#ffd27a}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
 .mn .workGrid{display:grid;gap:var(--g);grid-template-columns:repeat(2,var(--s));grid-auto-rows:var(--s);grid-area:1/1/2/3}
-.mn .bc .workGrid:has(>:nth-child(3)){grid-row:1/3}
+.mn .bc .workGrid{grid-row:1/3}
 .mn .kg .arw,.mn .bc .arw{grid-area:1/3/2/4;place-self:center}
 .mn .kg .preview,.mn .bc .preview{grid-area:1/4/2/5}
 #bag .mn #bagCraftTitle{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-right:0}

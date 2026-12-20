@@ -15,6 +15,7 @@ require('./game-fixture.cjs')(`
   cSel=r.id;P.known[r.id]=1;
   Object.assign(P.inv,r.c);P.flaskW=r.c.water||0;
   prefillRecipe();
+  if(inCM(r))assert.equal((recipePanel(r,false).match(/data-ingredient=/g)||[]).length,4,r.id);
   assert.equal(trayLimit(r),1,r.id);
   assert.equal(ingredients.filter(Boolean).length,Object.keys(r.c).length,r.id);
   if(r.id==='gcanoe'){
@@ -99,7 +100,7 @@ require('./game-fixture.cjs')(`
  assert.ok($('cDet').innerHTML.includes(benchUse.shaped));
  assert.ok($('cDet').innerHTML.includes('Tap Craft for one.'));
  assert.deepEqual(trayCounts(),{bone:2});assert.equal(P.inv.bone,8);
- assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,2);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',1);confirmBatch(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
+ assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,4);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',3);assert.equal(ingredients[3].k,'bone');confirmBatch(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);trayPress(src('raw'),true);
  confirmBatch();assert.equal(ingredients[0].n,11);trayPress({dataset:{result:'1'}},true);assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
  closeCraft();
