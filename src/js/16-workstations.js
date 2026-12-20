@@ -159,7 +159,7 @@ function renderTanning(r){
   '<span class="n">'+n+'/'+TAN_CAP+'</span></button>'+
   '<div class="stoneArrow" aria-hidden="true"><i><b id="tanBar"></b></i></div>'+rackOutput('leather',r.lth)+
   stationButtons(r,'data-rack-out="leather"',r.lth)+
-  '<div class="tanHelp">Tap Hide to load one.<br>Hold to fill the rack.</div></div>'}
+  '<div class="tanHelp">'+(n?'<strong>Tanning hide</strong>':r.lth?'Leather ready':'Add hide to make leather.')+'</div></div>'}
 function renderRack(){
  const r=CFIRE;
  if(r.k==='rack')renderTanning(r);
@@ -176,7 +176,7 @@ function renderDrying(r){
   '<div class="dryReady"><span>'+busy+' / '+DRY_N+' hooks<br>'+time+'</span>'+
   ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
   stationButtons(r,'data-collect-dry="1"',ready.length)+
-  '<div>Tap raw meat or fish in your bag.<br>Hold to fill the rack.</div></div>'}
+  '<div class="dryHelp">'+(busy?'<strong>Drying '+[...new Set(r.hang.map(h=>h.k==='raw'?'meat':'fish'))].sort().join(' and ')+'</strong>':ready.length?'Dried food ready':'Add meat or fish to dry.')+'</div></div>'}
 function retrieveRack(id,mode){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;
  if(!h&&craftMode!=='rack')return;

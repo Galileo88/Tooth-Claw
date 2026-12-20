@@ -75,6 +75,13 @@ require('./game-fixture.cjs')(`
   assert.equal(P.inv.raw,2);assert.equal(P.flaskW,2);
   renderFire();
   const html=$('cDet').innerHTML;
+  const needsBefore=WSET.needs;
+  WSET.needs=1;
+  assert.match(mealStats('broth'),/Food.*[+]50.*Water.*[+]40.*Stamina.*[+]30/);
+  WSET.needs=0;
+  assert.match(mealStats('broth'),/Health.*[+]26.*Stamina.*[+]30/);
+  assert.ok(!mealStats('broth').includes('Water'));
+  WSET.needs=needsBefore;
   assert.ok(!/data-step|class="amount"|Cook &times;|Idle|Finished/.test(html));
   const right=html.indexOf('class="hearth cookHearth"');
   assert.ok(right>html.lastIndexOf('data-meal=')&&html.includes('data-meal='));
@@ -105,6 +112,8 @@ require('./game-fixture.cjs')(`
   putTray('raw',0);putTray('water',1);clearTray();
   assert.equal(f.ck.length,1);assert.equal(f.fuel,90);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
   closeCraft();openCraft('fire',f);assert.equal(cSel,null);
+  assert.match($('cDet').innerHTML,/stoneArrow.*cookBar.*cookTime/);
+  assert.equal(cookRemaining(f),stationTime(COOKT.broth));
   P.inv.raw++;updInv(); // one more portion for meat pie
   for(const r of fireRecipes.filter(r=>r.id!=='broth')){
     let slot=1;

@@ -225,8 +225,8 @@ function recipePanel(r,hand){
  const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:ingredients.length)+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
- const description=repair?'':'<span>'+(benchUse[r.id]||r.d)+'</span>';
- const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe to fill slots.';
+ const description=repair?'':'<span>'+(benchUse[r.id]||r.d||'')+'</span>'+(DUR[r.id]?'<span>Durability &middot; '+DUR[r.id]+'</span>':'');
+ const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe.';
  return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}
 function confirmBatch(all=false){
@@ -300,7 +300,7 @@ function forgeStatus(p){
  if(p.ore===1)return 'Add 1 more ore';
  if(p.ore>=2)return 'Add a log';
  if(forgeFuel(p))return 'Add 2 ore';
- return p.ready?'Tap ingots to collect':'Tap to load one &middot; Hold to fill'}
+ return p.ready?'Ingots ready':'Add iron ore and fuel.'}
 function forgeProgress(p){
  const t=p.smeltT||0;
  $('forgeTime').textContent=t?stationTime(t):'';

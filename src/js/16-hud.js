@@ -365,7 +365,7 @@ function selectMeal(id){
 function mealPreview(){
  const c=trayCounts(),keys=Object.keys(c),selected=fireRecipes.find(r=>r.id===cSel);
  if(selected&&!recShown(selected))return {locked:selected,hint:recipeHint(selected)};
- if(!selected&&!keys.length)return {hint:'Tap food or logs to add.'};
+ if(!selected&&!keys.length)return {hint:'Select a recipe or add food.'};
  const fits=(selected?[selected]:fireRecipes).filter(r=>recShown(r)&&keys.every(k=>r.c[k]));
  const meal=fits.find(r=>trayLimit(r)>0);
  if(meal)return {meal,guide:meal,hint:(!selected&&(meal.id==='meat'||meal.id==='cfish')?'Add water for broth. ':'')+stationTime(COOKT[meal.id])+' each'};
@@ -374,22 +374,34 @@ function mealPreview(){
  const missing=Object.entries(r.c).filter(([k,n])=>n>(c[k]||0)).map(([k,n])=>(n-(c[k]||0))+' '+(k==='water'?'water':NAMES[k]));
  return {guide:selected||r,hint:'Add '+missing.join(' + ')}}
 const fireSig=f=>f?.k==='furnace'?[f.ore,f.logs,f.alogs,f.embers,f.ready,f.smeltT>0].join('|'):f?[(f.ck||[]).length,(f.dn||[]).length,f.fuel>0,f.fuelKind,f.fuelN].join('|'):'';
+// Reuse the HUD art and the effects applied by eatNeeds in this save.
+const mealIcons={};
+function mealStats(id){
+ const f=FOOD_EFFECTS[id];
+ if(!f)return id==='heal'?'Treats wounds.':'';
+ const stat=(key,name,n,art)=>{
+  if(!n)return '';
+  if(art)mealIcons[key]??=art.toDataURL();
+  return '<span>'+(mealIcons[key]?'<img alt="'+name+'" src="'+mealIcons[key]+'">':name)+' +'+n+'</span>'};
+ return '<span class="mealStats">'+(WSET.needs?
+  stat('food','Food',f.food,hudC.needArt?.food.green)+stat('water','Water',f.water,hudC.needArt?.water.green):
+  stat('heart','Health',f.hp,vitalIcons?.heart))+stat('bolt','Stamina',f.sta,vitalIcons?.bolt)+'</span>'}
 function renderFire(){
  const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
  const count=cooking?recipeMax(meal):0;
  const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
-  meal?(count>1?'Tap Cook for one. Hold for '+count+'.':'Tap Cook for one.'):hint;
+  meal?(count>1?'Tap for 1. Hold for '+count+'.':'Tap Cook for one.'):hint;
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
-  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span>${!guide&&!locked?'<span>Tap a loaded slot to remove one. Hold for all.</span>':''}</div>
+  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${C.length&&cooking?'Ready to cook':hintText}</span>${!C.length&&guide?mealStats(guide.id):''}</div>
+  ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+(C.length>1?'<span class="n">'+C.length+'</span>':'')+'</span><div class="stoneArrow" aria-hidden="true"><i><b id="cookBar" style="width:'+cookPct()+'%"></b></i></div><span id="cookTime">'+(lit?cookRemaining(f):'Paused')+'</span></div>':''}
  </div><div class="hearth cookHearth">
   <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
    <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i></div></div>
   ${actionButtons('Cook',cooking,count)}
-  ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
   <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''} Collect${D.length>1?' '+D.length:''}</button>
  </div>`;
  fuelLoop.sig=fireSig(f);tipRefresh()}
@@ -439,18 +451,33 @@ function fuelLabel(f){
  const seconds=fuelSeconds(f);
  return seconds?'Fuel '+stationTime(seconds):'Fire out'}
 const fuelPct=f=>Math.min(100,fuelSeconds(f)/FMAX*100);
-function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
+function readyCount(p){
+ if(p.k==='fire')return p.dn?.length||0;
+ if(p.k==='rack')return p.lth||0;
+ if(p.k==='dry')return (p.dm||0)+(p.df||0);
+ return p.ready||0}
+function stationFinish(){
+ const button=document.querySelector('#cDet .collect:enabled,#cDet .collectMeal:enabled');
+ if(!button)return;
+ button.classList.add('justReady');
+ // The campfire already has a character voice cue when the meal finishes.
+ if(AC&&!muted&&CFIRE.k!=='fire')sPlay(NS('finish_craft'),.32,0,({furnace:.82,rack:1,dry:1.18})[CFIRE.k])}
+function fuelLoop(){
+ fuelLoop.ready=readyCount(CFIRE);
+ if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
   /* Simulation owns all timers. This loop only refreshes the open menu. */
+  const count=readyCount(CFIRE),finished=count>fuelLoop.ready;
+  fuelLoop.ready=count;
   if(isRackMode()){
-    if(fuelLoop.sig!==rackSig(CFIRE)){renderRack();craftNav(0,0)}else rackProgress();
+    if(fuelLoop.sig!==rackSig(CFIRE)){renderRack();if(finished)stationFinish();craftNav(0,0)}else rackProgress();
     setTimeout(t,250);return}
-  if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
+  if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();if(finished)stationFinish();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
   const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct(CFIRE)+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
-  if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();craftNav(0,0)}
+  if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();if(finished)stationFinish();craftNav(0,0)}
   if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
-  const pb=document.querySelector('#cDet .cooking .db b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};t()}
+  const pb=$('cookBar');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const logFuel=k=>k==='alog'?90:45;
 const isFireLog=k=>k==='log'||k==='alog';

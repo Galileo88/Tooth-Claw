@@ -185,16 +185,15 @@ body:not(.touch) #options .tonly{display:none}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
 .useLock{position:relative;display:inline-block;background:#e5c18a;width:.55em;height:.48em;box-shadow:0 1px #231609;margin-right:.22em;pointer-events:none}
 .useLock:before,.mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
-.mn .bc .repair{grid-area:5/1/6/-1;display:grid;place-items:center;line-height:1;font-size:clamp(10px,calc(.3*var(--s)),15px);padding:0;min-height:0;height:var(--s);letter-spacing:0}
+.mn .bc .repair{grid-area:4/1/5/-1;display:grid;place-items:center;line-height:1;font-size:clamp(10px,calc(.3*var(--s)),15px);padding:0;min-height:0;height:var(--s);letter-spacing:0}
 .mn .commit,.mn .clearTray{min-width:0;min-height:0;padding:0;height:var(--s);font-size:clamp(11px,calc(var(--s)*.36),18px);letter-spacing:0;line-height:1;touch-action:none}
 .mn .commit.holding,.mn .collectMeal.holding{filter:brightness(1.35)}
 .mn .commit:disabled,.mn .clearTray:disabled{opacity:.5}
-.mn .commit:enabled{color:#ffdc88;outline:2px solid #d4913b;outline-offset:-2px}
 .mn .clearTray{grid-area:2/1/3/3}
 .mn .commit{grid-area:2/3/3/5}
-.mn .bc :is(.clearTray,.commit){grid-row:3}
-.mn .bc .benchInfo{grid-area:4/1/6/-1;display:grid;gap:var(--g);text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
-.mn .bc:has(.repair) .benchInfo{grid-row-end:5}
+.mn :is(.bc,.kg) :is(.clearTray,.commit){grid-row:5}
+.mn .bc .benchInfo{grid-area:3/1/5/-1;display:grid;gap:2px;text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
+.mn .bc:has(.repair) .benchInfo{grid-row-end:4}
 .mn .bc .benchInfo strong{color:#ffd27a}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
@@ -204,11 +203,16 @@ body:not(.touch) #options .tonly{display:none}
 .mn .kg .preview,.mn .bc .preview{grid-area:1/4/2/5}
 #bag .mn #bagCraftTitle{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-right:0}
 #bag .mn #bagCraftTitle::after{content:'Tap for one. Hold for all.';font-size:clamp(9px,calc(.29*var(--s)),14px);text-transform:none;letter-spacing:0;color:#ffd27a;line-height:1.2}
-.mn #mCraft .trayHint{grid-area:1/3/3/5;text-align:center}
+.mn #mCraft .trayHint{grid-area:5/1/6/-1;text-align:center}
 .mn .traySlot.wrong{outline:2px solid #e26448;outline-offset:-2px}
 .mn .hs.traySlot.wrong .n{color:#ff9077}
 .mn .preview{pointer-events:none}
-.mn .res.ok{touch-action:none;outline:2px solid #edb35f;outline-offset:-2px}
+.mn .res.ok{touch-action:none}
+.mn .res.ok::after{content:'';position:absolute;inset:-6px;pointer-events:none;
+ --gold:linear-gradient(#ffcf70 0 0);
+ background:var(--gold) top left,var(--gold) top right,var(--gold) bottom left,var(--gold) bottom right,
+ var(--gold) top left,var(--gold) top right,var(--gold) bottom left,var(--gold) bottom right;
+ background-size:28% 2px,28% 2px,28% 2px,28% 2px,2px 28%,2px 28%,2px 28%,2px 28%;background-repeat:no-repeat}
 .mn .traySlot.dov{outline:2px solid #ffd25e;outline-offset:-2px}
 .mn .res.holding,.mn [data-ingredient].holding{filter:brightness(1.35)}
 .mn #bagCraftTitle,.mn #cdLbl{padding-right:var(--cb);box-sizing:border-box;line-height:1.08}
@@ -228,7 +232,7 @@ body:not(.touch) #options .tonly{display:none}
 #craft.smelting .forgeHint{grid-column:1/-1;line-height:1.16;color:#d8cbb4}
 #craft.smelting .forgeHint strong,#craft.smelting #forgeTime{color:#ffd27a}
 .mn .kg{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
-.mn #mCraft .rg{grid-area:3/1/6/5;justify-self:center;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
+.mn #mCraft .rg{grid-area:2/1/5/5;justify-self:center;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
 /* Bench recipes occupy four rows above the tabs. The work grid has its result on the right. */
 .mn .rcg{display:grid;grid-template-columns:repeat(6,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
 .mn .tab{grid-row:5;grid-column:span 2;height:var(--s);min-height:0;padding:0;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
@@ -241,9 +245,8 @@ body:not(.touch) #options .tonly{display:none}
 #craft .dryFlow{display:grid;width:100%;grid-template-rows:repeat(4,var(--s));gap:var(--g);align-items:center;text-align:center;line-height:1.32;color:#eadfc7;font-size:clamp(11px,calc(.35*var(--s)),17px)}
 #craft .dryFlow .hooks{display:grid;grid-template-columns:repeat(6,var(--s));gap:var(--g)}
 #craft .dryReady{display:flex;align-items:center;justify-content:center;gap:var(--g);color:#ffd27a}
-#craft .stationButtons{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:var(--g);width:100%}
+#craft .stationButtons{grid-area:4/1/5/-1;display:grid;grid-template-columns:repeat(2,1fr);gap:var(--g);width:100%}
 #craft .stationButtons .sq{height:var(--s);touch-action:none}
-#craft .stationButtons .collect:enabled,#craft.campMenu .collectMeal:enabled{outline:2px solid #edb35f;outline-offset:-2px}
 #craft .stationButtons .holding{filter:brightness(1.35)}
 /* The tanning rack is a single input and output beside the bag. */
 #craft.fire.tanning #cdLbl,#craft.fire.tanning #cDet{display:flex;width:calc(4*var(--s) + 3*var(--g))}
@@ -253,8 +256,8 @@ body:not(.touch) #options .tonly{display:none}
 #craft.tanning .tanHelp{grid-column:1/-1;line-height:1.2;color:#d8cbb4}
 #craft.rackMode .fb{padding:0 6%;gap:3px}
 #craft.rackMode .fb p{font-size:inherit}
-#craft.rackMode .hooks .db b,#craft.fire .cooking .db b{display:block;height:100%;background:#f1b24d}
-#craft.rackMode .hooks .db,#craft.fire .cooking .db{display:block;height:5px;position:absolute;left:3px;right:3px;bottom:1px;background:#211b15}
+#craft.rackMode .hooks .db b{display:block;height:100%;background:#f1b24d}
+#craft.rackMode .hooks .db{display:block;height:5px;position:absolute;left:3px;right:3px;bottom:1px;background:#211b15}
 #craft .mn .hs.incompatible img,#hotbar .hs.incompatible img{opacity:.38}
 #craft.fire button:focus-visible,body.bagopen #hotbar button:focus-visible{outline:2px solid #ffd25e;outline-offset:1px}
 #craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:repeat(2,calc(4*var(--s) + 3*var(--g)));column-gap:calc(2*var(--G))}
@@ -262,6 +265,16 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
 /* Three equal-width grids. All cooking controls stay under Campfire. */
 #craft.fire .mn .mcw{min-height:0}
+/* A pouch extends the bag by one row. Leave the extra room above the actions. */
+#craft.fire:has(#cBag .pch) :is(.dryFlow,.tanFlow,.forgeFlow,.cookBook,.cookHearth){grid-template-rows:repeat(5,var(--s))}
+#craft.fire:has(#cBag .pch) .stationButtons{grid-row:5}
+#craft.fire:has(#cBag .pch) :is(.dryHelp,.tanHelp,.forgeHint){grid-row:3/5}
+#craft.campMenu:has(#cBag .pch) :is(.clearTray,.commit){grid-row:4}
+#craft.campMenu:has(#cBag .pch) .collectMeal{grid-row:5}
+#craft.campMenu:has(#cBag .pch) .fuelSlot{grid-row:2/4}
+#craft.campMenu:has(#cBag .pch) .cooking{grid-row:5}
+#craft.campMenu:has(#cBag .pch) .mealInfo{grid-row:3/6}
+#craft.campMenu:has(#cBag .pch) .cookBook:has(.cooking) .mealInfo{grid-row-end:5}
 #craft.campMenu .cookBook,#craft.campMenu .cookHearth{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(.34*var(--s)),17px)}
 #craft.campMenu .mealChoices{grid-area:1/1/3/-1;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g)}
 #craft.campMenu .mealInfo{grid-area:3/1/5/-1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:var(--g);color:#eadfc7;line-height:1.2}
@@ -269,10 +282,11 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .inputs{grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(4,var(--s));text-align:center}
 #craft.campMenu .clearTray,#craft.campMenu .commit{grid-row:3}
 #craft.campMenu .fuelSlot{grid-area:2/1/3/-1;gap:var(--g)}
-#craft.campMenu .cooking{grid-area:4/1/5/3;gap:var(--g)}
-#craft.campMenu .collectMeal{grid-area:4/3/5/5;touch-action:none;white-space:nowrap;}
-#craft.campMenu .cooking + .collectMeal img{display:none}
-#craft.campMenu .commit + .collectMeal{grid-column:1/-1}
+#craft.campMenu .cooking{grid-area:4/1/5/-1;display:grid;grid-template-columns:var(--s) calc(2*var(--s) + var(--g)) var(--s);gap:var(--g);text-align:center;justify-items:center}
+#craft.campMenu .cookBook:has(.cooking) .mealInfo{grid-row-end:4;gap:0;line-height:1.06;font-size:clamp(10px,calc(.31*var(--s)),16px)}
+#craft.campMenu .collectMeal{grid-area:4/1/5/-1;touch-action:none;white-space:nowrap}
+#craft .mealStats{display:flex;gap:var(--g);align-items:center}
+#craft .mealStats img{height:1em;image-rendering:pixelated;vertical-align:middle}
 #craft.fire .inputs{gap:var(--g);justify-content:center}
 #craft.fire .inputs>span[aria-hidden]{color:#ffd27a;font-size:calc(.6*var(--s))}
 #craft.fire .dish{color:#ffd27a}
@@ -282,8 +296,16 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .fb p{font-size:inherit}
 #craft.fire .sq{display:flex;justify-content:center;align-items:center;gap:var(--g);min-height:0;padding:0;line-height:1;font-size:inherit}
 #craft.fire .sq img{max-width:calc(.6*var(--s));max-height:calc(.6*var(--s));image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes stationReady{35%{filter:brightness(1.4);box-shadow:inset 0 0 0 2px #ffda73}}
+ #craft.fire .justReady{animation:stationReady .45s ease-out}}
 #craft.fire .sq:disabled{opacity:.55;cursor:default}
-#craft.fire .sq:enabled{color:#ffd25e}
+#craft.fire .sq,.mn :is(.commit,.clearTray){font-size:clamp(11px,calc(.35*var(--s)),17px)}
+:is(#craft,#bag) .mn .sq:is(.commit,.collectMeal,.collect):enabled{--sc:#704828;border-image-source:var(--m-sel);color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
+#craft .mn .sq:is(.collectMeal,.collect):enabled{color:#ffda73;border-image-source:var(--m-sel2)}
+#craft .mn :is(.forgeHint,.tanHelp,.dryHelp){grid-area:3/1/4/-1;font-size:clamp(11px,calc(.33*var(--s)),16px);line-height:1.12;color:#eadfc7}
+#craft .mn :is(.tanHelp,.dryHelp) strong{color:#ffd27a}
+
 .mn .fb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-left:8px}.mn .fb p{margin:0;font-size:14px}
 .mn .fb i{display:block;height:12px;background:#1b1611;box-shadow:inset 0 0 0 2px #000}.mn .fb i b{display:block;height:100%;background:linear-gradient(#ffb347,#e8702a);box-shadow:inset 0 0 0 2px #000;transition:width .3s}
 @media(max-height:520px){.mn .fb{gap:3px;padding-left:5px}.mn .fb p{font-size:12px}.mn .fb i{height:9px}}
