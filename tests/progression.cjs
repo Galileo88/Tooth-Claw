@@ -96,6 +96,6 @@ require('./game-fixture.cjs')(`
  assert.equal(legacy.props.add.find(p=>p.k==='basket').bx,'axe*2*15,wood*1');
  assert.equal(legacy.props.add.find(p=>p.k==='bundle').u_pick,15);
  assert.ok(legacy.P.known.raft);
- console.log('PASS starter camp, milestones, durability, repair, raw hides, smelting and save migration');
+ console.log('PASS starter camp, milestones, durability, repair, hides, smelting and save migration');
 }
 `);

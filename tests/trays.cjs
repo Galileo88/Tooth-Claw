@@ -100,8 +100,8 @@ require('./game-fixture.cjs')(`
  assert.ok($('cDet').innerHTML.includes('Tap Craft for one.'));
  assert.deepEqual(trayCounts(),{bone:2});assert.equal(P.inv.bone,8);
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,2);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',1);confirmBatch(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
- const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);put('raw',1);
- confirmBatch();assert.equal(ingredients[1].n,11);trayPress({dataset:{result:'1'}},true);assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
+ const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);trayPress(src('raw'),true);
+ confirmBatch();assert.equal(ingredients[0].n,11);trayPress({dataset:{result:'1'}},true);assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
  closeCraft();
  const f=prop('furnace');stationTap(f);
  const pane=$('cDet').innerHTML;

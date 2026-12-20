@@ -7,7 +7,7 @@ require('./game-fixture.cjs')(`
  const pick=k=>craftSlot(src(k));
  Object.assign(P.inv,{raw:8,fish:4,hide:12,berry:9,grain:8});updInv();
  assert.deepEqual([-1,0,.01,9,59.5,60,60.1,120,3659].map(stationTime),['0:00','0:00','0:01','0:09','1:00','1:00','1:01','2:00','60:59']);
- const r=prop('rack');stationTap(r);assert.equal(tanCount(r),0);
+ const r=prop('rack');stationTap(r);assert.equal(tanCount(r),0);assert.equal(NAMES.hide,'Hide');assert.ok($('cDet').innerHTML.includes('stoneArrow'));
  assert.ok(!$('cDet').innerHTML.match(/data-result|data-step|data-clear-tray/));
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,1);
  DID().cold=1;discover();assert.ok(!P.known.fcoat);
@@ -44,10 +44,10 @@ require('./game-fixture.cjs')(`
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);
  selectMeal('cake');assert.equal(mealPreview().guide.n,'Meat pie');
  assert.deepEqual(trayCounts(),{grain:2,raw:1});clearTray();
- pick('grain');tapIngredient(1);assert.equal(trayCounts().grain,1);tapIngredient(1);pick('raw');tapIngredient(0);
+ pick('grain');assert.equal(trayCounts().grain,1);pick('grain');pick('raw');
  assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
  confirmBatch();assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
- pick('raw');tapIngredient(1,'all');pick('grain');tapIngredient(0,'all');
+ trayPress(src('raw'),true);trayPress(src('grain'),true);
  confirmBatch(true);assert.equal(fire.ck.length,4);assert.equal(cookRemaining(fire),'0:15');cookTick(fire,60,1);fireTake(fire);
  assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);
  P.inv.raw=5;P.inv.grain=10;updInv();selectMeal('cake');

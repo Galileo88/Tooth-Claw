@@ -114,7 +114,6 @@ const handTray=()=>state==='bag';
 function trayPickItem(k,w,v,mode){
  if(!k||k==='hand')return;
  if(k==='flask')k='water';
- if(craftMode==='fire'&&state==='craft'&&!cookItems.has(k)&&!isFireLog(k)){toast('Choose food or logs');return}
  if(ivPick?.w==='ingredient'){putTray(k,ivPick.v,{w,v,mode});return}
  ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,food:k,mode};
  uiSnd('click');trayRefresh()}
@@ -123,14 +122,14 @@ function putTray(k,i,source={},amount){
  if(!Number.isInteger(i)||i<0||i>=(fire?2:traySize(r)))return;
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
- if(fire&&isFireLog(k)){toast('Place logs in the fuel slot');return}
- if(fire?!cookItems.has(k):!r||!(r.c[key]||r.c[k])){toast('Choose a material shown in the recipe');return}
+ if(fire&&NET.claim?.op==='cook')return;
+ if(fire?!cookItems.has(k):!r||!(r.c[key]||r.c[k])){toast(fire?'Choose food or logs':'Choose a material shown in the recipe');return}
  // A material always goes back into its existing stack, in any position.
  const found=ingredients.findIndex(e=>e?.k===key);
  if(found>=0)i=found;
  else if(ingredients[i]){
   const empty=ingredients.slice(0,fire?2:traySize(r)).indexOf(null);
-  if(empty<0){toast('Use Clear to change ingredients');return}
+  if(empty<0){toast(fire?'Tap a loaded slot to empty it':'Use Clear to change ingredients');return}
   i=empty}
  const old=ingredients[i],same=!!old;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
@@ -140,31 +139,37 @@ function putTray(k,i,source={},amount){
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
  if(source.w&&!same)e.source=source.w==='hb'?source.v:P.slots.length+source.v;
  ingredients[i]=e;
+ if(fire&&(!r||!r.c[k]))cSel=null;
  finishPlacement(k,source,i);
  return n}
 function finishPlacement(k,source,target){
  autoBatch=false;
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0?{...source,food:k,carry:true,target,mode:undefined}:null;
+ ivPick=left>0&&!(state==='craft'&&craftMode==='fire')?{...source,food:k,carry:true,target,mode:undefined}:null;
  uiSnd('click');trayRefresh()}
-// A station spends the actual stack. Keep the source selected for the next tap.
-function keepStationPick(k,n,target){
- const p=ivPick;
- ivPick=p&&isPack(p.w)&&ivGet(p.w,p.v)===k&&slotN(p.w,p.v)>n?
-  {w:p.w,v:p.v,food:k,carry:true,target}:null}
+function removeFireInput(i,mode){
+ if(i===2){fireFuelSlot(mode);return}
+ const e=ingredients[i];
+ if(!e||NET.claim?.op==='cook')return;
+ // Food is reserved until Cook, so releasing it never credits inventory.
+ e.n-=stackAmount(e.n,mode);
+ if(!e.n)ingredients[i]=null;
+ cSel=null;autoBatch=false;ivPick=null;
+ uiSnd('click');trayRefresh()}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
+ if(state==='craft'&&craftMode==='fire'){craftSlot({dataset:{iv:source.w,i:source.v}},false,mode);return}
  ivPick=source;
  if(isRackMode()||state==='craft'&&craftMode==='furnace'){ivPick=null;stationPick(ivGet(source.w,source.v),mode);return}
  tapIngredient(indices.at(-1),mode)}
 function tapIngredient(i,mode){
+ if(state==='craft'&&craftMode==='fire'){removeFireInput(i,mode);return}
  // Repeated taps add to the same input. Moving to another input only changes focus.
  if(ivPick?.target!=null&&ivPick.target!==i){
   ivPick={w:'ingredient',v:i};uiSnd('click');trayRefresh();return}
  if(isRackMode()){
   if(craftMode==='rack'&&tanCount(CFIRE))retrieveRack('hide',mode);
   return}
- if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){unloadForge(i,mode);return}
  if(ivPick&&isPack(ivPick.w)){
   const k=ivGet(ivPick.w,ivPick.v);
@@ -179,8 +184,9 @@ function traySlots(r,n){
   const need=(r?.c[k]??(e?.anc?r?.c.alog:0));
   const wrong=e&&r&&!need||need&&invN(e?.anc&&r?.c.alog?'alog':k)<need;
   const count=(e?.n||0)+(need?'/'+need:'');
-  const label='Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
-  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
+  const fire=state==='craft'&&craftMode==='fire';
+  const label=fire?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
+  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" '+(fire&&!e?'disabled ':'')+'title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
 function actionButtons(verb,enabled,max){
  const label=max>1?verb+' one, hold for '+max:verb;
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}
@@ -188,7 +194,7 @@ function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
 // Short bench copy leaves room for the material warning and repair action.
 const benchUse={
- club:'Dazes enemies and knocks them back.',knife:'Skins carcasses for raw hide.',
+ club:'Dazes enemies and knocks them back.',knife:'Skins carcasses for hide.',
  bclub:'Stuns enemies longer than wood.',bknife:'Skins hides and outlasts stone.',
  barrow:'Bone tips deal extra damage.',iclub:'Delivers the longest stun.',
  iknife:'A durable blade for skinning.',iarrow:'The hardest-hitting arrows.',
@@ -200,7 +206,7 @@ const benchUse={
  arrow:'Some arrows can be recovered.',furnace:'Smelts iron ore using logs.',fire:'Cooks food and keeps you warm.',
  bench:'Unlocks advanced crafting.',spike:'Hurts creatures on contact.',logw:'A sturdy barrier for your camp.',
  stonew:'The strongest wall for your camp.',gate:'Lets you through your walls.',basket:'Stores 20 stacks of items.',
- lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',rack:'Turns raw hide into leather.',
+ lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',rack:'Turns hide into leather.',
  dry:'Preserves up to six cuts of meat or fish.',rain:'Collects three drinks of rainwater.',
  seat:'Rest here to recover stamina faster.',fwp:'Refuels a nearby campfire.',cairn:'Marks a named spot on your map.',
  nbox:'Hatches a tame compy.',trap:'Catches fish in shallow water.',raft:'Paddle between islands.',
@@ -309,7 +315,7 @@ function renderForge(){
  $('cDet').innerHTML='<div class="forgeFlow">'+
   '<span>Ore</span><span></span><span>Fuel</span><span id="forgeTime"></span><span>Ingots</span>'+
   input(0,'miron',ore)+'<b aria-hidden="true">+</b>'+input(1,fuel,logs+anc)+
-  '<div class="forgeArrow" aria-hidden="true"><b id="forgeBar"></b></div>'+
+  '<div class="stoneArrow" aria-hidden="true"><i><b id="forgeBar"></b></i></div>'+
   '<button class="hs '+(ready?'res ok':'e')+'" data-ingots="1" aria-label="Collect '+ready+(ready===1?' ingot':' ingots')+'" '+(ready?'':'disabled')+'>'+
   (ready?hsIcon('ingot')+'<span class="n">'+ready+'</span>':'')+'</button>'+
   '<div class="forgeHint" aria-live="polite"><strong>'+status+'</strong><br>'+info+'</div></div>';

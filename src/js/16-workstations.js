@@ -81,8 +81,7 @@ function stationAccepts(k){
  if(craftMode==='dry')return k==='fish'||k==='raw';
  if(isFireLog(k))return true;
  if(craftMode==='furnace')return k==='miron';
- const guide=fireRecipes.find(r=>r.id===cSel&&recShown(r)),id=k==='flask'?'water':k;
- return guide?!!guide.c[id]:cookItems.has(id)}
+ return cookItems.has(k==='flask'?'water':k)}
 function rackSig(r){
  return r.k==='dry'?[r.dm,r.df,...dryingSlots(r).map(h=>h?.k)].join('|'):[r.hides,r.lth].join('|')}
 function rackProgress(){
@@ -102,11 +101,11 @@ function renderTanning(r){
  const n=tanCount(r);
  $('cdLbl').textContent='Tanning rack';
  $('cDet').innerHTML='<div class="tanFlow">'+
-  '<span>Raw hide</span><span id="tanTime">'+(n?'':stationTime(TAN_T))+'</span><span>Leather</span>'+
-  '<button class="hs traySlot '+(n?'':'ghost')+'" data-ingredient="0" aria-label="Return raw hide" '+(n?'':'disabled')+'>'+hsIcon('hide')+
+  '<span>Hide</span><span id="tanTime">'+(n?'':stationTime(TAN_T))+'</span><span>Leather</span>'+
+  '<button class="hs traySlot '+(n?'':'ghost')+'" data-ingredient="0" aria-label="Return hide" '+(n?'':'disabled')+'>'+hsIcon('hide')+
   '<span class="n">'+n+'/'+TAN_CAP+'</span></button>'+
-  '<div class="tanArrow" aria-hidden="true"><b id="tanBar"></b></div>'+rackOutput('leather',r.lth)+
-  '<div class="tanHelp">Tap hide in your bag to load one.<br>Hold to fill the rack.</div></div>'}
+  '<div class="stoneArrow" aria-hidden="true"><i><b id="tanBar"></b></i></div>'+rackOutput('leather',r.lth)+
+  '<div class="tanHelp">Tap Hide to load one.<br>Hold to fill the rack.</div></div>'}
 function renderRack(){
  const r=CFIRE;
  if(r.k==='rack')renderTanning(r);
