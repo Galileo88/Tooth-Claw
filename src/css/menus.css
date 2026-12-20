@@ -193,9 +193,9 @@ body:not(.touch) #options .tonly{display:none}
 .mn .commit{grid-area:2/3/3/5}
 .mn :is(.bc,.kg) :is(.clearTray,.commit){grid-row:5}
 .mn .bc .benchInfo{grid-area:3/1/5/-1;display:grid;gap:2px;text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
-.mn .benchStat{display:flex;justify-content:center;align-items:center;gap:.35em;line-height:1.15}
+.mn .benchStat{display:grid;grid-template-columns:1.12em 1fr auto;align-items:center;justify-self:center;width:min(10.5em,100%);gap:.35em;text-align:left;line-height:1.15}
 .mn .benchStat img{width:1.12em;height:1.12em;image-rendering:pixelated}
-.mn .benchStat b{color:#ffd27a;font-variant-numeric:tabular-nums}
+.mn .benchStat b{text-align:right;color:#ffd27a;font-variant-numeric:tabular-nums}
 .mn .benchInfo:has(.benchStat) .stationStatus{margin-top:var(--g)}
 .mn .bc:has(.repair) .benchInfo .stationStatus{margin-top:0}
 .mn .bc:has(.repair) .benchInfo{grid-row-end:4}
