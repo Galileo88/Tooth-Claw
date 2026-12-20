@@ -22,7 +22,9 @@ require('./game-fixture.cjs')(`
  pick('hide');assert.equal(r.hides,8);assert.equal(P.inv.hide,4);
  tapIngredient(0);assert.equal(P.inv.hide,5);assert.equal(r.tt,20);
  rackTick(40);assert.equal(r.hides,6);assert.equal(r.lth,1);
- rackCollect('leather');assert.equal(P.inv.leather,1);assert.equal(r.lth,0);assert.ok(P.known.fcoat);
+ r.lth=STACK+2;
+ trayPress({dataset:{rackOut:'leather'}},false);assert.equal(r.lth,STACK+1);
+ trayPress({dataset:{rackOut:'leather',collectButton:'1'}},false);assert.equal(P.inv.leather,STACK+2);assert.equal(r.lth,0);assert.ok(P.known.fcoat);
  rackTick(22);closeCraft();takeKit(r,'rack');P.grabFn();P.grab=0;
  assert.equal(P.inv.krack,1);assert.equal(P.inv.hide,5);
  assert.equal(unpackStation('rack').tt,22);
@@ -46,9 +48,8 @@ require('./game-fixture.cjs')(`
  const d2=Object.assign(prop('dry'),unpackStation('dry'));
  assert.equal(d2.dm,2);assert.equal(dryingSlots(d2)[3].t,80);
  dryTick(40);stationTap(d2);
- const collect={dataset:{collectDry:'1'}};
- trayPress(collect,false);assert.equal(d2.dm+d2.df,3);
- trayPress(collect,true);assert.equal(d2.dm+d2.df,0);
+ const collect={dataset:{collectDry:'1',collectButton:'1'}};
+ trayPress(collect,false);assert.equal(d2.dm+d2.df,0);
  assert.equal(P.inv.jerky,2);assert.equal(P.inv.dfish,2);closeCraft();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);
  selectMeal('cake');assert.equal(mealPreview().guide.n,'Meat pie');
@@ -64,8 +65,7 @@ require('./game-fixture.cjs')(`
  trayPress(cook,false);assert.equal(fire.ck.length,1);assert.equal(P.inv.raw,4);
  trayPress(cook,true);assert.equal(fire.ck.length,5);assert.equal(P.inv.raw,0);
  assert.equal(P.inv.grain,0);assert.ok(!ingredients.some(Boolean));
- cookTick(fire,75,1);trayPress({dataset:{take:'1'}},false);assert.equal(fire.dn.length,4);
- trayPress({dataset:{take:'1'}},true);assert.equal(fire.dn.length,0);closeCraft();
+ cookTick(fire,75,1);assert.equal(fire.dn.length,5);trayPress({dataset:{take:'1'}},false);assert.equal(fire.dn.length,0);closeCraft();
  const rack=prop('dry');stationTap(rack);P.inv.raw=9;updInv();trayPress(src('raw'),true);
  pick('raw');assert.equal(P.inv.raw,3);
  assert.equal(rack.hang.length,DRY_N);assert.equal(P.inv.raw,9-DRY_N);dryTick(DRY_T);

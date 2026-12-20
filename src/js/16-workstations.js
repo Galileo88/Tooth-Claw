@@ -25,7 +25,7 @@ function advanceRack(r,dt){
   if(!tanCount(r))r.tt=0}}
 function rackSpend(r,op,a,inv){
  const {k,n}=a;
- if(!Number.isInteger(n)||n<1||n>STACK)return;
+ if(!Number.isInteger(n)||n<1||(n>STACK&&op!=='leather'&&op!=='dry'))return;
  if(r.k==='rack'){
   if(op==='leather'&&r.lth>=n&&a.space>=n){r.lth-=n;return {leather:n}}
   if(k!=='hide')return;
@@ -58,7 +58,7 @@ function stationInputs(p){
 function stationButtons(p,collect,ready){
  const loaded=Object.values(stationInputs(p)).some(n=>n>0);
  return '<div class="stationButtons"><button class="sq" data-station-clear="1" '+(loaded?'':'disabled')+'>Clear</button>'+
-  '<button class="sq collect" data-collect-button="1" '+collect+' aria-label="Collect one, hold for all" '+(ready?'':'disabled')+'>Collect</button></div>'}
+  '<button class="sq collect" data-collect-button="1" '+collect+' aria-label="Collect all" '+(ready?'':'disabled')+'>Collect</button></div>'}
 // Reserve each empty slot only once when several item types come back together.
 function stationSpace(counts,all){
  let free=P.bag.filter(x=>!x).length+P.slots.filter(x=>!x).length;
@@ -113,7 +113,7 @@ function rackAction(op,a){
 function rackCollect(k,all=true){
  const count=k==='leather'?CFIRE.lth:CFIRE[dryField[k]],space=room(k);
  if(!space){packFull();return}
- if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,all?STACK:1),space})}
+ if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,all?Infinity:1),space})}
 function stationPick(k,mode){
  if(!k||!stationAccepts(k))return;
  if(craftMode==='rack'){

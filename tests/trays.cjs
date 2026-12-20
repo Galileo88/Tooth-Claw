@@ -126,7 +126,7 @@ require('./game-fixture.cjs')(`
  const saved=svMake().props.add.find(p=>p.k==='furnace');
  assert.equal(saved.ready,1);assert.equal(forgeQueued(saved),9);assert.equal(saved.smeltT,43);
  rackTick(403);assert.equal(f.ready,10);assert.equal(forgeFuel(f),0);assert.equal(f.ore,0);
- stationTap(f);assert.ok($('cDet').innerHTML.includes('Collect 10 ingots'));assert.ok($('cDet').innerHTML.includes(hsIcon('ingot')));trayPress({dataset:{ingots:'1'}},false);assert.equal(P.inv.ingot,1);trayPress({dataset:{ingots:'1'}},true);assert.equal(P.inv.ingot,10);assert.ok(!forgeBusy(f));
+ stationTap(f);assert.ok($('cDet').innerHTML.includes('Collect 10 ingots'));assert.ok($('cDet').innerHTML.includes(hsIcon('ingot')));trayPress({dataset:{ingots:'1'}},false);assert.equal(P.inv.ingot,1);trayPress({dataset:{ingots:'1',collectButton:'1'}},false);assert.equal(P.inv.ingot,10);assert.ok(!forgeBusy(f));
  Object.assign(f,{ready:30,ore:4,logs:1});
  forgeTick(f,90);assert.equal(f.ore,4);forgeAction('ingot','ingot',30);forgeTick(f,90);
  assert.equal(f.ready,1);assert.equal(forgeQueued(f),1);assert.equal(forgeStatus(f),'Add a log');

@@ -103,6 +103,7 @@ function holdFocused(h){
  return (h.id==='pad'||state==='craft'?UNAV.el:document.activeElement)===h.el}
 function trayPress(el,all){
  const d=el.dataset;
+ if(d.collectButton||d.take||d.collectDry)all=true;
  if(d.result)confirmBatch(all);
  else if(d.collectDry)returnStationItems('collectDry',all);
  else if(d.rackOut)rackCollect(d.rackOut,all);
