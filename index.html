@@ -2157,19 +2157,21 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   }else E(add(A,mv(BR,[.8,-.95,0])),[1.85,.75,1.1],BR,'skin',pid);
   /* armour: leather wraps round the shins; bone armour adds a knee cap */
   if(arm){seg(add(K,scl(sub(A,K),.22)),add(K,scl(sub(A,K),.78)),1.42,'armL',pid);if(arm>1)ball(add(K,[.75,0,0]),1.25,arm>2?'ihmr':'skullB',pid)}}
- /* an early human: a fur wrap at the hips (a longer hide one for the woman), a hide tunic tied with a cord, a hide bundle
-    and a rolled fur on the back, bare arms, shaggy hair: a beard for the man, long hair down the back for the woman */
- const W8=(HLOOK||LOOK)==='woman';/* HLOOK: a co-op friend's look, while their models are built (27) */
- /* hips: a short fur wrap for the man; for the woman a buckskin dress that flares to the knee */
- if(W8)E([0,9.3+y0,hz],[2.4,4.6,3.0],m3(LR,Ry(-ptw)),'buck',1,pc=>[null,(hsh3(pc[0]*1.6|0,pc[1]*1.6|0,pc[2]*1.6|0)-.5)*.2+(pc[1]<6.2+y0?-.15:0)]);
- else E([0,11.3+y0,hz],[2.5,2.5,3.1],m3(LR,Ry(-ptw)),'fur',1,pc=>[null,(hsh3(pc[0]*1.6|0,pc[1]*1.6|0,pc[2]*1.6|0)-.5)*.25]);
- const bl=up([0,12.6+y0,0])[1],TR=m3(LR,Ry(-tw));
- /* torso: the man in a reddish fur vest with a red-ochre strap across it, the woman in a pale bleached-hide dress
-    with a red-ochre belt: one clear clothing colour against the skin, and one bright accent, on each */
- if(W8){E(up([.1,15.4+y0+br*.06,0]),[2.25+br*.05,3.9+br*.1,2.65],TR,'buck',1);E(up([.15,12.7+y0,0]),[2.45,.5,2.85],TR,'ochre',1)}
- else{E(up([.1,15.4+y0+br*.06,0]),[2.6+br*.06,3.9+br*.1,3.55],TR,'furV',1,pc=>pc[1]<bl?['belt',0]:[null,(hsh3(pc[0]*1.8|0,pc[1]*1.8|0,pc[2]*1.8|0)-.5)*.3]);
-  if(!arm)seg(up([2.55,18.4+y0,2.4]),up([2.6,13.2+y0,-2.3]),.5,'ochre',1)}
-
+ /* A folded hide wrap. The belt follows the hips, the sash follows the shoulders. */
+ const W8=(HLOOK||LOOK)==='woman',TR=m3(LR,Ry(-tw)),hipR=m3(LR,Ry(-ptw)),
+  wrap=W8?'buck':'fur',vest=W8?'buck':'furV',wide=W8?2.85:3.55,
+  chest=v=>add(up([.1,15.6+y0+br*.06,0]),mv(TR,v)),
+  waist=v=>add([0,11.9+y0,hz],mv(hipR,v));
+ E(waist([0,-1,0]),[2.45,W8?3.25:2.7,3.15],hipR,wrap,1);
+ E(waist([1.25,-1.5,.6]),[1.35,W8?3.5:2.95,2.3],m3(hipR,Rx(-.38)),wrap,1);
+ E(chest([0,0,0]),[W8?2.3:2.65,4.15+br*.1,wide],TR,vest,1);
+ E(waist([0,.32,0]),[2.7,.92,3.25],hipR,'belt',1);
+ if(!arm&&!coat){
+  E(waist([1.65,0,-2.5]),[1.05,1.25,1.12],hipR,'hideD',2);
+  for(const side of [-1,1]){
+   const x=side*(W8?2.15:2.5);
+   chain([[x*.5,3.8,wide*.73],[x,1.5,1],[x,-.8,-.75],[x*.63,-3,-2.2]].map(chest),[1,.88,.75,.58],'ochre',1)}
+  E(chest([0,3.3,wide*.77]),[2.6,1.46,2.35],m3(TR,Rx(-.33)),'furL',1)}
  /* armour: a stitched leather jerkin over the chest,
     laced up the front; bone armour adds bone slats across the chest and a bone plate on each shoulder */
  if(arm){const cw=W8?2.55:2.9,cz=W8?2.95:3.8;
@@ -2194,30 +2196,33 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
      const f=((y+3.1)/1.7%1+1)%1;return f<.5?['belt',.05]:[null,n-(f<.62?.14:0)]};/* dark gaps between the ribs */
    E(add(c0,mv(TR,[.2,.05,0])),[cw+.28,3.05+br*.1,cz+.25],TR,'skullB',1,rib)}}
  if(!coat)E(up([-2.8*Math.cos(tw),15.6+y0,2.8*Math.sin(tw)]),[1.55,2.7,2.3],TR,'hideD',2);/* the coat's cape covers the back bundle */
- /* the man's pale fur collar sits high and wide on the shoulders, so it shows past the head from above */
- if(!W8)E(up([-.4,19.7+y0,0]),[2.9,1.35,4.8],TR,'furL',1,pc=>[null,(hsh3(pc[0]*1.8|0,pc[1]*1.8|0,pc[2]*1.8|0)-.5)*.35]);
- else E(up([-2.4*Math.cos(tw),19.2+y0,2.4*Math.sin(tw)]),[1.35,1.35,3],m3(LR,Ry(-tw)),'fur',2);
- /* the head, a little bigger than life so the face has room: eyes, brows and a nose built into it, so they turn with
-    the head and hide behind it properly */
- const HR=4,hc=add(up([.5-lean*2.2,22.5+y0+br*.15,0]),[hp,-Math.abs(hp)*.25+hup,0]),HY=Ry(-hy),at=v=>add(hc,mv(HY,v));ball(hc,HR,'skin',3);
- ball(at([HR*.96,-.45,0]),.72,'skin',3);
- for(const s of[-1,1]){E(at([HR*.83,.3,1.5*s]),[.75,1,.62],HY,'eye',3);E(at([HR*.8,1.55,1.55*s]),[.6,W8?.32:.45,W8?.95:1.15],HY,'hair',3)}
- const hpat=pc=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.3],hk=helm?.82:1;/* under a helmet the hair is pressed flat, so it can't show through */
- if(W8){
-  /* long hair: a cap, a fall down the back to the shoulder blades, locks either side of the face; an ochre band */
-  E(at([-1.25,1.05,0]),[3.85*hk,3.75*hk,4.35*hk],HY,'hair',3,hpat);
-  E(at([-2.9,-3.9,0]),[1.9,4.4,3.2],HY,'hair',3,hpat);
-  for(const s of[-1,1])E(at([.6,-2.3,3.05*s]),[1.3,3.1,.95],HY,'hair',3,hpat);
-  /* two braids down over the front of the shoulders, each tied off with a red-ochre band */
-  for(const s of[-1,1]){const t0=up([1.2,19.6+y0,2.35*s]),t1=up([1.75,14.6+y0,2.05*s]);seg(t0,t1,.62,'hair',2);ball(t1,.68,'ochre',2)}}
- else{
-  /* a shaggy mane that sticks out in tufts, and a full beard */
-  E(at([-1.35,1.05,0]),[3.9*hk,3.9*hk,4.5*hk],HY,'hair',3,hpat);
-  if(!helm)for(const[x,y,z]of[[-1.2,3.7,1.6],[-2.9,2.8,-1.9],[.6,4,-1],[-3.6,.4,2.6],[-3.2,-.6,-2.9]])ball(at([x,y,z]),1.15,'hair',3,hpat);
-  E(at([2.35,-2.35,0]),[1.85,2.1,2.85],HY,'hair',3,hpat);
-  /* sideburns: a band of hair down each cheek from the hair above the ear to the side of the beard, its points
-     on the skull's surface (radius HR) so it stands out from the face */
-  for(const s of[-1,1])chain([[-.4,1.2],[.6,-.7],[1.5,-2.15]].map(([x,y])=>at([x,y,s*Math.sqrt(HR*HR-x*x-y*y)])),[.85,.85,.8],'hair',3)}
+ /* Keep the helmet pivot and face landmarks common to all poses. */
+ const HR=4,hc=add(up([.5-lean*2.2,22.5+y0+br*.15,0]),[hp,-Math.abs(hp)*.25+hup,0]),HY=Ry(-hy),at=v=>add(hc,mv(HY,v));
+ E(hc,[3.85,4,3.72],HY,'skin',3);
+ E(at([3.6,-.52,0]),[.79,.78,.65],HY,'skin',3);
+ for(const s of[-1,1]){
+  E(at([3.51,.21,1.58*s]),[.58,.93,.69],HY,'eye',3);
+  E(at([3.04,1.49,1.58*s]),[.45,.25,.9],m3(HY,Rx(-s*.15)),'hair',3);
+  E(at([-.4,-.64,3.55*s]),[.77,1.02,.56],HY,'skin',3)}
+ const hpat=pc=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.3],hk=helm?.8:1;
+ E(at([-1.24,1.16,0]),[3.76*hk,3.64*hk,4.26*hk],HY,'hair',3);
+ if(!helm){
+  /* Large swept locks keep a stepped outline from above. */
+  for(const s of[-1,1]){
+   seg(at([1.7,2.42,2.25*s]),at([-3.85,1.55,3.02*s]),1.28,'hair',3);
+   seg(at([.96,1.82,3.21*s]),at([.56,-.88,3.45*s]),.79,'hair',3)}
+  seg(at([3.1,2.54,-1.53]),at([-2.95,3.95,.48]),1.43,'hair',3);
+  if(W8){
+   ball(at([-4.55,3.18,0]),1.65,'ochre',3);
+   seg(at([-5.95,3.68,0]),at([-8.3,1.35,0]),1.94,'hair',3);
+   seg(at([-8.3,1.35,0]),at([-8.85,-3.05,.45]),1.44,'hair',3)}
+  else{
+   seg(at([2.74,2.26,1.7]),at([-.45,4.58,3.27]),1.17,'hair',3);
+   seg(at([.28,3.38,1.86]),at([-5.12,4.6,2.12]),1.2,'hair',3);
+   for(const s of[-1,1])seg(at([-1,.8,s*3.03]),at([-4.66,-1.54,s*2.67]),1.14,'hair',3)}}
+ if(!W8){
+  E(at([2.29,-2.68,0]),[1.94,1.63,2.68],HY,'hair',3);
+  for(const s of[-1,1])seg(at([.55,-.95,3.14*s]),at([2.28,-2.54,1.98*s]),.84,'hair',3)}
  /* fur coat: a shaggy pale fur cape hanging from the shoulders to the knees, a thick fur mantle round the
     shoulders and neck, and fur sleeves (below) */
  if(coat){const cp=pc=>[null,(hsh3(pc[0]*1.5|0,pc[1]*1.5|0,pc[2]*1.5|0)-.5)*.38];
@@ -2258,7 +2263,8 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   el=add(sh,[Math.sin(a+lean)*4.1*ca,-Math.cos(a+lean)*4.1*ca,(.25+4.1*sa)*s]),ha=a+b+lean,hd=add(el,[Math.sin(ha)*3.8*ca,-Math.cos(ha)*3.8*ca,(-.2*(b>1?1:0)+3.8*sa*.6)*s]),pid=s<0?7:8;
   if(rowing){SHs.push(sh);continue}
   if(s<0&&GT)[el,hd]=reach2(sh,GT,-.5);
-  seg(sh,el,W8?1:1.25,'skin',pid);seg(el,hd,W8?.88:1.05,'skin',pid);ball(hd,1.25,'skin',pid);
+  seg(sh,el,W8?1.1:1.37,'skin',pid);seg(el,hd,W8?.88:1.05,'skin',pid);ball(hd,1.25,'skin',pid);
+  if(!arm&&!coat)seg(add(el,scl(sub(hd,el),.53)),add(el,scl(sub(hd,el),.76)),W8?1.08:1.23,'belt',pid);
   /* armour: a pad over each shoulder (bone plates for bone armour) and a leather bracer on each forearm */
   /* the coat goes over the armour: its fur mantle and sleeves hide the shoulder pads */
   if(arm&&!coat){E(add(sh,[0,.55,.25*s]),arm>1?[2.1,1.05,1.75]:[1.85,.95,1.6],m3(TR,Rx(-.35*s)),arm>2?'ihmr':arm>1?'skullB':'armL',pid);
