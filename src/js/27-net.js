@@ -554,7 +554,7 @@ function netReceipt(m){
  if(CFIRE===p&&c.draft===ingredients[0]&&['hang','tan'].includes(op))resetTray();
  if(op==='cook'){
   (P.made??={})[c.args.id]=1;if(CFIRE===p&&c.draft===ingredients[0]){
-   if(autoBatch)prefillRecipe(batchCount);else{useTray(Object.fromEntries(Object.entries(m.items).map(([k,v])=>[k,-v])));batchCount=1}}
+   if(autoBatch)prefillRecipe(1);else{useTray(Object.fromEntries(Object.entries(m.items).map(([k,v])=>[k,-v])));batchCount=1}}
   toast('On the fire: '+NAMES[c.args.id])}
  updInv();pickSnd();NET.hc.send({t:'me',s:netMe()})}
 

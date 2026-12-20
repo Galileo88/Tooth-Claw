@@ -372,26 +372,25 @@ function mealPreview(){
  return {guide:selected||r,hint:'Add '+missing.join(' + ')}}
 const fireSig=f=>f?.k==='furnace'?[f.ore,f.logs,f.alogs,f.embers,f.ready,f.smeltT>0].join('|'):f?[(f.ck||[]).length,(f.dn||[]).length,f.fuel>0,f.fuelKind,f.fuelN].join('|'):'';
 function renderFire(){
- const f=CFIRE||{},C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
+ const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const target=ivPick?.w==='ingredient'?ivPick.v:-1;
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
- const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':meal?stationTime(COOKT[meal.id]*batchCount)+' total':hint;
- const slots=traySlots(guide,2);
+ const count=cooking?cookLimit(meal):0;
+ const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
+  meal?(count>1?'Hold Cook for '+count+' servings':'Ready to cook'):hint;
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
- $('cDet').innerHTML=`<div class="prep cookPrep">
-  <div class="inputs">${slots}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
-  ${batchControls(recipeMax(guide),'Cook',cooking)}
+ $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
+  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span></div>
  </div><div class="hearth cookHearth">
+  <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
+  ${clearTrayButton()}<button class="sq commit" data-result="1" data-cook="1" ${cooking?'':'disabled'}>Cook</button>
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
    <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div></div>
-  <div class="dish cooking"><span class="hs ${C.length?'':'e'}">${C.length?hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i>':''}</span>
-   <span>${C.length?(lit?'Cooking':'Paused')+' <span id="cookTime">'+cookRemaining(f)+'</span>'+(C.length>1?'<br>Queued '+(C.length-1):''):'Idle'}</span></div>
-  <div class="stationNote" aria-live="polite">${guide?.n||''} ${hintText}</div>
-  <div class="dish readyFood"><button class="hs ${D.length?'res ok':'e'}" data-take="1" aria-label="Collect cooked food" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0])+'<span class="n">'+D.length+'</span>':''}</button>
-   <span>${D.length?'Ready':'Finished'}</span></div>
+  ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
+  ${D.length?'<button class="sq collectMeal" data-take="1" aria-label="Collect '+D.length+' finished meals">'+hsIcon(D[0])+' Collect'+(D.length>1?' '+D.length:'')+'</button>':''}
  </div>`;
- fuelLoop.sig=fireSig(CFIRE);tipRefresh()}
+ fuelLoop.sig=fireSig(f);tipRefresh()}
 function recipeHint(r){
  const metal=r.iron&&!DID().smelt,bone=r.bone&&!P.seen.bone;
  return (metal?'Smelt an ingot. ':bone?'Find bone. ':'')+RECIPE_HINTS[r.id]}
@@ -414,7 +413,7 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
-function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
+function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
@@ -448,7 +447,7 @@ function fuelLoop(){if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!==
   const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct()+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();craftNav(0,0)}
-  if(CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
+  if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
   const pb=document.querySelector('#cDet .cooking .db b');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};fuelLoop.tl=0;t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const logFuel=k=>k==='alog'?90:45;
@@ -501,7 +500,7 @@ function craft1(id,count=1,placed){
 function craftRecipe(id,count,placed){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!has(r.c)||(oneOnly(r)&&owns(id)))return false;if(!stOk(r))return'station';
  if(stOf(r)==='fire'){
   if(!CFIRE||CFIRE.k!=='fire'||!(CFIRE.fuel>0)||Math.hypot(CFIRE.x-P.x,CFIRE.y-P.y)>=2.4||!hasProp(CFIRE))return'station';
-  if(mealPreview().meal!==r||!Number.isInteger(count)||count<1||count>trayLimit(r))return false;
+  if(mealPreview().meal!==r||!Number.isInteger(count)||count<1||count>cookLimit(r))return false;
   placed=trayCost(r,count);if(netClaim('cook',CFIRE,{id,count}))return'pending'}
  if(!Number.isInteger(count)||count<1||count>traySize(r)*STACK||(!placed&&count!==1))return false;
  const cost=placed||materialCost(r.c);

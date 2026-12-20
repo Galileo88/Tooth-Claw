@@ -252,7 +252,21 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:calc(5*var(--s) + 4*var(--g)) calc(4*var(--s) + 3*var(--g));column-gap:calc(2*var(--G))}
 #craft.fire .prep,#craft.fire .hearth{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
 #craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
-#craft.fire .mealChoices{grid-area:4/1/6/6;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);justify-self:center}
+/* Three equal-width grids. All cooking controls stay under Campfire. */
+#craft.campMenu .mn .mcw{min-height:0}
+#craft.campMenu #cdLbl,#craft.campMenu #cDet{grid-template-columns:repeat(2,calc(4*var(--s) + 3*var(--g)))}
+#craft.campMenu .cookBook,#craft.campMenu .cookHearth{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(.34*var(--s)),17px)}
+#craft.campMenu .mealChoices{grid-area:1/1/3/-1;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g)}
+#craft.campMenu .mealInfo{grid-area:3/1/5/-1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:var(--g);color:#eadfc7;line-height:1.2}
+#craft.campMenu .mealInfo strong{color:#ffd27a}
+#craft.campMenu .inputs{grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(4,var(--s));text-align:center}
+#craft.campMenu .clearTray{grid-area:2/1/3/3}
+#craft.campMenu .commit{grid-area:2/3/3/5}
+#craft.campMenu .commit.holding{filter:brightness(1.35)}
+#craft.campMenu .fuelSlot{grid-area:3/1/4/-1;gap:var(--g)}
+#craft.campMenu .cooking{grid-area:4/1/5/3;gap:var(--g)}
+#craft.campMenu .collectMeal{grid-area:4/3/5/5;outline:2px solid #edb35f;outline-offset:-2px}
+#craft.campMenu .fuelSlot + .collectMeal{grid-column:1/-1}
 #craft.fire .prep{grid-template-columns:repeat(5,var(--s))}
 #craft.fire .prep>.inputs,#craft.fire .prep>.stationNote{grid-column:1/-1}
 #craft.fire .inputs{gap:var(--g);justify-content:center}
@@ -260,17 +274,10 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .prep .amount{grid-area:4/2/5/5}
 #craft.fire .prep .clearTray{grid-area:5/1/6/3}
 #craft.fire .prep .commit{grid-area:5/3/6/6}
-#craft.fire .cookPrep .amount{grid-row:2}
-#craft.fire .cookPrep .clearTray,#craft.fire .cookPrep .commit{grid-row:3}
 #craft.fire .stationNote{align-self:center;text-align:center;color:#eadfc7}
-#craft.fire .cookHearth .stationNote{grid-row:2/3}
-#craft.fire .cookHearth .cooking{grid-row:3/5}
 #craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
-#craft.fire .fuelSlot{grid-row:1}
-#craft.fire .cooking{grid-row:3}
-#craft.fire .readyFood{grid-row:5}
 #craft.fire .fb{min-width:0;padding:0}
 #craft.fire .fb p{font-size:inherit}
 #craft.fire .sq{display:flex;justify-content:center;align-items:center;gap:var(--g);min-height:0;padding:0;line-height:1;font-size:inherit}

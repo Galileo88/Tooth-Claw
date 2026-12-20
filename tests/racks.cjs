@@ -47,8 +47,13 @@ require('./game-fixture.cjs')(`
  assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
  confirmBatch();assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
  pick('raw');tapIngredient(1,'all');pick('grain');tapIngredient(0,'all');
- adjustBatch(1,true);confirmBatch();assert.equal(fire.ck.length,4);assert.equal(cookRemaining(fire),'0:15');cookTick(fire,60,1);fireTake(fire);
- assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);closeCraft();
+ confirmBatch(true);assert.equal(fire.ck.length,4);assert.equal(cookRemaining(fire),'0:15');cookTick(fire,60,1);fireTake(fire);
+ assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);
+ P.inv.raw=5;P.inv.grain=10;updInv();selectMeal('cake');
+ const cook={dataset:{cook:'1'}};
+ trayPress(cook,false);assert.equal(fire.ck.length,1);assert.equal(P.inv.raw,4);
+ trayPress(cook,true);assert.equal(fire.ck.length,5);assert.equal(P.inv.raw,0);
+ assert.equal(P.inv.grain,0);assert.equal(batchCount,1);closeCraft();
  assert.ok(FOODS.cake);assert.ok(ICONM.cake);model([dec=>ICONM.cake(dec)]);
  WSET.needs=1;P.fullness=P.hydration=P.sta=0;eatItem('cake');
  assert.deepEqual([P.fullness,P.hydration,P.sta],[55,0,25]);

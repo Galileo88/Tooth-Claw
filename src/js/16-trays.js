@@ -33,11 +33,13 @@ const ingredients=Array(4).fill(null);
 let batchCount=1,autoBatch=false;
 function resetTray(){ingredients.fill(null);ivPick=null;batchCount=1;autoBatch=false}
 // Tray entries reserve inventory. Releasing them never changes a station or credits items.
+const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
 function clearTray(){
- if(!ingredients.some(Boolean))return;
+ if(!canClearTray())return;
+ if(state==='craft'&&craftMode==='fire')cSel=null;
  resetTray();uiSnd('click');trayRefresh()}
 function clearTrayButton(){
- return '<button class="sq clearTray" data-clear-tray="1" aria-label="Clear unused ingredients" '+(ingredients.some(Boolean)?'':'disabled')+'>Clear</button>'}
+ return '<button class="sq clearTray" data-clear-tray="1" aria-label="Clear unused ingredients" '+(canClearTray()?'':'disabled')+'>Clear</button>'}
 function trayRecipe(){
  const id=state==='bag'?hcSel:cSel;
  return REC.find(r=>r.id===id&&recShown(r))}
@@ -186,9 +188,9 @@ function batchControls(max,verb,enabled,output=1){
   '<output aria-label="Quantity">'+batchCount+'</output>'+step(1,'Increase quantity, hold for maximum',batchCount>=max)+'</div>'+
   clearTrayButton()+'<button class="sq commit" data-result="1" '+(enabled?'':'disabled')+'>'+verb+' &times;'+batchCount*output+'</button>'}
 function adjustBatch(d,extreme){
- if(state==='craft'&&craftMode==='furnace')return;
+ if(state==='craft'&&(craftMode==='furnace'||craftMode==='fire'))return;
  const station=isRackMode();
- const r=station?null:state==='craft'&&craftMode==='fire'?mealPreview().guide:trayRecipe();
+ const r=station?null:trayRecipe();
  const max=station?stationMax():recipeMax(r);
  if(!max)return;
  const n=extreme?(d>0?max:1):Math.max(1,Math.min(max,batchCount+d));
@@ -205,16 +207,21 @@ function recipePanel(r,hand){
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  return inputs+previewIcon(RICO[r.id]||r.id)+batchControls(max,'Craft',ready,r.out||1)+
   (hand?'':repairButton(r.id)||'<div class="trayHint" aria-live="polite">'+hint+'</div>')}
-function confirmBatch(){
+function cookLimit(meal){
+ const max=recipeMax(meal);
+ return autoBatch?max:Math.min(max,trayLimit(meal))}
+function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
  if(isRackMode()){confirmStation();return}
  const hand=handTray(),fire=!hand&&craftMode==='fire';
  const r=fire?mealPreview().meal:trayRecipe();
  if(!r||!recShown(r)||(hand?stOf(r)!=='hand':!inCM(r))||!canMakeBatch(r))return;
- const n=batchCount,cost=trayCost(r,n),refill=autoBatch,ok=craft1(r.id,n,cost);
+ const n=fire?(all?cookLimit(r):1):batchCount;
+ if(!n)return;
+ const cost=trayCost(r,n),refill=autoBatch,ok=craft1(r.id,n,cost);
  if(ok===true){
   if(!fire)useTray(cost);
-  if(refill)prefillRecipe(n,r);else batchCount=1;
+  if(refill)prefillRecipe(fire?1:n,r);else batchCount=1;
   nSnd(fire?'move_items_inventory':'finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
  else if(ok!=='pending')toast(ok==='room'?'No room for more':'Missing materials or station');
  trayRefresh()}
