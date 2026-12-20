@@ -390,7 +390,7 @@ function renderFire(){
    <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i></div></div>
   ${actionButtons('Cook',cooking,count)}
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
-  ${D.length?'<button class="sq collectMeal" data-take="1" aria-label="Collect '+D.length+' finished meals">'+hsIcon(D[0])+' Collect'+(D.length>1?' '+D.length:'')+'</button>':''}
+  <button class="sq collectMeal" data-take="1" aria-label="Collect one meal, hold for all" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''} Collect${D.length>1?' '+D.length:''}</button>
  </div>`;
  fuelLoop.sig=fireSig(f);tipRefresh()}
 function recipeHint(r){
@@ -636,6 +636,7 @@ function basketHold(dt){if(!BH)return;const p=BH.p,k=BH.k||'basket',by=state==='
 /* picking up a rack or lean-to: back to a kit in your pack; anything on the rack comes with it */
 // Local and guest actions use the same station transaction. Only the host advances timers.
 function stationSpend(p,op,a,inv){
+ if(op==='clearStation'||op==='collectDry')return stationReturn(p,op,a.space);
  if(p.k==='rack'||p.k==='dry')return rackSpend(p,op,a,inv);
  if(p.k==='furnace')return forgeSpend(p,op,a,inv)}
 function stationResult(op){

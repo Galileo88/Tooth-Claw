@@ -319,6 +319,7 @@ function renderForge(){
   '<div class="stoneArrow" aria-hidden="true"><i><b id="forgeBar"></b></i></div>'+
   '<button class="hs '+(ready?'res ok':'e')+'" data-ingots="1" aria-label="Collect '+ready+(ready===1?' ingot':' ingots')+'" '+(ready?'':'disabled')+'>'+
   (ready?hsIcon('ingot')+'<span class="n">'+ready+'</span>':'')+'</button>'+
+  stationButtons(p,'data-ingots="1"',ready)+
   '<div class="forgeHint" aria-live="polite"><strong>'+status+'</strong><br>'+info+'</div></div>';
  fuelLoop.sig=fireSig(p);forgeProgress(p)}
 /* ----

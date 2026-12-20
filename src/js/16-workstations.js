@@ -46,6 +46,59 @@ function rackSpend(r,op,a,inv){
    return {[k]:-n}}
   if(op==='unhang'&&n===1&&a.space>=1&&Number.isInteger(a.i)&&slots[a.i]?.k===k){
    r.hang.splice(r.hang.indexOf(slots[a.i]),1);return {[k]:1}}}}
+// Shared station buttons operate on the same inventory as the individual slots.
+function stationInputs(p){
+ if(p.k==='furnace')return {miron:p.ore|0,log:p.logs|0,alog:p.alogs|0};
+ if(p.k==='rack')return {hide:tanCount(p)};
+ if(p.k==='dry'){
+  const counts={raw:0,fish:0};
+  for(const h of p.hang||[])counts[h.k]++;
+  return counts}
+ return {}}
+function stationButtons(p,collect,ready){
+ const loaded=Object.values(stationInputs(p)).some(n=>n>0);
+ return '<div class="stationButtons"><button class="sq" data-station-clear="1" '+(loaded?'':'disabled')+'>Clear</button>'+
+  '<button class="sq collect" data-collect-button="1" '+collect+' aria-label="Collect one, hold for all" '+(ready?'':'disabled')+'>Collect</button></div>'}
+// Reserve each empty slot only once when several item types come back together.
+function stationSpace(counts,all){
+ let free=P.bag.filter(x=>!x).length+P.slots.filter(x=>!x).length;
+ const space={};
+ for(const [k,count] of Object.entries(counts)){
+  const partial=Math.max(0,occOf(k)*STACK-(P.inv[k]||0));
+  const n=Math.min(count,partial+free*STACK,all?Infinity:1);
+  if(n>0){
+   space[k]=n;if(!all)break;
+   free-=Math.ceil(Math.max(0,n-partial)/STACK)}}
+ return space}
+function stationReturn(p,op,space){
+ if(!space)return;
+ if(op==='collectDry'&&p.k==='dry'){
+  const items={};
+  for(const [k,field] of Object.entries(dryField)){
+   const n=Math.min(p[field]|0,space[k]);
+   if(Number.isInteger(n)&&n>0){items[k]=n;p[field]-=n}}
+  if(Object.keys(items).length)return items;
+  return}
+ if(op!=='clearStation')return;
+ const items={};
+ for(const [k,n] of Object.entries(stationInputs(p)))if(n>0){
+  if(!(space[k]>=n))return;
+  items[k]=n}
+ if(!Object.keys(items).length)return;
+ if(p.k==='furnace')p.ore=p.logs=p.alogs=0;
+ else if(p.k==='rack')p.hides=p.tt=0;
+ else p.hang=[];
+ return items}
+function returnStationItems(op,all=true){
+ const p=CFIRE;if(!p||!hasProp(p)||state!=='craft'||p.k!==craftMode)return;
+ const clear=op==='clearStation',counts=clear?stationInputs(p):{jerky:p.dm|0,dfish:p.df|0};
+ if(!Object.values(counts).some(n=>n>0))return;
+ const space=stationSpace(counts,all);
+ if(!Object.keys(space).length||clear&&Object.entries(counts).some(([k,n])=>n>(space[k]||0))){packFull();return}
+ if(netClaim(op,p,{space}))return;
+ const items=stationReturn(p,op,space);if(!items)return;
+ for(const [k,n] of Object.entries(items)){P.inv[k]=(P.inv[k]||0)+n;gainText(k,n)}
+ netDirty(p);pickSnd();updInv()}
 function rackAction(op,a){
  const r=CFIRE;
  if(!isRackMode()||!r||!hasProp(r))return;
@@ -105,6 +158,7 @@ function renderTanning(r){
   '<button class="hs traySlot '+(n?'':'ghost')+'" data-ingredient="0" aria-label="Return hide" '+(n?'':'disabled')+'>'+hsIcon('hide')+
   '<span class="n">'+n+'/'+TAN_CAP+'</span></button>'+
   '<div class="stoneArrow" aria-hidden="true"><i><b id="tanBar"></b></i></div>'+rackOutput('leather',r.lth)+
+  stationButtons(r,'data-rack-out="leather"',r.lth)+
   '<div class="tanHelp">Tap Hide to load one.<br>Hold to fill the rack.</div></div>'}
 function renderRack(){
  const r=CFIRE;
@@ -119,8 +173,9 @@ function renderDrying(r){
  const ready=Object.keys(dryField).filter(k=>r[dryField[k]]>0);
  const time=busy?'Next in <span id="dryTime"></span>':stationTime(DRY_T)+' per piece';
  $('cDet').innerHTML='<div class="dryFlow">'+hooks+
-  '<div>'+busy+' / '+DRY_N+' hooks &middot; '+time+'</div>'+
-  '<div class="dryReady">'+(ready.length?'Ready '+ready.map(k=>rackOutput(k,r[dryField[k]])).join(''):busy?'Tap a hook to take food back.':'')+'</div>'+
+  '<div class="dryReady"><span>'+busy+' / '+DRY_N+' hooks<br>'+time+'</span>'+
+  ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
+  stationButtons(r,'data-collect-dry="1"',ready.length)+
   '<div>Tap raw meat or fish in your bag.<br>Hold to fill the rack.</div></div>'}
 function retrieveRack(id,mode){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;

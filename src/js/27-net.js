@@ -490,7 +490,7 @@ function netSpend(w,m){
   if(!stationNear(w.rp,p))return;
   if(op==='kit'){if(stationOwner(p))return}
   else if(w.station?.p!==p||w.station.id!==m.session)return}
- if(['tan','untan','hang','unhang','dry','loadForge','unloadForge','ingot','leather'].includes(op)){
+ if(['clearStation','collectDry','tan','untan','hang','unhang','dry','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
   delete m.station;delete m.fire;

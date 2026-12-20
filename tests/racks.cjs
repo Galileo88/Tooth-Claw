@@ -8,6 +8,10 @@ require('./game-fixture.cjs')(`
  Object.assign(P.inv,{raw:8,fish:4,hide:12,berry:9,grain:8});updInv();
  assert.deepEqual([-1,0,.01,9,59.5,60,60.1,120,3659].map(stationTime),['0:00','0:00','0:01','0:09','1:00','1:00','1:01','2:00','60:59']);
  const r=prop('rack');stationTap(r);assert.equal(tanCount(r),0);assert.equal(NAMES.hide,'Hide');assert.ok($('cDet').innerHTML.includes('stoneArrow'));
+ assert.ok($('cDet').innerHTML.includes('data-station-clear="1" disabled'));
+ assert.ok($('cDet').innerHTML.includes('data-collect-button'));
+ pick('hide');rackTick(3);returnStationItems('clearStation');
+ assert.equal(r.tt,0);assert.equal(r.hides,0);assert.equal(P.inv.hide,12);
  assert.ok(!$('cDet').innerHTML.match(/data-result|data-step|data-clear-tray/));
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,1);
  DID().cold=1;discover();assert.ok(!P.known.fcoat);
@@ -24,6 +28,8 @@ require('./game-fixture.cjs')(`
  assert.equal(unpackStation('rack').tt,22);
  const d=prop('dry');stationTap(d);
  assert.ok(!/data-ingredient|data-result|data-clear-tray|Processing/.test($('cDet').innerHTML));
+ pick('raw');pick('fish');returnStationItems('clearStation');
+ assert.equal(d.hang.length,0);assert.equal(P.inv.raw,8);assert.equal(P.inv.fish,4);
  assert.ok(isTrayControl(src('raw')));pick('raw');assert.equal(d.hang.length,1);pick('raw');pick('raw');
  assert.equal(d.hang.length,3);dryTick(40);rackProgress();assert.equal($('dryTime').textContent,'1:20');
  pick('fish');pick('fish');
@@ -39,7 +45,10 @@ require('./game-fixture.cjs')(`
  assert.ok(svPlayer().packedDry.length);
  const d2=Object.assign(prop('dry'),unpackStation('dry'));
  assert.equal(d2.dm,2);assert.equal(dryingSlots(d2)[3].t,80);
- dryTick(40);stationTap(d2);rackCollect('jerky');rackCollect('dfish');
+ dryTick(40);stationTap(d2);
+ const collect={dataset:{collectDry:'1'}};
+ trayPress(collect,false);assert.equal(d2.dm+d2.df,3);
+ trayPress(collect,true);assert.equal(d2.dm+d2.df,0);
  assert.equal(P.inv.jerky,2);assert.equal(P.inv.dfish,2);closeCraft();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);
  selectMeal('cake');assert.equal(mealPreview().guide.n,'Meat pie');

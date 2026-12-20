@@ -56,6 +56,13 @@ require('./game-fixture.cjs')(`
  const ignition=claim(a,'loadForge',forge,{k:'log',n:1},ore);
  assert.deepEqual(ignition.items,{log:-1});assert.equal(ignition.furnace.smeltT,45);
  assert.equal(forge.smeltT,45);assert.equal(claim(a,'unloadForge',forge,{k:'miron',n:2,space:2}).items,null);
+ Object.assign(forge,{ore:1,logs:2,alogs:1});
+ const refund={miron:1,log:2,alog:1};
+ assert.equal(claim(b,'clearStation',forge,{space:refund}).items,null);
+ assert.equal(claim(a,'clearStation',forge,{space:{log:2}}).items,null);
+ assert.deepEqual(claim(a,'clearStation',forge,{space:refund}).items,refund);
+ assert.equal(forge.smeltT,45);assert.equal(forge.ore+forge.logs+forge.alogs,0);
+ assert.equal(claim(a,'clearStation',forge,{space:refund}).items,null);
  const counts=[a.out.length,b.out.length];
  stationTick(.5);assert.equal(a.out.length,counts[0]);
  rackTick(1);stationTick(.5);const tick=a.out.pop();
