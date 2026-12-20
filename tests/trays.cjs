@@ -80,7 +80,9 @@ require('./game-fixture.cjs')(`
  clearTray();hcTap({dataset:{hc:'axe'}});assert.deepEqual(trayCounts(),axe.c);
  P.inv.log=1;hcTap({dataset:{hc:'fire'}});assert.deepEqual(trayCounts(),{stone:6,log:1,alog:2});
  P.inv.log=5;P.inv.stone=2;hcTap({dataset:{hc:'axe'}});
- assert.ok(!ingredients.some(Boolean));assert.ok($('bagCraftTitle').textContent==='Missing materials');
+ assert.ok(!ingredients.some(Boolean));assert.equal($('bagCraftTitle').textContent,axe.n);
+ assert.match(recipePanel(axe,true),/data-result="1"[^>]*disabled>Craft/);
+ assert.doesNotMatch(recipePanel(axe,false),/Missing materials|Select a recipe/);
  P.inv.stone=12;updInv();
  const output={dataset:{result:'1'},classList:{add(){},remove(){}},isConnected:true};
  const schedule=setTimeout;let hold;

@@ -202,6 +202,7 @@ body:not(.touch) #options .tonly{display:none}
 .mn .benchStat b{text-align:right;color:#ffd27a;font-variant-numeric:tabular-nums}
 .mn .benchName{text-align:center;font-size:1.25em;line-height:1.05;color:#ffd27a;text-shadow:0 1px 1px #211409}
 .mn .benchInfo:has(.benchStat) .stationStatus{margin-top:calc(var(--g)*.5)}
+.mn .benchInfo .stationStatus:empty{min-height:1.12em}
 .mn .bc:has(.repair) .benchInfo{grid-row-end:4;gap:0}
 /* The repair action occupies one detail row. Keep feedback under the output. */
 .mn .bc>.stationStatus{grid-area:2/3/3/5;place-self:center}

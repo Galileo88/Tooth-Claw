@@ -254,14 +254,14 @@ function benchDetails(r,repair){
  return rows.join('')||(repair?'':'<span>'+(r.d||'')+'</span>')}
 function recipePanel(r,hand){
  const known=r&&recShown(r),max=known?recipeMax(r):0,ready=max>0;
- const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
+ const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'':
   trayLimit(r)&&!ready?'Bag full':'';
  $(hand?'bagCraftTitle':'cdLbl').textContent=known?(hand&&hint&&!ready?hint:r.n):'Discovery';
  const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:ingredients.length)+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
  const description=hand?'':benchDetails(r,repair);
- const help=ready?'Ready to craft':hint||'Select a recipe';
+ const help=ready?'Ready to craft':hint;
  return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite"><span class="benchName">'+r.n+'</span>'+
    description+(repair?'':stationStatus(help))+'</div>'+(repair?stationStatus(help)+repair:''))}

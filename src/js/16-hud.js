@@ -365,7 +365,7 @@ function selectMeal(id){
 function mealPreview(){
  const c=trayCounts(),keys=Object.keys(c),selected=fireRecipes.find(r=>r.id===cSel);
  if(selected&&!recShown(selected))return {locked:selected,hint:recipeHint(selected)};
- if(!selected&&!keys.length)return {hint:'Select a recipe or add food.'};
+ if(!selected&&!keys.length)return {hint:'Select a recipe'};
  const fits=(selected?[selected]:fireRecipes).filter(r=>recShown(r)&&keys.every(k=>r.c[k]));
  const meal=fits.find(r=>trayLimit(r)>0);
  if(meal)return {meal,guide:meal};
@@ -392,10 +392,10 @@ function renderFire(){
  const count=cooking?recipeMax(meal):0;
  const missing=guide&&!has(guide.c);
  const status=C.length?(lit?'Cooking':'Add fuel'):D.length?'Food ready':
-  locked?'Recipe locked':missing?'Missing ingredients':meal&&!lit?'Add fuel':
-  cooking?'Ready to cook':guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'Select a recipe';
+  locked?'Recipe locked':missing?'':meal&&!lit?'Add fuel':
+  cooking?'Ready to cook':guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'';
  const phase=C.length?(lit?'active':'idle'):D.length?'done':'idle';
- const details=locked?hint:missing&&(C.length||D.length)?'Missing ingredients':
+ const details=locked||(!guide&&!status)?hint:
   !meal&&guide&&!missing?hint:!C.length&&guide?mealStats(guide.id):'';
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
@@ -405,7 +405,7 @@ function renderFire(){
  </div><div class="hearth cookHearth">
   <div class="inputs">${traySlots(guide,2)}${previewArrow}${previewIcon(guide?.id)}</div>
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
-   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i>${stationStatus(status,phase)}</div></div>
+   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i>${status?stationStatus(status,phase):''}</div></div>
   ${actionButtons('Cook',cooking,count)}
   <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''} Collect${D.length>1?' '+D.length:''}</button>
  </div>`;

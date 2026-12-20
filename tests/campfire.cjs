@@ -29,6 +29,9 @@ require('./game-fixture.cjs')(`
   fwpTap(pile);P.grabFn();
   assert.equal(P.inv.alog,4);assert.equal(pile.logs,0);
   CFIRE=f;craftMode='fire';state='craft';
+  renderFire();
+  assert.match($('cDet').innerHTML,/class="mealInfo"[^>]*>Select a recipe</);
+  assert.doesNotMatch($('cDet').innerHTML,/class="dish fuelSlot"[^]*Select a recipe/);
   const source=k=>({dataset:P.slots.includes(k)?{iv:'hb',i:P.slots.indexOf(k)}:{iv:'bag',i:P.bag.indexOf(k)}});
   const choose=k=>{assert.ok(isTrayControl(source(k)),k);trayPress(source(k),false)};
   putTray('raw');assert.ok(!ingredients.some(Boolean),'no default destination');
@@ -55,7 +58,8 @@ require('./game-fixture.cjs')(`
     selectMeal(r.id);assert.deepEqual(trayCounts(),r.c)}
   assert.equal(JSON.stringify(P.inv),initialBag);
   P.flaskW=0;selectMeal('broth');
-  assert.ok($('cDet').innerHTML.includes('Missing ingredients'));
+  assert.doesNotMatch($('cDet').innerHTML,/Missing ingredients|Select a recipe/);
+  assert.match($('cDet').innerHTML,/data-result="1"[^>]*disabled>Cook/);
   assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.raw,2);
   P.flaskW=2;closeCraft();openCraft('fire',f);
   choose('raw');assert.equal(ingredients[0].n,1);
