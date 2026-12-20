@@ -96,7 +96,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&((state==='craft'&&craftMode==='rack'&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)==='hide')||el.dataset.step||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&((state==='craft'&&(craftMode==='rack'||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.step||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;

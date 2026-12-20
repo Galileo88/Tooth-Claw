@@ -213,10 +213,15 @@ body:not(.touch) #options .tonly{display:none}
 .mn .hs.ghost img{opacity:.31}
 .mn .traySlot{color:#efd5a4;font-size:calc(var(--s)*.55)}
 .mn .hs.traySlot .n{font-size:clamp(9px,calc(var(--s)*.27),13px);color:#fff0c7}
-#craft.fire .forge .dish img{max-height:var(--s);max-width:var(--s);image-rendering:pixelated}
-#craft.fire .forge .dish>.hs img{max-height:66%;max-width:66%}
-#craft.fire .forge .burning>img{animation:forgeLight .6s steps(3) infinite alternate}
-@keyframes forgeLight{to{filter:brightness(1.4) drop-shadow(0 0 4px #ed8528)}}
+/* Furnace inputs and output share one row at the bag's slot size. */
+#craft.fire.smelting #cdLbl,#craft.fire.smelting #cDet{display:flex;width:calc(6*var(--s) + 5*var(--g))}
+#craft.smelting .mn .mcw{min-height:0}
+#craft.smelting .forgeFlow{display:grid;width:100%;grid-template-columns:1.25fr .65fr 1.25fr 1.55fr 1.25fr;grid-template-rows:var(--s) var(--s) calc(2*var(--s) + var(--g));row-gap:var(--g);justify-items:center;align-items:center;font-size:clamp(12px,calc(.37*var(--s)),18px);text-align:center;color:#ffe9be}
+#craft.smelting .forgeFlow>b{font-size:calc(.65*var(--s));color:#e9c58b}
+#craft.smelting .forgeArrow{width:88%;height:calc(.55*var(--s));background:#211b15;clip-path:polygon(0 30%,66% 30%,66% 0,100% 50%,66% 100%,66% 70%,0 70%)}
+#craft.smelting #forgeBar{display:block;height:100%;width:0;background:#f1b24d}
+#craft.smelting .forgeHint{grid-column:1/-1;line-height:1.55;color:#d8cbb4}
+#craft.smelting .forgeHint strong,#craft.smelting #forgeTime{color:#ffd27a}
 .mn .kg{display:grid;grid-template-columns:repeat(5,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
 .mn #mCraft .rg{grid-area:3/1/6/6;justify-self:center;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
 /* Bench recipes occupy four rows above the tabs. The work grid has its result on the right. */

@@ -62,38 +62,11 @@ function rackCollect(k){
  if(!space){packFull();return}
  if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,STACK),space})}
 const dryInputs=['raw','fish'];
-// Legacy saves may already contain committed ore waiting for fuel.
-const needsRefuel=p=>Math.floor((p.ore||0)/2)>forgeFuel(p);
 function stationMax(){
- const p=CFIRE;
- if(craftMode==='furnace'){
-  if(p.ready>=STACK)return 0;
-  if(needsRefuel(p))return 1;
-  const space=Math.floor((STACK-(p.ore||0))/2);
-  return Math.min(space,Math.floor(invN('miron')/2),forgeFuel(p)-Math.floor((p.ore||0)/2)+invN('log')+invN('alog'))}
- if(!cSel)return 0;
- return Math.min(invN(cSel),p.k==='dry'?DRY_N-(p.hang?.length||0):TAN_CAP-tanCount(p))}
-function stagedFuel(){
- const p=CFIRE,need=Math.max(0,Math.floor((p.ore||0)/2)+(needsRefuel(p)?0:batchCount)-forgeFuel(p));
- if(!need)return {logs:0,alogs:0};
- if(!ingredients[1])return null;
- const {n,anc=0}=ingredients[1];
- if(n-anc>P.inv.log||anc>P.inv.alog||n+anc<need||n+anc>need+(anc?1:0))return null;
- return {logs:n-anc,alogs:anc}}
+ return cSel?Math.min(invN(cSel),DRY_N-(CFIRE.hang?.length||0)):0}
 function stageStation(n){
- const fuelChoice=ingredients[1]?.choice;
  resetTray();batchCount=n;
- if(isRackMode()){
-  if(cSel&&n<=stationMax())ingredients[0]={k:cSel,n};
-  return}
- const p=CFIRE,ore=needsRefuel(p)?0:n*2;
- if(ore>invN('miron'))return;
- ingredients[0]={k:'miron',n:ore};
- if(!fuelChoice)return;
- const need=Math.max(0,Math.floor(((p.ore||0)+ore)/2)-forgeFuel(p));
- const logs=fuelChoice==='log'?Math.min(P.inv.log,need):Math.max(0,need-P.inv.alog*2);
- const anc=Math.ceil((need-logs)/2);
- if(logs<=P.inv.log&&anc<=P.inv.alog&&logs+anc)ingredients[1]={k:'log',n:logs+anc,anc,choice:fuelChoice}}
+ if(cSel&&n<=stationMax())ingredients[0]={k:cSel,n}}
 function stationPick(k,mode){
  if(!k||!stationAccepts(k))return;
  if(craftMode==='rack'){
@@ -102,20 +75,13 @@ function stationPick(k,mode){
   const n=Math.min(invN('hide'),mode==='all'?roomLeft:1);
   if(n)rackAction('tan',{k:'hide',n});
   return}
- if(craftMode==='dry'){cSel=k;stageStation(1)}
- else{
-  if(k!=='miron'){
-   if(!invN(k)||k==='log'&&!P.inv.log){toast('Missing fuel');return}
-   ingredients[1]={choice:k}}
-  stageStation(batchCount)}
+ if(craftMode==='furnace'){loadForge(k,mode);return}
+ cSel=k;stageStation(1);
  uiSnd('click');trayRefresh()}
 function confirmStation(){
  const p=CFIRE,n=batchCount;
  if(!ingredients[0]||!p||!hasProp(p)||n>stationMax())return;
- if(craftMode==='furnace'){
-  const fuel=stagedFuel();
-  if(fuel)forgeAction(needsRefuel(p)?'refuel':'smelt','miron',n,fuel);
- }else if(p.k==='dry'){
+ if(p.k==='dry'){
   const slots=dryingSlots(p).flatMap((h,i)=>h?[]:[i]).slice(0,n);
   rackAction('hang',{k:cSel,n,slots})
  }}
@@ -136,10 +102,13 @@ function rackSig(r){
 function rackProgress(){
  const r=CFIRE;
  if(r.k==='dry'){
+  let next=DRY_T;
   for(const h of r.hang||[]){
-   const el=$('hookTime'+h.i);if(el)el.style.width=h.t*100/DRY_T+'%'}}
+   next=Math.min(next,DRY_T-h.t);
+   const el=$('hookTime'+h.i);if(el)el.style.width=h.t*100/DRY_T+'%'}
+  if(r.hang?.length)$('dryTime').textContent=stationTime(next)}
  else if(tanCount(r)){
-  $('tanTime').textContent=Math.ceil(TAN_T-(r.tt||0))+'s';
+  $('tanTime').textContent=stationTime(TAN_T-(r.tt||0));
   $('tanBar').style.width=(r.tt||0)*100/TAN_T+'%'}}
 function rackOutput(k,n){
  return '<button data-rack-out="'+k+'" class="hs '+(n?'res ok':'e')+'" aria-label="Collect '+NAMES[k]+'" '+(n?'':'disabled')+'>'+(n?hsIcon(k)+'<span class="n">'+n+'</span>':'')+'</button>'}
@@ -147,7 +116,7 @@ function renderTanning(r){
  const n=tanCount(r);
  $('cdLbl').textContent='Tanning rack';
  $('cDet').innerHTML='<div class="tanFlow">'+
-  '<span>Raw hide</span><span id="tanTime">'+(n?'':TAN_T+'s each')+'</span><span>Leather</span>'+
+  '<span>Raw hide</span><span id="tanTime">'+(n?'':stationTime(TAN_T))+'</span><span>Leather</span>'+
   '<button class="hs traySlot '+(n?'':'ghost')+'" data-ingredient="0" aria-label="Return raw hide" '+(n?'':'disabled')+'>'+hsIcon('hide')+
   '<span class="n">'+n+'/'+TAN_CAP+'</span></button>'+
   '<div class="tanArrow" aria-hidden="true"><b id="tanBar"></b></div>'+rackOutput('leather',r.lth)+
@@ -160,14 +129,14 @@ function renderRack(){
 function renderDrying(r){
  const busy=r.hang?.length||0,max=stationMax(),ready=!!ingredients[0]&&batchCount<=max;
  const product=cSel==='fish'?'dfish':'jerky';
- const hint=!cSel?'Choose meat or fish':busy>=DRY_N?'Rack full':!invN(cSel)?'Missing materials':NAMES[product]+' &middot; '+DRY_T+'s';
+ const hint=!cSel?'Choose meat or fish':busy>=DRY_N?'Rack full':!invN(cSel)?'Missing materials':NAMES[product]+' &middot; '+stationTime(DRY_T);
  $('cdLbl').innerHTML='<span>Drying rack</span><span>Processing</span>';
  const hooks='<div class="hooks">'+dryingSlots(r).map((h,i)=>'<button class="hs" '+(h?'data-retrieve="'+i+'" aria-label="Remove '+NAMES[h.k]+'"':'disabled')+'>'+
   (h?hsIcon(h.k)+'<i class="db"><b id="hookTime'+i+'"></b></i>':'')+'</button>').join('')+'</div>';
  $('cDet').innerHTML='<div class="prep rackPrep"><div class="inputs">'+dryInputs.map((k,i)=>stationInput(i,k,cSel===k?batchCount:0,cSel===k&&!!ingredients[0])).join('')+
   '<span>&rarr;</span>'+previewIcon(cSel?product:null)+'</div><div class="stationNote">'+hint+'</div>'+
   '<div class="stationNote">'+busy+' / '+DRY_N+' occupied</div>'+batchControls(max,'Dry',ready)+'</div>'+
-  '<div class="hearth">'+hooks+'<div>Drying '+busy+' in parallel</div><div></div>'+
+  '<div class="hearth">'+hooks+'<div>'+(busy?'Next ready in <span id="dryTime"></span>':'Idle')+'</div><div></div>'+
   '<div class="dish">Ready '+rackOutput('jerky',r.dm)+rackOutput('dfish',r.df)+'</div></div>'}
 function retrieveRack(id){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null,k=h?h.k:id;

@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=4;
+const NET_PROTOCOL=5;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -229,7 +229,7 @@ function netMirrorTick(dt){const k=Math.min(1,dt*12),tn=performance.now();
   if(d._nr){const e=Math.min(.12,(tn-d._nat)/1000);for(const f in d._nr){const r=d._nr[f];if(!r)continue;const b=d._nb[f];let v=b+r*e;if(b>=0&&v<0)v=0;d[f]=v}}}}
 /* the host, about ten times a second: each guest gets every creature within reach of them and everyone else's player;
    a guest sends its own player */
-function netTick(dt){const t=performance.now();if(NET.role)stationTick();
+function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
  if(NET.role==='host'){
   /* a friend still building the world (slow on a phone) gets two minutes; after that, 10 s of silence drops them */
   for(const w of NET.conns.slice())if(t-w.seen>(w.live?10000:120000)){netDrop(w);try{w.close()}catch(e){}}
@@ -417,13 +417,18 @@ function exitStation(){
  if(NET.opening){
   const {p,id}=NET.opening;NET.opening=null;stationLidDown(p);
   if(NET.role==='guest')NET.hc?.send({t:'station',op:'close',id,r:netRef(p)})}}
-function stationTick(){
+function stationTick(dt=0){
  if(NET.station&&(!stationNear(P,NET.station.p)||state!==(NET.station.p.k==='basket'?'bag':'craft')))exitStation();
  if(NET.opening&&(state!=='play'||!stationNear(P,NET.opening.p)||performance.now()>NET.opening.until))exitStation();
  if(NET.role==='host')for(const w of NET.conns){
-  const s=w.station;
-  if(s&&!stationNear(w.rp,s.p)){
-   w.station=null;w.send({t:'station',op:'revoke',id:s.id})}}}
+  const s=w.station;if(!s)continue;
+  const p=s.p;
+  if(!stationNear(w.rp,p)){
+   w.station=null;w.send({t:'station',op:'revoke',id:s.id});continue}
+  // Only the guest watching a running station needs second-by-second updates.
+  if(!(p.smeltT>0||p.fuel>0||p.hides>0||p.hang?.length))continue;
+  s.elapsed=(s.elapsed||0)+dt;
+  if(s.elapsed>=1&&!w.busy?.()){s.elapsed%=1;w.send({t:'w',c:[[netRef(p),netRec(p)]]})}}}
 function netBoxReady(p){return !NET.role||NET.station?.p===p}
 function netBoxSave(p){
  if(NET.role==='guest'&&netBoxReady(p))NET.hc.send({t:'station',op:'save',id:NET.station.id,r:netRef(p),bx:p.bx,s:netMe()});
@@ -485,7 +490,7 @@ function netSpend(w,m){
   if(!stationNear(w.rp,p))return;
   if(op==='kit'){if(stationOwner(p))return}
   else if(w.station?.p!==p||w.station.id!==m.session)return}
- if(['tan','untan','hang','unhang','dry','smelt','refuel','ingot','leather'].includes(op)){
+ if(['tan','untan','hang','unhang','dry','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
   delete m.station;delete m.fire;
@@ -529,11 +534,14 @@ function netHostClaim(w,m){
   if(m.station&&m.op==='kit')(m.s[packedKey[m.station.id]]??=[]).push(m.station.record);
   if(m.fire)(m.s.packedFires??=[]).push(m.fire);
   netKeep(w,m.s)}
- w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station})}
+ // Reflect the furnace slots and the pack together, before the next world update.
+ const furnace=items&&w.station?.p.k==='furnace'&&netRef(w.station.p)===m.r?netRec(w.station.p):undefined;
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station,furnace})}
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
  const {op,p}=c;stationResult(op);
+ if(m.furnace&&p.k==='furnace'&&netLookup(netRef(p))===p)netWSet(netRef(p),m.furnace,true);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
  if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
  if(m.station&&op==='kit')(P[packedKey[m.station.id]]??=[]).push(m.station.record);
@@ -543,7 +551,7 @@ function netReceipt(m){
  if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
  if(op==='meal'&&(m.items.meat||m.items.cfish))DID().cooked=1;
- if(CFIRE===p&&c.draft===ingredients[0]&&['smelt','refuel','hang','tan'].includes(op))resetTray();
+ if(CFIRE===p&&c.draft===ingredients[0]&&['hang','tan'].includes(op))resetTray();
  if(op==='cook'){
   (P.made??={})[c.args.id]=1;if(CFIRE===p&&c.draft===ingredients[0]){
    if(autoBatch)prefillRecipe(batchCount);else{useTray(Object.fromEntries(Object.entries(m.items).map(([k,v])=>[k,-v])));batchCount=1}}

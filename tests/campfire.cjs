@@ -72,7 +72,7 @@ require('./game-fixture.cjs')(`
   tapIngredient(2);assert.equal(f.fuelN,1);choose('alog');
   tapIngredient(2);assert.equal(f.fuelN,0);assert.equal(P.inv.alog,3);
   choose('alog');distributeTray(ivPick,[0,1,2]);tapIngredient(2);choose('alog');
-  assert.equal(P.inv.alog,1);assert.equal(f.fuelN,2);assert.equal(fuelLabel(f),'Fuel 4m 30s');
+  assert.equal(P.inv.alog,1);assert.equal(f.fuelN,2);assert.equal(fuelLabel(f),'Fuel 4:30');
   assert.ok(svProps().add.some(q=>q.k==='fire'&&q.fuelN===2));
   packFire(f);const copy=unpackFire();burnFire(copy,181,1);
   assert.equal(copy.fuel,89);assert.equal(copy.fuelN,0);

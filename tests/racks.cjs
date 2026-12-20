@@ -6,13 +6,14 @@ require('./game-fixture.cjs')(`
  const src=k=>({dataset:P.slots.includes(k)?{iv:'hb',i:P.slots.indexOf(k)}:{iv:'bag',i:P.bag.indexOf(k)}});
  const pick=k=>craftSlot(src(k));
  Object.assign(P.inv,{raw:8,fish:4,hide:12,berry:9,grain:8});updInv();
+ assert.deepEqual([-1,0,.01,9,59.5,60,60.1,120,3659].map(stationTime),['0:00','0:00','0:01','0:09','1:00','1:00','1:01','2:00','60:59']);
  const r=prop('rack');stationTap(r);assert.equal(tanCount(r),0);
  assert.ok(!$('cDet').innerHTML.match(/data-result|data-step|data-clear-tray/));
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,1);
  DID().cold=1;discover();assert.ok(!P.known.fcoat);
  assert.equal(REC.find(r=>r.id==='tent').c.hide,8);assert.equal(hbName('fcoat'),'Hide coat');
  assert.deepEqual(REC.find(r=>r.id==='fcoat').c,{hide:8,cord:4});
- pick('hide');assert.equal(r.hides,1);assert.equal(P.inv.hide,11);rackTick(20);
+ pick('hide');assert.equal(r.hides,1);assert.equal(P.inv.hide,11);rackTick(20);rackProgress();assert.equal($('tanTime').textContent,'0:40');
  craftSlot(src('hide'),false,'all');assert.equal(tanCount(r),8);assert.equal(P.inv.hide,4);
  pick('hide');assert.equal(r.hides,8);assert.equal(P.inv.hide,4);
  tapIngredient(0);assert.equal(P.inv.hide,5);assert.equal(r.tt,20);
@@ -23,9 +24,9 @@ require('./game-fixture.cjs')(`
  assert.equal(unpackStation('rack').tt,22);
  const d=prop('dry');stationTap(d);assert.equal(( $('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,2);
  pick('raw');adjustBatch(1,false);adjustBatch(1,false);assert.ok(!d.hang?.length);confirmBatch();
- assert.equal(d.hang.length,3);dryTick(40);
+ assert.equal(d.hang.length,3);dryTick(40);rackProgress();assert.equal($('dryTime').textContent,'1:20');
  pick('fish');adjustBatch(1,false);confirmBatch();
- assert.equal(d.hang.length,5);assert.equal(P.inv.fish,2);
+ assert.equal(d.hang.length,5);assert.equal($('dryTime').textContent,'1:20');assert.equal(P.inv.fish,2);
  retrieveRack('2');assert.equal(P.inv.raw,6);assert.equal(dryingSlots(d)[2],null);
  assert.equal(dryingSlots(d)[0].t,40);dryTick(80);
  assert.equal(d.dm,2);assert.equal(dryingSlots(d)[3].t,80);
@@ -46,7 +47,7 @@ require('./game-fixture.cjs')(`
  assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
  confirmBatch();assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
  pick('raw');tapIngredient(1,'all');pick('grain');tapIngredient(0,'all');
- adjustBatch(1,true);confirmBatch();assert.equal(fire.ck.length,4);cookTick(fire,60,1);fireTake(fire);
+ adjustBatch(1,true);confirmBatch();assert.equal(fire.ck.length,4);assert.equal(cookRemaining(fire),'0:15');cookTick(fire,60,1);fireTake(fire);
  assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);closeCraft();
  assert.ok(FOODS.cake);assert.ok(ICONM.cake);model([dec=>ICONM.cake(dec)]);
  WSET.needs=1;P.fullness=P.hydration=P.sta=0;eatItem('cake');
