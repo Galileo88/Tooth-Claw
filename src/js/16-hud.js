@@ -918,7 +918,7 @@ function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=e
  if(WEAR[id]&&!(P.worn||{})[WEAR[id]]){wornMove({w,v:i},'worn',WSLOT.indexOf(WEAR[id]));hbSync();selectIdx(P.sel);renderBag();return}
  const to=w==='hb'?'bag':'hb',j=free(to);if(j<0)return none();
  ivSet(to,j,id);ivSet(w,i,null);nSnd('move_items_inventory',.45);hbSync();selectIdx(P.sel);renderBag()}
-const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#hotbar .hs';
+const BAGQ='#mChar,#rotL,#rotR,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#hotbar .hs';
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */

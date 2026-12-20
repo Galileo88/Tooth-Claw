@@ -247,7 +247,8 @@ body.pad #coPCcopy{display:none}
 .editTurns,.editFoot,.editGender,.swatches,.editLabel{display:flex;gap:8px;align-items:center}
 .editFoot{margin-top:20px}.editFoot .mb,.editGender .mb{flex:1;min-width:0}
 #character .mb{height:var(--chip);padding:0 6px;min-width:0;font-size:inherit}
-.editTurns .mb{width:var(--chip)}
+#character .editTurns .mb{width:var(--chip);padding:0;display:grid;place-items:center}
+.editTurns svg{width:58%;height:58%;pointer-events:none}
 .editGender span{flex:1}.editLabel{justify-content:space-between;margin:16px 0 7px}
 .editLabel span{color:#d4af80;font-size:.85em}
 .swatches{gap:2%}

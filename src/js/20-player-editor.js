@@ -45,7 +45,9 @@ function editClose(apply){
  cancelAnimationFrame(EDIT.raf);EDIT=null;editor.close()}
 function editNav(dx,dy){
  const buttons=[...editor.querySelectorAll('button')],cur=document.activeElement;
- const next=buttons.includes(cur)?navStep(buttons,cur,dx,dy,true):buttons[0];
+ // The turn buttons sit below the sprite, far from the top rows of options.
+ const enterTurns=dx<0&&cur?.closest('.editOptions')&&cur===cur.parentElement.querySelector('button');
+ const next=enterTurns?editor.querySelector('[data-turn="1"]'):buttons.includes(cur)?navStep(buttons,cur,dx,dy,true):buttons[0];
  if(next){next.focus();uiSnd('click')}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-character]'))editOpen()});
 editor.addEventListener('cancel',e=>{e.preventDefault();editClose(false)});

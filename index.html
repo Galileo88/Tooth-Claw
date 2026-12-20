@@ -395,7 +395,7 @@ body.title #bMap,body.dead #bMap{display:none}
 /* while the backpack is open the real hotbar stays usable,at the bottom of the screen,above the dimmed game */
 body.bagopen #hotbar{z-index:7}body.touch.bagopen #hotbar{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}body.bagopen #hbName{opacity:0}
 .hs.pk{border-color:var(--gold)!important;background:#3a3112!important;box-shadow:inset 0 0 0 2px #a07a1c,0 0 0 3px rgba(255,210,94,.45)!important;transform:translateY(-2px)}
-.hs.gsel,.mn .tab.gsel{outline:3px solid #fff;outline-offset:1px}
+.hs.gsel,.mn .rot .sq.gsel,.mn .tab.gsel{outline:3px solid #fff;outline-offset:1px}
 #bBagD{}#mapw #bBag{order:0}
 /* crafting: a title row (title, what you carry, square close button),then the recipes as a grid of tiles grouped
    by kind on the left,and the chosen recipe in full on the right: what it does,what it costs against what you
@@ -528,7 +528,7 @@ body:not(.touch) #options .tonly{display:none}
 /* the player: a dark slot-style panel 4 rows tall,turned with the arrows under it,by dragging,or the right stick */
 .mn .pc{display:grid;grid-template-rows:calc(var(--s)*4 + var(--g)*3) var(--s);gap:var(--g)}
 .mn .ptb{width:calc(var(--s)*2 + var(--g));height:calc(var(--s)*4 + var(--g)*3);cursor:grab;touch-action:none}
-.mn #mPort{height:calc(var(--s)*3.4);width:auto;image-rendering:pixelated;filter:none!important}
+.mn #mPort{height:calc(var(--s)*3.4);width:100%;object-fit:contain;image-rendering:pixelated;filter:none!important}
 .mn .rot{display:flex;gap:var(--g)}.mn .rot .sq{width:var(--s);height:var(--s);min-width:0;min-height:0;padding:0;display:flex;align-items:center;justify-content:center}.mn .rot svg{width:58%;height:58%}
 /* the pouch row: leather-tinted slots */
 .mn .hs.pch::before{content:'';position:absolute;inset:-6px;background:#c07a3a;mix-blend-mode:overlay;opacity:.8;pointer-events:none}.mn .hs.pch img{position:relative;z-index:1}
@@ -814,7 +814,7 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
  <div class="editBody">
   <div class="editView">
    <canvas id="editSprite" width="44" height="44" aria-label="Character preview. Drag to rotate."></canvas>
-   <div class="editTurns"><button class="mb" data-turn="-1" aria-label="Turn left">&#9664;</button><button class="mb" data-turn="1" aria-label="Turn right">&#9654;</button></div>
+   <div class="editTurns"><button class="mb" data-turn="-1" aria-label="Turn left"><svg viewBox='0 0 10 10' aria-hidden='true'><polygon points='7,1 2,5 7,9' fill='#e8d8b8' stroke='#000' stroke-width='.8'/></svg></button><button class="mb" data-turn="1" aria-label="Turn right"><svg viewBox='0 0 10 10' aria-hidden='true'><polygon points='3,1 8,5 3,9' fill='#e8d8b8' stroke='#000' stroke-width='.8'/></svg></button></div>
   </div>
   <div class="editOptions">
    <div class="editGender"><span>Gender</span><button class="mb" data-look="man">Man</button><button class="mb" data-look="woman">Woman</button></div>
@@ -9758,7 +9758,7 @@ function quickMove(el){if(!el||(state!=='bag'&&state!=='craft'))return;const w=e
  if(WEAR[id]&&!(P.worn||{})[WEAR[id]]){wornMove({w,v:i},'worn',WSLOT.indexOf(WEAR[id]));hbSync();selectIdx(P.sel);renderBag();return}
  const to=w==='hb'?'bag':'hb',j=free(to);if(j<0)return none();
  ivSet(to,j,id);ivSet(w,i,null);nSnd('move_items_inventory',.45);hbSync();selectIdx(P.sel);renderBag()}
-const BAGQ='#mChar,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#hotbar .hs';
+const BAGQ='#mChar,#rotL,#rotR,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:enabled,#hotbar .hs';
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */
@@ -11278,7 +11278,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
  else if(state==='map'){const pt=t=>mapTab===t?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab(t));/* D-pad left = map, right = journal: the open one closes */if(pr(14))pt('map');else if(pr(15))pt('journal');else if(pr(1)||pr(9))closeMap();else if(pr(3))mapTabStep();else if(mapTab==='journal'){if(pr(0)||pr(2))jrTurn();if(pr(4))jrStepCat(-1);if(pr(5))jrStepCat(1);if(pr(12))jrMove(0,-1);if(pr(13))jrMove(0,1);
   const st=Math.abs(lx)>.55||Math.abs(ly)>.55;if(st&&!(JRS>0)){JRS=.22;if(Math.abs(lx)>Math.abs(ly))jrMove(lx>0?1:-1,0);else jrMove(0,ly>0?1:-1)}JRS=st?(JRS||0)-dt:0}else{if(pr(5))mapZoom(1.6);if(pr(4))mapZoom(1/1.6);if(lx||ly){MZ.cx+=lx*dt*60/MZ.z;MZ.cy+=ly*dt*60/MZ.z;mapClamp()}}}
  else if(state==='bag'){if(nav){const[a,c]=nav.split(',').map(Number);bagNav(a,c)}
-  if(pr(0)){const el=bagNav(0,0);if(el){if(isTrayControl(el))beginResult(el,'pad');else if(el.id==='mChar')editOpen();else if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
+  if(pr(0)){const el=bagNav(0,0);if(el){if(isTrayControl(el))beginResult(el,'pad');else if(el.id==='mChar')editOpen();else if(el.id==='rotL'||el.id==='rotR')el.click();else if(el.closest('#mCraft'))hcTap(el);else{bagTap(el);/* held on: drop it */if(el.dataset.iv)holdStart(el.dataset.iv,+el.dataset.i||0,'padA')}bagNav(0,0)}}
   if(HOLD&&HOLD.src==='padA'&&!b(0))holdEnd();else if(pr(2)||pr(3)){const el=bagNav(0,0);if(el)quantityPress(el,pr(3)?'one':'all')}else if(pr(1)||pr(8)||pr(9))ivPick?(ivPick=null,renderBag()):closeBag()
   /* the right stick turns the player */
   {const t=Math.abs(rx)>.6?Math.sign(rx):0;if(t){if(t!==GP.pt){GP.pt=t;GP.ptt=.3;portTurn(-t)}else if((GP.ptt-=dt)<=0){GP.ptt=.18;portTurn(-t)}}else GP.pt=0}}
@@ -11562,7 +11562,9 @@ function editClose(apply){
  cancelAnimationFrame(EDIT.raf);EDIT=null;editor.close()}
 function editNav(dx,dy){
  const buttons=[...editor.querySelectorAll('button')],cur=document.activeElement;
- const next=buttons.includes(cur)?navStep(buttons,cur,dx,dy,true):buttons[0];
+ // The turn buttons sit below the sprite, far from the top rows of options.
+ const enterTurns=dx<0&&cur?.closest('.editOptions')&&cur===cur.parentElement.querySelector('button');
+ const next=enterTurns?editor.querySelector('[data-turn="1"]'):buttons.includes(cur)?navStep(buttons,cur,dx,dy,true):buttons[0];
  if(next){next.focus();uiSnd('click')}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-character]'))editOpen()});
 editor.addEventListener('cancel',e=>{e.preventDefault();editClose(false)});
@@ -15679,7 +15681,8 @@ body.pad #coPCcopy{display:none}
 .editTurns,.editFoot,.editGender,.swatches,.editLabel{display:flex;gap:8px;align-items:center}
 .editFoot{margin-top:20px}.editFoot .mb,.editGender .mb{flex:1;min-width:0}
 #character .mb{height:var(--chip);padding:0 6px;min-width:0;font-size:inherit}
-.editTurns .mb{width:var(--chip)}
+#character .editTurns .mb{width:var(--chip);padding:0;display:grid;place-items:center}
+.editTurns svg{width:58%;height:58%;pointer-events:none}
 .editGender span{flex:1}.editLabel{justify-content:space-between;margin:16px 0 7px}
 .editLabel span{color:#d4af80;font-size:.85em}
 .swatches{gap:2%}
