@@ -368,7 +368,7 @@ function mealPreview(){
  if(!selected&&!keys.length)return {hint:'Select a recipe or add food.'};
  const fits=(selected?[selected]:fireRecipes).filter(r=>recShown(r)&&keys.every(k=>r.c[k]));
  const meal=fits.find(r=>trayLimit(r)>0);
- if(meal)return {meal,guide:meal,hint:(!selected&&(meal.id==='meat'||meal.id==='cfish')?'Add water for broth. ':'')+stationTime(COOKT[meal.id])+' each'};
+ if(meal)return {meal,guide:meal};
  const r=fits[0];
  if(!r)return {guide:selected,hint:selected?'Remove extra ingredients.':'No matching recipe.'};
  const missing=Object.entries(r.c).filter(([k,n])=>n>(c[k]||0)).map(([k,n])=>(n-(c[k]||0))+' '+(k==='water'?'water':NAMES[k]));
@@ -390,17 +390,22 @@ function renderFire(){
  const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
  const count=cooking?recipeMax(meal):0;
- const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
-  meal?(count>1?'Tap for 1. Hold for '+count+'.':'Tap Cook for one.'):hint;
+ const missing=guide&&!has(guide.c);
+ const status=C.length?(lit?'Cooking':'Add fuel'):D.length?'Food ready':
+  locked?'Recipe locked':missing?'Missing ingredients':meal&&!lit?'Add fuel':
+  cooking?'Ready to cook':guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'Select a recipe';
+ const phase=C.length?(lit?'active':'idle'):D.length?'done':'idle';
+ const details=locked?hint:missing&&(C.length||D.length)?'Missing ingredients':
+  !meal&&guide&&!missing?hint:!C.length&&guide?mealStats(guide.id):'';
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
-  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${C.length&&cooking?'Ready to cook':hintText}</span>${!C.length&&guide?mealStats(guide.id):''}</div>
+  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+'</strong>':''}${details}</div>
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+(C.length>1?'<span class="n">'+C.length+'</span>':'')+'</span><div class="stoneArrow" aria-hidden="true"><i><b id="cookBar" style="width:'+cookPct()+'%"></b></i></div><span id="cookTime">'+(lit?cookRemaining(f):'Paused')+'</span></div>':''}
  </div><div class="hearth cookHearth">
-  <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
+  <div class="inputs">${traySlots(guide,2)}${previewArrow}${previewIcon(guide?.id)}</div>
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
-   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i></div></div>
+   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i>${stationStatus(status,phase)}</div></div>
   ${actionButtons('Cook',cooking,count)}
   <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''} Collect${D.length>1?' '+D.length:''}</button>
  </div>`;

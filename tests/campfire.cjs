@@ -75,6 +75,7 @@ require('./game-fixture.cjs')(`
   assert.equal(P.inv.raw,2);assert.equal(P.flaskW,2);
   renderFire();
   const html=$('cDet').innerHTML;
+  assert.ok(html.includes('arw stoneArrow')&&!html.includes(stationTime(COOKT.broth)));
   const needsBefore=WSET.needs;
   WSET.needs=1;
   assert.match(mealStats('broth'),/Food.*[+]50.*Water.*[+]40.*Stamina.*[+]30/);

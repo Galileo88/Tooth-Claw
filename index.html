@@ -564,15 +564,12 @@ body:not(.touch) #options .tonly{display:none}
 .mn :is(.bc,.kg) :is(.clearTray,.commit){grid-row:5}
 .mn .bc .benchInfo{grid-area:3/1/5/-1;display:grid;gap:2px;text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
 .mn .bc:has(.repair) .benchInfo{grid-row-end:4}
-.mn .bc .benchInfo strong{color:#ffd27a}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
 .mn .workGrid{display:grid;gap:var(--g);grid-template-columns:repeat(2,var(--s));grid-auto-rows:var(--s);grid-area:1/1/2/3}
 .mn .bc .workGrid{grid-row:1/3}
 .mn .kg .arw,.mn .bc .arw{grid-area:1/3/2/4;place-self:center}
 .mn .kg .preview,.mn .bc .preview{grid-area:1/4/2/5}
-#bag .mn #bagCraftTitle{flex-direction:column;justify-content:flex-end;align-items:flex-start;padding-right:0}
-#bag .mn #bagCraftTitle::after{content:'Tap for one. Hold for all.';font-size:clamp(9px,calc(.29*var(--s)),14px);text-transform:none;letter-spacing:0;color:#ffd27a;line-height:1.2}
 .mn #mCraft .trayHint{grid-area:5/1/6/-1;text-align:center}
 .mn .traySlot.wrong{outline:2px solid #e26448;outline-offset:-2px}
 .mn .hs.traySlot.wrong .n{color:#ff9077}
@@ -595,12 +592,13 @@ body:not(.touch) #options .tonly{display:none}
 #craft.smelting .forgeFlow{display:grid;width:100%;grid-template-columns:repeat(3,var(--s)) calc(2*var(--s) + var(--g)) var(--s);column-gap:var(--g);grid-template-rows:repeat(4,var(--s));row-gap:var(--g);justify-items:center;align-items:center;font-size:clamp(12px,calc(.37*var(--s)),18px);text-align:center;color:#ffe9be}
 #craft.smelting .forgeFlow>b{font-size:calc(.65*var(--s));color:#e9c58b}
 /* A stepped cut with a dark upper lip and a worn lower edge. */
-#craft .stoneArrow{width:88%;height:calc(.6*var(--s));filter:drop-shadow(0 -1px #130f0c) drop-shadow(0 1px #776650)}
-#craft .stoneArrow i{display:block;height:100%;background:linear-gradient(#100e0b 32%,#241e19 58%,#191510);
+.mn .stoneArrow{width:88%;height:calc(.6*var(--s));filter:drop-shadow(0 -1px #130f0c) drop-shadow(0 1px #776650)}
+.mn .stoneArrow i{display:block;height:100%;background:linear-gradient(#100e0b 32%,#241e19 58%,#191510);
  clip-path:polygon(0 35%,5% 35%,5% 29%,16% 29%,16% 35%,21% 35%,21% 30%,41% 30%,41% 25%,46% 25%,46% 31%,62% 31%,62% 19%,59% 19%,59% 0,67% 0,67% 8%,74% 8%,74% 16%,79% 16%,79% 24%,86% 24%,86% 33%,93% 33%,93% 41%,100% 41%,100% 58%,94% 58%,94% 66%,87% 66%,87% 74%,82% 74%,82% 81%,73% 81%,73% 91%,67% 91%,67% 100%,60% 100%,60% 68%,51% 68%,51% 73%,35% 73%,35% 66%,30% 66%,30% 71%,9% 71%,9% 76%,2% 76%,2% 61%,0 61%)}
-#craft .stoneArrow b{display:block;height:100%;width:0;background:linear-gradient(#b77832 27%,#ffdb84 36%,#e7a54a 61%,#a35c26 77%)}
-#craft.smelting .forgeHint{grid-column:1/-1;line-height:1.16;color:#d8cbb4}
-#craft.smelting .forgeHint strong,#craft.smelting #forgeTime{color:#ffd27a}
+.mn .stoneArrow b{display:block;height:100%;width:0;background:linear-gradient(#b77832 27%,#ffdb84 36%,#e7a54a 61%,#a35c26 77%)}
+.mn .stoneArrow.arw{width:76%;height:calc(.45*var(--s));place-self:center}
+.mn .stoneArrow.arw i{background:linear-gradient(#fff2cf,#d2ba90)}
+#craft.smelting #forgeTime{color:#ffd27a}
 .mn .kg{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
 .mn #mCraft .rg{grid-area:2/1/5/5;justify-self:center;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
 /* Bench recipes occupy four rows above the tabs. The work grid has its result on the right. */
@@ -623,7 +621,6 @@ body:not(.touch) #options .tonly{display:none}
 #craft.tanning .mn .mcw{min-height:0}
 #craft.tanning .tanFlow{display:grid;width:100%;grid-template-columns:var(--s) calc(2*var(--s) + var(--g)) var(--s);grid-template-rows:repeat(4,var(--s));gap:var(--g);justify-items:center;align-items:center;font-size:clamp(11px,calc(.34*var(--s)),17px);text-align:center;color:#ffe9be}
 #craft.tanning #tanTime{color:#ffc570}
-#craft.tanning .tanHelp{grid-column:1/-1;line-height:1.2;color:#d8cbb4}
 #craft.rackMode .fb{padding:0 6%;gap:3px}
 #craft.rackMode .fb p{font-size:inherit}
 #craft.rackMode .hooks .db b{display:block;height:100%;background:#f1b24d}
@@ -638,7 +635,7 @@ body:not(.touch) #options .tonly{display:none}
 /* A pouch extends the bag by one row. Leave the extra room above the actions. */
 #craft.fire:has(#cBag .pch) :is(.dryFlow,.tanFlow,.forgeFlow,.cookBook,.cookHearth){grid-template-rows:repeat(5,var(--s))}
 #craft.fire:has(#cBag .pch) .stationButtons{grid-row:5}
-#craft.fire:has(#cBag .pch) :is(.dryHelp,.tanHelp,.forgeHint){grid-row:3/5}
+#craft.fire:has(#cBag .pch) :is(.dryFlow,.tanFlow,.forgeFlow)>.stationStatus{grid-row:3/5}
 #craft.campMenu:has(#cBag .pch) :is(.clearTray,.commit){grid-row:4}
 #craft.campMenu:has(#cBag .pch) .collectMeal{grid-row:5}
 #craft.campMenu:has(#cBag .pch) .fuelSlot{grid-row:2/4}
@@ -648,7 +645,7 @@ body:not(.touch) #options .tonly{display:none}
 #craft.campMenu .cookBook,#craft.campMenu .cookHearth{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(.34*var(--s)),17px)}
 #craft.campMenu .mealChoices{grid-area:1/1/3/-1;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g)}
 #craft.campMenu .mealInfo{grid-area:3/1/5/-1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:var(--g);color:#eadfc7;line-height:1.2}
-#craft.campMenu .mealInfo strong{color:#ffd27a}
+#craft.campMenu .mealInfo strong{color:#eadfc7}
 #craft.fire .inputs{grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(4,var(--s));text-align:center}
 #craft.campMenu .clearTray,#craft.campMenu .commit{grid-row:3}
 #craft.campMenu .fuelSlot{grid-area:2/1/3/-1;gap:var(--g)}
@@ -658,7 +655,6 @@ body:not(.touch) #options .tonly{display:none}
 #craft .mealStats{display:flex;gap:var(--g);align-items:center}
 #craft .mealStats img{height:1em;image-rendering:pixelated;vertical-align:middle}
 #craft.fire .inputs{gap:var(--g);justify-content:center}
-#craft.fire .inputs>span[aria-hidden]{color:#ffd27a;font-size:calc(.6*var(--s))}
 #craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
@@ -673,8 +669,14 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .sq,.mn :is(.commit,.clearTray){font-size:clamp(11px,calc(.35*var(--s)),17px)}
 :is(#craft,#bag) .mn .sq:is(.commit,.collectMeal,.collect):enabled{--sc:#704828;border-image-source:var(--m-sel);color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
 #craft .mn .sq:is(.collectMeal,.collect):enabled{color:#ffda73;border-image-source:var(--m-sel2)}
-#craft .mn :is(.forgeHint,.tanHelp,.dryHelp){grid-area:3/1/4/-1;font-size:clamp(11px,calc(.33*var(--s)),16px);line-height:1.12;color:#eadfc7}
-#craft .mn :is(.tanHelp,.dryHelp) strong{color:#ffd27a}
+.mn .stationStatus{font-size:clamp(11px,calc(.33*var(--s)),16px);line-height:1.12;text-align:center;color:#eadfc7}
+.mn .stationStatus.active{color:#ffd27a}
+.mn .stationStatus.done{color:#b6df83}
+#craft :is(.dryFlow,.tanFlow,.forgeFlow)>.stationStatus{grid-area:3/1/4/-1}
+#craft.campMenu .fuelSlot .fb{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px var(--g);font-size:clamp(10px,calc(.31*var(--s)),15px)}
+#craft.campMenu .fuelSlot .fb p{grid-area:1/2;line-height:1;white-space:nowrap}
+#craft.campMenu .fuelSlot .fb i{grid-area:1/1;height:clamp(8px,calc(.25*var(--s)),12px)}
+#craft.campMenu .fuelSlot .stationStatus{grid-area:2/1/3/-1;font-size:inherit;line-height:1;letter-spacing:-.015em}
 
 .mn .fb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-left:8px}.mn .fb p{margin:0;font-size:14px}
 .mn .fb i{display:block;height:12px;background:#1b1611;box-shadow:inset 0 0 0 2px #000}.mn .fb i b{display:block;height:100%;background:linear-gradient(#ffb347,#e8702a);box-shadow:inset 0 0 0 2px #000;transition:width .3s}
@@ -9071,7 +9073,7 @@ function mealPreview(){
  if(!selected&&!keys.length)return {hint:'Select a recipe or add food.'};
  const fits=(selected?[selected]:fireRecipes).filter(r=>recShown(r)&&keys.every(k=>r.c[k]));
  const meal=fits.find(r=>trayLimit(r)>0);
- if(meal)return {meal,guide:meal,hint:(!selected&&(meal.id==='meat'||meal.id==='cfish')?'Add water for broth. ':'')+stationTime(COOKT[meal.id])+' each'};
+ if(meal)return {meal,guide:meal};
  const r=fits[0];
  if(!r)return {guide:selected,hint:selected?'Remove extra ingredients.':'No matching recipe.'};
  const missing=Object.entries(r.c).filter(([k,n])=>n>(c[k]||0)).map(([k,n])=>(n-(c[k]||0))+' '+(k==='water'?'water':NAMES[k]));
@@ -9093,17 +9095,22 @@ function renderFire(){
  const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
  const count=cooking?recipeMax(meal):0;
- const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
-  meal?(count>1?'Tap for 1. Hold for '+count+'.':'Tap Cook for one.'):hint;
+ const missing=guide&&!has(guide.c);
+ const status=C.length?(lit?'Cooking':'Add fuel'):D.length?'Food ready':
+  locked?'Recipe locked':missing?'Missing ingredients':meal&&!lit?'Add fuel':
+  cooking?'Ready to cook':guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'Select a recipe';
+ const phase=C.length?(lit?'active':'idle'):D.length?'done':'idle';
+ const details=locked?hint:missing&&(C.length||D.length)?'Missing ingredients':
+  !meal&&guide&&!missing?hint:!C.length&&guide?mealStats(guide.id):'';
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
-  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${C.length&&cooking?'Ready to cook':hintText}</span>${!C.length&&guide?mealStats(guide.id):''}</div>
+  <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+'</strong>':''}${details}</div>
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+(C.length>1?'<span class="n">'+C.length+'</span>':'')+'</span><div class="stoneArrow" aria-hidden="true"><i><b id="cookBar" style="width:'+cookPct()+'%"></b></i></div><span id="cookTime">'+(lit?cookRemaining(f):'Paused')+'</span></div>':''}
  </div><div class="hearth cookHearth">
-  <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
+  <div class="inputs">${traySlots(guide,2)}${previewArrow}${previewIcon(guide?.id)}</div>
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
-   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i></div></div>
+   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i>${stationStatus(status,phase)}</div></div>
   ${actionButtons('Cook',cooking,count)}
   <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''} Collect${D.length>1?' '+D.length:''}</button>
  </div>`;
@@ -9913,6 +9920,7 @@ function traySlots(r,n){
 function actionButtons(verb,enabled,max){
  const label=max>1?verb+' one, hold for '+max:verb;
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}
+const previewArrow='<span class="arw stoneArrow" aria-hidden="true"><i></i></span>';
 function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
 // Short bench copy leaves room for the material warning and repair action.
@@ -9948,9 +9956,9 @@ function recipePanel(r,hand){
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
  const description=repair?'':'<span>'+(benchUse[r.id]||r.d||'')+'</span>'+(DUR[r.id]?'<span>Durability &middot; '+DUR[r.id]+'</span>':'');
- const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe.';
- return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
-  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}
+ const help=ready?'Ready to craft':hint||'Select a recipe';
+ return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
+  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+stationStatus(help)+'</div>'+repair)}
 function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
  if(isRackMode())return;
@@ -10017,12 +10025,12 @@ function unloadForge(i,mode){
  const space=room(k);if(!space){packFull();return}
  forgeAction('unloadForge',k,Math.min(n,mode==='all'?space:1))}
 function forgeStatus(p){
- if(p.smeltT>0)return 'Smelting';
- if(p.ready>=STACK)return 'Collect ingots to continue';
+ if(p.smeltT>0)return 'Smelting iron';
+ if(p.ready>=STACK)return 'Ingots ready';
  if(p.ore===1)return 'Add 1 more ore';
  if(p.ore>=2)return 'Add a log';
- if(forgeFuel(p))return 'Add 2 ore';
- return p.ready?'Ingots ready':'Add iron ore and fuel.'}
+ if(forgeFuel(p)&&!p.ready)return 'Add ore';
+ return p.ready?'Ingots ready':'Add ore and fuel'}
 function forgeProgress(p){
  const t=p.smeltT||0;
  $('forgeTime').textContent=t?stationTime(t):'';
@@ -10031,9 +10039,8 @@ function renderForge(){
  const p=CFIRE,ore=p.ore|0,logs=p.logs|0,anc=p.alogs|0,ready=p.ready|0;
  const fuel=!logs&&anc?'alog':'log';
  const input=(i,k,n)=>'<button class="hs traySlot'+(n?'':' ghost')+'" data-ingredient="'+i+'" aria-label="'+
-  (n?'Return '+NAMES[k]:i?'Fuel':'Ore')+'" '+(n?'':'disabled')+'>'+hsIcon(k)+(n?'<span class="n">'+n+'</span>':'')+'</button>';
+  (n?'Return '+NAMES[k]:i?'Fuel':'Ore')+(i?'':', 2 per ingot')+'" '+(n?'':'disabled')+'>'+hsIcon(k)+(!i||n?'<span class="n">'+(!i&&n<2?n+'/2':n)+'</span>':'')+'</button>';
  const status=forgeStatus(p);
- const info=logs&&anc?logs+' normal + '+anc+' ancient logs':p.embers?'Heat left for 1 more ingot':'2 ore per ingot &middot; '+stationTime(SMELT_T);
  $('cdLbl').textContent='Furnace';
  $('cDet').innerHTML='<div class="forgeFlow">'+
   '<span>Ore</span><span></span><span>Fuel</span><span id="forgeTime"></span><span>Ingots</span>'+
@@ -10042,7 +10049,7 @@ function renderForge(){
   '<button class="hs '+(ready?'res ok':'e')+'" data-ingots="1" aria-label="Collect '+ready+(ready===1?' ingot':' ingots')+'" '+(ready?'':'disabled')+'>'+
   (ready?hsIcon('ingot')+'<span class="n">'+ready+'</span>':'')+'</button>'+
   stationButtons(p,'data-ingots="1"',ready)+
-  '<div class="forgeHint" aria-live="polite"><strong>'+status+'</strong><br>'+info+'</div></div>';
+  stationStatus(status,p.smeltT>0?'active':status==='Ingots ready'?'done':'idle')+'</div>';
  fuelLoop.sig=fireSig(p);forgeProgress(p)}
 /* ----
 ------ rack controls and processing ------ */
@@ -10102,6 +10109,8 @@ function stationInputs(p){
   for(const h of p.hang||[])counts[h.k]++;
   return counts}
  return {}}
+function stationStatus(label,phase='idle'){
+ return '<div class="stationStatus '+phase+'" role="status">'+label+'</div>'}
 function stationButtons(p,collect,ready){
  const loaded=Object.values(stationInputs(p)).some(n=>n>0);
  return '<div class="stationButtons"><button class="sq" data-station-clear="1" '+(loaded?'':'disabled')+'>Clear</button>'+
@@ -10201,12 +10210,12 @@ function renderTanning(r){
  const n=tanCount(r);
  $('cdLbl').textContent='Tanning rack';
  $('cDet').innerHTML='<div class="tanFlow">'+
-  '<span>Hide</span><span id="tanTime">'+(n?'':stationTime(TAN_T))+'</span><span>Leather</span>'+
+  '<span>Hide</span><span id="tanTime"></span><span>Leather</span>'+
   '<button class="hs traySlot '+(n?'':'ghost')+'" data-ingredient="0" aria-label="Return hide" '+(n?'':'disabled')+'>'+hsIcon('hide')+
   '<span class="n">'+n+'/'+TAN_CAP+'</span></button>'+
   '<div class="stoneArrow" aria-hidden="true"><i><b id="tanBar"></b></i></div>'+rackOutput('leather',r.lth)+
   stationButtons(r,'data-rack-out="leather"',r.lth)+
-  '<div class="tanHelp">'+(n?'<strong>Tanning hide</strong>':r.lth?'Leather ready':'Add hide to make leather.')+'</div></div>'}
+  stationStatus(n?'Tanning hide':r.lth?'Leather ready':'Add hide',n?'active':r.lth?'done':'idle')+'</div>'}
 function renderRack(){
  const r=CFIRE;
  if(r.k==='rack')renderTanning(r);
@@ -10218,12 +10227,12 @@ function renderDrying(r){
  const hooks='<div class="hooks">'+dryingSlots(r).map((h,i)=>'<button class="hs" '+(h?'data-retrieve="'+i+'" aria-label="Remove '+NAMES[h.k]+'"':'disabled')+'>'+
   (h?hsIcon(h.k)+'<i class="db"><b id="hookTime'+i+'"></b></i>':'')+'</button>').join('')+'</div>';
  const ready=Object.keys(dryField).filter(k=>r[dryField[k]]>0);
- const time=busy?'Next in <span id="dryTime"></span>':stationTime(DRY_T)+' per piece';
+ const time=busy?'<span>Next in <span id="dryTime"></span></span>':'';
+ const status=busy?'Drying '+[...new Set(r.hang.map(h=>h.k==='raw'?'meat':'fish'))].sort().join(' and '):ready.length?'Dried food ready':'Add meat or fish';
  $('cDet').innerHTML='<div class="dryFlow">'+hooks+
-  '<div class="dryReady"><span>'+busy+' / '+DRY_N+' hooks<br>'+time+'</span>'+
-  ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
-  stationButtons(r,'data-collect-dry="1"',ready.length)+
-  '<div class="dryHelp">'+(busy?'<strong>Drying '+[...new Set(r.hang.map(h=>h.k==='raw'?'meat':'fish'))].sort().join(' and ')+'</strong>':ready.length?'Dried food ready':'Add meat or fish to dry.')+'</div></div>'}
+  '<div class="dryReady">'+time+ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
+  stationStatus(status,busy?'active':ready.length?'done':'idle')+
+  stationButtons(r,'data-collect-dry="1"',ready.length)+'</div>'}
 function retrieveRack(id,mode){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;
  if(!h&&craftMode!=='rack')return;

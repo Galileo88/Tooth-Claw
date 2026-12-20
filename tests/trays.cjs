@@ -98,7 +98,7 @@ require('./game-fixture.cjs')(`
  craftSlot(src('wood'));checkPick();craftSlot(src('wood'));
  assert.ok(!($('cDet').innerHTML.includes('pattern')));cTab=RCAT.findIndex(t=>t[0]==='supplies');craftPick('shaped');
  assert.ok($('cDet').innerHTML.includes(benchUse.shaped));
- assert.ok($('cDet').innerHTML.includes('Tap Craft for one.'));
+ assert.ok($('cDet').innerHTML.includes('Ready to craft'));
  assert.deepEqual(trayCounts(),{bone:2});assert.equal(P.inv.bone,8);
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,4);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',3);assert.equal(ingredients[3].k,'bone');confirmBatch(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);trayPress(src('raw'),true);
@@ -106,9 +106,11 @@ require('./game-fixture.cjs')(`
  closeCraft();
  const f=prop('furnace');stationTap(f);
  const pane=$('cDet').innerHTML;
+ assert.ok(pane.includes('>0/2<')&&pane.includes('Add ore and fuel'));
+ assert.ok(!pane.includes('0:45')&&!pane.includes('2 ore per ingot'));
  assert.equal((pane.match(/data-ingredient=/g)||[]).length,2);
  assert.ok(!/data-step|data-result|data-clear-tray|Choose fuel|Queued/.test(pane));
- craftSlot(src('miron'));assert.equal(f.ore,1);assert.equal(P.inv.miron,19);
+ craftSlot(src('miron'));assert.equal(f.ore,1);assert.equal(P.inv.miron,19);assert.ok($('cDet').innerHTML.includes('>1/2<'));
  tapIngredient(0);assert.equal(f.ore,0);assert.equal(P.inv.miron,20);
  craftSlot(src('alog'));assert.equal(f.alogs,1);assert.ok(!f.smeltT);
  tapIngredient(1);assert.equal(P.inv.alog,5);assert.ok(!forgeBusy(f));

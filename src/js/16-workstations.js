@@ -55,6 +55,8 @@ function stationInputs(p){
   for(const h of p.hang||[])counts[h.k]++;
   return counts}
  return {}}
+function stationStatus(label,phase='idle'){
+ return '<div class="stationStatus '+phase+'" role="status">'+label+'</div>'}
 function stationButtons(p,collect,ready){
  const loaded=Object.values(stationInputs(p)).some(n=>n>0);
  return '<div class="stationButtons"><button class="sq" data-station-clear="1" '+(loaded?'':'disabled')+'>Clear</button>'+
@@ -154,12 +156,12 @@ function renderTanning(r){
  const n=tanCount(r);
  $('cdLbl').textContent='Tanning rack';
  $('cDet').innerHTML='<div class="tanFlow">'+
-  '<span>Hide</span><span id="tanTime">'+(n?'':stationTime(TAN_T))+'</span><span>Leather</span>'+
+  '<span>Hide</span><span id="tanTime"></span><span>Leather</span>'+
   '<button class="hs traySlot '+(n?'':'ghost')+'" data-ingredient="0" aria-label="Return hide" '+(n?'':'disabled')+'>'+hsIcon('hide')+
   '<span class="n">'+n+'/'+TAN_CAP+'</span></button>'+
   '<div class="stoneArrow" aria-hidden="true"><i><b id="tanBar"></b></i></div>'+rackOutput('leather',r.lth)+
   stationButtons(r,'data-rack-out="leather"',r.lth)+
-  '<div class="tanHelp">'+(n?'<strong>Tanning hide</strong>':r.lth?'Leather ready':'Add hide to make leather.')+'</div></div>'}
+  stationStatus(n?'Tanning hide':r.lth?'Leather ready':'Add hide',n?'active':r.lth?'done':'idle')+'</div>'}
 function renderRack(){
  const r=CFIRE;
  if(r.k==='rack')renderTanning(r);
@@ -171,12 +173,12 @@ function renderDrying(r){
  const hooks='<div class="hooks">'+dryingSlots(r).map((h,i)=>'<button class="hs" '+(h?'data-retrieve="'+i+'" aria-label="Remove '+NAMES[h.k]+'"':'disabled')+'>'+
   (h?hsIcon(h.k)+'<i class="db"><b id="hookTime'+i+'"></b></i>':'')+'</button>').join('')+'</div>';
  const ready=Object.keys(dryField).filter(k=>r[dryField[k]]>0);
- const time=busy?'Next in <span id="dryTime"></span>':stationTime(DRY_T)+' per piece';
+ const time=busy?'<span>Next in <span id="dryTime"></span></span>':'';
+ const status=busy?'Drying '+[...new Set(r.hang.map(h=>h.k==='raw'?'meat':'fish'))].sort().join(' and '):ready.length?'Dried food ready':'Add meat or fish';
  $('cDet').innerHTML='<div class="dryFlow">'+hooks+
-  '<div class="dryReady"><span>'+busy+' / '+DRY_N+' hooks<br>'+time+'</span>'+
-  ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
-  stationButtons(r,'data-collect-dry="1"',ready.length)+
-  '<div class="dryHelp">'+(busy?'<strong>Drying '+[...new Set(r.hang.map(h=>h.k==='raw'?'meat':'fish'))].sort().join(' and ')+'</strong>':ready.length?'Dried food ready':'Add meat or fish to dry.')+'</div></div>'}
+  '<div class="dryReady">'+time+ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
+  stationStatus(status,busy?'active':ready.length?'done':'idle')+
+  stationButtons(r,'data-collect-dry="1"',ready.length)+'</div>'}
 function retrieveRack(id,mode){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;
  if(!h&&craftMode!=='rack')return;

@@ -191,6 +191,7 @@ function traySlots(r,n){
 function actionButtons(verb,enabled,max){
  const label=max>1?verb+' one, hold for '+max:verb;
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}
+const previewArrow='<span class="arw stoneArrow" aria-hidden="true"><i></i></span>';
 function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
 // Short bench copy leaves room for the material warning and repair action.
@@ -226,9 +227,9 @@ function recipePanel(r,hand){
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
  const description=repair?'':'<span>'+(benchUse[r.id]||r.d||'')+'</span>'+(DUR[r.id]?'<span>Durability &middot; '+DUR[r.id]+'</span>':'');
- const help=ready?(max>1?'Tap Craft for one. Hold for '+max+'.':'Tap Craft for one.'):hint||'Select a recipe.';
- return inputs+'<span class="arw" aria-hidden="true">&rarr;</span>'+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
-  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+'<strong>'+help+'</strong></div>'+repair)}
+ const help=ready?'Ready to craft':hint||'Select a recipe';
+ return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
+  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+stationStatus(help)+'</div>'+repair)}
 function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
  if(isRackMode())return;
@@ -295,12 +296,12 @@ function unloadForge(i,mode){
  const space=room(k);if(!space){packFull();return}
  forgeAction('unloadForge',k,Math.min(n,mode==='all'?space:1))}
 function forgeStatus(p){
- if(p.smeltT>0)return 'Smelting';
- if(p.ready>=STACK)return 'Collect ingots to continue';
+ if(p.smeltT>0)return 'Smelting iron';
+ if(p.ready>=STACK)return 'Ingots ready';
  if(p.ore===1)return 'Add 1 more ore';
  if(p.ore>=2)return 'Add a log';
- if(forgeFuel(p))return 'Add 2 ore';
- return p.ready?'Ingots ready':'Add iron ore and fuel.'}
+ if(forgeFuel(p)&&!p.ready)return 'Add ore';
+ return p.ready?'Ingots ready':'Add ore and fuel'}
 function forgeProgress(p){
  const t=p.smeltT||0;
  $('forgeTime').textContent=t?stationTime(t):'';
@@ -309,9 +310,8 @@ function renderForge(){
  const p=CFIRE,ore=p.ore|0,logs=p.logs|0,anc=p.alogs|0,ready=p.ready|0;
  const fuel=!logs&&anc?'alog':'log';
  const input=(i,k,n)=>'<button class="hs traySlot'+(n?'':' ghost')+'" data-ingredient="'+i+'" aria-label="'+
-  (n?'Return '+NAMES[k]:i?'Fuel':'Ore')+'" '+(n?'':'disabled')+'>'+hsIcon(k)+(n?'<span class="n">'+n+'</span>':'')+'</button>';
+  (n?'Return '+NAMES[k]:i?'Fuel':'Ore')+(i?'':', 2 per ingot')+'" '+(n?'':'disabled')+'>'+hsIcon(k)+(!i||n?'<span class="n">'+(!i&&n<2?n+'/2':n)+'</span>':'')+'</button>';
  const status=forgeStatus(p);
- const info=logs&&anc?logs+' normal + '+anc+' ancient logs':p.embers?'Heat left for 1 more ingot':'2 ore per ingot &middot; '+stationTime(SMELT_T);
  $('cdLbl').textContent='Furnace';
  $('cDet').innerHTML='<div class="forgeFlow">'+
   '<span>Ore</span><span></span><span>Fuel</span><span id="forgeTime"></span><span>Ingots</span>'+
@@ -320,6 +320,6 @@ function renderForge(){
   '<button class="hs '+(ready?'res ok':'e')+'" data-ingots="1" aria-label="Collect '+ready+(ready===1?' ingot':' ingots')+'" '+(ready?'':'disabled')+'>'+
   (ready?hsIcon('ingot')+'<span class="n">'+ready+'</span>':'')+'</button>'+
   stationButtons(p,'data-ingots="1"',ready)+
-  '<div class="forgeHint" aria-live="polite"><strong>'+status+'</strong><br>'+info+'</div></div>';
+  stationStatus(status,p.smeltT>0?'active':status==='Ingots ready'?'done':'idle')+'</div>';
  fuelLoop.sig=fireSig(p);forgeProgress(p)}
 /* ----

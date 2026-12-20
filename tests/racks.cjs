@@ -10,6 +10,7 @@ require('./game-fixture.cjs')(`
  const r=prop('rack');stationTap(r);assert.equal(tanCount(r),0);assert.equal(NAMES.hide,'Hide');assert.ok($('cDet').innerHTML.includes('stoneArrow'));
  assert.ok($('cDet').innerHTML.includes('data-station-clear="1" disabled'));
  assert.ok($('cDet').innerHTML.includes('data-collect-button'));
+ assert.ok($('cDet').innerHTML.includes('Add hide')&&!$('cDet').innerHTML.includes('1:00'));
  pick('hide');rackTick(3);returnStationItems('clearStation');
  assert.equal(r.tt,0);assert.equal(r.hides,0);assert.equal(P.inv.hide,12);
  assert.ok(!$('cDet').innerHTML.match(/data-result|data-step|data-clear-tray/));
@@ -29,7 +30,7 @@ require('./game-fixture.cjs')(`
  assert.equal(P.inv.krack,1);assert.equal(P.inv.hide,5);
  assert.equal(unpackStation('rack').tt,22);
  const d=prop('dry');stationTap(d);
- assert.ok(!/data-ingredient|data-result|data-clear-tray|Processing/.test($('cDet').innerHTML));
+ assert.ok(!/hooks<br>|per piece|2:00|data-ingredient|data-result|data-clear-tray|Processing/.test($('cDet').innerHTML));
  pick('raw');pick('fish');returnStationItems('clearStation');
  assert.equal(d.hang.length,0);assert.equal(P.inv.raw,8);assert.equal(P.inv.fish,4);
  assert.ok(isTrayControl(src('raw')));pick('raw');assert.equal(d.hang.length,1);pick('raw');pick('raw');
