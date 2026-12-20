@@ -67,7 +67,7 @@ require('./game-fixture.cjs')(`
   assert.ok(!/data-step|class="amount"|Cook &times;|Idle|Finished/.test(html));
   const right=html.indexOf('class="hearth cookHearth"');
   assert.ok(right>html.lastIndexOf('data-meal=')&&html.includes('data-meal='));
-  for(const control of ['data-ingredient=','data-clear-tray','data-cook=','data-fire-fuel'])assert.ok(html.indexOf(control)>right);
+  for(const control of ['data-ingredient=','data-clear-tray','data-result=','data-fire-fuel'])assert.ok(html.indexOf(control)>right);
   assert.ok(!html.includes('Pack up')&&!html.includes('Add log'));
   assert.equal((html.match(/data-ingredient=/g)||[]).length,3);
   assert.ok(html.includes('data-fire-fuel')&&html.includes('data-result')&&!html.includes('data-batch'));

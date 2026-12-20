@@ -57,16 +57,13 @@ function rackAction(op,a){
  netDirty(r);stationResult(op);
  for(const [k,n] of Object.entries(delta))if(n>0)give(k,n);else P.inv[k]+=n;
  pickSnd();updInv()}
-function rackCollect(k){
+function rackCollect(k,all=true){
  const count=k==='leather'?CFIRE.lth:CFIRE[dryField[k]],space=room(k);
  if(!space){packFull();return}
- if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,STACK),space})}
+ if(count)rackAction(k==='leather'?'leather':'dry',{k,n:Math.min(count,space,all?STACK:1),space})}
 const dryInputs=['raw','fish'];
 function stationMax(){
  return cSel?Math.min(invN(cSel),DRY_N-(CFIRE.hang?.length||0)):0}
-function stageStation(n){
- resetTray();batchCount=n;
- if(cSel&&n<=stationMax())ingredients[0]={k:cSel,n}}
 function stationPick(k,mode){
  if(!k||!stationAccepts(k))return;
  if(craftMode==='rack'){
@@ -76,15 +73,15 @@ function stationPick(k,mode){
   if(n)rackAction('tan',{k:'hide',n});
   return}
  if(craftMode==='furnace'){loadForge(k,mode);return}
- cSel=k;stageStation(1);
+ resetTray();cSel=k;
  uiSnd('click');trayRefresh()}
-function confirmStation(){
- const p=CFIRE,n=batchCount;
- if(!ingredients[0]||!p||!hasProp(p)||n>stationMax())return;
- if(p.k==='dry'){
-  const slots=dryingSlots(p).flatMap((h,i)=>h?[]:[i]).slice(0,n);
-  rackAction('hang',{k:cSel,n,slots})
- }}
+function confirmStation(all){
+ const p=CFIRE;
+ if(!p||!hasProp(p)||p.k!=='dry'||!dryInputs.includes(cSel))return;
+ const n=stackAmount(stationMax(),all?'all':'one');
+ if(!n)return;
+ const slots=dryingSlots(p).flatMap((h,i)=>h?[]:[i]).slice(0,n);
+ rackAction('hang',{k:cSel,n,slots})}
 function stationInput(i,k,need,chosen){
  const have=k==='log'?P.inv.log:invN(k),short=have<need;
  return '<button class="hs traySlot'+(chosen?' pk':' ghost')+(short?' wrong':'')+'" data-ingredient="'+i+'" aria-label="'+NAMES[k]+'">'+hsIcon(k)+
@@ -127,19 +124,20 @@ function renderRack(){
  else renderDrying(r);
  fuelLoop.sig=rackSig(r);rackProgress()}
 function renderDrying(r){
- const busy=r.hang?.length||0,max=stationMax(),ready=!!ingredients[0]&&batchCount<=max;
+ const busy=r.hang?.length||0,max=stationMax();
  const product=cSel==='fish'?'dfish':'jerky';
  const hint=!cSel?'Choose meat or fish':busy>=DRY_N?'Rack full':!invN(cSel)?'Missing materials':NAMES[product]+' &middot; '+stationTime(DRY_T);
  $('cdLbl').innerHTML='<span>Drying rack</span><span>Processing</span>';
  const hooks='<div class="hooks">'+dryingSlots(r).map((h,i)=>'<button class="hs" '+(h?'data-retrieve="'+i+'" aria-label="Remove '+NAMES[h.k]+'"':'disabled')+'>'+
   (h?hsIcon(h.k)+'<i class="db"><b id="hookTime'+i+'"></b></i>':'')+'</button>').join('')+'</div>';
- $('cDet').innerHTML='<div class="prep rackPrep"><div class="inputs">'+dryInputs.map((k,i)=>stationInput(i,k,cSel===k?batchCount:0,cSel===k&&!!ingredients[0])).join('')+
-  '<span>&rarr;</span>'+previewIcon(cSel?product:null)+'</div><div class="stationNote">'+hint+'</div>'+
-  '<div class="stationNote">'+busy+' / '+DRY_N+' occupied</div>'+batchControls(max,'Dry',ready)+'</div>'+
-  '<div class="hearth">'+hooks+'<div>'+(busy?'Next ready in <span id="dryTime"></span>':'Idle')+'</div><div></div>'+
+ $('cDet').innerHTML='<div class="prep rackPrep"><div class="inputs">'+dryInputs.map((k,i)=>stationInput(i,k,cSel===k?1:0,cSel===k)).join('')+
+  '<span aria-hidden="true">&rarr;</span>'+previewIcon(cSel?product:null)+'</div><div class="stationNote">'+hint+'</div>'+
+  '<div class="stationNote">'+(max>1?'Hold Dry for '+max:busy+' / '+DRY_N+' occupied')+'</div>'+actionButtons('Dry',max>0,max)+'</div>'+
+  '<div class="hearth">'+hooks+'<div class="stationNote">'+(busy?'Next in <span id="dryTime"></span>':'Idle')+'</div>'+
   '<div class="dish">Ready '+rackOutput('jerky',r.dm)+rackOutput('dfish',r.df)+'</div></div>'}
-function retrieveRack(id){
+function retrieveRack(id,mode){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null,k=h?h.k:id;
  if(!room(k)){packFull();return}
- rackAction(h?'unhang':'untan',{k,i:+id,n:1,space:room(k)})}
+ const space=room(k),n=h?1:stackAmount(Math.min(space,tanCount(CFIRE)),mode);
+ rackAction(h?'unhang':'untan',{k,i:+id,n,space})}
 /* ----

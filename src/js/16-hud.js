@@ -375,7 +375,7 @@ function renderFire(){
  const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const target=ivPick?.w==='ingredient'?ivPick.v:-1;
  const cooking=!!(meal&&lit&&canMakeBatch(meal));
- const count=cooking?cookLimit(meal):0;
+ const count=cooking?recipeMax(meal):0;
  const hintText=locked?hint:guide&&!has(guide.c)?'Missing ingredients':meal&&!lit?'Add fuel':
   meal?(count>1?'Hold Cook for '+count+' servings':'Ready to cook'):hint;
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
@@ -384,7 +384,7 @@ function renderFire(){
   <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+' &middot; '+stationTime(COOKT[guide.id])+'</strong>':''}<span>${hintText}</span></div>
  </div><div class="hearth cookHearth">
   <div class="inputs">${traySlots(guide,2)}<span aria-hidden="true">&#8594;</span>${previewIcon(guide?.id)}</div>
-  ${clearTrayButton()}<button class="sq commit" data-result="1" data-cook="1" ${cooking?'':'disabled'}>Cook</button>
+  ${actionButtons('Cook',cooking,count)}
   <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}${target===2?' pk':''}" data-ingredient="2" data-fire-fuel="1" aria-label="Fuel">${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
    <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct()}%"></b></i></div></div>
   ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+'<i class="db"><b style="width:'+cookPct()+'%"></b></i></span><span>'+(lit?'<span id="cookTime">'+cookRemaining(f)+'</span>':'Paused')+(C.length>1?'<br>+'+(C.length-1):'')+'</span></div>':''}
@@ -500,7 +500,7 @@ function craft1(id,count=1,placed){
 function craftRecipe(id,count,placed){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!has(r.c)||(oneOnly(r)&&owns(id)))return false;if(!stOk(r))return'station';
  if(stOf(r)==='fire'){
   if(!CFIRE||CFIRE.k!=='fire'||!(CFIRE.fuel>0)||Math.hypot(CFIRE.x-P.x,CFIRE.y-P.y)>=2.4||!hasProp(CFIRE))return'station';
-  if(mealPreview().meal!==r||!Number.isInteger(count)||count<1||count>cookLimit(r))return false;
+  if(mealPreview().meal!==r||!Number.isInteger(count)||count<1||count>recipeMax(r))return false;
   placed=trayCost(r,count);if(netClaim('cook',CFIRE,{id,count}))return'pending'}
  if(!Number.isInteger(count)||count<1||count>traySize(r)*STACK||(!placed&&count!==1))return false;
  const cost=placed||materialCost(r.c);
@@ -674,12 +674,13 @@ function fireTap(f){faceTo(f);openCraft('fire',f)}
 function cookTick(f,dt,quiet){if(!(f.ck&&f.ck.length)||!(f.fuel>0))return;f.ckT=(f.ckT||0)+dt;
  while(f.ck.length&&f.ckT>=(COOKT[f.ck[0]]||10)){f.ckT-=COOKT[f.ck[0]]||10;const id=f.ck.shift();(f.dn=f.dn||[]).push(id);if(!quiet)cookDone(f,id)}if(!f.ck.length)f.ckT=0}
 function cookDone(f,id){if(NET.role==='host')netDirty(f);puff(f.x,f.y,'smoke',8);if(!P||state==='title')return;const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<9){ftext(f.x,f.y,NAMES[id]+' ready','#ffd27a');if(q<6)nSnd(lookK('cooking_done'),.45)}}
-function fireTake(f){
+function fireTake(f,all=true){
  if(!f.dn?.length||!hasProp(f))return;
  // Different dishes compete for the same empty slots. Reserve each slot once.
  let free=P.bag.filter(x=>!x).length+P.slots.filter(x=>!x).length;
  const space={},left=[],capacity={};
  for(const id of f.dn){
+  if(!all&&Object.keys(space).length){left.push(id);continue}
   capacity[id]??=occOf(id)*STACK-(P.inv[id]||0);
   if(!capacity[id]&&free>0){capacity[id]=STACK;free--}
   if(capacity[id]<=0){left.push(id);continue}

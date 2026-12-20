@@ -3,7 +3,7 @@ addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);ret
  if(MENU&&$(MENU).classList.contains('on')&&/^(Arrow(Up|Down|Left|Right)|Key[WASDPQE]|Enter|NumpadEnter|Space|Escape|Tab)$/.test(e.code)){const c=e.code;e.preventDefault();if(e.repeat&&/Enter|Space|Escape|KeyP/.test(c))return;
   if(/Enter|Space/.test(c)){if(MF)MF.click()}else if(c==='Escape'||c==='KeyP')menuEsc();else if(MENU==='options'&&OPT_TAB==='ctl'&&(c==='KeyQ'||c==='KeyE'||c==='Tab'))ctlTab(c==='KeyQ'||e.shiftKey?-1:1);else if(/Arrow|Key[WASD]/.test(c))menuNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);return}
  if(state==='play'&&/^Digit[1-8]$/.test(e.code))selectIdx(+e.code.slice(5)-1);
- if(state==='bag'&&/^(Enter|NumpadEnter|Space)$/.test(e.code)&&e.target.closest?.('#mCraft [data-step],#mCraft [data-ingredient]')){e.preventDefault();if(!e.repeat)beginResult(e.target.closest('button'),e.code)}
+ if(state==='bag'&&/^(Enter|NumpadEnter|Space)$/.test(e.code)&&e.target.closest?.('#mCraft [data-result],#mCraft [data-ingredient]')){e.preventDefault();if(!e.repeat)beginResult(e.target.closest('button'),e.code)}
  else if(e.code==='Space'&&state!=='craft'){if(state==='play'){if(!e.repeat){if(placing)actQ=true;else jumpQ=true}e.preventDefault()}}
  else if(state==='craft'&&/^(Arrow(Up|Down|Left|Right)|Key[WASDQE]|Tab|Enter|NumpadEnter|Space)$/.test(e.code)){const c=e.code;e.preventDefault();if(/Enter|Space/.test(c)){if(!e.repeat){const el=craftNav(0,0);if(isTrayControl(el))beginResult(el,c);else useCraftFocus()}}else if(c==='KeyQ')craftTab(-1);else if(c==='KeyE'||c==='Tab')craftTab(e.shiftKey?-1:1);else craftNav(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0);
   UNAV.el?.focus({preventScroll:true})}
@@ -96,15 +96,20 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.cook||(state==='craft'&&(craftMode==='rack'||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.step||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.result||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(craftMode==='rack'||craftMode==='furnace')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;
  if(typeof h.id==='number')return true;
  return (h.id==='pad'||state==='craft'?UNAV.el:document.activeElement)===h.el}
 function trayPress(el,all){
- if(el.dataset.cook)confirmBatch(all);
- else if(el.dataset.step)adjustBatch(+el.dataset.step,all);
+ const d=el.dataset;
+ if(d.result)confirmBatch(all);
+ else if(d.rackOut)rackCollect(d.rackOut,all);
+ else if(d.take){if(CFIRE)fireTake(CFIRE,all)}
+ else if(d.ingots){
+  const n=Math.min(room('ingot'),CFIRE.ready,all?STACK:1);
+  if(n)forgeAction('ingot','ingot',n);else packFull()}
  else quantityPress(el,all?'all':undefined)}
 let resultHold=null;
 function endResult(id,activate=false){
@@ -123,7 +128,7 @@ function beginResult(el,id){
   if(typeof id==='number')el.dataset.held='1';
   trayPress(el,true)},TRAY_HOLD_MS)}
 for(const id of ['mCraft','cDet'])$(id).addEventListener('pointerdown',e=>{
- const el=e.target.closest('[data-step],[data-ingredient],[data-cook]');
+ const el=e.target.closest('[data-result],[data-ingredient],[data-rack-out],[data-ingots],[data-take]');
  if(el&&e.isPrimary&&e.button===0)beginResult(el,e.pointerId)});
 addEventListener('pointermove',e=>{
  if(resultHold?.id===e.pointerId&&!resultHold.el.contains(document.elementFromPoint(e.clientX,e.clientY)))endResult(e.pointerId)});
@@ -145,16 +150,12 @@ $('cDet').addEventListener('click',e=>{const t=e.target.closest('button');if(!t|
  else if(d.meal)selectMeal(d.meal);
  else if(d.repair)repairTool(d.repair);
  else if(d.ingredient!=null)tapIngredient(+d.ingredient);
- else if(d.rackOut)rackCollect(d.rackOut);
- else if(d.step)adjustBatch(+d.step,false);
  else if(d.retrieve!=null)retrieveRack(d.retrieve);
- else if(d.result)confirmBatch();
- else if(d.ingots){const n=Math.min(room('ingot'),CFIRE.ready);if(n)forgeAction('ingot','ingot',n);else packFull()}
- else if(d.take){if(CFIRE)fireTake(CFIRE)}
+ else if(isTrayControl(t))trayPress(t,false);
  });
 $('craft').addEventListener('click',e=>{if(e.target===$('craft')&&state==='craft')closeCraft()});
-function hcTap(t){if(t.dataset.held)return;if(t.dataset.step){adjustBatch(+t.dataset.step,false);return}if(t.dataset.clearTray){clearTray();return}if(t.dataset.result){confirmBatch();return}if(t.dataset.ingredient!=null){tapIngredient(+t.dataset.ingredient);return}if(t.dataset.hc){hcSel=t.dataset.hc;prefillRecipe();uiSnd('click');renderBag()}}
-$('mCraft').addEventListener('click',e=>{const t=e.target.closest('[data-hc],[data-result],[data-ingredient],[data-clear-tray],[data-step]');if(t)hcTap(t)});
+function hcTap(t){if(t.dataset.held)return;if(t.dataset.clearTray){clearTray();return}if(t.dataset.result){confirmBatch();return}if(t.dataset.ingredient!=null){tapIngredient(+t.dataset.ingredient);return}if(t.dataset.hc){hcSel=t.dataset.hc;prefillRecipe();uiSnd('click');renderBag()}}
+$('mCraft').addEventListener('click',e=>{const t=e.target.closest('[data-hc],[data-result],[data-ingredient],[data-clear-tray]');if(t)hcTap(t)});
 /* turning the player: the arrows, or a drag across the portrait (an eighth of a turn every 28px) */
 $('rotL').addEventListener('click',e=>{portTurn(1);e.currentTarget.blur()});$('rotR').addEventListener('click',e=>{portTurn(-1);e.currentTarget.blur()});
 {const ch=$('mChar');let dg=null;ch.addEventListener('pointerdown',e=>{dg={id:e.pointerId,x:e.clientX,start:e.clientX,y:e.clientY,moved:false};try{ch.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
