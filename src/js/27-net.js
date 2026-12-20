@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=3;
+const NET_PROTOCOL=4;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -474,9 +474,9 @@ function netSpend(w,m){
  if(op==='egg'){
   const n=nests.find(n=>n._n===r);if(!near(n)||!(n.eggs>0))return;
   n.eggs--;nestAlarm(n);return {[n.k==='compy'?'cmpegg':'egg']:1}}
- if(['meat','bone','hide','fur'].includes(op)){
+ if(['meat','bone','hide'].includes(op)){
   const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'&&c.aq?.5:1)))return;
-  const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op==='hide'?(c.furSkin?'fur':'hide'):op;
+  const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op;
   c[op]=Math.max(0,c[op]-1);c.jolt=.25;if(op==='hide'&&!c.hide)c.skinned=1;
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
@@ -540,7 +540,7 @@ function netReceipt(m){
  if(m.fire)(P.packedFires??=[]).push(m.fire);
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
- if(['meat','bone','hide','fur'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide'||op==='fur')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
+ if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
  if(op==='meal'&&(m.items.meat||m.items.cfish))DID().cooked=1;
  if(CFIRE===p&&c.draft===ingredients[0]&&['smelt','refuel','hang','tan'].includes(op))resetTray();

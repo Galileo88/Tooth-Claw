@@ -73,7 +73,9 @@ require('./game-fixture.cjs')(`
  assert.equal(netRec(rack).hang[0].t,15);dryTick(DRY_T);
  assert.equal(claim(a,'dry',rack,{k:'jerky',n:2,space:2}).items.jerky,2);
  assert.equal(claim(b,'dry',rack,{k:'jerky',n:2,space:2}).items,null);
- closeDry();const body={...at,_n:'carc',meat:1,k:'compy'};carcs=[body];
+ closeDry();const mammoth={...at,_n:'mammoth',k:'mammoth',hide:1,furSkin:true};carcs=[mammoth];
+ assert.deepEqual(claim(a,'hide',mammoth).items,{hide:1});assert.equal(claim(b,'hide',mammoth).items,null);
+ const body={...at,_n:'carc',meat:1,k:'compy'};carcs=[body];
  const win=claim(a,'meat',body);assert.equal(win.items.raw,1);
  assert.equal(claim(b,'meat',body).items,null);
  send(a,{t:'cc',n:'carc',o:{meat:1}});assert.equal(body.meat,0);

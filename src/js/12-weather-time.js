@@ -140,7 +140,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  parts=parts.filter(p=>p.l>0);texts=texts.filter(t=>t.l>0);
  if(state==='play'&&!netMirr()&&(spawnT-=dt)<=0){spawnT=2.5;manage()}
  rexRoar-=dt;shake=Math.max(0,shake-dt*1.3);flash=Math.max(0,flash-dt*2)}
-/* tanning racks: fur hung on one cures into leather, one piece per in-game hour (60 s) */
+/* tanning racks: hide hung on one cures into leather, one piece per in-game hour (60 s) */
 /* drying rack: each hanging piece dries in DRY_T (2 in-game hours); rain catcher: fills with rain (or snow melt)
    at up to about a drink per in-game hour of heavy rain, holding 3 */
 const DRY_T=120,DRY_N=6;function dryTick(dt){if(!netMirr())for(const r of DRYS)if(r.hang?.length)advanceRack(r,dt)}

@@ -146,7 +146,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
-function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,fur:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
+function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):3;reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
@@ -731,9 +731,7 @@ function bite(d,o){if(!live(o)||lvlGap(d,o))return;let dmg=d.sp.dmg;const riv=RI
  if(dmg>=1)damageDino(o,Math.round(dmg),d.x,d.y,0,d);else{o.hurt=.12;defend(o,d);const ax=o.x-d.x,ay=o.y-d.y,q=Math.hypot(ax,ay)||1;nudge(o,ax/q*o.sp.kb,ay/q*o.sp.kb)}
  if(state==='play')dinoBiteSnd(d);
  if(riv&&!live(o)){d.rivF=null;d.toDeath=false;d.rivCd=180;setG(d,null);setTimeout(()=>victoryRoar(d),400)}}/* a fight to the death: the winner roars over the body */
-/* the furry ones (mammals) skin for fur, the rest for leather */
-const FURRY={mammoth:1,saber:1,aurochs:1,santuccimeryx:1};
-function mkCarc(d,by){const s=d.sp,c={carc:1,k:d.k,sp:s,mdk:d.mdk,bsz:d.bsz,x:d.x,y:d.y,ang:d.ang,r:s.r,apex:d.apex?1:0,meat:s.meat*2,max:s.meat*2,fur:0,hide:Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone:Math.max(1,Math.min(5,Math.round(s.meat*.4))),t:0,by,aq:!!s.aq,furSkin:!!FURRY[d.k]};carcs.push(c);
+function mkCarc(d,by){const s=d.sp,c={carc:1,k:d.k,sp:s,mdk:d.mdk,bsz:d.bsz,x:d.x,y:d.y,ang:d.ang,r:s.r,apex:d.apex?1:0,meat:s.meat*2,max:s.meat*2,hide:Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone:Math.max(1,Math.min(5,Math.round(s.meat*.4))),t:0,by,aq:!!s.aq};carcs.push(c);
 return c}
 /* carcasses rot away if nothing finishes them; the last of one blinks out */
 /* a carcass lasts long enough to work: skin it for leather, butcher it for meat, then
@@ -741,8 +739,8 @@ return c}
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
   if(c.aq){if((c.meat<.5&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
-  if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.fur=0;c.skinned=1}
-  if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.fur=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
+  if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.skinned=1}
+  if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
   if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
  if(carcs.some(c=>c.fade>(c.aq?4.2:1.2)))carcs=carcs.filter(c=>!(c.fade>(c.aq?4.2:1.2)))}/* sea bones take 4 s to sink (carcM) */

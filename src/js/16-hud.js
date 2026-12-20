@@ -213,9 +213,9 @@ function updInv(){if(!P)return;const I=P.inv;hbSync();discover();
  const equipped=state==='craft'||state==='bag'?-1:P.sel;
  const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+equipped+'|'+hp;
  if(hudC.hb!==sig){hudC.hb=sig;hb.innerHTML='<span class="hbx">LB</span>'+P.slots.map((id,i)=>`<button class="hs${i===equipped?' on':''}${id?'':' e'}${i===hp?' pk':''}" data-iv="hb" data-i="${i}" title="${hbName(id)}" aria-label="Slot ${i+1}: ${hbName(id)}${id&&!solo(id)?' '+slotN('hb',i):''}"><span class="k">${i+1}</span>${hsIcon(id)}${slotLbl('hb',i,id)?`<span class="n">${slotLbl('hb',i,id)}</span>`:''}${durBar(id)}</button>`).join('')+'<span class="hbx">RB</span>'}
- $('inv').innerHTML=['wood','log','stone','fur'].filter(k=>k!=='fur'||I.fur).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
+ $('inv').innerHTML=['wood','log','stone','hide'].filter(k=>k!=='hide'||I.hide).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
  if(state==='craft')renderCraft();return;
- $('inv').innerHTML=Object.keys(NAMES).filter(k=>k!=='fur'||I.fur).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.axe?`<span class="chip${P.tool==='axe'?' on':''}" title="Stone axe">${icImg('axe')}</span>`:'')+(P.pick?`<span class="chip${P.tool==='pick'?' on':''}" title="Stone pick">${icImg('pick')}</span>`:'')+(P.spear?`<span class="chip${P.tool==='spear'?' on':''}" title="Spear">${icImg('spear')}</span>`:'')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
+ $('inv').innerHTML=Object.keys(NAMES).filter(k=>k!=='hide'||I.hide).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.axe?`<span class="chip${P.tool==='axe'?' on':''}" title="Stone axe">${icImg('axe')}</span>`:'')+(P.pick?`<span class="chip${P.tool==='pick'?' on':''}" title="Stone pick">${icImg('pick')}</span>`:'')+(P.spear?`<span class="chip${P.tool==='spear'?' on':''}" title="Spear">${icImg('spear')}</span>`:'')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
  if(state==='craft')renderCraft()}
 /* bone armour is made from the leather armour you wear, so it counts as one of its materials */
 /* Normal log costs can use either wood. Keep ancient-only costs (the canoe) strict. */
@@ -250,7 +250,7 @@ const UNL={
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
  larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
- fcoat:(s,d)=>s.fur||d.cold,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
+ fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg,cairn:(s,d)=>d.map2,
  spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,logw:(s,d)=>d.fourSpikes,
@@ -297,10 +297,10 @@ const RECIPE_HINTS={
  "pouch": "Fill your pack and produce leather",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
- "fcoat": "Collect fur or experience cold",
+ "fcoat": "Produce leather on a tanning rack",
  "seat": "Place a campfire",
  "fwp": "Refuel a lit campfire",
- "rack": "Harvest a hide or fur",
+ "rack": "Harvest raw hide",
  "dry": "Cook meat or fish",
  "tent": "Sleep in a lean-to and produce leather",
  "rain": "Experience rain and produce leather",
@@ -352,7 +352,7 @@ function craftSlot(el,quick,mode){if(!el?.dataset.iv)return;
  if(quick){quickMove(el);renderCraft();return}
  const w=el.dataset.iv,v=+el.dataset.i,k=ivGet(w,v);
  if(craftMode==='fire'&&ivPick?.w==='ingredient'&&ivPick.v===2){ivPick={w,v,mode};fireFuelSlot(mode);return}
- if(isRackMode()||craftMode==='furnace'){stationPick(k);return}
+ if(isRackMode()||craftMode==='furnace'){stationPick(k,mode);return}
  trayPickItem(k,w,v,mode)}
 const fireRecipes=['meat','cfish','cegg','flatbread','broth','fbroth','cake','heal'].map(id=>REC.find(r=>r.id===id));
 const cookItems=new Set(fireRecipes.flatMap(r=>Object.keys(r.c)));
@@ -414,7 +414,7 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair · 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' · '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
-function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
+function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
@@ -564,7 +564,7 @@ function refundWall(k){for(const [id,n] of Object.entries(WREF[k]))give(id,n)}
 function doPlace(){if(!placing)return;const id=placing.id,kid='k'+id;if(!(P.inv[kid]>0)){endPlace();return}
  const s=placeSpot();if(!placeOk(s)){toast('Blocked');P.cd=.3;return}
  logEv('placed '+id);P.inv[kid]--;jrSee('b:'+id);{const D=DID();if(id==='bench')D.bench=1;if(id==='fire')D.fire=1;if(id==='lean'||id==='tent'){D.shelter=1;feat('shelter')}if(id==='tent')D.tent=1;if(WALL[id]){featAdd('walls');D.wall=1;if(id==='spike')D.spikes=(D.spikes|0)+1;if(id==='logw')D.logw=1}}nSnd('place_build',.55);P.cd=.35;
- const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fur:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
+ const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hides:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
  if(s.swap&&hasProp(s.swap)){const sk=s.swap.k;delProp(s.swap);refundWall(sk)}
  if(id==='fire'&&p.fuel>0)DID().lit=1;
  if(WALL[id]){
@@ -650,7 +650,7 @@ function unpackFire(){
  const [fuel,ckT,ck,dn,fuelKind,fuelN]=JSON.parse(record);
  return {fuel,ckT,ck,dn,...(fuelN?{fuelKind,fuelN}:{})}}
 const packedKey={kfire:'packedFires',krack:'packedRacks',kdry:'packedDry',kfurnace:'packedFurnaces'};
-const stationFields={rack:['hides','fur','tt','curing','lth'],dry:['hang','dm','df'],furnace:['ore','logs','alogs','embers','smeltT','ready']};
+const stationFields={rack:['hides','tt','lth'],dry:['hang','dm','df'],furnace:['ore','logs','alogs','embers','smeltT','ready']};
 function stationRecord(p){
  const data={};for(const field of stationFields[p.k])data[field]=p[field];
  return JSON.stringify(data)}
@@ -921,7 +921,6 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='bundle'){const p=t.p;grab(()=>takeBundle(p),p);return}
  if(stationBlocked(t.p)){P.cd=.4;return}
  if(t.k==='basket'){if(!BH)BH={p:t.p,t:0,done:0};return}
- /* the rack: take what has cured, or hang all the fur you carry (up to 8 on the rack) */
  if(t.k==='farm'){const f=t.p;faceTo(f);
   if(f.crop==='wheat'&&f.g>=1){grab(()=>{if(room('grain')<1){packFull();return}give('grain',2+(R()<.5?1:0));give('wseed',1+(R()<.6?1:0));feat('harvest');jrSee('p:wheat');f.crop=null;f.g=0;f.t=0;burst(f.x,f.y,'#e0c050',10,6);gatherSnd({k:'bush'})},f);return}
   if(t.bm&&f.crop&&!f.bm&&P.inv.bmeal>0){grab(()=>{if(f.bm||!(P.inv.bmeal>0))return;P.inv.bmeal--;f.bm=1;updInv();burst(f.x,f.y,'#f0ece2',10,4);ftext(f.x,f.y,'Growing faster','#e8f0c8',18);gatherSnd({k:'bush'})},f);return}
@@ -939,9 +938,9 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='grass'){const d=t.d;grab(()=>{if(grassCut(d))return;if(room('fiber')<1){packFull();return}d.cutT=now;give('fiber',1);if(d.k==='tall')jrSee('p:tall');gatherSnd({k:'bush'});burst(d.x,d.y,'#8a9a3a',5,4)},d);return}
  if(t.k==='carc'){const c=t.c,job=carcJob(c);
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
-  if(job==='Skin'){if(room(c.furSkin?'fur':'hide')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
+  if(job==='Skin'){if(room('hide')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
   if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}if(netClaim('bone',c))return;c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(c.fur>0?'fur':mk)<1){packFull();return}if(netClaim(c.fur>0?'fur':'meat',c,{tool:workTool('knife')}))return;jrHarv(c);if(c.fur>0){c.fur--;c.jolt=.2;DID().skinned=1;give('fur',1);knifeWear(c)}else if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear(c)}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(mk)<1){packFull();return}if(netClaim('meat',c,{tool:workTool('knife')}))return;jrHarv(c);if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear(c)}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}

@@ -14,6 +14,19 @@ require('./game-fixture.cjs')(`
  assert.equal(hides.P.inv.hide,7);assert.equal(hides.P.bag[0],'hide');
  assert.equal(hides.mp.a.slots[1],'hide');assert.equal(hides.props.add[0].b_hide,4);
  assert.equal(hides.props.add[1].bx,'wood*1,hide*2');
+ assert.ok(!MATS.includes('fur')&&!NAMES.fur&&!ICONM.fur);
+ {const oldRack={hides:2,fur:3,tt:37,curing:'fur',lth:1},packed=JSON.stringify(oldRack);
+ const old={P:{inv:{hide:3,fur:5},bag:['fur'],worn:{back:'fcoat'},dur:{fcoat:47},jr:['m:fur','m:hide'],packedRacks:[packed]},
+  mp:{a:{inv:{fur:7},slots:['hand','fur']}},carcs:[{furSkin:true,hide:3}],drops:[{k:'fur'}],
+  props:{add:[{k:'rack',...oldRack},{k:'bundle',b_hide:1,b_fur:6,packedRacks:[packed]},
+  {k:'basket',bx:'fur*4,,krack*1**'+encodeURIComponent(packed)}]}};
+ migrateHides(old);migrateHides(old);
+ assert.deepEqual(old.P.inv,{hide:8});assert.deepEqual(old.P.jr,['m:hide']);assert.equal(old.P.dur.fcoat,47);
+ assert.equal(old.mp.a.inv.hide,7);assert.equal(old.mp.a.slots[1],'hide');
+ assert.equal(old.carcs[0].hide,3);assert.equal(old.drops[0].k,'hide');
+ const [rack,bundle,box]=old.props.add;assert.equal(bundle.b_hide,7);assert.equal(getBox(box)[0].id,'hide');
+ for(const t of [rack,...[old.P,bundle,getBox(box)[2]].map(p=>JSON.parse(p.packedRacks[0]))]){
+  assert.equal(t.hides,5);assert.equal(t.tt,37);assert.equal(t.lth,1);assert.ok(!('fur' in t))}}
  const beach=props.filter(p=>Math.hypot(p.x-START[0],p.y-START[1])<=24);
  for(const k of ['stick','stones','tree','bush'])assert.ok(beach.some(p=>p.k===k&&p.ts!=='anc'),k+' near spawn '+seed);
  for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};

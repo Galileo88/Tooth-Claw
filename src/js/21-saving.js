@@ -96,18 +96,42 @@ function migrateTools(sv){
    for(const e of getBox(p))if(e&&OLD_TOOL_DUR[e.id]&&e.u!=null)e.u=points(e.id,e.u);
    saveBox(p);delete p.box}}
  sv.toolVersion=1}
-// The retired test item may still occupy slots in an older world.
+// Keep stack positions, coat IDs and processing timers intact in older worlds.
 function migrateHides(sv){
+ const retired=k=>k==='fur'||k==='mhide';
+ function rack(p){
+  if(p.fur!=null){p.hides=(p.hides||0)+p.fur;delete p.fur}
+  delete p.curing}
+ function record(raw){
+  if(!raw.includes('"fur"')&&!raw.includes('"curing"'))return raw;
+  const p=JSON.parse(raw);rack(p);return JSON.stringify(p)}
+ function packed(p){if(p.packedRacks)p.packedRacks=p.packedRacks.map(record)}
  for(const s of [sv.P,...Object.values(sv.mp||{})]){
   if(!s)continue;
-  if(s.inv?.mhide!=null){s.inv.hide=(s.inv.hide||0)+s.inv.mhide;delete s.inv.mhide}
-  for(const slots of [s.slots,s.bag])if(slots)for(let i=0;i<slots.length;i++)if(slots[i]==='mhide')slots[i]='hide';
-  if(s.seen?.mhide){s.seen.hide=1;delete s.seen.mhide}}
+  packed(s);
+  for(const k of ['mhide','fur']){
+   if(s.inv?.[k]!=null){s.inv.hide=(s.inv.hide||0)+s.inv[k];delete s.inv[k]}
+   if(s.seen?.[k]){s.seen.hide=1;delete s.seen[k]}}
+  for(const slots of [s.slots,s.bag])if(slots)for(let i=0;i<slots.length;i++)if(retired(slots[i]))slots[i]='hide';
+  if(s.jr)s.jr=[...new Set(s.jr.map(id=>id==='m:fur'?'m:hide':id))]}
  function update(p){
-  if(p.k==='bundle'&&p.b_mhide){p.b_hide=(p.b_hide||0)+p.b_mhide;delete p.b_mhide}
-  if(p.k==='basket'&&p.bx?.includes('mhide')){p.bx=p.bx.replace(/(^|,)mhide(?=\*|,|$)/g,'$1hide');delete p.box}}
+  if(p.k==='rack')rack(p);
+  if(p.k==='bundle'){
+   packed(p);
+   for(const key of ['b_mhide','b_fur'])if(p[key]!=null){p.b_hide=(p.b_hide||0)+p[key];delete p[key]}}
+  if(p.k==='basket'&&p.bx){
+   p.bx=p.bx.split(',').map(slot=>{
+    const a=slot.split('*');
+    if(retired(a[0]))a[0]='hide';
+    if(a[0]==='krack'&&a[3])a[3]=a[3].split(':').map(t=>encodeURIComponent(record(decodeURIComponent(t)))).join(':');
+    return a.join('*')}).join(',');
+   delete p.box}}
  for(const p of sv.props?.add||[])update(p);
- for(const [,p] of sv.props?.ch||[])update(p)}
+ for(const [,p] of sv.props?.ch||[])update(p);
+ for(const o of sv.drops||[])if(retired(o.k))o.k='hide';
+ for(const c of sv.carcs||[]){
+  if(c.fur)c.hide=(c.hide||0)+c.fur;
+  delete c.fur;delete c.furSkin}}
 function svApply(sv){migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
  for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;

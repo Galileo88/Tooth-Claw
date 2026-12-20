@@ -153,13 +153,16 @@ function keepStationPick(k,n,target){
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
  ivPick=source;
- if(isRackMode()||state==='craft'&&craftMode==='furnace'){stationPick(ivGet(source.w,source.v));return}
+ if(isRackMode()||state==='craft'&&craftMode==='furnace'){ivPick=null;stationPick(ivGet(source.w,source.v),mode);return}
  tapIngredient(indices.at(-1),mode)}
 function tapIngredient(i,mode){
  // Repeated taps add to the same input. Moving to another input only changes focus.
  if(ivPick?.target!=null&&ivPick.target!==i){
   ivPick={w:'ingredient',v:i};uiSnd('click');trayRefresh();return}
- if(isRackMode()){stationPick(rackInputs()[i]);return}
+ if(isRackMode()){
+  if(craftMode==='dry')stationPick(dryInputs[i]);
+  else if(tanCount(CFIRE))retrieveRack('hide');
+  return}
  if(state==='craft'&&craftMode==='fire'&&i>=2){if(i===2)fireFuelSlot(mode);return}
  if(state==='craft'&&craftMode==='furnace'){stationPick(i===0?'miron':i===1?'log':'alog');return}
  if(ivPick&&isPack(ivPick.w)){

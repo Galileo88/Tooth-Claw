@@ -534,17 +534,9 @@ function fishIcon(ck){const b0=PR.length,B=ck?'cook':'fishI',D=ck?'belt':'fishID
  E([3.1,4.6,1.05],[.7,.7,.3],ID,ck?'bone':'eye',3);E([4.6,3.6,.6],[.55,.2,.3],ID,D,3);
  if(ck)for(const x of[-2.2,-.4,1.4])E([x,4.1,1.15],[.35,2.4,.2],Rz(.35),'belt',3);
  for(let i=b0;i<PR.length;i++){const q=PR[i];q.c=scl(q.c,1.5);q.r=q.r.map(v=>v*1.5)}}
-/* fur icon: a whole pelt spread flat, four leg flaps and a head flap, shaggy tufts all round the
-   edge and a paler stripe down the back */
 /* cooked egg: fried over-easy, a white, slightly uneven disc with crisp browned edges and a round yolk on top */
 function eggFried(){E([0,4,-.3],[4.6,3.8,.3],ID,'cook',1);E([0,4,0],[4.2,3.4,.4],ID,'bone',1);E([1.7,5.3,0],[2.6,2.1,.4],ID,'bone',1);E([-1.9,2.8,0],[2.4,1.9,.4],ID,'bone',1);
  E([.3,4.2,.55],[1.7,1.6,1],ID,'yolk',2);E([-.2,4.8,1.3],[.45,.4,.3],ID,'bone',3)}
-function furIcon(){const b0=PR.length,sp=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.3];
- E([0,5,0],[3.5,4.3,.5],ID,'furL',1,sp);E([0,5.2,.3],[1,3.7,.35],ID,'fur',2,sp);
- for(const[x,y,r]of[[3.4,7.9,.6],[-3.4,7.9,-.6],[3.3,1.9,-.6],[-3.3,1.9,.6]])E([x,y,0],[1.7,.85,.4],Rz(r),'furL',1,sp);
- E([0,9.5,0],[1.3,1,.4],ID,'fur',1,sp);E([0,.3,0],[.5,1.4,.35],ID,'fur',1,sp);
- for(let i=0;i<18;i++){const a=i/18*TAU,x=Math.cos(a)*3.7,y=5+Math.sin(a)*4.5;E([x,y,.1],[.6,.6,.4],Rz(a),'furL',3,sp)}
- for(let i=b0;i<PR.length;i++){const q=PR[i];q.c=scl(q.c,1.3);q.r=q.r.map(v=>v*1.3)}}
 function coatIcon(){const cp=pc=>[null,(hsh3(pc[0]*1.4|0,pc[1]*1.4|0,pc[2]*1.4|0)-.5)*.35];
  E([0,4.2,-.3],[3.6,5,1.3],ID,'furL',1,cp);E([0,8.6,.2],[4.4,1.7,1.7],ID,'furL',2,cp);for(const s of[-1,1])seg([s*4,8.4,0],[s*4.9,2.6,.3],1.25,'furL',3);
  for(const y of[6.3,4.3])E([0,y,1.05],[.35,.3,.3],ID,'cord',4)}
@@ -710,6 +702,6 @@ const ICONM={
  ihelm:()=>{const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.14];E([0,3.6,0],[4.3,3.1,4.3],ID,'ihmr',1,ip);E([0,6.1,0],[2.3,2.2,2.3],ID,'ihmr',1,ip);ball([0,8.3,0],.5,'ihmr',2);/* a pointed iron war helm */chain([[0,3.2,4.4],[0,6.6,2.4],[0,8.4,0],[0,6.6,-2.4],[0,3.2,-4.4]],[.45,.5,.5,.5,.45],'miron',2);E([0,1.3,0],[4.6,.6,4.6],ID,'miron',2);E([0,.1,4.45],[.5,1.6,.45],ID,'ihmr',3);for(const s of[-1,1])E([s*4.1,-.6,1.4],[.45,2,1.6],ID,'ihmr',2,ip)},
  flask:()=>{E([0,3.6,0],[3.5,3.7,2.6],ID,'leather',1,(pc)=>[null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.14]);seg([.2,6.8,0],[.7,8.6,0],.95,'leather',2);ball([.8,9.1,0],.85,'wood',3);
   chain([[-2.8,6,0],[-3.6,8.6,0],[-1.4,10.4,0],[.6,9.6,0]],[.3,.3,.3,.3],'cord',4)},
- fur:()=>furIcon(),raft:()=>{const T=Rx(-.9);for(let i=0;i<4;i++){const y=(i-1.5)*2.4;seg(mv(T,[-6,y,0]),mv(T,[6,y,0]),1.15,'wood',1+i,barkPat);E(mv(T,[6.2,y,0]),[.45,1.05,1.05],T,'woodE',5)}
+ raft:()=>{const T=Rx(-.9);for(let i=0;i<4;i++){const y=(i-1.5)*2.4;seg(mv(T,[-6,y,0]),mv(T,[6,y,0]),1.15,'wood',1+i,barkPat);E(mv(T,[6.2,y,0]),[.45,1.05,1.05],T,'woodE',5)}
   for(const x of[-3.8,3.8])seg(mv(T,[x,-4.6,1.1]),mv(T,[x,4.6,1.1]),.4,'band',6);seg(mv(T,[-5,-3,2.2]),mv(T,[4.4,3.4,2.2]),.38,'woodE',7);E(mv(T,[5.4,4.1,2.2]),[1.6,1,.3],m3(T,Rz(.6)),'woodE',7)},};
 /* ----

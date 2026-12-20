@@ -230,7 +230,14 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire #cRecCol,#craft.rackMode #cRecCol{display:none}
 #craft.rackMode .hearth img{max-height:var(--s);max-width:var(--s);image-rendering:pixelated}
 #craft.rackMode .hooks{display:grid;grid-row:1/3;grid-template-columns:repeat(3,var(--s));gap:var(--g);justify-content:center}
-#craft.rackMode .rackRow{display:flex;gap:var(--g);justify-content:center}
+/* The tanning rack is a single input and output beside the bag. */
+#craft.fire.tanning #cdLbl,#craft.fire.tanning #cDet{display:flex;width:calc(5*var(--s) + 4*var(--g))}
+#craft.tanning .mn .mcw{min-height:0}
+#craft.tanning .tanFlow{display:grid;width:100%;grid-template-columns:1fr 1.1fr 1fr;grid-template-rows:var(--s) var(--s) calc(2*var(--s) + var(--g));gap:var(--g);justify-items:center;align-items:center;font-size:clamp(11px,calc(.34*var(--s)),17px);text-align:center;color:#ffe9be}
+#craft.tanning .tanArrow{height:calc(.55*var(--s));width:100%;background:#201910;clip-path:polygon(0 30%,68% 30%,68% 0,100% 50%,68% 100%,68% 70%,0 70%)}
+#craft.tanning #tanBar{display:block;height:100%;width:0;background:#f1b24d}
+#craft.tanning #tanTime{color:#ffc570}
+#craft.tanning .tanHelp{grid-column:1/-1;line-height:1.45;color:#d8cbb4}
 #craft.rackMode .fb{padding:0 6%;gap:3px}
 #craft.rackMode .fb p{font-size:inherit}
 #craft.rackMode .hooks .db b,#craft.fire .cooking .db b{display:block;height:100%;background:#f1b24d}
