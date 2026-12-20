@@ -22,7 +22,7 @@ const WEAR={skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',
 /* what you wear sets the armour level, the coat, the helmet and the pouch's extra row; the inventory grows to 20 slots
    while the pouch is on */
 function wornSync(){const W=P.worn||(P.worn={});const b=W.body;P.armor=b==='iarmor'?3:b==='barmor'?2:b==='larmor'?1:0;P.coat=W.back==='fcoat'?1:0;P.helm=W.head==='ihelm'?2:W.head==='skull'?1:0;
- const n=W.belt==='pouch'?20:16;if(!P.bag)P.bag=Array(16).fill(null);while(P.bag.length<n)P.bag.push(null);if(P.bag.length>n)P.bag.length=n;if(typeof armBuild==='function')armBuild()}
+ const n=16+(W.belt==='pouch'?POUCH_SLOTS:0);if(!P.bag)P.bag=Array(16).fill(null);while(P.bag.length<n)P.bag.push(null);if(P.bag.length>n)P.bag.length=n;if(typeof armBuild==='function')armBuild()}
 const solo=id=>id==='hand'||!!TOOLS[id]||!!WEAR[id]||id==='raft'||id==='gcanoe'||id==='map'||id==='flask',hbHas=id=>id==='map'?!!P.map:id==='gcanoe'?!!P.gcanoe:id==='flask'?!!P.flask:id==='raft'?!!(P.raftMade&&(P.raft||P.riding||raftProp())):TOOLS[id]?!!P[id]:P.inv[id]>0,held=()=>{const v=P.slots[P.sel];return v&&v!=='hand'?v:null},hbName=id=>id==='hand'?'Bare hands':id?TNAME[id]||NAMES[id]:'Empty';
 /* everything you own sits in the 8-slot hotbar or the 16-slot backpack. Tools, the map and the raft take one slot each;
    everything else stacks up to 30 in a slot, and a bigger pile takes another slot (45 wood = 30 + 15). Anything new goes
@@ -30,7 +30,8 @@ const solo=id=>id==='hand'||!!TOOLS[id]||!!WEAR[id]||id==='raft'||id==='gcanoe'|
    full, nothing more can be picked up. A slot empties when its stack runs out */
 const axeHeld=()=>{const h=held();return h==='axe'||h==='baxe'||h==='iaxe'};
 /* each waterskin holds 6 drinks (dg278; was 3) */
-const FCAP=()=>6*Math.max(1,P.flask|0);
+const POUCH_SLOTS=4,DRINKS_PER_FLASK=6;
+const FCAP=()=>DRINKS_PER_FLASK*Math.max(1,P.flask|0);
 const slotLbl=(w,i,id)=>id==='flask'?(P.flask>1?String(P.flask):'')/* how many waterskins; the drinks are the blue bar (dg305) */:id&&TOOLS[id]&&P[id]>1?String(P[id]):id&&WEAR[id]&&P.inv[id]>1?String(P.inv[id]):id==='raft'&&P.raft>1?String(P.raft):id&&!solo(id)?String(freeStack(w,i,id)):'';
 const STACK=30,slotsNeeded=id=>id==='map'?0:/* the map has its own button by the clock */solo(id)?(hbHas(id)?1:0):Math.ceil(Math.max(0,P.inv[id]||0)/STACK);
 const occOf=id=>P.slots.filter(x=>x===id).length+P.bag.filter(x=>x===id).length;
@@ -381,6 +382,7 @@ function felledM(p,md,fa,W,ang=0){if(!p.fT||!md)return;const age=now-p.fT;if(age
    seedling grows into a berry bush in 2 days. Farmland left unplanted for 2 days turns back to plain ground.
    The shovel plants tree seeds in open ground (coconuts in sand) as saplings that grow into a full tree of that
    land's kind in 3 days, and digs out stumps. The sickle cuts tall grass for wheat seeds; it grows back in 2 days */
+const BONE_MEAL_RATE=2,SEAT_REGEN=2;
 const FARM_T=2*CYCLE,SAP_T=3*CYCLE,FARMS=[],SAPS=[];
 const tileAhead=()=>{const x=Math.floor(P.x+Math.cos(P.ang)*.9)+.5,y=Math.floor(P.y+Math.sin(P.ang)*.9)+.5;return[x,y]};
 const farmAt=(x,y)=>pg[Math.floor(y)*N+Math.floor(x)]?.find(p=>p.k==='farm');
@@ -431,7 +433,7 @@ function sickleGrass(){const ax=P.x+Math.cos(P.ang)*.7,ay=P.y+Math.sin(P.ang)*.7
 /* the kind of tree that grows from a seed: whatever grows wild in that land */
 const TREEB={2:'tree',3:'tree',15:'tree',4:'cyp',5:'pine',7:'pine',6:'dead',8:'dead',9:'spine',10:'spine',11:'spine'};
 function farmTick(dt){for(const f of FARMS.slice()){if(!f.crop){f.t+=dt;if(f.t>=FARM_T){delProp(f);continue}}
-  else if(f.g<1){f.g=Math.min(1,f.g+dt/FARM_T*(f.bm?2:1));if(f.crop==='berry'&&f.g>=1){delProp(f);const b=mk('bush',f.x,f.y);b.be=2;addProp(b);puff(f.x,f.y,'dust')}}}
+  else if(f.g<1){f.g=Math.min(1,f.g+dt/FARM_T*(f.bm?BONE_MEAL_RATE:1));if(f.crop==='berry'&&f.g>=1){delProp(f);const b=mk('bush',f.x,f.y);b.be=2;addProp(b);puff(f.x,f.y,'dust')}}}
  for(const s of SAPS.slice()){s.g+=dt/SAP_T;if(s.g>=1){delProp(s);const k=s.kind==='palm'?'palm':TREEB[tile(Math.floor(s.x),Math.floor(s.y))]||'tree';const t=mk(k,s.x,s.y);if(t.k==='palm')t.co=1;addProp(t);leaves(s.x,s.y,6)}}}
 function regrow(p){svTouch(p);p.fT=0;if(p.k==='stick'||p.k==='stones'||p.k==='dlog')p.taken=0;if(p.k==='tree')p.hp=5;if(p.k==='palm'){p.hp=3;p.co=1}if(p.k==='rock')p.amt=5}
 const WAKE_T=5.5,JUMP_H=11,JUMP_T=.5,JUMP_V=4*JUMP_H/JUMP_T,JUMP_G=8*JUMP_H/(JUMP_T*JUMP_T);
@@ -565,7 +567,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
  else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite stamina); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
-  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(restCap(),P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?2:1)*(lowNeeds()?.5:1))}
+  if(running){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(restCap(),P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?SEAT_REGEN:1)*(lowNeeds()?.5:1))}
  if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.

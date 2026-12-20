@@ -194,21 +194,31 @@ function actionButtons(verb,enabled,max){
 const previewArrow='<span class="arw stoneArrow" aria-hidden="true"><i></i></span>';
 function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
-// Short bench copy leaves room for the material warning and repair action.
+// Utility previews share the combat stat columns. Station instructions stay in the Journal.
 const benchUse={
- furnace:'Smelts iron ore into ingots.',fire:'Cooks food and provides warmth.',bench:'Unlocks advanced crafting.',
- basket:'Stores items.',lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',
- rack:'Turns hide into leather.',dry:'Preserves meat and fish.',rain:'Collects drinking water.',
- seat:'Rest here to recover stamina faster.',fwp:'Refuels a nearby campfire.',cairn:'Marks a named spot on your map.',
- nbox:'Hatches a tame compy.',trap:'Catches fish in shallow water.',raft:'Paddle between islands.',
- gcanoe:'Launch from a beach to set sail.',shaped:'Makes edges for bone gear.',bmeal:'Helps crops grow faster.',
- pouch:'Adds four bag slots.',flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.'
+ furnace:['output','Produces','Iron ingots'],fire:['flame','Function','Cooking'],
+ bench:['durability','Crafting','Advanced'],basket:['bag','Function','Storage'],
+ lean:['moon','Function','Sleep / Save'],tent:['moon','Function','Sleep / Save'],
+ rack:['output','Produces','Leather'],dry:['output','Produces','Dried food'],
+ rain:['water','Collects','Fresh water'],fwp:['flame','Function','Auto-refuel'],
+ cairn:['pin','Function','Map marker'],nbox:['output','Hatches','Tame compy'],
+ trap:['pin','Set in','Shallow water'],raft:['water','Travel','By sea'],
+ gcanoe:['pin','Launch','Beach'],shaped:['durability','Used for','Bone gear'],
+ cord:['durability','Used for','Bindings']
 };
 // Bake the small stat glyphs once, using the same pixel shading as the HUD.
 let benchIcons;
 function makeBenchIcons(){
  const icon=(rows,...colors)=>maskIcon(rows,...colors).toDataURL();
  return {
+  output:icon(['.....#...','.....##..','.....###.','#########','#########','.....###.','.....##..','.....#...'],'#dfb163','#ffedbb','#985d36'),
+  bag:icon(['..#####..','..#...#..','.#######.','#########','###...###','#########','#########','.#######.'],'#b57b43','#f6d38f','#784327'),
+  water:icon(['....#....','...###...','...###...','..#####..','.#######.','.#######.','.#######.','..#####..','...###...'],'#48bfea','#bcf4ff','#2866a8'),
+  flame:icon(['.....#...','....##...','...####..','.#.####..','.#######.','.#######.','.#######.','..#####..','...###...'],'#fe8c32','#ffdf69','#c04423'),
+  moon:icon(['...###...','..###....','.###.....','.###.....','.###.....','.####...#','..#######','...#####.'],'#c5b3f2','#fff0ff','#7664bd'),
+  pin:icon(['..#####..','.#######.','.##...##.','.##...##.','.#######.','..#####..','...###...','....#....','....#....'],'#ef8760','#ffcf9f','#a23e28'),
+  growth:icon(['.......##','.....####','##..#####','###.####.','####.##..','.####....','....#....','....#....','....#....'],'#8bbc48','#daf680','#54802c'),
+  stamina:icon(['....####.','...####..','..####...','.#######.','...####..','...###...','..###....','..##.....','..#......'],'#b9dc54','#eeffa1','#769732'),
   damage:icon(['.......##','......###','.....###.','....###..','.#.###...','.####....','..##.....','.##.#....','##.......'],'#e66a52','#ffb199','#922f23'),
   durability:icon(['..####...','..#####..','...#####.','....#####','...##.###','..##...#.','.##......','##.......','#........'],'#c99042','#ffe2a4','#88501f'),
   hp:icon(['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'],'#e8473b','#ff9a8a','#a02a22'),
@@ -219,7 +229,17 @@ function benchDetails(r,repair){
  const id=r.id,rows=[],icons=benchIcons??=makeBenchIcons();
  const stat=(key,label,value)=>rows.push('<span class="benchStat"><img alt="" src="'+icons[key]+'">'+label+' <b>'+value+'</b></span>');
  const reduction=k=>Math.round(100*(1-k))+'%';
- if(WHP[id]){
+ if(benchUse[id]){
+  stat(...benchUse[id]);
+  if(id==='fire')stat('flame','Provides','Warmth')}
+ else if(id==='seat')stat('stamina','Stamina regen','&times;'+SEAT_REGEN);
+ else if(id==='pouch')stat('bag','Inventory slots','+'+POUCH_SLOTS);
+ else if(id==='flask')stat('water','Drinks',DRINKS_PER_FLASK);
+ else if(id==='bmeal')stat('growth','Crop growth','&times;'+BONE_MEAL_RATE);
+ else if(id==='torch'){
+  stat('flame','Held',stationTime(TORCH_T));
+  stat('flame','Planted',stationTime(TORCH_FUEL))}
+ else if(WHP[id]){
   stat('hp','HP',WHP[id]);
   if(id==='spike')stat('damage','Damage',SPIKE_DMG)}
  else if(BOW_POWER[id])stat('damage','Damage','&times;'+BOW_POWER[id]);
@@ -231,7 +251,7 @@ function benchDetails(r,repair){
  else if(TW[id]&&!['hoe','shovel','sickle','mallet'].includes(id))stat('damage','Damage',TW[id][0]);
  // The repair button already shows current and maximum durability.
  if(DUR[id]&&!repair)stat('durability','Durability',DUR[id]);
- return rows.join('')||(repair?'':'<span>'+(benchUse[id]||r.d||'')+'</span>')}
+ return rows.join('')||(repair?'':'<span>'+(r.d||'')+'</span>')}
 function recipePanel(r,hand){
  const known=r&&recShown(r),max=known?recipeMax(r):0,ready=max>0;
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':

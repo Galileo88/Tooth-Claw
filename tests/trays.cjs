@@ -20,7 +20,14 @@ require('./game-fixture.cjs')(`
  assert.match(details('hoe'),/Durability <b>40</);
  assert.ok(!details('hoe').includes('Damage'));
  for(const id of ['fire','furnace','rack','dry','rain','basket','fwp','trap']){
-  assert.ok(!/benchStat|[0-9]|six|three/.test(details(id)),id)}
+  assert.match(details(id),/benchStat/);
+  assert.doesNotMatch(details(id).replace(/<[^>]*>/g,''),/[0-9]|six|three/,id)}
+ assert.match(details('fire'),/Cooking.*Warmth/);
+ assert.match(details('seat'),/Stamina regen <b>&times;2</);
+ assert.match(details('pouch'),/Inventory slots <b>[+]4</);
+ assert.match(details('flask'),/Drinks <b>6</);
+ assert.match(details('bmeal'),/Crop growth <b>&times;2</);
+ assert.match(details('torch'),/Held <b>2:30<.*Planted <b>4:00</);
  const original=P;
  P=mkP();
  for(const r of REC){
@@ -110,7 +117,7 @@ require('./game-fixture.cjs')(`
  assert.ok(!hotbar().includes('class="hs on'));
  craftSlot(src('wood'));checkPick();craftSlot(src('wood'));
  assert.ok(!($('cDet').innerHTML.includes('pattern')));cTab=RCAT.findIndex(t=>t[0]==='supplies');craftPick('shaped');
- assert.ok($('cDet').innerHTML.includes(benchUse.shaped));
+ assert.match($('cDet').innerHTML,/Used for <b>Bone gear</);
  assert.ok($('cDet').innerHTML.includes('Ready to craft'));
  assert.deepEqual(trayCounts(),{bone:2});assert.equal(P.inv.bone,8);
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,4);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',3);assert.equal(ingredients[3].k,'bone');confirmBatch(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
