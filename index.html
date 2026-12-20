@@ -563,7 +563,8 @@ body:not(.touch) #options .tonly{display:none}
 .mn .commit{grid-area:2/3/3/5}
 .mn :is(.bc,.kg) :is(.clearTray,.commit){grid-row:5}
 .mn .bc .benchInfo{grid-area:3/1/5/-1;display:grid;gap:2px;text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
-.mn .benchStat{display:grid;grid-template-columns:1.12em 1fr auto;align-items:center;justify-self:center;width:min(10.5em,100%);gap:.35em;text-align:left;line-height:1.15}
+.mn .bc .benchInfo:has(.benchName){grid-template-columns:min(10.5em,100%);justify-content:center;text-align:left}
+.mn .benchStat{display:grid;grid-template-columns:1.12em 1fr auto;align-items:center;gap:.35em;line-height:1.15}
 .mn .benchStat img{width:1.12em;height:1.12em;image-rendering:pixelated}
 .mn .benchStat b{text-align:right;color:#ffd27a;font-variant-numeric:tabular-nums}
 .mn .benchName{font-size:1.25em;line-height:1.05;color:#ffd27a;text-shadow:0 1px 1px #211409}
