@@ -8,6 +8,19 @@ require('./game-fixture.cjs')(`
  const put=(k,i,mode="all")=>{if(state==='bag')bagTap(src(k));else craftSlot(src(k));tapIngredient(i,mode)};
  Object.assign(P.inv,{wood:15,stone:12,raw:12,miron:20,alog:5,log:5,bone:8});updInv();
  state='craft';craftMode='bench';
+ const details=id=>benchDetails(REC.find(r=>r.id===id),false);
+ assert.match(details('club'),/Damage <b>5<.*Durability <b>20</);
+ assert.match(details('bbow'),/Damage <b>&times;1.5<.*Durability <b>100</);
+ assert.match(details('iarrow'),/Damage <b>14</);
+ assert.match(details('iarmor'),/Protection <b>65%<.*Durability <b>160</);
+ assert.match(details('skull'),/Protection <b>15%</);
+ assert.match(details('fcoat'),/Chill buildup <b>&minus;75%</);
+ assert.match(details('spike'),/HP <b>40<.*Damage <b>3</);
+ assert.match(details('stonew'),/HP <b>200</);
+ assert.match(details('hoe'),/Durability <b>40</);
+ assert.ok(!details('hoe').includes('Damage'));
+ for(const id of ['fire','furnace','rack','dry','rain','basket','fwp','trap']){
+  assert.ok(!/benchStat|[0-9]|six|three/.test(details(id)),id)}
  const original=P;
  P=mkP();
  for(const r of REC){

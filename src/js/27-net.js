@@ -657,7 +657,7 @@ function netPvpCredit(to,event){
  if(hit.from===NPID)wear(hit.tool);
  else NET.conns.find(w=>w.pid===hit.from)?.send({t:'pvpWear',event,tool:hit.tool})}
 /* struck by another player: as a creature's blow (armour counts), pushed away from them */
-function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return true}if(P.iv>0||!P.alive)return;loseHealth(dmg*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1));try{armWear()}catch(e){}
+function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return true}if(P.iv>0||!P.alive)return;loseHealth(dmg*ARMK[P.armor|0]*helmetFactor(P.helm));try{armWear()}catch(e){}
  P.iv=.3;P.hurt=.3;flash=1;shake=Math.max(shake,.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(`Killed by ${netName(from)}.`);return true}
 /* the Co-op screen's part: your name, your band, offers */

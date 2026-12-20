@@ -368,7 +368,7 @@ function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,
 /* spike walls hurt, so creatures keep clear of them; not while breaking in (d.siege), when it goes for its section */
 function spikeAvoid(d,ax,ay){if(d.siege||!walls.length)return[ax,ay];nearWalls(d.x,d.y,p=>{if(p.k!=='spike')return false;const c=cpt(p,d.x,d.y),ex=d.x-c[0],ey=d.y-c[1],q=Math.hypot(ex,ey),R=d.r+1.1;
  if(q<R&&q>1e-3){const w=(1-q/R)*2.5;ax+=ex/q*w;ay+=ey/q*w}return false});return[ax,ay]}
-function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,3,p.x,p.y,0);
+function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,SPIKE_DMG,p.x,p.y,0);
  if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(p.k==='gate'?'Gate broken':'Wall broken')}}
 function step(d){footSnd(d);if(d.k==='compy'||(d.baby&&d.age<.8))return;const f=d.k==='rex'||d.k==='bronto'?.55:d.k==='trike'||d.k==='spino'||d.k==='pachyrhino'?.5:.2,a=d.ang+(Math.floor(d.wp*2)%2?1:-1)*PI/2;
  puff(d.x+Math.cos(a)*d.r*f,d.y+Math.sin(a)*d.r*f,'dust');

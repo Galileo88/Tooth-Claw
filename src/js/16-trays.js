@@ -196,28 +196,42 @@ function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
 // Short bench copy leaves room for the material warning and repair action.
 const benchUse={
- club:'Dazes enemies and knocks them back.',knife:'Skins carcasses for hide.',
- bclub:'Stuns enemies longer than wood.',bknife:'Skins hides and outlasts stone.',
- barrow:'Bone tips deal extra damage.',iclub:'Delivers the longest stun.',
- iknife:'A durable blade for skinning.',iarrow:'The hardest-hitting arrows.',
- spear:'Strikes from a safe distance.',axe:'Chops trees for logs.',pick:'Breaks rocks for stone.',
- ispear:'Hits hardest at long reach.',iaxe:'Fells trees faster than bone.',ipick:'Breaks rocks faster than bone.',
- bspear:'Hits harder than a plain spear.',baxe:'Fells trees faster than stone.',bpick:'Breaks rocks faster than stone.',
- bbow:'Adds 50% to arrow damage.',mallet:'Repairs walls and gates.',sickle:'Cuts down a bush for extra fiber.',
- hoe:'Tills soil or restores a plot.',shovel:'Plants trees and digs up stumps.',bow:'Fires arrows at distant targets.',
- arrow:'Some arrows can be recovered.',furnace:'Smelts iron ore using logs.',fire:'Cooks food and keeps you warm.',
- bench:'Unlocks advanced crafting.',spike:'Hurts creatures on contact.',logw:'A sturdy barrier for your camp.',
- stonew:'The strongest wall for your camp.',gate:'Lets you through your walls.',basket:'Stores 20 stacks of items.',
- lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',rack:'Turns hide into leather.',
- dry:'Preserves up to six cuts of meat or fish.',rain:'Collects three drinks of rainwater.',
+ furnace:'Smelts iron ore into ingots.',fire:'Cooks food and provides warmth.',bench:'Unlocks advanced crafting.',
+ basket:'Stores items.',lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',
+ rack:'Turns hide into leather.',dry:'Preserves meat and fish.',rain:'Collects drinking water.',
  seat:'Rest here to recover stamina faster.',fwp:'Refuels a nearby campfire.',cairn:'Marks a named spot on your map.',
  nbox:'Hatches a tame compy.',trap:'Catches fish in shallow water.',raft:'Paddle between islands.',
  gcanoe:'Launch from a beach to set sail.',shaped:'Makes edges for bone gear.',bmeal:'Helps crops grow faster.',
- skull:'Reduces creature damage by 15%.',pouch:'Adds four bag slots.',larmor:'Reduces creature damage by 25%.',
- iarmor:'Blocks most creature damage.',ihelm:'Reduces creature damage by 25%.',barmor:'Halves creature damage.',
- flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.',
- fcoat:'Slows heat loss in the cold.'
+ pouch:'Adds four bag slots.',flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.'
 };
+// Bake the small stat glyphs once, using the same pixel shading as the HUD.
+let benchIcons;
+function makeBenchIcons(){
+ const icon=(rows,...colors)=>maskIcon(rows,...colors).toDataURL();
+ return {
+  damage:icon(['.......##','......###','.....###.','....###..','.#.###...','.####....','..##.....','.##.#....','##.......'],'#e66a52','#ffb199','#922f23'),
+  durability:icon(['..####...','..#####..','...#####.','....#####','...##.###','..##...#.','.##......','##.......','#........'],'#c99042','#ffe2a4','#88501f'),
+  hp:icon(['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'],'#e8473b','#ff9a8a','#a02a22'),
+  protection:icon(['...###...','.#######.','.#######.','.#######.','.#######.','..#####..','..#####..','...###...','....#....'],'#74a9df','#c1e2ff','#3d608d'),
+  cold:icon(['....#....','.#..#..#.','..#.#.#..','...###...','#########','...###...','..#.#.#..','.#..#..#.','....#....'],'#74dfff','#d2f6ff','#41a5d2')
+ }}
+function benchDetails(r,repair){
+ const id=r.id,rows=[],icons=benchIcons??=makeBenchIcons();
+ const stat=(key,label,value)=>rows.push('<span class="benchStat"><img alt="" src="'+icons[key]+'">'+label+' <b>'+value+'</b></span>');
+ const reduction=k=>Math.round(100*(1-k))+'%';
+ if(WHP[id]){
+  stat('hp','HP',WHP[id]);
+  if(id==='spike')stat('damage','Damage',SPIKE_DMG)}
+ else if(BOW_POWER[id])stat('damage','Damage','&times;'+BOW_POWER[id]);
+ else if(id==='arrow'||id==='barrow'||id==='iarrow')stat('damage','Damage',id==='iarrow'?ARROW_DMG_I:id==='barrow'?ARROW_DMG_B:ARROW_DMG);
+ else if(WEAR[id]==='body'||WEAR[id]==='head'){
+  const k={larmor:ARMK[1],barmor:ARMK[2],iarmor:ARMK[3],skull:HELMK[1],ihelm:HELMK[2]}[id];
+  stat('protection','Protection',reduction(k))}
+ else if(id==='fcoat')stat('cold','Chill buildup','&minus;'+reduction(COAT_CHILL_RATE));
+ else if(TW[id]&&!['hoe','shovel','sickle','mallet'].includes(id))stat('damage','Damage',TW[id][0]);
+ // The repair button already shows current and maximum durability.
+ if(DUR[id]&&!repair)stat('durability','Durability',DUR[id]);
+ return rows.join('')||(repair?'':'<span>'+(benchUse[id]||r.d||'')+'</span>')}
 function recipePanel(r,hand){
  const known=r&&recShown(r),max=known?recipeMax(r):0,ready=max>0;
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
@@ -226,7 +240,7 @@ function recipePanel(r,hand){
  const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:ingredients.length)+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
- const description=repair?'':'<span>'+(benchUse[r.id]||r.d||'')+'</span>'+(DUR[r.id]?'<span>Durability &middot; '+DUR[r.id]+'</span>':'');
+ const description=hand?'':benchDetails(r,repair);
  const help=ready?'Ready to craft':hint||'Select a recipe';
  return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite">'+description+stationStatus(help)+'</div>'+repair)}

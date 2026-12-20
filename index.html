@@ -563,6 +563,11 @@ body:not(.touch) #options .tonly{display:none}
 .mn .commit{grid-area:2/3/3/5}
 .mn :is(.bc,.kg) :is(.clearTray,.commit){grid-row:5}
 .mn .bc .benchInfo{grid-area:3/1/5/-1;display:grid;gap:2px;text-align:center;color:#eadfc7;font-size:clamp(10px,calc(var(--s)*.33),16px);line-height:1.15;text-wrap:balance}
+.mn .benchStat{display:flex;justify-content:center;align-items:center;gap:.35em;line-height:1.15}
+.mn .benchStat img{width:1.12em;height:1.12em;image-rendering:pixelated}
+.mn .benchStat b{color:#ffd27a;font-variant-numeric:tabular-nums}
+.mn .benchInfo:has(.benchStat) .stationStatus{margin-top:var(--g)}
+.mn .bc:has(.repair) .benchInfo .stationStatus{margin-top:0}
 .mn .bc:has(.repair) .benchInfo{grid-row-end:4}
 .mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
@@ -4409,6 +4414,7 @@ function dgLo(k){let a=0,b=DK.length;while(a<b){const m=(a+b)>>1;if(DK[m]<k)a=m+
 function placeDecor(){const n=decor.length,K=new Int32Array(n),O=new Uint32Array(n);for(let i=0;i<n;i++){const d=decor[i];K[i]=Math.floor(d.y)*N+Math.floor(d.x);O[i]=i}
  O.sort((a,b)=>K[a]-K[b]||a-b);DS=new Array(n);DK=new Int32Array(n);for(let i=0;i<n;i++){DS[i]=decor[O[i]];DK[i]=K[O[i]]}NC.dirty=1}
 const solidR=p=>p.k==='tablet'?(tabOn(p)?.55:0):p.k==='lmblk'?p.r:p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?(p.ts==='anc'?.55:.36):0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='furnace'?.45:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
+const SPIKE_DMG=3;
 const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stonew:200},WREF={spike:{log:2},gate:{log:3,stone:1,cord:1},logw:{log:2},stonew:{stone:5,log:1}},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
 /* the nearest point of a prop's solid shape: a wall is a line along its edge; a lean-to is the ground under its roof
    (a box from the front posts back to where the roof meets the ground); anything else is its centre */
@@ -4597,7 +4603,7 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
    if(e.baby&&e.age<.8&&(p.k==='tree'||p.k==='palm'))continue;
    if(e.dino&&e.r>.5&&p.k==='rock'){const m2=sr+e.r*.5;if(d<m2&&d>1e-4){const nx=e.x+ax/d*(m2-d),ny=e.y+ay/d*(m2-d);if(cs(nx,ny)){e.x=nx;e.y=ny}}continue}
    if(d<m&&d>1e-4){const nx=e.x+ax/d*(m-d),ny=e.y+ay/d*(m-d);if(cs(nx,ny)){e.x=nx;e.y=ny}
-    if(e.dino&&!e.tame&&p.k==='spike'&&e.spk<=0){e.spk=.6;p.hp-=2;if(p.hp<=0)p.gone=1;damageDino(e,3,p.x,p.y,0)}
+    if(e.dino&&!e.tame&&p.k==='spike'&&e.spk<=0){e.spk=.6;p.hp-=2;if(p.hp<=0)p.gone=1;damageDino(e,SPIKE_DMG,p.x,p.y,0)}
 }}}}
 /* a big creature pushing through a tree: the tree bends away from it (in the real direction), follows it round as it
    passes, then eases back upright. p.lx/p.ly: tilt (radians) at the crown, as a horizontal direction p.lx/p.ly is the lean (top offset as a share of height) */
@@ -5267,7 +5273,7 @@ function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,
 /* spike walls hurt, so creatures keep clear of them; not while breaking in (d.siege), when it goes for its section */
 function spikeAvoid(d,ax,ay){if(d.siege||!walls.length)return[ax,ay];nearWalls(d.x,d.y,p=>{if(p.k!=='spike')return false;const c=cpt(p,d.x,d.y),ex=d.x-c[0],ey=d.y-c[1],q=Math.hypot(ex,ey),R=d.r+1.1;
  if(q<R&&q>1e-3){const w=(1-q/R)*2.5;ax+=ex/q*w;ay+=ey/q*w}return false});return[ax,ay]}
-function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,3,p.x,p.y,0);
+function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,SPIKE_DMG,p.x,p.y,0);
  if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(p.k==='gate'?'Gate broken':'Wall broken')}}
 function step(d){footSnd(d);if(d.k==='compy'||(d.baby&&d.age<.8))return;const f=d.k==='rex'||d.k==='bronto'?.55:d.k==='trike'||d.k==='spino'||d.k==='pachyrhino'?.5:.2,a=d.ang+(Math.floor(d.wp*2)%2?1:-1)*PI/2;
  puff(d.x+Math.cos(a)*d.r*f,d.y+Math.sin(a)*d.r*f,'dust');
@@ -6219,14 +6225,15 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
   if(d.k==='rex'){toast('T-rex down');shake=.5}else if(d.k==='spino'&&byP)toast('Spinosaurus down')}}
 
 /* armour cuts creature damage only: leather by a quarter, bone by half */
-const ARMK=[1,.75,.5,.35];
+const ARMK=[1,.75,.5,.35],HELMK=[1,.85,.75];
+const helmetFactor=tier=>HELMK[tier>1?2:tier?1:0];
 /* armour wears a point with every creature hit it takes: leather lasts 40 hits, bone 80, then it breaks and
    comes off. A warning when it's nearly worn through */
 /* each creature hit wears a point off the armour you have on and off the skull helmet (their DUR is in hits) */
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id)continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}loseHealth(d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1));/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}loseHealth(d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*helmetFactor(P.helm));/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){if(P.remote){if(NET.role==='host')netHurt(P,a,cause);return}/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */loseHealth(a);P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
 function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
@@ -6491,6 +6498,7 @@ const GRAB_T=.5;function grab(fn,face){P.grab=GRAB_T;P.grabFn=fn;P.grabDone=0;if
 /* ---------- bow and arrows ----------
    An arrow flies the way you face (with a little help onto the nearest animal ahead), hits the first one it meets for
    ARROW_DMG, and sometimes survives to be picked up again: where it lands, or where the animal was */
+const BOW_POWER={bow:1,bbow:1.5};
 let arrows=[];const ARROW_SPD=13,ARROW_RNG=10,ARROW_DMG=6,ARROW_DMG_B=10,ARROW_DMG_I=14,ARROW_ALT=40,AZ0=11*cp;/* AZ0: an arrow's usual height, in the same units as a flyer's alt *//* bone arrows hit harder and break less often */
 function shoot(){const bn=P.inv.iarrow>0?2:P.inv.barrow>0?1:0;if(!bn&&!(P.inv.arrow>0)){toast('No arrows: craft some from sticks, stone and fiber');P.cd=.4;return}
  /* aim help: the creature nearest where you face (within about 35 degrees and the arrow's reach), aimed where it will
@@ -6508,8 +6516,8 @@ function arrowLead(d){const vx=d.avx||0,vy=d.avy||0;let x=d.x,y=d.y,t=0;
 function dropArrow(x,y,ang,b){if(land(x,y)&&canStand(x,y,.1))addProp({k:'arrow',x,y,ang,v:0,b:b|0})}
 function arrowTick(dt){if(!arrows.length)return;for(const a of arrows){const st=Math.max(1,Math.ceil(dt*ARROW_SPD/.25));
  for(let k=0;k<st&&!a.done;k++){const e=dt/st;a.x+=a.vx*e;a.y+=a.vy*e;a.d+=ARROW_SPD*e;a.z=AZ0+((a.tz||AZ0)-AZ0)*Math.min(1,a.d/(a.td||1));
-  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12)||(d.sp.aq&&!atSurf(d)))continue;if(bodyGap(d,a.x,a.y)<.18){FTW='bow';damageDino(d,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1),P.x,P.y,1,null,a.bb?'bbow':'bow');FTW=null;/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
-  if(!a.done&&NET.role){const rv=netArrowRival(a);if(rv){netPvp(rv,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*(a.bb?1.5:1));nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1}}
+  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12)||(d.sp.aq&&!atSurf(d)))continue;if(bodyGap(d,a.x,a.y)<.18){FTW='bow';damageDino(d,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*BOW_POWER[a.bb?'bbow':'bow'],P.x,P.y,1,null,a.bb?'bbow':'bow');FTW=null;/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
+  if(!a.done&&NET.role){const rv=netArrowRival(a);if(rv){netPvp(rv,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*BOW_POWER[a.bb?'bbow':'bow']);nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1}}
   if(a.done)break;
   const L=pg[Math.floor(a.y)*N+Math.floor(a.x)];if(L)for(const p of L){const sr=solidR(p);if(sr&&Math.hypot(p.x-a.x,p.y-a.y)<sr){a.done=1;nSndAt('arrow_tree_hit',a.x,a.y,20,.7);if(R()<(a.b?.65:.5))dropArrow(a.x-a.vx*.04,a.y-a.vy*.04,a.ang,a.b);break}}
   if(!a.done&&a.d>=ARROW_RNG){a.done=1;if(R()<.7)dropArrow(a.x,a.y,a.ang)}}}
@@ -6864,6 +6872,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(drops.some(o=>o.got))drops=drops.filter(o=>!o.got)}
 
 /* ---------- optional survival rules ---------- */
+const COAT_CHILL_RATE=.25;
 function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0,mealHours:0,mealRate:1,regenDelay:0}}
 // Food, water and recovery apply with hunger enabled. Direct food healing is for other worlds.
 const FOOD_EFFECTS={
@@ -6957,7 +6966,7 @@ function survivalTick(dt,biome,running){
  if(P.warmT>0)P.warmT-=dt;
  if(WSET.temp||WSET.legacyCold){
   const fire=nearFire(P.x,P.y,3.2)||(P.tool==='torch'&&!P.swim)||P.warmT>0;
-  const snow=biome>=9&&biome<=11,coat=P.coat?.25:1;
+  const snow=biome>=9&&biome<=11,coat=P.coat?COAT_CHILL_RATE:1;
   if(!WSET.temp){
    // Worlds created before survival keep their original frozen-island rules.
    if(snow&&!fire){coatWear(dt);P.chill=Math.min(1,P.chill+dt*coat/45);hurtP(dt*coat*(.35+.9*P.chill),'cold')}
@@ -9136,7 +9145,7 @@ function repairTool(id){
  nSnd('finish_craft',.55);toast(TNAME[id]+' repaired');updInv()}
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
- return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' &middot; '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
+ return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]:'Needs mallet')+' &middot; '+durOf(id)+'/'+DUR[id]+'</button>'}
 function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
@@ -9925,28 +9934,42 @@ function previewIcon(k,n=1){
  return '<span class="hs preview" aria-label="Preview">'+(k?hsIcon(k):'')+(n>1?'<span class="n">'+n+'</span>':'')+'</span>'}
 // Short bench copy leaves room for the material warning and repair action.
 const benchUse={
- club:'Dazes enemies and knocks them back.',knife:'Skins carcasses for hide.',
- bclub:'Stuns enemies longer than wood.',bknife:'Skins hides and outlasts stone.',
- barrow:'Bone tips deal extra damage.',iclub:'Delivers the longest stun.',
- iknife:'A durable blade for skinning.',iarrow:'The hardest-hitting arrows.',
- spear:'Strikes from a safe distance.',axe:'Chops trees for logs.',pick:'Breaks rocks for stone.',
- ispear:'Hits hardest at long reach.',iaxe:'Fells trees faster than bone.',ipick:'Breaks rocks faster than bone.',
- bspear:'Hits harder than a plain spear.',baxe:'Fells trees faster than stone.',bpick:'Breaks rocks faster than stone.',
- bbow:'Adds 50% to arrow damage.',mallet:'Repairs walls and gates.',sickle:'Cuts down a bush for extra fiber.',
- hoe:'Tills soil or restores a plot.',shovel:'Plants trees and digs up stumps.',bow:'Fires arrows at distant targets.',
- arrow:'Some arrows can be recovered.',furnace:'Smelts iron ore using logs.',fire:'Cooks food and keeps you warm.',
- bench:'Unlocks advanced crafting.',spike:'Hurts creatures on contact.',logw:'A sturdy barrier for your camp.',
- stonew:'The strongest wall for your camp.',gate:'Lets you through your walls.',basket:'Stores 20 stacks of items.',
- lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',rack:'Turns hide into leather.',
- dry:'Preserves up to six cuts of meat or fish.',rain:'Collects three drinks of rainwater.',
+ furnace:'Smelts iron ore into ingots.',fire:'Cooks food and provides warmth.',bench:'Unlocks advanced crafting.',
+ basket:'Stores items.',lean:'Save by day or sleep at night.',tent:'Save by day or sleep at night.',
+ rack:'Turns hide into leather.',dry:'Preserves meat and fish.',rain:'Collects drinking water.',
  seat:'Rest here to recover stamina faster.',fwp:'Refuels a nearby campfire.',cairn:'Marks a named spot on your map.',
  nbox:'Hatches a tame compy.',trap:'Catches fish in shallow water.',raft:'Paddle between islands.',
  gcanoe:'Launch from a beach to set sail.',shaped:'Makes edges for bone gear.',bmeal:'Helps crops grow faster.',
- skull:'Reduces creature damage by 15%.',pouch:'Adds four bag slots.',larmor:'Reduces creature damage by 25%.',
- iarmor:'Blocks most creature damage.',ihelm:'Reduces creature damage by 25%.',barmor:'Halves creature damage.',
- flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.',
- fcoat:'Slows heat loss in the cold.'
+ pouch:'Adds four bag slots.',flask:'Carries six drinks of fresh water.',torch:'Keeps predators away.',cord:'Binds tools and building parts.'
 };
+// Bake the small stat glyphs once, using the same pixel shading as the HUD.
+let benchIcons;
+function makeBenchIcons(){
+ const icon=(rows,...colors)=>maskIcon(rows,...colors).toDataURL();
+ return {
+  damage:icon(['.......##','......###','.....###.','....###..','.#.###...','.####....','..##.....','.##.#....','##.......'],'#e66a52','#ffb199','#922f23'),
+  durability:icon(['..####...','..#####..','...#####.','....#####','...##.###','..##...#.','.##......','##.......','#........'],'#c99042','#ffe2a4','#88501f'),
+  hp:icon(['.###.###.','#########','#########','#########','.#######.','..#####..','...###...','....#....'],'#e8473b','#ff9a8a','#a02a22'),
+  protection:icon(['...###...','.#######.','.#######.','.#######.','.#######.','..#####..','..#####..','...###...','....#....'],'#74a9df','#c1e2ff','#3d608d'),
+  cold:icon(['....#....','.#..#..#.','..#.#.#..','...###...','#########','...###...','..#.#.#..','.#..#..#.','....#....'],'#74dfff','#d2f6ff','#41a5d2')
+ }}
+function benchDetails(r,repair){
+ const id=r.id,rows=[],icons=benchIcons??=makeBenchIcons();
+ const stat=(key,label,value)=>rows.push('<span class="benchStat"><img alt="" src="'+icons[key]+'">'+label+' <b>'+value+'</b></span>');
+ const reduction=k=>Math.round(100*(1-k))+'%';
+ if(WHP[id]){
+  stat('hp','HP',WHP[id]);
+  if(id==='spike')stat('damage','Damage',SPIKE_DMG)}
+ else if(BOW_POWER[id])stat('damage','Damage','&times;'+BOW_POWER[id]);
+ else if(id==='arrow'||id==='barrow'||id==='iarrow')stat('damage','Damage',id==='iarrow'?ARROW_DMG_I:id==='barrow'?ARROW_DMG_B:ARROW_DMG);
+ else if(WEAR[id]==='body'||WEAR[id]==='head'){
+  const k={larmor:ARMK[1],barmor:ARMK[2],iarmor:ARMK[3],skull:HELMK[1],ihelm:HELMK[2]}[id];
+  stat('protection','Protection',reduction(k))}
+ else if(id==='fcoat')stat('cold','Chill buildup','&minus;'+reduction(COAT_CHILL_RATE));
+ else if(TW[id]&&!['hoe','shovel','sickle','mallet'].includes(id))stat('damage','Damage',TW[id][0]);
+ // The repair button already shows current and maximum durability.
+ if(DUR[id]&&!repair)stat('durability','Durability',DUR[id]);
+ return rows.join('')||(repair?'':'<span>'+(benchUse[id]||r.d||'')+'</span>')}
 function recipePanel(r,hand){
  const known=r&&recShown(r),max=known?recipeMax(r):0,ready=max>0;
  const hint=!known?(r?recipeHint(r):'Place materials'):!has(r.c)?'Missing materials':
@@ -9955,7 +9978,7 @@ function recipePanel(r,hand){
  const inputs='<div class="workGrid">'+traySlots(known?r:null,hand?2:ingredients.length)+'</div>';
  if(!known)return inputs+'<div class="trayHint">'+hint+'</div>';
  const repair=hand?'':repairButton(r.id);
- const description=repair?'':'<span>'+(benchUse[r.id]||r.d||'')+'</span>'+(DUR[r.id]?'<span>Durability &middot; '+DUR[r.id]+'</span>':'');
+ const description=hand?'':benchDetails(r,repair);
  const help=ready?'Ready to craft':hint||'Select a recipe';
  return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
   (hand?'':'<div class="benchInfo" aria-live="polite">'+description+stationStatus(help)+'</div>'+repair)}
@@ -13960,7 +13983,7 @@ function netPvpCredit(to,event){
  if(hit.from===NPID)wear(hit.tool);
  else NET.conns.find(w=>w.pid===hit.from)?.send({t:'pvpWear',event,tool:hit.tool})}
 /* struck by another player: as a creature's blow (armour counts), pushed away from them */
-function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return true}if(P.iv>0||!P.alive)return;loseHealth(dmg*ARMK[P.armor|0]*(P.helm>1?.75:P.helm?.85:1));try{armWear()}catch(e){}
+function netTakeHit(dmg,fx,fy,from){if(P.remote)return;if(P.dn>0){netRealDie(`Finished off by ${netName(from)}.`);return true}if(P.iv>0||!P.alive)return;loseHealth(dmg*ARMK[P.armor|0]*helmetFactor(P.helm));try{armWear()}catch(e){}
  P.iv=.3;P.hurt=.3;flash=1;shake=Math.max(shake,.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(`Killed by ${netName(from)}.`);return true}
 /* the Co-op screen's part: your name, your band, offers */

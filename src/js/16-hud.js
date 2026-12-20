@@ -431,7 +431,7 @@ function repairTool(id){
  nSnd('finish_craft',.55);toast(TNAME[id]+' repaired');updInv()}
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
- return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]+' &middot; '+durOf(id)+'/'+DUR[id]:'Repair needs a mallet')+'</button>'}
+ return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]:'Needs mallet')+' &middot; '+durOf(id)+'/'+DUR[id]+'</button>'}
 function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
  for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));

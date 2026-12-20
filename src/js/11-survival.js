@@ -1,4 +1,5 @@
 ------ optional survival rules ---------- */
+const COAT_CHILL_RATE=.25;
 function survivalDefaults(){return {awakeDays:0,fullness:100,hydration:100,heat:0,survivalDays:0,mealHours:0,mealRate:1,regenDelay:0}}
 // Food, water and recovery apply with hunger enabled. Direct food healing is for other worlds.
 const FOOD_EFFECTS={
@@ -92,7 +93,7 @@ function survivalTick(dt,biome,running){
  if(P.warmT>0)P.warmT-=dt;
  if(WSET.temp||WSET.legacyCold){
   const fire=nearFire(P.x,P.y,3.2)||(P.tool==='torch'&&!P.swim)||P.warmT>0;
-  const snow=biome>=9&&biome<=11,coat=P.coat?.25:1;
+  const snow=biome>=9&&biome<=11,coat=P.coat?COAT_CHILL_RATE:1;
   if(!WSET.temp){
    // Worlds created before survival keep their original frozen-island rules.
    if(snow&&!fire){coatWear(dt);P.chill=Math.min(1,P.chill+dt*coat/45);hurtP(dt*coat*(.35+.9*P.chill),'cold')}

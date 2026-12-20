@@ -161,7 +161,7 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
    if(e.baby&&e.age<.8&&(p.k==='tree'||p.k==='palm'))continue;
    if(e.dino&&e.r>.5&&p.k==='rock'){const m2=sr+e.r*.5;if(d<m2&&d>1e-4){const nx=e.x+ax/d*(m2-d),ny=e.y+ay/d*(m2-d);if(cs(nx,ny)){e.x=nx;e.y=ny}}continue}
    if(d<m&&d>1e-4){const nx=e.x+ax/d*(m-d),ny=e.y+ay/d*(m-d);if(cs(nx,ny)){e.x=nx;e.y=ny}
-    if(e.dino&&!e.tame&&p.k==='spike'&&e.spk<=0){e.spk=.6;p.hp-=2;if(p.hp<=0)p.gone=1;damageDino(e,3,p.x,p.y,0)}
+    if(e.dino&&!e.tame&&p.k==='spike'&&e.spk<=0){e.spk=.6;p.hp-=2;if(p.hp<=0)p.gone=1;damageDino(e,SPIKE_DMG,p.x,p.y,0)}
 }}}}
 /* a big creature pushing through a tree: the tree bends away from it (in the real direction), follows it round as it
    passes, then eases back upright. p.lx/p.ly: tilt (radians) at the crown, as a horizontal direction p.lx/p.ly is the lean (top offset as a share of height) */
