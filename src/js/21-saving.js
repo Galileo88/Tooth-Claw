@@ -138,13 +138,13 @@ function svApply(sv){migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
   if(d0['=']){const cur=svPick(p,SV_PT),del=[];d={};for(const k in d0)if(k!=='='&&!svSame(d0[k],cur[k]))d[k]=d0[k];for(const k in cur)if(!(k in d0))del.push(k);if(del.length)d['-']=del}
   const mv='x'in d||'y'in d;if(mv)delProp(p);
-  for(const k in d)if(k!=='-'&&!SV_PT.has(k))p[k]=d[k];for(const k of d['-']||[])delete p[k];if(mv)addProp(p)}
+  for(const k in d)if(k!=='-'&&!SV_PT.has(k))p[k]=d[k];for(const k of d['-']||[])delete p[k];if(mv)addProp(p);if(p.taken)trackLoose(p);if(p.k==='bush'&&!p.be&&p.fib===0)delProp(p)}
  /* a tree or palm cut down before the save has long since fallen and its trunk faded: its fall was timed by the page's
     clock, which starts again with each load, so the saved time would land in the future and replay the fall backwards
     (the trunk swinging about over the stump) until it regrew. Mark the fall as over, so only the stump shows */
  for(const p of props)if(p.fT){p.fT=now-(FALL_T+LIE_T+FADE_T)-1;p.fL=1}
  /* a coconut that was falling has landed by now (the clock it fell by restarts with the page) */
- for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if('t0'in o)o.t0=now-1e3;addProp(o)}
+ for(const a of pr.add||[]){const o=Object.assign({},a);delete o.tcid;if(o.k==='bush'&&!o.be&&o.fib===0)continue;if('t0'in o)o.t0=now-1e3;addProp(o)}
  const sp=sv.P||{};Object.assign(P,charStyle({look:sv.look,...sp}));for(const k in sp)if(k!=='inv'&&k!=='slots'&&k!=='bag')P[k]=sp[k];P.feats=ftRecord(sp);if(sp.jrV==null)P.jrV=0;/* a world from before the journal rules of dg122 */
  /* Early v4 saves kept the derived armour levels and bag length, but omitted the worn slots. */
  if(!sp.worn){

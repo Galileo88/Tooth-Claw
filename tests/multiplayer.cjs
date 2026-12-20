@@ -126,14 +126,21 @@ require('./game-fixture.cjs')(`
  openBasket(basket);netGuestMsg({...grant(),record:netRec(basket)});
  assert.equal(BOX,basket);assert.ok(netBoxReady(basket));closeBag();assert.equal(NET.hc.last.op,'close');
  const sleep=[];
+ const loose=props.find(q=>q.k==='stick'&&!looseBlocked(q)&&netLookup(netRef(q))===q);
+ assert.ok(loose);loose.taken=1;trackLoose(loose);
  for(const delay of [false,true]){
   P.fullness=80;P.hydration=80;P.slp=.5;clk=phaseClk(.75);
-  netGuestMsg({t:'wake',gone:phaseClk(.962)-clk});
+  netGuestMsg({t:'wake',gone:phaseClk(.962)-clk,restored:[netRef(loose)]});
   if(delay)netSnap({clk:phaseClk(.962),day:2,ws:{...WDEF(),needs:1},d:[],pl:[],wx:{}});
-  netPlayerPre(.02);sleep.push([P.fullness,P.hydration])}
+  netPlayerPre(.02);assert.ok(P.slp>0);assert.ok(loose.taken);P.slp=SLEEP_BLACK;netPlayerPre(.02);assert.ok(!loose.taken);loose.taken=1;trackLoose(loose);sleep.push([P.fullness,P.hydration])}
  assert.deepEqual(sleep[0],sleep[1]);assert.ok(P.fullness<80&&P.hydration<80);
  NET.role='host';NET.claim=null;P.slp=.5;a.rp.slp=b.rp.slp=.5;
- clk=phaseClk(.75);netSleepCheck();assert.equal(a.out.pop().gone,NET.wakeNow.gone);
+ clk=phaseClk(.75);netSleepCheck();assert.ok(!NET.wakeNow);
+ P.slp=a.rp.slp=SLEEP_BLACK;netSleepCheck();assert.ok(!NET.wakeNow);
+ assert.ok(loose.taken);b.rp.slp=SLEEP_BLACK;
+ const originalRS=RS;RS=()=>.1;netSleepCheck();RS=originalRS;
+ const morning=a.out.pop();assert.equal(morning.gone,NET.wakeNow.gone);
+ assert.ok(morning.restored.includes(netRef(loose)));assert.ok(!loose.taken);
  const distant={k:'compy',x:P.x+65,y:P.y,nest:1,sz:1,eggs:2,cr:0,ph:0};
  nests.push(distant);a.live=1;a.out=[];netBackupTick();
  while(a.back)netBackupTick();

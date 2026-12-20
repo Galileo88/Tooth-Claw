@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=5;
+const NET_PROTOCOL=6;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -105,7 +105,8 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
+ if(m.t==='unsleep'){w.cancelSleep=true;w.rp.slp=0;w.send({t:'unsleep'});return}
+ if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(w.cancelSleep){if(!m.s.slp)w.cancelSleep=false;w.rp.slp=0}if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast(`${w.rp&&w.rp.pnm||'A friend'} left your world`);
  if(NET.bd&&NET.bd[w.pid]){const b=NET.bd[w.pid];delete NET.bd[w.pid];netBandTidy();netBandSend({k:'leave',who:w.pid,band:b})}coopSync()}
@@ -172,7 +173,8 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='pvpWear'&&NET.role==='guest'&&firstPacket(NET,m.event))wear(m.tool);
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
- else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow={gone:m.gone}}
+ else if(m.t==='unsleep'&&NET.cancelSleep===2)NET.cancelSleep=3;
+ else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow=m}
  else if(m.t==='hurt'&&NET.role==='guest'){if(P.alive)hurtP(m.a,m.c)}
  else if((m.t==='strike'||m.t==='kill')&&!firstPacket(NET,m.event))return;
  else if(m.t==='strike'&&NET.role==='guest')huntCredit(m.tool,false);
@@ -287,7 +289,7 @@ function netId(){return netPrefix+(NET.uc=(NET.uc||0)+1)}
 for(const k of['_nf','_hold'])SV_PT.add(k);
 const NDEL=new WeakSet();/* things taken off the island (kept out of the things themselves) */
 const NWR=16,netRef=p=>p._i!=null?p._i:p._n,netFpS=p=>svFp(svPick(p,SV_PT)).join(',');
-function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=0;NET.claim=null;NET.station=NET.opening=NET.occupied=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
+function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=NET.cancelSleep=0;NET.claim=null;NET.station=NET.opening=NET.occupied=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
  NET.wq={c:new Map(),g:new Set(),a:new Map()};NET.wT=0;NET.dgone=new Set();NET.sq=[];NET.srel=[];NET.meT=0;netWScan()}
 /* the island's own add/remove, watched (a move is a remove then an add: it goes as a change) */
 {const a0=addProp,d0=delProp;
@@ -317,7 +319,7 @@ function netWSet(r,c0,chg){
  if(p.k==='basket'&&NET.role==='guest'&&NET.station?.p===p)return;
  if(p.k==='basket'&&p.bx!==c.bx)delete p.box;
  svTouch(p);const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
- for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);p._nf=netFpS(p);if(BOX===p){ivPick=ivDrag=null;renderBag()}}
+ for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);trackLoose(p);p._nf=netFpS(p);if(BOX===p){ivPick=ivDrag=null;renderBag()}}
 function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);
  for(const r of m.g||[]){const p=typeof r==='number'?NET.byI[r]:NET.byN.get(r);if(p&&!NDEL.has(p)){if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();delProp(p);NET.wq.c.delete(r);NET.wq.a.delete(r)}if(typeof r==='string')NET.byN.delete(r)}}
  catch(e){logEv('net world: '+e.message)}finally{NET.ap=0}}
@@ -694,18 +696,22 @@ function netPlayerPre(dt){
  if(P.dn>0){P.dn-=dt;P.mv=false;P.dying+=dt;P.it+=dt;
   if((NET.dnTo-=dt)<=0&&P.dn>2){NET.dnTo=5;if(P.dn<DOWN_T-1)toast(`Down: ${Math.ceil(P.dn)} s left for a tribemate to reach you`)}
   if(P.dn<=0)netRealDie(P.dnc||'Bled out.');return true}
- if(P.slp>0&&(NET.role==='host'||NET.role==='guest')){P.mv=false;P.it+=dt;P.slp=Math.max(.05,P.slp-dt);
-  if(NET.wakeNow){const {gone}=NET.wakeNow;NET.wakeNow=0;NET.zz=0;P.slp=0;wakeUp(gone);return true}
+ if(P.slp>0&&(NET.role==='host'||NET.role==='guest')){P.mv=false;P.it+=dt;const black=sleepReady(dt);
+  if(NET.wakeNow&&black){const {gone,restored}=NET.wakeNow;
+   for(const id of restored||[])restoreLoose(netLookup(id));
+   NET.cancelSleep=0;NET.wakeNow=0;NET.zz=0;P.slp=0;wakeUp(gone);return true}
   if(!NET.zz){NET.zz=performance.now();NET.zzN=-1}
-  if(NET.cancelSleep){NET.cancelSleep=0;NET.zz=0;P.slp=0;fadeTo(0,.4);toast('You got up');return true}
+  // Stay black until the host resolves a cancellation racing the morning packet.
+  if(NET.cancelSleep===1&&NET.role==='guest'&&black&&NET.hc){NET.cancelSleep=2;NET.hc.send({t:'unsleep'})}
+  if(NET.cancelSleep&&NET.cancelSleep!==2&&!NET.wakeNow){NET.cancelSleep=0;NET.zz=0;P.slp=0;fadeTo(0,.4);toast('You got up');return true}
   const L=[P,...netOthers()].filter(p=>p.alive),n=L.filter(p=>p.slp>0).length;
   if(n!==NET.zzN){NET.zzN=n;toast(`Asleep: the night passes when everyone is sleeping (${n} of ${L.length}). Press a key or tap to get up`)}
   return true}
  NET.zz=0;return false}
-for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(NET.zz&&P&&P.slp>0&&performance.now()-NET.zz>1500)NET.cancelSleep=1},true);
+for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(!NET.cancelSleep&&NET.zz&&P&&P.slp>0&&performance.now()-NET.zz>1500)NET.cancelSleep=1},true);
 /* the host: everyone living asleep -> morning for all */
-function netSleepCheck(){if(NET.role!=='host'||!(P.slp>0)||!P.alive)return;const L=[P,...PL.slice(1)].filter(p=>p.alive);if(!L.every(p=>p.slp>0))return;
- if(NET.wakeNow)return;const gone=Math.max(0,phaseClk(.962)-clk);NET.wakeNow={gone};for(const w of NET.conns)if(w.rp)w.send({t:'wake',gone})}
+function netSleepCheck(){if(NET.role!=='host'||!(P.slp>0)||!P.alive)return;const L=[P,...PL.slice(1)].filter(p=>p.alive);if(!L.every(p=>p.slp===SLEEP_BLACK)||NET.cancelSleep)return;
+ if(NET.wakeNow)return;const gone=Math.max(0,phaseClk(.962)-clk);const restored=gone>0?replenishLoose():[];NET.wakeNow={gone};for(const w of NET.conns)if(w.rp)w.send({t:'wake',gone,restored})}
 /* reviving: stand by a downed tribemate */
 function netReviveTick(dt){if(!P.alive||P.dn>0){NET.rvT={};return}NET.rvT=NET.rvT||{};
  for(const p of bandMates()){const k=p.pid;if(!(p.dn>0)||Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)>1.7){delete NET.rvT[k];continue}

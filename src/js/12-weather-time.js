@@ -102,14 +102,13 @@ function menuStationTick(dt){
  rackTick(dt);dryTick(dt);
  for(const f of fires)if(f.k==='fire'&&f.fuel>0)tickFireFuel(f,dt)}
 function world(dt){
- /* shaking, bending and leaning only show near you; regrowth, berries and coconuts tick a slice of the island a frame,
+ /* shaking, bending and leaning only show near you; regrowth and coconuts tick a slice of the island a frame,
     each prop given the time since its last turn */
  for(const p of near(P.x,P.y).p){if(p.fT&&!p.fL&&now-p.fT>=FALL_T)treeLand(p);if(p.sh>0)p.sh-=dt;if(p.bend>0)p.bend-=dt*1.4;if(p.lp>0||p.lx||p.ly)leanStep(p,dt)}
  /* (at most 2500 a frame: an XL world has ~466,000 props, so a pass round it takes about 3 s rather than half a second;
     each prop counts the time since its last turn, so nothing comes out short) */
  PTT+=dt;{const n=props.length,m=Math.min(n,48+(n>>5),2500);for(let c=0;c<m;c++){if(PRI>=n)PRI=0;const p=props[PRI++],e=PTT-(p.lt??PTT);p.lt=PTT;if(!(e>0))continue;
   if(p.rg>0){p.rg-=e;if(p.rg<=0){if(Math.hypot(p.x-P.x,p.y-P.y)<1.2)p.rg=3;else regrow(p)}}
-  if(p.k==='bush'&&p.be<4&&(p.bt=(p.bt||0)+e)>20){svTouch(p);p.be++;p.bt=0}   if(p.k==='bush'&&(p.fib??3)<3&&(p.ft2=(p.ft2||0)+e)>40){svTouch(p);p.fib=(p.fib??3)+1;p.ft2=0}
   if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){svTouch(p);p.co++;p.ct=0}}}
  /* the volcano: a great plume of smoke rising out of the crater, spreading as it climbs and leaning with the wind, far
     above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so

@@ -45,7 +45,7 @@ const JRE=[];
  ['anc','Ancient tree','A giant of the warmer forests. Its hard wood wears out axes fast!',['anc'],'alog,wood'],
  ['dead','Dead tree','A bare, grey tree. It still gives good wood.',['dead'],'log,wood,tseed'],
  ['spine','Snow pine','A pine tree that grows in the snow.',['spine'],'log,wood,tseed'],
- ['bush','Berry bush','Pick its berries. Cut it with a sickle to get even more.',['bush'],'berry,fiber,bseed'],
+ ['bush','Berry bush','Pick berries, then strip the fiber. A sickle cuts it all at once. Each cleared bush has a 25% chance to drop a seed.',['bush'],'berry,fiber,bseed'],
  ['tall','Tall grass','Long grass you can cut for fiber. Animals hide in it, and so can you!',null,'fiber'],
  ['wheat','Wheat','Plant wheat seeds in dug-up ground. When it grows, cut it for grain.',null,'grain,wseed'],
  ['reed','Reeds','Tall plants that grow in swamps.',null,''],['cattail','Cattails','Plants that grow at the edge of lakes and ponds.',null,''],
@@ -352,8 +352,42 @@ const JPIC=(()=>{const T={};
   cut(()=>{l([[36,30],[40,58],[69,70],[98,58],[102,30]],3.4);e(69,72,6,6)});e(69,72,3.2,3.2);cut(()=>{for(let k=0;k<6;k++){const u=k/5;l([[36+u*3,74+u*12],[38+u*3,76+u*12]],1.4);l([[102-u*3,74+u*12],[100-u*3,76+u*12]],1.4)}})});
  D('f_heal',({c,l,e,cut})=>{c([[28,58],[46,40],[92,38],[112,54],[100,74],[60,78],[34,72]]);cut(()=>{l([[40,58],[100,52]],1.6);l([[70,40],[72,76]],1.6)});for(const[x,y]of[[50,30],[64,26],[80,28]])e(x,y,5,5);l([[70,30],[72,14]],2);l([[72,18],[84,10]],2)});
  D('m_rock',({p,cut,l})=>{p([[26,90],[32,62],[50,44],[78,38],[102,50],[112,72],[108,90]]);cut(()=>{l([[60,46],[66,62],[60,76]],1.8);l([[66,62],[86,66]],1.6);l([[92,52],[96,70]],1.6)})});
- /* the iron things: drawn like their bone ones */
- for(const[a,b]of[['t_iclub','t_bclub'],['t_iknife','t_bknife'],['t_iaxe','t_baxe'],['t_ipick','t_bpick'],['t_ispear','t_bspear'],['t_iarrow','t_barrow'],['g_iarmor','g_barmor'],['g_ihelm','g_skull']])if(T[b])T[a]=T[b];
+ /* Keep the iron breastplate solid so it reads apart from bone ribs at grid size. */
+ D('g_iarmor',({p,l,e,cut})=>{
+  p([[41,22],[54,16],[59,25],[79,25],[84,16],[97,22],[91,43],[100,53],[94,79],[69,94],[44,79],[38,53],[47,43]]);
+  for(const s of[-1,1])p([[69+s*33,16],[69+s*48,22],[69+s*56,42],[69+s*38,48],[69+s*27,38]]);
+  cut(()=>{
+   l([[49,35],[69,47],[89,35]],3.6);
+   l([[43,66],[69,79],[95,66]],3.8);
+   for(const s of[-1,1])e(69+s*20,54,3,3)})});
+ /* Broad forged edges and open cuts stay readable in the small Journal grid. */
+ D('g_ihelm',({p,c,e,l,cut})=>{
+  c([[25,61],[31,33],[57,18],[69,6],[81,18],[107,33],[113,61]]);
+  p([[24,48],[114,48],[114,62],[104,62],[101,82],[88,90],[88,62],[75,62],[73,79],[65,79],[63,62],[50,62],[50,90],[37,82],[34,62],[24,62]]);
+  cut(()=>{l([[28,46],[69,43],[110,46]],3);l([[69,21],[69,42]],3);
+   for(const x of[39,69,99])e(x,55,3,3)})});
+ D('t_iclub',({t,e,l,cut})=>{
+  t(33,85,83,35,7,5);e(32,86,8,8);e(88,31,20,19);
+  for(const [x,y] of [[69,29],[88,12],[107,31],[90,50]])e(x,y,6,6);
+  cut(()=>{l([[74,32],[88,45]],2.5);l([[86,17],[102,33]],2.5)})});
+ D('t_iknife',({t,p,l,cut})=>{
+  t(31,82,56,61,8,6);t(44,50,67,74,4,4);
+  p([[49,55],[91,15],[119,10],[99,43],[65,68]]);
+  cut(()=>l([[67,55],[94,33],[109,18]],2.4))});
+ D('t_iaxe',({t,p,l,cut})=>{
+  t(37,89,79,15,7,5);p([[52,18],[60,6],[86,21],[111,25],[119,43],[111,64],[92,75],[91,52],[73,38],[59,34]]);
+  cut(()=>{l([[102,29],[107,43],[101,61]],2.4);l([[72,22],[67,32]],2.4)})});
+ D('t_ipick',({t,p,l,cut})=>{
+  t(55,90,70,21,7,5);p([[12,23],[39,12],[69,14],[103,24],[127,53],[98,38],[70,32],[38,30],[15,43]]);
+  cut(()=>l([[63,21],[75,24]],3))});
+ D('t_ispear',({t,p,l,cut})=>{
+  t(16,89,86,36,4,4);p([[65,38],[86,15],[126,5],[102,38],[75,51]]);
+  cut(()=>l([[81,38],[111,15]],2.3))});
+ D('t_iarrow',({l,p})=>{
+  for(const [x,y] of [[18,70],[39,88]]){
+   l([[x,y],[x+65,y-47]],3);
+   p([[x+46,y-48],[x+82,y-64],[x+61,y-28],[x+60,y-44]]);
+   p([[x-7,y+4],[x-5,y-8],[x+13,y-13],[x+8,y+4],[x-5,y+10]])}});
  /* ---- the story stones (dg272): tall paintings, 100 wide by 140 high (jrMask fits them so). Fronts (st_N) tell
     what happened at each place; backs (sb_N) show where the next stone stands, always with the little stone in it.
     SP gives a painting the brush (k) and put(): any other painting, centred at (x, y), scaled, maybe mirrored ---- */
