@@ -263,7 +263,8 @@ function recipePanel(r,hand){
  const description=hand?'':benchDetails(r,repair);
  const help=ready?'Ready to craft':hint||'Select a recipe';
  return inputs+previewArrow+previewIcon(RICO[r.id]||r.id,r.out)+actionButtons('Craft',ready,max)+
-  (hand?'':'<div class="benchInfo" aria-live="polite">'+description+stationStatus(help)+'</div>'+repair)}
+  (hand?'':'<div class="benchInfo" aria-live="polite"><span class="benchName">'+r.n+'</span>'+
+   description+(repair?'':stationStatus(help))+'</div>'+(repair?stationStatus(help)+repair:''))}
 function confirmBatch(all=false){
  if(state==='craft'&&craftMode==='furnace')return;
  if(isRackMode())return;

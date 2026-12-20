@@ -117,7 +117,7 @@ require('./game-fixture.cjs')(`
  assert.ok(!hotbar().includes('class="hs on'));
  craftSlot(src('wood'));checkPick();craftSlot(src('wood'));
  assert.ok(!($('cDet').innerHTML.includes('pattern')));cTab=RCAT.findIndex(t=>t[0]==='supplies');craftPick('shaped');
- assert.match($('cDet').innerHTML,/Used for <b>Bone gear</);
+ assert.match($('cDet').innerHTML,/class="benchName">Shaped bone<.*Used for <b>Bone gear</);
  assert.ok($('cDet').innerHTML.includes('Ready to craft'));
  assert.deepEqual(trayCounts(),{bone:2});assert.equal(P.inv.bone,8);
  assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,4);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',3);assert.equal(ingredients[3].k,'bone');confirmBatch(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
