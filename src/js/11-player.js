@@ -612,6 +612,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(drops.length>DROP_MAX){let n=drops.length-DROP_MAX;for(const o of drops){if(n<=0)break;if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)>15){o.got=2;n--}}}
  /* what interact would do here; the on-screen reminder only shows after a short pause */
  P.stillT=P.mv?0:(P.stillT||0)+dt;P.iT=state==='play'&&!P.climb&&!P.fall?iTarget():null;/* no prompts on a vine or in a fall */
+ if(P.iT&&stationOwner(P.iT.p)){P.iT.label='In use';P.iT.hint='';}
  eatTick(dt);
  if(P.grab>0){const u=1-P.grab/GRAB_T;if(!P.grabDone&&u>=.42){P.grabDone=1;if(P.grabFn)P.grabFn()}P.grab=Math.max(0,P.grab-dt)}
  if(P.shk>0&&P.shkP){const p=P.shkP,dx=p.x-P.x,dy=p.y-P.y,dq=Math.hypot(dx,dy)||1,w=Math.sin((SHK_T-P.shk)*1.75*TAU)*.32*Math.min(1,P.shk*4);p.lp=.12;p.ltx=dx/dq*w;p.lty=dy/dq*w}

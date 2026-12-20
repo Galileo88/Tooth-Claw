@@ -2,22 +2,33 @@ require('./game-fixture.cjs')(`
 {
  state='play';dayN=1;clk=60;dinos=[];nests=[];carcs=[];drops=[];texts=[];parts=[];svBase();
  drawPort=()=>{};
- for(const k of [...MATS,...HB_ALL])ICO[k]={u:'',w:8,h:8};
+ for(const k of [...MATS,...HB_ALL])ICO[k]={u:k,w:8,h:8};
  const prop=k=>addProp({x:P.x+.4,y:P.y,k,sh:0,v:0,rg:0});
  const src=k=>({dataset:P.slots.includes(k)?{iv:'hb',i:P.slots.indexOf(k)}:{iv:'bag',i:P.bag.indexOf(k)}});
  const put=(k,i,mode="all")=>{if(state==='bag')bagTap(src(k));else craftSlot(src(k));tapIngredient(i,mode)};
  Object.assign(P.inv,{wood:15,stone:12,raw:12,miron:20,alog:5,log:5,bone:8});updInv();
  state='craft';craftMode='bench';
- for(const id of Object.keys(toolPlans)){
-  const r=REC.find(t=>t.id===id);
-  assert.ok(r,id);
-  for(const plan of toolLayouts(r,3)){
-   resetTray();
-   plan.forEach((c,i)=>{if(c){assert.ok(c.n>0,id);ingredients[i]={k:c.k,n:c.n*2}}});
-
-   assert.equal(trayLimit(r),2,id);
-   useTray(trayCost(r,1),toolLayout(r),1);assert.equal(trayLimit(r),1,id);assert.deepEqual(trayCounts(),r.c,id);
-   useTray(trayCost(r,1),toolLayout(r),1);assert.ok(!ingredients.some(Boolean),id)}}
+ const original=P;
+ P=mkP();
+ for(const r of REC){
+  if(stOf(r)==='furnace')continue;
+  cSel=r.id;P.known[r.id]=1;
+  Object.assign(P.inv,r.c);P.flaskW=r.c.water||0;
+  prefillRecipe();
+  assert.equal(trayLimit(r),1,r.id);
+  assert.equal(ingredients.filter(Boolean).length,Object.keys(r.c).length,r.id);
+  if(r.id==='gcanoe'){
+   P.inv.alog--;P.inv.log=30;prefillRecipe();
+   assert.ok(!ingredients.some(Boolean),'ordinary logs cannot replace ancient-only costs')}}
+ P=original;cSel=null;
+ for(const r of REC){
+  resetTray();
+  const entries=Object.entries(r.c).reverse();
+  assert.ok(entries.length<=traySize(r)&&traySize(r)<=4,r.id);
+  if(stOf(r)==='fire'||stOf(r)==='hand')assert.equal(traySize(r),2);
+  entries.forEach(([k,n],i)=>ingredients[i]=k==='alog'?{k:'log',n,anc:n}:{k,n});
+  assert.equal(trayLimit(r),1,r.id);
+  useTray(trayCost(r,1));assert.ok(!ingredients.some(Boolean),r.id)}
  resetTray();state='play';
  const equipped=P.sel;
  const hotbar=()=>$('hotbar').innerHTML;
@@ -31,18 +42,25 @@ require('./game-fixture.cjs')(`
   assert.ok(!hotbar().includes('class="hs pk"'))};
  checkEquipped();
  openBag();hcSel='axe';renderBag();
- bagTap(src('stone'));checkPick();bagTap(src('stone'));
+ bagTap(src('stone'));checkPick();bagTap(src('wood'));checkPick();
+ assert.equal(ivGet(ivPick.w,ivPick.v),'wood');bagTap(src('wood'));
+ assert.ok($('mCraft').innerHTML.includes('data-clear-tray="1" aria-label="Clear unused ingredients" disabled'));
  assert.ok($('mCraft').innerHTML.includes('ghost'));assert.ok(!ingredients.some(Boolean));
  const axe=REC.find(r=>r.id==='axe');
- assert.equal(($('mCraft').innerHTML.match(/data-ingredient=/g)||[]).length,4);
+ assert.equal(($('mCraft').innerHTML.match(/data-ingredient=/g)||[]).length,2);
  assert.ok($('mCraft').innerHTML.includes('data-result'));
- bagTap(src('stone'));distributeTray(ivPick,[0,1,0],'all');
- assert.deepEqual(ingredients.slice(0,2).map(e=>e.n),[6,6]);
- resetTray();bagTap(src('stone'));distributeTray(ivPick,[0,1,1,2]);
- assert.ok(ivPick.carry);tapIngredient(3);assert.equal(trayCounts().stone,4);
- resetTray();putTray('stone',0);putTray('wood',1);
- assert.equal(trayLimit(axe),0,'reject wrong pattern');resetTray();hcSel='axe';
- putTray('stone',0,{},8);putTray('stone',1,{},4);put('wood',2);assert.equal(trayLimit(REC.find(r=>r.id==='axe')),4);
+ bagTap(src('stone'));tapIngredient(0);tapIngredient(0);tapIngredient(0);
+ assert.equal(trayCounts().stone,3);
+ tapIngredient(1);assert.equal(ivPick.w,'ingredient');assert.equal(trayCounts().stone,3);
+ bagTap(src('wood'));tapIngredient(1);tapIngredient(1);
+ assert.equal(trayLimit(axe),1,'reversed ingredient order');
+ hcTap({dataset:{hc:'club'}});assert.deepEqual(trayCounts(),{wood:4});assert.equal(P.inv.stone,12);
+ hcTap({dataset:{hc:'axe'}});assert.deepEqual(trayCounts(),axe.c);
+ clearTray();hcTap({dataset:{hc:'axe'}});assert.deepEqual(trayCounts(),axe.c);
+ P.inv.log=1;hcTap({dataset:{hc:'fire'}});assert.deepEqual(trayCounts(),{stone:6,log:1,alog:2});
+ P.inv.log=5;P.inv.stone=2;hcTap({dataset:{hc:'axe'}});
+ assert.ok(!ingredients.some(Boolean));assert.ok($('bagCraftTitle').textContent==='Missing materials');
+ P.inv.stone=12;updInv();
  const output={dataset:{result:'1'},classList:{add(){},remove(){}},isConnected:true};
  const schedule=setTimeout;let hold;
  setTimeout=(fn,ms)=>{if(ms===500)hold=fn};
@@ -50,17 +68,23 @@ require('./game-fixture.cjs')(`
  const cell={...output,dataset:{ingredient:'0'}};
  hcTap(cell);assert.equal(ingredients[0].n,1);
  beginResult(cell,3);hold();hcTap(cell);assert.equal(ingredients[0].n,15,'hold fills once');
- beginResult(cell,4);endResult(4);hcTap(cell);assert.equal(ingredients[0].n,14,'tap removes one');
- beginResult(cell,5);hold();hcTap(cell);assert.equal(ingredients[0],null,'hold clears once');
+ beginResult(cell,4);endResult(4);hcTap(cell);assert.equal(ingredients[0].n,15,'tapping never withdraws');
+ beginResult(cell,5);hold();hcTap(cell);assert.equal(ingredients[0].n,15);
+ hcTap({dataset:{clearTray:'1'}});assert.equal(ingredients[0],null);assert.equal(P.inv.wood,15);
+ assert.equal(hcSel,'axe');assert.equal(ivPick,null);
  tapIngredient(0);
  const item={...output,dataset:src('wood').dataset};
  beginResult(item,6);endResult(6,true);assert.equal(ingredients[0].n,1);
  resetTray();tapIngredient(0);beginResult(item,7);hold();endResult(7,true);
  assert.equal(ingredients[0].n,15,'slot first, hold item');
- resetTray();hcSel='axe';putTray('stone',0,{},8);putTray('stone',1,{},4);put('wood',2);
- beginResult(output,1);endResult(1);hold();assert.ok(!P.axe,'cancelled hold');
- hcTap(output);assert.equal(P.axe,1);assert.equal(P.inv.wood,12);assert.equal(ingredients[0].n,6);
- beginResult(output,2);hold();hcTap(output);setTimeout=schedule;assert.equal(P.axe,4);assert.equal(P.inv.stone,0);assert.equal(P.inv.wood,3);
+ resetTray();hcSel='axe';put('stone',0);put('wood',1);
+ assert.ok(!isTrayControl(output),'holding confirm cannot increase quantity');
+ hcTap(output);assert.equal(P.axe,1);assert.equal(P.inv.wood,12);assert.equal(ingredients[0].n,9);
+ const plus={...output,dataset:{step:'1'}},minus={...output,dataset:{step:'-1'}};
+ beginResult(plus,2);hold();hcTap(plus);assert.equal(batchCount,3);assert.equal(P.axe,1);
+ beginResult(minus,3);hold();hcTap(minus);assert.equal(batchCount,1);
+ hcTap({dataset:{step:'1'}});assert.equal(batchCount,2);assert.deepEqual(trayCounts(),{wood:6,stone:6});
+ hcTap({dataset:{step:'1'}});hcTap(output);setTimeout=schedule;assert.equal(P.axe,4);assert.equal(P.inv.stone,0);assert.equal(P.inv.wood,3);
  closeBag();checkEquipped();assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.wood,3);
  openBag();const empty=P.bag.indexOf(null);
  for(let i=0;i<2;i++){bagTap(src('wood'));bagTap({dataset:{iv:'bag',i:empty}},'one')}
@@ -75,33 +99,42 @@ require('./game-fixture.cjs')(`
  prop('bench');openCraft();
  assert.ok(!hotbar().includes('class="hs on'));
  craftSlot(src('wood'));checkPick();craftSlot(src('wood'));
- assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,9);cTab=RCAT.findIndex(t=>t[0]==='supplies');craftPick('shaped');
- put('bone',3);bulkCraft(true);assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
+ assert.ok(!($('cDet').innerHTML.includes('pattern')));cTab=RCAT.findIndex(t=>t[0]==='supplies');craftPick('shaped');
+ assert.deepEqual(trayCounts(),{bone:2});assert.equal(P.inv.bone,8);
+ assert.equal(($('cDet').innerHTML.match(/data-ingredient=/g)||[]).length,2);put('bone',1);clearTray();assert.equal(P.inv.bone,8);assert.equal(cSel,'shaped');put('bone',1);adjustBatch(1,true);confirmBatch();assert.equal(P.inv.shaped,4);assert.equal(P.inv.bone,0);closeCraft();checkEquipped();
  const fire=prop('fire');fire.fuel=100;openCraft('fire',fire);put('raw',1);
- bulkCraft(false);assert.equal(ingredients[1].n,11);bulkCraft(true);assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
+ confirmBatch();assert.equal(ingredients[1].n,11);adjustBatch(1,true);confirmBatch();assert.equal(fire.ck.length,12);assert.equal(P.inv.raw,0);
  closeCraft();
- const f=prop('furnace');stationTap(f);put('miron',0);put('alog',1);
+ const f=prop('furnace');stationTap(f);craftSlot(src('miron'));adjustBatch(1,true);assert.equal(batchCount,10);
+ confirmBatch();assert.ok(!f.smeltT,'must choose fuel');
+ craftSlot(src('alog'));assert.ok(!f.smeltT);assert.equal(P.inv.miron,20);
+ clearTray();assert.equal(P.inv.alog,5);assert.ok(!forgeBusy(f));
+ tapIngredient(2);adjustBatch(1,true);assert.equal(batchCount,10);confirmBatch();
+ assert.ok($('cDet').innerHTML.includes('No ingots ready'));
+ assert.ok(hsIcon('ingot')&&!$('cDet').innerHTML.includes(hsIcon('ingot')));
+ const sig=fireSig(f);forgeTick(f,1);assert.equal(fireSig(f),sig);f.smeltT=45;
  assert.ok(!$('cDet').innerHTML.includes('data-smelt'));assert.equal(f.ore,18);assert.equal(f.alogs,4);assert.equal(forgeQueued(f),10);assert.equal(f.smeltT,45);closeCraft();rackTick(47);
  const saved=svMake().props.add.find(p=>p.k==='furnace');
  assert.equal(saved.ready,1);assert.equal(forgeQueued(saved),9);assert.equal(saved.smeltT,43);
  rackTick(403);assert.equal(f.ready,10);assert.equal(forgeFuel(f),0);assert.equal(f.ore,0);
- stationTap(f);forgeAction('ingot','ingot',10);assert.equal(P.inv.ingot,10);assert.ok(!forgeBusy(f));
+ stationTap(f);assert.ok($('cDet').innerHTML.includes('Collect 10 ingots'));assert.ok($('cDet').innerHTML.includes(hsIcon('ingot')));forgeAction('ingot','ingot',10);assert.equal(P.inv.ingot,10);assert.ok(!forgeBusy(f));
  Object.assign(f,{ready:30,ore:4,logs:1});
  forgeTick(f,90);assert.equal(f.ore,4);forgeAction('ingot','ingot',30);forgeTick(f,90);
  assert.equal(f.ready,1);assert.equal(forgeQueued(f),1);assert.equal(forgeStatus(f),'Add fuel');
- put('log',1,'one');forgeTick(f,45);assert.equal(f.ready,2);assert.equal(forgeQueued(f),0);
+ stationPick('log');confirmBatch();forgeTick(f,45);assert.equal(f.ready,2);assert.equal(forgeQueued(f),0);
  closeCraft();P=mkP();P.known.arrow=1;
  Object.assign(P.inv,{stone:30,wood:30,arrow:26,fiber:20*STACK});updInv();
- openBag();hcSel='arrow';put('stone',1);put('wood',2);
+ openBag();hcSel='arrow';put('stone',1);put('wood',0);
  assert.equal(room('arrow'),4);
- bulkCraft(true);assert.equal(P.inv.arrow,86,'using both full stacks frees space');
+ adjustBatch(1,true);assert.equal(batchCount,15);assert.ok($('mCraft').innerHTML.includes('Craft &times;60'));
+ confirmBatch();assert.equal(P.inv.arrow,86,'using both full stacks frees space');
  closeBag();P=mkP();P.known.arrow=1;
  Object.assign(P.inv,{stone:29,wood:29,arrow:26,fiber:20*STACK});updInv();
- openBag();hcSel='arrow';put('stone',1);put('wood',2);
- bulkCraft(true);assert.equal(P.inv.arrow,30,'stop at partial stack capacity');
- assert.equal(ingredients[1].n,27);closeBag();assert.equal(P.inv.wood,27);
+ openBag();hcSel='arrow';put('stone',1);put('wood',0);
+ adjustBatch(1,true);confirmBatch();assert.equal(P.inv.arrow,30,'stop at partial stack capacity');
+ assert.equal(batchCount,1);closeBag();assert.equal(P.inv.wood,27);
  P.inv.fiber-=STACK;updInv();fire.dn=['meat','cfish','meat'];fireTake(fire);
  assert.deepEqual(fire.dn,['cfish']);assert.equal(P.inv.meat,2);
- console.log('PASS patterns, hold and tap, split/merge, basket, Bag and bench batches, cooking, 10 ingots, saved timers and output limits');
+ console.log('PASS shapeless recipes, hold and tap, split/merge, basket, Bag and bench batches, cooking, 10 ingots, saved timers and output limits');
 }
 `);

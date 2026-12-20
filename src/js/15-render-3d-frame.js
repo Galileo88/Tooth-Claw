@@ -603,7 +603,7 @@ function render3D(dt){rdt=dt;
    /* keep it off the player: anchored 10px above the thing, but never lower than just over the player's head (the player
       stands about 30px tall), and when the thing is right beside the player it goes over the head */
    Y-=10;{const[PX,PY]=prj(P.x,P.y,gz(P.x,P.y)),top=PY-(P.jz||0)-33;if(lt===P||(Math.abs(X-PX)<26&&Y>top))Y=Math.min(Y,top),X=lt===P?PX:X}
-   const key=inMode==='pad'?'X':'F',txt=`<b>${key}</b> ${it.label}`+(it.hint?` <span class="ph">· ${it.hint}</span>`:'')+(hp?`<i class="hbar" style="width:${Math.round(hp*20)*5}%"></i>`:'');
+   const key=inMode==='pad'?'X':'F',txt=`<b>${key}</b> ${it.label==='In use'?'<i class="useLock"></i>':''}${it.label}`+(it.hint?` <span class="ph">· ${it.hint}</span>`:'')+(hp?`<i class="hbar" style="width:${Math.round(hp*20)*5}%"></i>`:'');
    if(hudC.pk!==txt){el.innerHTML=txt;hudC.pk=txt}el.style.left=((X*S-offX)/DPR).toFixed(1)+'px';el.style.top=((Y*S-offY)/DPR).toFixed(1)+'px'}
   if(hudC.pkOn!==!!lt){hudC.pkOn=!!lt;el.classList.toggle('on',!!lt)}}
  if(DBG.on&&state!=='title')drawDbg(c,offX,offY);

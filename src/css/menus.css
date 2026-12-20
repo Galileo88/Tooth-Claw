@@ -130,10 +130,10 @@ body:not(.touch) #options .tonly{display:none}
    size everywhere (--s: 54px on desktop, 40px on sideways phones, smaller only if the screen is too short or narrow),columns on one row grid,every panel 5 rows tall so the pouch row never resizes it,the close button alone in the
    panel's top-right corner (as far from the top edge as from the side),no panel titles ===== */
 #bag.ov,#craft.ov{--g:6px;--G:22px;--hh:42px;--cb:30px;--s:clamp(34px,calc((100dvh - 250px) / 5),54px);padding:12px 12px calc(max(12px,env(safe-area-inset-bottom)) + 84px)!important}
-#bag.ov{--s:min(clamp(34px,calc((100dvh - 250px) / 5),54px),calc((100vw - 230px) / 11))}
+#bag.ov{--s:min(clamp(34px,calc((100dvh - 250px) / 5),54px),calc((100vw - 230px) / 12))}
 #craft.ov{--s:min(clamp(34px,calc((100dvh - 250px) / 5),54px),calc((100vw - 250px) / 14))}
 @media(max-height:520px){#bag.ov,#craft.ov{--g:4px;--G:14px;--hh:32px;--cb:24px;--s:clamp(26px,calc((100dvh - 190px) / 5),40px);padding:max(6px,env(safe-area-inset-top)) 10px calc(max(2px,env(safe-area-inset-bottom)) + 82px)!important}
- #bag.ov{--s:min(clamp(26px,calc((100dvh - 190px) / 5),40px),calc((100vw - 170px) / 11))}#craft.ov{--s:min(clamp(26px,calc((100dvh - 190px) / 5),40px),calc((100vw - 190px) / 14))}}
+ #bag.ov{--s:min(clamp(26px,calc((100dvh - 190px) / 5),40px),calc((100vw - 170px) / 12))}#craft.ov{--s:min(clamp(26px,calc((100dvh - 190px) / 5),40px),calc((100vw - 190px) / 14))}}
 #bag.ov .box.pn.mn,#craft.ov .box.pn.mn{position:relative;width:auto;max-width:none;overflow:visible;padding:16px!important;border-top-width:8px;border-right-width:8px}
 @media(max-height:520px){#bag.ov .box.pn.mn,#craft.ov .box.pn.mn{padding:8px 16px 16px!important}}
 .mn [hidden]{display:none!important}
@@ -183,19 +183,29 @@ body:not(.touch) #options .tonly{display:none}
 /* Keep locked artwork black even when unselected slots brighten their contents. */
 #bag #mCraft .hs.locked>img,#craft #cRec .hs.locked>img,#craft #cDet .mealChoices .hs.locked>img{filter:brightness(0);opacity:.65}
 .mn .hs.locked i{position:absolute;right:9%;bottom:10%;background:#e5c18a;width:24%;height:20%;box-shadow:0 1px #231609}
-.mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
+.useLock{position:relative;display:inline-block;background:#e5c18a;width:.55em;height:.48em;box-shadow:0 1px #231609;margin-right:.22em;pointer-events:none}
+.useLock:before,.mn .hs.locked i:before{content:'';position:absolute;bottom:80%;left:12%;width:76%;height:100%;box-sizing:border-box;border:2px solid #e5c18a;border-bottom:0;border-radius:60% 60% 0 0}
 .mn .bc .repair{grid-area:5/1/6/-1;font-size:clamp(11px,2.7vh,16px);padding:0 3px;min-height:0;height:var(--s)}
-.mn .batch{display:flex;gap:var(--g);align-items:stretch}
-.mn .batch .sq{min-height:0;min-width:0;flex:1;padding:0 1px;height:auto;font-size:clamp(11px,calc(var(--s)*.34),16px);line-height:1.05;letter-spacing:0}
-.mn .batch .sq:disabled{opacity:.48}
-.mn .bc .trayHint{grid-area:4/1/5/-1;text-align:center}
+.mn .amount{display:grid;grid-template-columns:var(--s) minmax(0,1fr) var(--s);align-items:stretch;gap:var(--g);grid-area:3/1/4/-1}
+.mn .amount output{display:grid;place-items:center;background:#241e18;box-shadow:inset 0 2px 3px #100c09;color:#ffe9be;font-size:calc(var(--s)*.48)}
+.mn .amount .sq,.mn .commit,.mn .clearTray{min-width:0;min-height:0;padding:0;height:var(--s);font-size:clamp(11px,calc(var(--s)*.36),18px);letter-spacing:0;line-height:1;touch-action:none}
+.mn .amount .sq,#craft.fire .amount .sq{font-size:calc(var(--s)*.6)}
+.mn .amount .holding{filter:brightness(1.4)}
+.mn .amount button:disabled,.mn .commit:disabled,.mn .clearTray:disabled{opacity:.5}
+.mn .commit:enabled{color:#ffdc88;outline:2px solid #d4913b;outline-offset:-2px}
+.mn .clearTray{grid-area:4/1/5/3}
+.mn .commit{grid-area:4/3/5/-1}
+.mn .bc .trayHint{grid-area:5/1/6/-1;text-align:center}
 .mn .trayHint{font-size:clamp(10px,calc(var(--s)*.32),16px);line-height:1.08;align-self:center;color:#eadfc7}
-.mn .workGrid{display:grid;gap:var(--g);grid-template-columns:repeat(2,var(--s));grid-auto-rows:var(--s);grid-area:1/1/3/3}
-.mn .bc .workGrid{grid-template-columns:repeat(3,var(--s));grid-area:1/1/4/4}
-.mn #mCraft .trayHint{grid-area:2/3/3/5;text-align:center}
-.mn #mCraft .workGrid+.trayHint{grid-row:1/3}
+.mn .workGrid{display:grid;gap:var(--g);grid-template-columns:repeat(2,var(--s));grid-auto-rows:var(--s);grid-area:1/1/2/3}
+.mn .bc .workGrid{place-self:center;grid-area:1/1/3/4}
+.mn #mCraft .clearTray{grid-area:1/4/2/6}
+.mn #mCraft .commit{grid-area:2/4/3/6}
+.mn #mCraft .amount{grid-area:2/1/3/4}
+.mn #mCraft .trayHint{grid-area:1/3/3/6;text-align:center}
 .mn .traySlot.wrong{outline:2px solid #e26448;outline-offset:-2px}
-.mn #mCraft .res{grid-area:1/3/2/5;justify-self:center}
+.mn .hs.traySlot.wrong .n{color:#ff9077}
+.mn .preview{pointer-events:none}
 .mn .res.ok{touch-action:none;outline:2px solid #edb35f;outline-offset:-2px}
 .mn .traySlot.dov{outline:2px solid #ffd25e;outline-offset:-2px}
 .mn .res.holding,.mn [data-ingredient].holding{filter:brightness(1.35)}
@@ -207,18 +217,18 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .forge .dish>.hs img{max-height:66%;max-width:66%}
 #craft.fire .forge .burning>img{animation:forgeLight .6s steps(3) infinite alternate}
 @keyframes forgeLight{to{filter:brightness(1.4) drop-shadow(0 0 4px #ed8528)}}
-.mn .kg{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
-.mn #mCraft .rg{grid-area:3/1/6/5;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
+.mn .kg{display:grid;grid-template-columns:repeat(5,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
+.mn #mCraft .rg{grid-area:3/1/6/6;justify-self:center;display:grid;grid-template-columns:repeat(4,var(--s));grid-auto-rows:var(--s);gap:var(--g)}
 /* Bench recipes occupy four rows above the tabs. The work grid has its result on the right. */
 .mn .rcg{display:grid;grid-template-columns:repeat(6,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g)}
 .mn .tab{grid-row:5;grid-column:span 2;height:var(--s);min-height:0;padding:0;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .mn .tab.on{color:#ffd25e}
 @media(max-height:520px){.mn .tab{font-size:12px}}
 .mn .bc{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(5,var(--s));gap:var(--g);align-items:center}
-.mn .bc .res{grid-area:2/4/3/5}
+.mn .bc .preview{grid-area:1/4/3/5}
 /* Campfire: the middle column previews a single portion, the last manages the fire. */
 #craft.fire #cRecCol,#craft.rackMode #cRecCol{display:none}
-#craft.rackMode #cDet{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g);align-items:center;width:calc(4*var(--s) + 3*var(--g));text-align:center;font-size:clamp(11px,calc(var(--s)*.38),17px);color:#eadfc7}
+#craft.rackMode .hearth img{max-height:var(--s);max-width:var(--s);image-rendering:pixelated}
 #craft.rackMode .hooks{display:grid;grid-row:1/3;grid-template-columns:repeat(3,var(--s));gap:var(--g);justify-content:center}
 #craft.rackMode .rackRow{display:flex;gap:var(--g);justify-content:center}
 #craft.rackMode .fb{padding:0 6%;gap:3px}
@@ -230,13 +240,19 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:calc(5*var(--s) + 4*var(--g)) calc(4*var(--s) + 3*var(--g));column-gap:calc(2*var(--G))}
 #craft.fire .prep,#craft.fire .hearth{display:grid;grid-template-rows:repeat(5,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
 #craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
-#craft.fire .mealChoices{grid-row:4/6;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);justify-self:center}
-#craft.fire .inputs{grid-row:1;gap:var(--g);justify-content:center}
+#craft.fire .mealChoices{grid-area:4/1/6/6;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g);justify-self:center}
+#craft.fire .prep{grid-template-columns:repeat(5,var(--s))}
+#craft.fire .prep>.inputs,#craft.fire .prep>.stationNote{grid-column:1/-1}
+#craft.fire .inputs{gap:var(--g);justify-content:center}
 #craft.fire .inputs>span[aria-hidden]{color:#ffd27a;font-size:calc(.6*var(--s))}
-#craft.fire .inputs .e{color:#efd5a4;font-size:calc(var(--s)*.55)}
-#craft.fire .cookHint{grid-row:2/4;font-size:clamp(11px,calc(var(--s)*.32),16px);align-self:center;text-align:center;color:#eadfc7;line-height:1.05}
-#craft.fire .cookHint strong{display:block;color:#ffd27a;font-size:1.12em;margin-bottom:3px}
-#craft.fire .forgeHelp{grid-row:3/5;align-self:center}
+#craft.fire .prep .amount{grid-area:4/2/5/5}
+#craft.fire .prep .clearTray{grid-area:5/1/6/3}
+#craft.fire .prep .commit{grid-area:5/3/6/6}
+#craft.fire .cookPrep .amount{grid-row:2}
+#craft.fire .cookPrep .clearTray,#craft.fire .cookPrep .commit{grid-row:3}
+#craft.fire .stationNote{align-self:center;text-align:center;color:#eadfc7}
+#craft.fire .cookHearth .stationNote{grid-row:2/3}
+#craft.fire .cookHearth .cooking{grid-row:3/5}
 #craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}

@@ -39,23 +39,25 @@ require('./game-fixture.cjs')(`
     const ui=$('cDet').innerHTML;
     assert.equal((ui.match(/data-meal=/g)||[]).length,8);
     assert.equal(mealPreview().guide,r);
-    assert.ok(!mealPreview().meal&&!ingredients.some(Boolean));
-    for(const n of Object.values(r.c))assert.ok(ui.includes('0/'+n+'</span>'),r.id);
-    selectMeal(r.id);assert.equal(cSel,null)}
+    assert.equal(mealPreview().meal,r);assert.deepEqual(trayCounts(),r.c);
+    for(const n of Object.values(r.c))assert.ok(ui.includes(n+'/'+n+'</span>'),r.id);
+    selectMeal(r.id);assert.deepEqual(trayCounts(),r.c)}
   assert.equal(JSON.stringify(P.inv),initialBag);
+  P.flaskW=0;selectMeal('broth');
+  assert.ok($('cDet').innerHTML.includes('Missing ingredients'));
+  assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.raw,2);
+  P.flaskW=2;closeCraft();openCraft('fire',f);
   choose('raw');tapIngredient(1);
   assert.deepEqual(ingredients.slice(0,4).map(e=>e&&e.k),[null,'raw',null,null]);
   assert.equal(ingredients[1].n,1);
   assert.equal(mealPreview().meal.id,'meat');
   selectMeal('broth');
-  assert.ok(!mealPreview().meal);assert.equal(mealPreview().guide.id,'broth');
-  assert.ok($('cDet').innerHTML.includes('0/1</span>'));
-  assert.equal(ingredients[1].k,'raw');assert.equal(P.flaskW,2);
-  selectMeal('cfish');assert.ok(!mealPreview().meal);assert.equal(ingredients[1].k,'raw');
-  selectMeal('cfish');assert.equal(mealPreview().meal.id,'meat');
-  choose('fish');tapIngredient(1);assert.equal(ingredients[1].k,'fish');
-  choose('fish');tapIngredient(1);assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.fish,2);
-  selectMeal('broth');putTray('raw',1);tapIngredient(0);assert.equal(ingredients[0],null);
+  assert.equal(mealPreview().meal.id,'broth');assert.equal(P.flaskW,2);
+  assert.ok($('cDet').innerHTML.includes('Add fuel'));
+  selectMeal('cfish');assert.deepEqual(trayCounts(),{fish:1});
+  clearTray();choose('fish');tapIngredient(1);assert.equal(ingredients[1].k,'fish');
+  clearTray();assert.ok(!ingredients.some(Boolean));assert.equal(P.inv.fish,2);
+  selectMeal('broth');clearTray();putTray('raw',1);tapIngredient(0);assert.equal(ingredients[0],null);
   choose('flask');assert.equal(mealPreview().meal.id,'broth');
   assert.deepEqual(ingredients.slice(0,4).map(e=>e&&e.k),['water','raw',null,null]);
   assert.equal(craft1('broth'),'station');
@@ -67,9 +69,9 @@ require('./game-fixture.cjs')(`
   assert.ok(html.includes('data-fire-fuel')&&html.includes('data-result')&&!html.includes('data-batch'));
   choose('alog');tapIngredient(2);assert.equal(f.fuel,90);assert.equal(P.inv.alog,3);
   assert.equal(mealPreview().meal.id,'broth');
-  tapIngredient(2);choose('alog');assert.equal(f.fuelN,1);
+  tapIngredient(2);assert.equal(f.fuelN,1);choose('alog');
   tapIngredient(2);assert.equal(f.fuelN,0);assert.equal(P.inv.alog,3);
-  for(let i=0;i<2;i++){choose('alog');distributeTray(ivPick,[0,1,2])}
+  choose('alog');distributeTray(ivPick,[0,1,2]);tapIngredient(2);choose('alog');
   assert.equal(P.inv.alog,1);assert.equal(f.fuelN,2);assert.equal(fuelLabel(f),'Fuel 4m 30s');
   assert.ok(svProps().add.some(q=>q.k==='fire'&&q.fuelN===2));
   packFire(f);const copy=unpackFire();burnFire(copy,181,1);
@@ -77,7 +79,9 @@ require('./game-fixture.cjs')(`
   tapIngredient(2,'all');assert.equal(P.inv.alog,3);
   assert.equal(craft1('meat'),false,'cannot cook a subset');
   assert.equal(craft1('broth'),true);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
-  selectMeal('broth');assert.equal(cSel,null);
+  putTray('raw',0);putTray('water',1);clearTray();
+  assert.equal(f.ck.length,1);assert.equal(f.fuel,90);assert.equal(P.flaskW,1);assert.equal(P.inv.raw,1);
+  closeCraft();openCraft('fire',f);assert.equal(cSel,null);
   P.inv.raw++;updInv(); // one more portion for meat pie
   for(const r of fireRecipes.filter(r=>r.id!=='broth')){
     let slot=1;

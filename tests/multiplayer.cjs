@@ -17,7 +17,8 @@ require('./game-fixture.cjs')(`
  const stale=netRec(fire);netWApply({g:[fire._n]});netWApply({c:[[fire._n,stale]]});
  assert.equal(netLookup(fire._n),undefined);
  const basket=addProp({...at,k:'basket',bx:'berry*4'});getBox(basket);netWFlush();
- const box={t:'box',op:'open',r:basket._n};
+ const open=p=>({t:'station',op:'open',r:netRef(p),id:netId()});
+ const box=open(basket);
  send(a,box);send(b,box);assert.ok(a.out.pop().ok);assert.equal(b.out.pop().ok,false);
  send(b,{...box,op:'save',bx:'',s:netMe()});assert.equal(basket.bx,'berry*4');
  const saved=netMe();saved.inv.berry=4;saved.explored='15,2,0,3';
@@ -27,20 +28,38 @@ require('./game-fixture.cjs')(`
  send(a,{t:'me',s:netMe()});assert.equal(netGuestSave(a.rp).fog,saved.explored);
  assert.equal(netGuestSave(b.rp).fog,null);
  const claim=(w,op,p,args={},s=netMe())=>{
-  send(w,{t:'claim',id:netId(),op,r:p._n,args,s});return w.out.pop()};
+  send(w,{t:'claim',id:netId(),op,r:p._n,session:w.station?.id,args,s});return w.out.pop()};
+ function acquire(w,p){
+  const req=open(p);send(w,req);assert.ok(w.out.pop().ok);
+  return ()=>send(w,{...req,op:'close'})}
+ const bench=addProp({...at,k:'bench'}),bench2=addProp({...at,k:'bench'});
+ const release=acquire(a,bench);send(b,open(bench));assert.equal(b.out.pop().ok,false);
+ openCraft('bench',bench);assert.equal(state,'play');
+ openCraft('bench',bench2);assert.equal(state,'craft');
+ send(b,open(bench2));assert.equal(b.out.pop().ok,false);
+ assert.equal(claim(b,'kit',bench2).items,null);
+ closeCraft();release();
+ const free=acquire(a,bench);release();assert.equal(stationOwner(bench),a.pid);
+ a.rp.x+=5;stationTick();assert.equal(a.out.pop().op,'revoke');a.rp.x=at.x;
+ acquire(b,bench);b.rp.alive=false;stationTick();assert.equal(stationOwner(bench),undefined);b.rp.alive=true;
  const forge=addProp({...at,k:'furnace'}),ore=netMe();
+ const closeForge=acquire(a,forge);
  Object.assign(ore.inv,{miron:4,log:2});
- assert.deepEqual(claim(a,'loadForge',forge,{k:'miron',n:2},ore).items,{miron:-2});
- assert.deepEqual(claim(a,'loadForge',forge,{k:'log',n:1},ore).items,{log:-1});
+ assert.equal(claim(a,'smelt',forge,{n:1,logs:0},ore).items,null);
+ assert.equal(claim(a,'smelt',forge,{n:3,logs:3},ore).items,null);
+ assert.ok(!forgeBusy(forge));
+ assert.equal(claim(b,'smelt',forge,{n:1,logs:1},ore).items,null);
+ assert.equal(claim(b,'kit',forge).items,null);
+ assert.deepEqual(claim(a,'smelt',forge,{n:1,logs:1},ore).items,{miron:-2,log:-1});
  assert.equal(forge.smeltT,45);assert.equal(claim(b,'unloadForge',forge,{k:'miron',n:2,space:2}).items,null);
  const packedForge=addProp({...at,k:'furnace',smeltT:17});assert.equal(JSON.parse(claim(b,'kit',packedForge).station.record).smeltT,17);
  rackTick(45);
  assert.equal(claim(a,'ingot',forge,{space:1,n:1}).items.ingot,1);
  assert.equal(claim(b,'ingot',forge,{space:1,n:1}).items,null);
- const tan=addProp({...at,k:'rack'}),skins=netMe();skins.inv.hide=2;
+ closeForge();const tan=addProp({...at,k:'rack'}),skins=netMe();skins.inv.hide=2;const closeTan=acquire(a,tan);
  assert.equal(claim(a,'tan',tan,{k:'hide',n:2},skins).items.hide,-2);
  assert.equal(claim(b,'untan',tan,{k:'hide',n:3,space:3}).items,null);
- assert.equal(JSON.parse(claim(a,'kit',tan).station.record).hides,2);assert.equal(claim(b,'kit',tan).items,null);
+ closeTan();assert.equal(JSON.parse(claim(a,'kit',tan).station.record).hides,2);assert.equal(claim(b,'kit',tan).items,null);
  WSET.pvp=1;P.club=1;
  netPvp(a.rp,5,'club');const hit=a.out.pop();
  assert.equal(hit.t,'pvph');const ack={t:'pvpAck',event:hit.event};
@@ -48,13 +67,13 @@ require('./game-fixture.cjs')(`
  send(a,ack);send(a,ack);assert.equal(durOf('club'),DUR.club-1);
  WSET.pvp=0;netPvp(a.rp,5,'club');assert.equal(durOf('club'),DUR.club-1);
  const rack=addProp({...at,k:'dry',hang:[],dm:0,df:0});
- const meat=netMe();meat.inv.raw=2;
+ const closeDry=acquire(a,rack);const meat=netMe();meat.inv.raw=2;
  assert.equal(claim(a,'hang',rack,{k:'raw',n:2,slots:[2,5]},meat).items.raw,-2);
  dryTick(15);assert.deepEqual(netRec(rack).hang,svMake().props.add.find(p=>p._n===rack._n).hang);
  assert.equal(netRec(rack).hang[0].t,15);dryTick(DRY_T);
  assert.equal(claim(a,'dry',rack,{k:'jerky',n:2,space:2}).items.jerky,2);
  assert.equal(claim(b,'dry',rack,{k:'jerky',n:2,space:2}).items,null);
- const body={...at,_n:'carc',meat:1,k:'compy'};carcs=[body];
+ closeDry();const body={...at,_n:'carc',meat:1,k:'compy'};carcs=[body];
  const win=claim(a,'meat',body);assert.equal(win.items.raw,1);
  assert.equal(claim(b,'meat',body).items,null);
  send(a,{t:'cc',n:'carc',o:{meat:1}});assert.equal(body.meat,0);
@@ -64,7 +83,7 @@ require('./game-fixture.cjs')(`
  const nest={...at,k:'compy',eggs:1,sz:1};nests=[nest];
  const ns=clone(netNestsNear(P.x,P.y));assert.equal(ns.length,1);
  assert.equal(claim(a,'egg',nest).items.cmpegg,1);assert.equal(claim(b,'egg',nest).items,null);
- const camp=addProp({...at,k:'fire',fuel:0});const cook=netMe();cook.inv.alog=3;cook.inv.raw=1;cook.flaskW=1;
+ const camp=addProp({...at,k:'fire',fuel:0});const closeFire=acquire(a,camp);const cook=netMe();cook.inv.alog=3;cook.inv.raw=1;cook.flaskW=1;
  assert.equal(claim(a,'fuel',camp,{k:'alog',n:3},cook).items.alog,-3);
  assert.equal(camp.fuelN,2);assert.equal(claim(a,'unfuel',camp,{k:'alog',space:2,n:2}).items.alog,2);
  assert.equal(claim(b,'unfuel',camp,{k:'alog',space:2,n:2}).items,null);
@@ -72,12 +91,22 @@ require('./game-fixture.cjs')(`
  assert.equal(a.rp.sv.flaskW,0);assert.equal(a.rp.sv.inv.raw,0);cookTick(camp,80,1);
  const space={broth:1};assert.equal(claim(a,'meal',camp,{space}).items.broth,1);
  assert.equal(claim(b,'meal',camp,{space}).items,null);
- const kit=claim(a,'kit',other);assert.equal(kit.items.kfire,1);assert.equal(JSON.parse(kit.fire)[0],51);
+ closeFire();const kit=claim(a,'kit',other);assert.equal(kit.items.kfire,1);assert.equal(JSON.parse(kit.fire)[0],51);
  assert.equal(claim(b,'kit',other).items,null);
  NET.role='guest';netGObjs({ns});assert.equal(nests[0].eggs,1);
  NET.hc={send(m){this.last=clone(m)}};NET.claim={id:kit.id,op:'kit',p:other};
  const prev=P.inv.kfire||0;netGuestMsg(kit);netGuestMsg(kit);
  assert.equal(P.inv.kfire,prev+1);assert.equal(NET.hc.last.t,'me');
+ // Opening waits for the host. Ignore a grant arriving after walking away.
+ openCraft('bench',bench);assert.equal(state,'play');
+ const grant=()=>({...NET.hc.last,op:'reply',ok:true,record:netRec(bench)});
+ const late=grant();P.x+=4;stationTick();P.x=at.x;
+ netGuestMsg(late);assert.equal(state,'play');assert.equal(NET.hc.last.op,'close');
+ openCraft('bench',bench);const active=grant();netGuestMsg(active);
+ assert.equal(state,'craft');netGuestMsg({...late,op:'revoke'});assert.equal(state,'craft');
+ netGuestMsg({...active,op:'revoke'});assert.equal(state,'play');
+ openBasket(basket);netGuestMsg({...grant(),record:netRec(basket)});
+ assert.equal(BOX,basket);assert.ok(netBoxReady(basket));closeBag();assert.equal(NET.hc.last.op,'close');
  const sleep=[];
  for(const delay of [false,true]){
   P.fullness=80;P.hydration=80;P.slp=.5;clk=phaseClk(.75);
@@ -94,6 +123,10 @@ require('./game-fixture.cjs')(`
  assert.ok(NET.backup);const good=NET.backup;netBackupPart({first:true,d:'{'});
  assert.equal(NET.backup,good);
  nests.pop();netRestoreDistant();assert.equal(nests.length,2);assert.equal(nests[1].eggs,2);
- console.log('PASS multiplayer storage, claim races, dry racks, item IDs, removal, map, nests and sleep');
+ acquire(a,bench);assert.deepEqual(stationLocks(),[[netRef(bench),a.pid]]);
+ netDrop(a);assert.equal(stationOwner(bench),undefined);
+ send(a,open(bench));assert.equal(stationOwner(bench),undefined);
+ acquire(b,bench);assert.equal(stationOwner(bench),b.pid);
+ console.log('PASS multiplayer station ownership, disconnects, stale replies, storage, claim races, dry racks, item IDs, removal, map, nests and sleep');
 }
 `);
