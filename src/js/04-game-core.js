@@ -90,7 +90,9 @@ const WPAR={s1:[1,.5,12,40,15,40,60,1],m1:[1.5,1,18,60,26,64,88,1.25],l1:[1.8,1.
  small:[1.5,1,18,60,26,64,88,1.25],medium:[2,1.35,21,67,29,69,93,1.32],large:[2.35,1.6,23,72,31,74,98,1.38],xl:[2.6,1.8,25,75,32,77,101,1.41]}[WSIZE];
 /* the sizes on the New Game screen (the old ones only come back through a save made before the sizes doubled) */
 const WSIZES=['small','medium','large','xl'];
-const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,FMAX=180,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
+const LOG_SECONDS=30,SMELT_T=LOG_SECONDS,REFUEL_AT=5;
+const logFuel=k=>k==='alog'?2*LOG_SECONDS:LOG_SECONDS;
+const N=WSZ[WSIZE],WSC=N/192,BSC=WPAR[0],CLIFF=8,OX=N*16,FMAX=4*LOG_SECONDS,B4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16);
 /* view zoom: 1x, 1.2x or 1.4x, stepped with Z or the d-pad's up (zoomStep), on touch screens set in
    Options, kept between visits (an old 1.5x or 2x becomes 1.4x); the pixel scale stays a whole number so the art stays
    crisp, and each step is at least one more (see resize) */ const ZOOMS=[1,1.2,1.4];let ZOOM=(()=>{try{const z=+localStorage.getItem('dinoIsleZoom');return ZOOMS.includes(z)?z:z>1?1.4:1}catch(e){return 1}})();
@@ -145,7 +147,7 @@ const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={f
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
 const REC=[
  {id:'shaped',g:'supplies',n:'Shaped bone',d:'Shape two bones into a strong edge for bone equipment.',c:{bone:2}},
- {id:'furnace',g:'build',n:'Furnace',d:'Load iron and logs. Each ingot takes two ore and 45 seconds.',c:{stone:20,log:8,cord:4}},
+ {id:'furnace',g:'build',n:'Furnace',d:'Load iron and logs. Each ingot takes two ore and '+SMELT_T+' seconds.',c:{stone:20,log:8,cord:4}},
  {id:'ingot',g:'supplies',st:'furnace',n:'Iron ingot',d:'Smelt two meteorite iron with log fuel at the furnace.',c:{miron:2}},
  {id:'club',st:'hand',g:'tools',n:'Wooden club',d:'Your first weapon. A heavy swing that knocks back and briefly dazes what it hits.',c:{wood:4},once:1},
  {id:'knife',st:'hand',g:'tools',n:'Stone knife',d:'Needed to skin a carcass for hide. A quick, light weapon too.',c:{wood:2,stone:3},once:1},

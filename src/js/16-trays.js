@@ -290,8 +290,7 @@ function confirmBatch(all=false){
  trayRefresh()}
 
 // Furnace contents are stored on the prop. A job spends two ore and one
-// 45-second fuel unit only as it starts. One ancient log supplies two units.
-const SMELT_T=45;
+// normal log only as it starts. One ancient log supplies two units.
 const forgeBusy=p=>!!(p.ore||p.logs||p.alogs||p.embers||p.ready||p.smeltT>0);
 const forgeFuel=p=>(p.logs|0)+2*(p.alogs|0)+(p.embers|0);
 const forgeQueued=p=>Math.floor((p.ore||0)/2)+(p.smeltT>0?1:0);
@@ -348,7 +347,7 @@ function forgeStatus(p){
 function forgeProgress(p){
  const t=p.smeltT||0;
  $('forgeTime').textContent=t?stationTime(t):'';
- $('forgeBar').style.width=(t?100-t*100/SMELT_T:0)+'%'}
+ $('forgeBar').style.width=(t?Math.max(0,100-t*100/SMELT_T):0)+'%'}
 function renderForge(){
  const p=CFIRE,ore=p.ore|0,logs=p.logs|0,anc=p.alogs|0,ready=p.ready|0;
  const fuel=!logs&&anc?'alog':'log';

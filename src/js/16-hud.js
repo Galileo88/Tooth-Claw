@@ -555,7 +555,6 @@ function fuelLoop(){
   if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
   const pb=$('cookBar');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
-const logFuel=k=>k==='alog'?90:45;
 const isFireLog=k=>k==='log'||k==='alog';
 // Burn one log at a time. The rest stay available to withdraw.
 function igniteNext(f){
