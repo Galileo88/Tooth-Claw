@@ -109,6 +109,17 @@ require('./game-fixture.cjs')(`
  assert.equal(a.rp.sv.flaskW,0);assert.equal(a.rp.sv.inv.raw,0);cookTick(camp,80,1);
  const space={broth:1};assert.equal(claim(a,'meal',camp,{space}).items.broth,1);
  assert.equal(claim(b,'meal',camp,{space}).items,null);
+ cook.inv.raw=3;cook.flask=1;cook.flaskW=1;
+ assert.equal(claim(b,'food',camp,{k:'raw',n:1},cook).items,null);
+ const batch=claim(a,'food',camp,{recipe:'meat',all:true},cook);
+ assert.equal(batch.items.raw,-3);assert.deepEqual(batch.hearth.food,['raw',3]);
+ burnFire(camp,4,true);
+ assert.equal(claim(a,'food',camp,{k:'water',n:1},cook).items.water,-1);
+ assert.equal(camp.ckT,0);assert.deepEqual(camp.ck,['broth']);
+ burnFire(camp,14,true);assert.deepEqual(fireFood(camp),{raw:2});
+ assert.equal(claim(a,'food',camp,{take:{raw:3}},cook).items,null);
+ assert.equal(claim(a,'food',camp,{take:{raw:2}},cook).items.raw,2);
+ assert.deepEqual(fireFood(camp),{});
  closeFire();const kit=claim(a,'kit',other);assert.equal(kit.items.kfire,1);assert.equal(JSON.parse(kit.fire)[0],51);
  assert.equal(claim(b,'kit',other).items,null);
  NET.role='guest';netGObjs({ns});assert.equal(nests[0].eggs,1);

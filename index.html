@@ -642,39 +642,33 @@ body:not(.touch) #options .tonly{display:none}
 #craft.rackMode .hooks .db{display:block;height:5px;position:absolute;left:3px;right:3px;bottom:1px;background:#211b15}
 #craft .mn .hs.incompatible img,#hotbar .hs.incompatible img{opacity:.38}
 #craft.fire button:focus-visible,body.bagopen #hotbar button:focus-visible{outline:2px solid #ffd25e;outline-offset:1px}
-#craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:repeat(2,calc(4*var(--s) + 3*var(--g)));column-gap:calc(2*var(--G))}
+#craft.fire #cdLbl,#craft.fire #cDet{display:grid;grid-template-columns:calc(4*var(--s) + 3*var(--g)) calc(6*var(--s) + 5*var(--g));column-gap:calc(2*var(--G))}
 #craft.fire .hearth{display:grid;grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(var(--s)*.32),17px);line-height:1.18}
-#craft.fire .inputs,#craft.fire .dish,#craft.fire .cooking{display:flex;align-items:center;gap:calc(2*var(--g))}
-/* Three equal-width grids. All cooking controls stay under Campfire. */
 #craft.fire .mn .mcw{min-height:0}
 /* A pouch extends the bag by one row. Leave the extra room above the actions. */
 #craft.fire:has(#cBag .pch) :is(.dryFlow,.tanFlow,.forgeFlow,.cookBook,.cookHearth){grid-template-rows:repeat(5,var(--s))}
 #craft.fire:has(#cBag .pch) .stationButtons{grid-row:5}
 #craft.fire:has(#cBag .pch) :is(.dryFlow,.tanFlow,.forgeFlow)>.stationStatus{grid-row:3/5}
-#craft.campMenu:has(#cBag .pch) :is(.clearTray,.commit){grid-row:4}
-#craft.campMenu:has(#cBag .pch) .collectMeal{grid-row:5}
-#craft.campMenu:has(#cBag .pch) .fuelSlot{grid-row:2/4}
-#craft.campMenu:has(#cBag .pch) .cooking{grid-row:5}
 #craft.campMenu:has(#cBag .pch) .mealInfo{grid-row:3/6}
-#craft.campMenu:has(#cBag .pch) .cookBook:has(.cooking) .mealInfo{grid-row-end:5}
-#craft.campMenu .cookBook,#craft.campMenu .cookHearth{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(.34*var(--s)),17px)}
+#craft.campMenu .cookBook{display:grid;grid-template-columns:repeat(4,var(--s));grid-template-rows:repeat(4,var(--s));gap:var(--g);font-size:clamp(11px,calc(.34*var(--s)),17px)}
 #craft.campMenu .mealChoices{grid-area:1/1/3/-1;display:grid;grid-template-columns:repeat(4,var(--s));gap:var(--g)}
 #craft.campMenu .mealInfo{grid-area:3/1/5/-1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:var(--g);color:#eadfc7;line-height:1.2}
 #craft.campMenu .mealInfo strong{color:#eadfc7}
-#craft.fire .inputs{grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(4,var(--s));text-align:center}
-#craft.campMenu .clearTray,#craft.campMenu .commit{grid-row:3}
-#craft.campMenu .fuelSlot{grid-area:2/1/3/-1;gap:var(--g)}
-#craft.campMenu .cooking{grid-area:4/1/5/-1;display:grid;grid-template-columns:var(--s) calc(2*var(--s) + var(--g)) var(--s);gap:var(--g);text-align:center;justify-items:center}
-#craft.campMenu .cookBook:has(.cooking) .mealInfo{grid-row-end:4;gap:0;line-height:1.06;font-size:clamp(10px,calc(.31*var(--s)),16px)}
-#craft.campMenu .collectMeal{grid-area:4/1/5/-1;touch-action:none;white-space:nowrap}
+#craft.campMenu .cookHearth{grid-template-columns:repeat(2,var(--s)) calc(.55*var(--s)) var(--s) calc(1.45*var(--s)) var(--s);align-items:center;text-align:center;color:#ffe9be;font-size:clamp(11px,calc(.37*var(--s)),18px)}
+#craft.campMenu .foodLabel{grid-column:1/3}
+#craft.campMenu .fuelLabel{grid-column:4}
+#craft.campMenu .readyLabel{grid-column:6}
+#craft.campMenu .cookHearth>b{font-size:calc(.65*var(--s));color:#e9c58b}
+#craft.campMenu .stoneArrow{justify-self:center}
+#craft.campMenu .stationStatus{grid-area:3/1/4/-1}
+#craft.campMenu:has(#cBag .pch) .stationStatus{grid-row:3/5}
+#craft.campMenu #fuelTime{display:block;color:#ffd27a;margin-top:2px}
+#craft.campMenu .stationButtons .clearTray{grid-area:auto}
+#craft.campMenu .collectMeal{height:var(--s);min-width:0;touch-action:none;white-space:nowrap}
 #craft .mealStats{display:flex;gap:var(--g);align-items:center}
 #craft .mealStats img{height:1em;image-rendering:pixelated;vertical-align:middle}
-#craft.fire .inputs{gap:var(--g);justify-content:center}
-#craft.fire .dish{color:#ffd27a}
 #craft.fire .hearth{position:relative}
 #craft.fire .hearth:before{content:'';position:absolute;left:calc(-1*var(--G));top:calc(-1*var(--hh));bottom:0;width:3px;background:#1b1611;box-shadow:-2px 0 0 #4a4239}
-#craft.fire .fb{min-width:0;padding:0}
-#craft.fire .fb p{font-size:inherit}
 #craft.fire .sq{display:flex;justify-content:center;align-items:center;gap:var(--g);min-height:0;padding:0;line-height:1;font-size:inherit}
 #craft.fire .sq img{max-width:calc(.6*var(--s));max-height:calc(.6*var(--s));image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
@@ -688,10 +682,6 @@ body:not(.touch) #options .tonly{display:none}
 .mn .stationStatus.active{color:#ffd27a}
 .mn .stationStatus.done{color:#b6df83}
 #craft :is(.dryFlow,.tanFlow,.forgeFlow)>.stationStatus{grid-area:3/1/4/-1}
-#craft.campMenu .fuelSlot .fb{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px var(--g);font-size:clamp(10px,calc(.31*var(--s)),15px)}
-#craft.campMenu .fuelSlot .fb p{grid-area:1/2;line-height:1;white-space:nowrap}
-#craft.campMenu .fuelSlot .fb i{grid-area:1/1;height:clamp(8px,calc(.25*var(--s)),12px)}
-#craft.campMenu .fuelSlot .stationStatus{grid-area:2/1/3/-1;font-size:inherit;line-height:1;letter-spacing:-.015em}
 
 .mn .fb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-left:8px}.mn .fb p{margin:0;font-size:14px}
 .mn .fb i{display:block;height:12px;background:#1b1611;box-shadow:inset 0 0 0 2px #000}.mn .fb i b{display:block;height:100%;background:linear-gradient(#ffb347,#e8702a);box-shadow:inset 0 0 0 2px #000;transition:width .3s}
@@ -9385,9 +9375,72 @@ function craftSlot(el,quick,mode){if(!el?.dataset.iv)return;
  trayPickItem(k,w,v,mode)}
 const fireRecipes=['meat','cfish','cegg','flatbread','broth','fbroth','cake','heal'].map(id=>REC.find(r=>r.id===id));
 const cookItems=new Set(fireRecipes.flatMap(r=>Object.keys(r.c)));
-function selectMeal(id){
- if(craftMode!=='fire'||!fireRecipes.some(r=>r.id===id))return;
- cSel=id;prefillRecipe();uiSnd('click');updInv()}
+// The station owns these stacks, including the serving in progress.
+// Flat key/count pairs use the same save and network format as the meal queue.
+function fireFood(f){
+ const c={},a=f.food||[];
+ for(let i=0;i<a.length;i+=2)c[a[i]]=a[i+1];
+ return c}
+function mealCount(r,c){
+ return Math.min(...Object.entries(r.c).map(([k,n])=>Math.floor((c[k]||0)/n)))}
+function changeFood(f,a,player){
+ if(f.ck?.length&&!f.food)return; // let previously paid legacy queues finish
+ const c=fireFood(f),delta={},old=f.ck?.[0],recipe=fireRecipes.find(r=>r.id===a.recipe);
+ const available=k=>(k==='water'?player.flaskW:player.inv[k])||0;
+ const keys=Object.keys(c);
+ if(a.take){
+  for(const k of keys){
+   const n=a.take[k];if(!n)continue;
+   if(!Number.isInteger(n)||n<1||n>c[k])return;
+   if(k==='water'&&available(k)+n>DRINKS_PER_FLASK*(player.flask||0))return;
+   delta[k]=n;if(!(c[k]-=n))delete c[k]}
+ }else if(recipe){
+  if(keys.some(k=>!recipe.c[k]))return;
+  const need=Object.entries(recipe.c);
+  const limit=Math.min(...need.map(([k,n])=>Math.floor(Math.min(STACK,available(k)+(c[k]||0))/n)));
+  const count=a.all?limit:mealCount(recipe,c)+1;
+  if(count>limit||!count)return;
+  for(const [k,n] of need){
+   const add=count*n-(c[k]||0);
+   if(add>0){delta[k]=-add;c[k]=count*n}}
+ }else{
+  const {k,n}=a;
+  if(!cookItems.has(k)||!Number.isInteger(n)||n<=0||n>available(k)||n+(c[k]||0)>STACK||(!c[k]&&keys.length>=2))return;
+  delta[k]=-n;c[k]=(c[k]||0)+n}
+ if(!Object.keys(delta).length)return;
+ const fits=r=>Object.keys(c).every(k=>r.c[k]);
+ const plan=fireRecipes.find(r=>r.id===a.plan&&fits(r));
+ const next=recipe||plan||fireRecipes.find(r=>fits(r)&&mealCount(r,c));
+ f.food=Object.entries(c).flat();
+ f.foodPlan=f.food.length&&next?next.id:null;
+ f.ck=next?Array(mealCount(next,c)).fill(next.id):[];
+ if(old!==f.ck[0])f.ckT=0;
+ netDirty(f);return delta}
+function foodAction(a){
+ const f=CFIRE;if(!f||f.k!=='fire'||!hasProp(f))return;
+ if(f.ck?.length&&!f.food){toast('Finish cooking first');return}
+ if(netClaim('food',f,a))return true;
+ const delta=changeFood(f,a,P);if(!delta)return;
+ for(const [k,n] of Object.entries(delta))netCredit(P,k,n);
+ foodChanged(f);updInv();return true}
+function foodChanged(f){
+ if(CFIRE===f){cSel=f.foodPlan||null;ivPick=null}
+ hudC.hb=null;uiSnd('click')}
+function returnFood(k,mode){
+ const c=fireFood(CFIRE),water=c.water||0;delete c.water;
+ const space=stationSpace(c,true);
+ if(water)space.water=Math.min(water,P.flask?FCAP()-P.flaskW:0);
+ const take={};
+ for(const [id,n] of Object.entries(space))if(n>0&&(!k||k===id))take[id]=k?stackAmount(n,mode):n;
+ if(!Object.keys(take).length){packFull();return}
+ foodAction({take})}
+function selectMeal(id,all=false){
+ const r=fireRecipes.find(r=>r.id===id);
+ if(craftMode!=='fire'||!r)return;
+ if(Object.keys(fireFood(CFIRE)).some(k=>!r.c[k])){toast('Clear ingredients first');return}
+ if(recShown(r)&&foodAction({recipe:id,all}))return;
+ if(!CFIRE.food?.length)cSel=id;
+ uiSnd('click');updInv()}
 function mealPreview(){
  const c=trayCounts(),keys=Object.keys(c),selected=fireRecipes.find(r=>r.id===cSel);
  if(selected&&!recShown(selected))return {locked:selected,hint:recipeHint(selected)};
@@ -9399,7 +9452,7 @@ function mealPreview(){
  if(!r)return {guide:selected,hint:selected?'Remove extra ingredients.':'No matching recipe.'};
  const missing=Object.entries(r.c).filter(([k,n])=>n>(c[k]||0)).map(([k,n])=>(n-(c[k]||0))+' '+(k==='water'?'water':NAMES[k]));
  return {guide:selected||r,hint:'Add '+missing.join(' + ')}}
-const fireSig=f=>f?.k==='furnace'?[f.ore,f.logs,f.alogs,f.embers,f.ready,f.smeltT>0].join('|'):f?[(f.ck||[]).length,(f.dn||[]).length,f.fuel>0,f.fuelKind,f.fuelN].join('|'):'';
+const fireSig=f=>f?.k==='furnace'?[f.ore,f.logs,f.alogs,f.embers,f.ready,f.smeltT>0].join('|'):f?[(f.ck||[]).length,(f.dn||[]).length,f.food?.join(','),f.foodPlan,f.fuel>0,f.fuelKind,f.fuelN].join('|'):'';
 // Reuse the HUD art and the effects applied by eatNeeds in this save.
 const mealIcons={};
 function mealStats(id){
@@ -9413,27 +9466,31 @@ function mealStats(id){
   stat('food','Food',f.food,hudC.needArt?.food.green)+stat('water','Water',f.water,hudC.needArt?.water.green):
   stat('heart','Health',f.hp,vitalIcons?.heart))+stat('bolt','Stamina',f.sta,vitalIcons?.bolt)+'</span>'}
 function renderFire(){
+ if(!CFIRE.food?.length&&ingredients.some(Boolean))cSel=null;
+ ingredients.fill(null);
+ Object.entries(fireFood(CFIRE)).forEach(([k,n],i)=>ingredients[i]={k,n});
+ if(CFIRE.foodPlan)cSel=CFIRE.foodPlan;
  const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
- const cooking=!!(meal&&lit&&canMakeBatch(meal));
- const count=cooking?recipeMax(meal):0;
- const missing=guide&&!has(guide.c);
- const status=C.length?(lit?'Cooking':'Add fuel'):D.length?'Food ready':
-  locked?'Recipe locked':missing?'':meal&&!lit?'Add fuel':
-  cooking?'Ready to cook':guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'';
+ const missing=guide&&!meal&&!has(guide.c);
+ const status=C.length?NAMES[C[0]]+' <span id="cookTime">'+(lit?cookRemaining(f):'Paused - Add fuel')+'</span>':D.length?'Food ready':
+  locked?'Recipe locked':missing?'':
+  guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'';
  const phase=C.length?(lit?'active':'idle'):D.length?'done':'idle';
  const details=locked||(!guide&&!status)?hint:
-  !meal&&guide&&!missing?hint:!C.length&&guide?mealStats(guide.id):'';
+  !meal&&guide&&!missing?hint:guide?mealStats(guide.id):'';
  const recipes=fireRecipes.map(r=>tileHTML(r,cSel,'data-meal')).join('');
  $('cDet').innerHTML=`<div class="cookBook">
   <div class="mealChoices" role="group" aria-label="Recipes">${recipes}</div>
   <div class="mealInfo" aria-live="polite">${guide?'<strong>'+guide.n+'</strong>':''}${details}</div>
-  ${C.length?'<div class="dish cooking"><span class="hs">'+hsIcon(C[0])+(C.length>1?'<span class="n">'+C.length+'</span>':'')+'</span><div class="stoneArrow" aria-hidden="true"><i><b id="cookBar" style="width:'+cookPct()+'%"></b></i></div><span id="cookTime">'+(lit?cookRemaining(f):'Paused')+'</span></div>':''}
  </div><div class="hearth cookHearth">
-  <div class="inputs">${traySlots(guide,2)}${previewArrow}${previewIcon(guide?.id)}</div>
-  <div class="dish fuelSlot"><button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
-   <div class="fb"><p id="fuelTime">${fuelLabel(f)}</p><i><b style="width:${fuelPct(f)}%"></b></i>${status?stationStatus(status,phase):''}</div></div>
-  ${actionButtons('Cook',cooking,count)}
-  <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''} Collect${D.length>1?' '+D.length:''}</button>
+  <span class="foodLabel">Ingredients</span><span class="fuelLabel">Fuel</span><span class="readyLabel">Ready</span>
+  ${traySlots(guide,2)}<b aria-hidden="true">+</b>
+  <button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
+  <div class="stoneArrow" aria-hidden="true"><i><b id="cookBar" style="width:${cookPct()}%"></b></i></div>
+  <button class="hs ${D.length?'res ok':'e'}" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''}</button>
+  ${stationStatus(status+'<span id="fuelTime">'+fuelLabel(f)+'</span>',phase)}
+  <div class="stationButtons">${clearTrayButton()}
+  <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}> Collect${D.length>1?' '+D.length:''}</button></div>
  </div>`;
  fuelLoop.sig=fireSig(f);tipRefresh()}
 function recipeHint(r){
@@ -9504,7 +9561,6 @@ function fuelLoop(){
     setTimeout(t,250);return}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();if(finished)stationFinish();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
-  const b=document.querySelector('#cDet .fb b');if(b)b.style.width=fuelPct(CFIRE)+'%';
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();if(finished)stationFinish();craftNav(0,0)}
   if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
@@ -9556,16 +9612,11 @@ function craft1(id,count=1,placed){
  if(result===true){(P.made??={})[id]=1;logEv('crafted '+id);discover()}
  return result}
 function craftRecipe(id,count,placed){const r=REC.find(q=>q.id===id);if(!r||!recShown(r)||!has(r.c)||(oneOnly(r)&&owns(id)))return false;if(!stOk(r))return'station';
- if(stOf(r)==='fire'){
-  if(!CFIRE||CFIRE.k!=='fire'||!(CFIRE.fuel>0)||Math.hypot(CFIRE.x-P.x,CFIRE.y-P.y)>=2.4||!hasProp(CFIRE))return'station';
-  if(mealPreview().meal!==r||!Number.isInteger(count)||count<1||count>recipeMax(r))return false;
-  placed=trayCost(r,count);if(netClaim('cook',CFIRE,{id,count}))return'pending'}
+ if(stOf(r)==='fire')return 'station';
  if(!Number.isInteger(count)||count<1||count>traySize(r)*STACK||(!placed&&count!==1))return false;
  const cost=placed||materialCost(r.c);
  if(!Object.entries(cost).every(([k,n])=>n<=(k==='water'?invN(k):P.inv[k]||0)))return false;
  for(const[k,v]of Object.entries(cost))if(k==='water'){P.flaskW=Math.max(0,(P.flaskW|0)-v);hudC.hb=null}else P.inv[k]-=v;
- /* campfire food goes on the fire (f.ck, a queue of recipe ids) and cooks there, a piece at a time */
- if(stOf(r)==='fire'){(CFIRE.ck=CFIRE.ck||[]).push(...Array(count).fill(id));netDirty(CFIRE);useTray(cost);return true}
  const out=KIT['k'+id]?'k'+id:id;
  hbSync();if(room(out)<(solo(out)?1:count*(r.out||1))){for(const[k,v]of Object.entries(cost))P.inv[k]+=v;hbSync();return'room'}
  if(WEAR[id]){const had=owns(id);P.inv[id]=(P.inv[id]|0)+count;P.dur=P.dur||{};if(!had)delete P.dur[id];P.seen[id]=1;return true}
@@ -9706,13 +9757,13 @@ function trapTap(t){faceTo(t);const n=Math.min(t.fish|0,room('fish'));if(!(t.fis
 /* Tap to open cooking. Hold to pack up the fire. The save format supports
    arrays of primitives, so each kit carries a snapshot string. Cooking pauses in transit.
    As with other stacked items, packed kits share a count. Place the last packed one first. */
-function fireRecord(f){return JSON.stringify([Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[],f.fuelKind,f.fuelN])}
+function fireRecord(f){return JSON.stringify([Math.max(0,f.fuel),f.ckT||0,f.ck||[],f.dn||[],f.fuelKind,f.fuelN,f.food,f.foodPlan])}
 function packFire(f){(P.packedFires??=[]).push(fireRecord(f))}
 function unpackFire(){
  const record=P.packedFires?.pop();
  if(!record)return{fuel:100}; // newly crafted kit
- const [fuel,ckT,ck,dn,fuelKind,fuelN]=JSON.parse(record);
- return {fuel,ckT,ck,dn,...(fuelN?{fuelKind,fuelN}:{})}}
+ const [fuel,ckT,ck,dn,fuelKind,fuelN,food,foodPlan]=JSON.parse(record);
+ return {fuel,ckT,ck,dn,...(food?{food,foodPlan}:{}),...(fuelN?{fuelKind,fuelN}:{})}}
 const packedKey={kfire:'packedFires',krack:'packedRacks',kdry:'packedDry',kfurnace:'packedFurnaces'};
 const stationFields={rack:['hides','tt','lth'],dry:['hang','dm','df'],furnace:['ore','logs','alogs','embers','smeltT','ready']};
 function stationRecord(p){
@@ -9731,8 +9782,16 @@ function movePacked(id,from,to,n){
 function fireTap(f){faceTo(f);openCraft('fire',f)}
 /* Cook one dish at a time while lit. Completed food waits in the output slot. */
 function cookTick(f,dt,quiet){if(!(f.ck&&f.ck.length)||!(f.fuel>0))return;f.ckT=(f.ckT||0)+dt;
- while(f.ck.length&&f.ckT>=(COOKT[f.ck[0]]||10)){f.ckT-=COOKT[f.ck[0]]||10;const id=f.ck.shift();(f.dn=f.dn||[]).push(id);if(!quiet)cookDone(f,id)}if(!f.ck.length)f.ckT=0}
+ while(f.ck.length&&f.ckT>=(COOKT[f.ck[0]]||10)){f.ckT-=COOKT[f.ck[0]]||10;const id=f.ck.shift();
+  if(f.food){
+   const c=fireFood(f),r=fireRecipes.find(q=>q.id===id);
+   for(const [k,n] of Object.entries(r.c))if(!(c[k]-=n))delete c[k];
+   f.food=Object.entries(c).flat();if(!f.food.length)f.foodPlan=null}
+  (f.dn=f.dn||[]).push(id);if(!quiet)cookDone(f,id)}if(!f.ck.length)f.ckT=0}
 function cookDone(f,id){if(NET.role==='host')netDirty(f);puff(f.x,f.y,'smoke',8);if(!P||state==='title')return;const q=Math.hypot(f.x-P.x,f.y-P.y);if(q<9){ftext(f.x,f.y,NAMES[id]+' ready','#ffd27a');if(q<6)nSnd(lookK('cooking_done'),.45)}}
+function recordMeals(items){
+ if(items.meat||items.cfish)DID().cooked=1;
+ for(const id of Object.keys(items))(P.made??={})[id]=1}
 function fireTake(f,all=true){
  if(!f.dn?.length||!hasProp(f))return;
  // Different dishes compete for the same empty slots. Reserve each slot once.
@@ -9747,7 +9806,7 @@ function fireTake(f,all=true){
  if(!Object.keys(space).length){packFull();return}
  if(netClaim('meal',f,{space}))return;
  f.dn=left;netDirty(f);
- if(space.meat||space.cfish)DID().cooked=1;
+ recordMeals(space);
  for(const [id,n] of Object.entries(space)){P.inv[id]=(P.inv[id]||0)+n;gainText(id,n)}
  nSnd('move_items_inventory',.45);updInv()}
 /* sitting log and firewood pile */
@@ -10084,11 +10143,11 @@ function trayRefresh(){
 const ingredients=Array(4).fill(null);
 let autoBatch=false;
 function resetTray(){ingredients.fill(null);ivPick=null;autoBatch=false}
-// Tray entries reserve inventory. Releasing them never changes a station or credits items.
+// Bag and bench trays reserve inventory. Campfire slots mirror the actual station.
 const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
 function clearTray(){
  if(!canClearTray())return;
- if(state==='craft'&&craftMode==='fire')cSel=null;
+ if(state==='craft'&&craftMode==='fire'){if(CFIRE.food?.length){returnFood();return}cSel=null}
  resetTray();uiSnd('click');trayRefresh()}
 function clearTrayButton(){
  return '<button class="sq clearTray" data-clear-tray="1" aria-label="Clear unused ingredients" '+(canClearTray()?'':'disabled')+'>Clear</button>'}
@@ -10110,6 +10169,7 @@ function traySize(r){
 // Show reserved quantities without putting temporary station state in a save.
 function freeStack(w,i,id){
  const n=slotN(w,i);
+ if(state==='craft'&&craftMode==='fire')return n;
  if((state!=='craft'&&state!=='bag')||!ingredients.some(Boolean))return n;
  let held=trayCounts()[id]||0;if(!held)return n;
  const j=w==='hb'?i:i+P.slots.length;
@@ -10175,14 +10235,22 @@ function putTray(k,i,source={},amount){
  if(!Number.isInteger(i)||i<0||i>=(fire||handTray()?2:ingredients.length))return;
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
- if(fire&&NET.claim?.op==='cook')return;
- if(fire?!cookItems.has(k):!r||!(r.c[key]||r.c[k])){toast(fire?'Choose food or logs':'Choose a material shown in the recipe');return}
+ if(fire){
+  if(!cookItems.has(k)){toast('Choose food or logs');return}
+  const have=fireFood(CFIRE)[k]||0;
+  const stack=k==='water'||!source.w?invN(k):slotN(source.w,source.v);
+  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-have);
+  if(!(n>0)){toast('No more room or materials');return}
+  if(!have&&Object.keys(fireFood(CFIRE)).length>=2){toast('Clear ingredients first');return}
+  if(foodAction({k,n,plan:r?.c[k]?r.id:null}))return n;
+  return}
+ if(!r||!(r.c[key]||r.c[k])){toast('Choose a material shown in the recipe');return}
  // A material always goes back into its existing stack, in any position.
  const found=ingredients.findIndex(e=>e?.k===key);
  if(found>=0)i=found;
  else if(ingredients[i]){
-  const empty=ingredients.slice(0,fire||handTray()?2:ingredients.length).indexOf(null);
-  if(empty<0){toast(fire?'Tap a loaded slot to empty it':'Use Clear to change ingredients');return}
+  const empty=ingredients.slice(0,handTray()?2:ingredients.length).indexOf(null);
+  if(empty<0){toast('Use Clear to change ingredients');return}
   i=empty}
  const old=ingredients[i],same=!!old;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
@@ -10192,7 +10260,6 @@ function putTray(k,i,source={},amount){
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
  if(source.w&&!same)e.source=source.w==='hb'?source.v:P.slots.length+source.v;
  ingredients[i]=e;
- if(fire&&(!r||!r.c[k]))cSel=null;
  finishPlacement(k,source,i);
  return n}
 function finishPlacement(k,source,target){
@@ -10203,12 +10270,7 @@ function finishPlacement(k,source,target){
 function removeFireInput(i,mode){
  if(i===2){fireFuelSlot(mode);return}
  const e=ingredients[i];
- if(!e||NET.claim?.op==='cook')return;
- // Food is reserved until Cook, so releasing it never credits inventory.
- e.n-=stackAmount(e.n,mode);
- if(!e.n)ingredients[i]=null;
- cSel=null;autoBatch=false;ivPick=null;
- uiSnd('click');trayRefresh()}
+ if(e)returnFood(e.k,mode)}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
  if(state==='craft'&&craftMode==='fire'){craftSlot({dataset:{iv:source.w,i:source.v}},false,mode);return}
@@ -10235,7 +10297,7 @@ function traySlots(r,n){
   const k=e?.k||ghosts.shift(),icon=k==='water'?'flask':e&&e.anc===e.n?'alog':k;
   const selected=ivPick?.w==='ingredient'&&ivPick.v===i;
   const need=(r?.c[k]??(e?.anc?r?.c.alog:0));
-  const wrong=e&&r&&!need||need&&invN(e?.anc&&r?.c.alog?'alog':k)<need;
+  const wrong=e&&r&&!need||need&&(craftMode==='fire'&&state==='craft'?(e?.n||0):invN(e?.anc&&r?.c.alog?'alog':k))<need;
   const count=(e?.n||0)+(need?'/'+need:'');
   const fire=state==='craft'&&craftMode==='fire';
   const label=fire?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
@@ -10324,18 +10386,17 @@ function recipePanel(r,hand){
   (hand?'':'<div class="benchInfo" aria-live="polite"><span class="benchName">'+r.n+'</span>'+
    description+(sideStatus?'':stationStatus(help))+'</div>'+(sideStatus?stationStatus(help)+repair:''))}
 function confirmBatch(all=false){
- if(state==='craft'&&craftMode==='furnace')return;
+ if(state==='craft'&&(craftMode==='furnace'||craftMode==='fire'))return;
  if(isRackMode())return;
- const hand=handTray(),fire=!hand&&craftMode==='fire';
- const r=fire?mealPreview().meal:trayRecipe();
+ const hand=handTray(),r=trayRecipe();
  if(!r||!recShown(r)||(hand?stOf(r)!=='hand':!inCM(r)))return;
  const n=all?recipeMax(r):canMakeBatch(r)?1:0;
  if(!n){if(!all&&recipeMax(r))toast('Bag full. Hold Craft to use the whole stack.');return}
  const cost=trayCost(r,n),refill=autoBatch,ok=craft1(r.id,n,cost);
  if(ok===true){
-  if(!fire)useTray(cost);
+  useTray(cost);
   if(refill)prefillRecipe(r);
-  nSnd(fire?'move_items_inventory':'finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
+  nSnd('finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
  else if(ok!=='pending')toast(ok==='room'?'No room for more':'Missing materials or station');
  trayRefresh()}
 
@@ -11309,7 +11370,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace'||craftMode==='fire')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.meal||el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace'||craftMode==='fire')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;
@@ -11318,7 +11379,8 @@ function holdFocused(h){
 function trayPress(el,all){
  const d=el.dataset;
  if(d.collectButton||d.take||d.collectDry)all=true;
- if(d.result)confirmBatch(all);
+ if(d.meal)selectMeal(d.meal,all);
+ else if(d.result)confirmBatch(all);
  else if(d.collectDry)returnStationItems('collectDry',all);
  else if(d.rackOut)rackCollect(d.rackOut,all);
  else if(d.take){if(CFIRE)fireTake(CFIRE,all)}
@@ -11343,7 +11405,7 @@ function beginResult(el,id){
   if(typeof id==='number')el.dataset.held='1';
   trayPress(el,true)},TRAY_HOLD_MS)}
 for(const id of ['mCraft','cDet'])$(id).addEventListener('pointerdown',e=>{
- const el=e.target.closest('[data-result],[data-ingredient],[data-rack-out],[data-collect-dry],[data-ingots],[data-take]');
+ const el=e.target.closest('[data-meal],[data-result],[data-ingredient],[data-rack-out],[data-collect-dry],[data-ingots],[data-take]');
  if(el&&e.isPrimary&&e.button===0)beginResult(el,e.pointerId)});
 addEventListener('pointermove',e=>{
  if(resultHold?.id===e.pointerId&&!resultHold.el.contains(document.elementFromPoint(e.clientX,e.clientY)))endResult(e.pointerId)});
@@ -14276,12 +14338,13 @@ function netSpend(w,m){
   delProp(p);return items}
  if(p.k==='fire'){
   if(op==='fuel'||op==='unfuel')return changeFireFuel(p,op,a,s.inv);
-  if(op==='cook'&&p.fuel>0){
+  if(op==='food')return changeFood(p,a,s);
+  if(op==='cook'&&!p.food?.length&&p.fuel>0){
    const recipe=fireRecipes.find(q=>q.id===a.id);if(!recipe)return;
    const count=a.count??1;if(!Number.isInteger(count)||count<1||count>2*STACK)return;
    const cost=Object.entries(recipe.c).map(([k,n])=>[k,n*count]);
    if(!cost.every(([k,v])=>(k==='water'?s.flaskW:s.inv[k])>=v))return;
-   (p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);
+   delete p.food;delete p.foodPlan;(p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);
    return Object.fromEntries(cost.map(([k,v])=>[k,-v]))}
   if(op==='meal'&&p.dn?.length){
    const items={};p.dn=p.dn.filter(k=>{
@@ -14308,14 +14371,15 @@ function netHostClaim(w,m){
   if(m.station&&m.op==='kit')(m.s[packedKey[m.station.id]]??=[]).push(m.station.record);
   if(m.fire)(m.s.packedFires??=[]).push(m.fire);
   netKeep(w,m.s)}
- // Reflect the furnace slots and the pack together, before the next world update.
- const furnace=items&&w.station?.p.k==='furnace'&&netRef(w.station.p)===m.r?netRec(w.station.p):undefined;
- w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station,furnace})}
+ // Reflect the station slots and the pack together, before the next world update.
+ const snapshot=items&&['furnace','fire'].includes(w.station?.p.k)&&netRef(w.station.p)===m.r?netRec(w.station.p):undefined;
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station,furnace:snapshot?.k==='furnace'?snapshot:undefined,hearth:snapshot?.k==='fire'?snapshot:undefined})}
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
  const {op,p}=c;stationResult(op);
- if(m.furnace&&p.k==='furnace'&&netLookup(netRef(p))===p)netWSet(netRef(p),m.furnace,true);
+ const snapshot=m.hearth||m.furnace;
+ if(snapshot&&snapshot.k===p.k&&netLookup(netRef(p))===p)netWSet(netRef(p),snapshot,true);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
  if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
  if(m.station&&op==='kit')(P[packedKey[m.station.id]]??=[]).push(m.station.record);
@@ -14323,8 +14387,9 @@ function netReceipt(m){
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
  if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
+ if(op==='food')foodChanged(p);
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
- if(op==='meal'&&(m.items.meat||m.items.cfish))DID().cooked=1;
+ if(op==='meal')recordMeals(m.items);
  if(CFIRE===p&&c.draft===ingredients[0]&&['hang','tan'].includes(op))resetTray();
  if(op==='cook'){
   (P.made??={})[c.args.id]=1;if(CFIRE===p&&c.draft===ingredients[0]){

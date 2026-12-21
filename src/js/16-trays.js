@@ -32,11 +32,11 @@ function trayRefresh(){
 const ingredients=Array(4).fill(null);
 let autoBatch=false;
 function resetTray(){ingredients.fill(null);ivPick=null;autoBatch=false}
-// Tray entries reserve inventory. Releasing them never changes a station or credits items.
+// Bag and bench trays reserve inventory. Campfire slots mirror the actual station.
 const canClearTray=()=>ingredients.some(Boolean)||!!(state==='craft'&&craftMode==='fire'&&(cSel||ivPick));
 function clearTray(){
  if(!canClearTray())return;
- if(state==='craft'&&craftMode==='fire')cSel=null;
+ if(state==='craft'&&craftMode==='fire'){if(CFIRE.food?.length){returnFood();return}cSel=null}
  resetTray();uiSnd('click');trayRefresh()}
 function clearTrayButton(){
  return '<button class="sq clearTray" data-clear-tray="1" aria-label="Clear unused ingredients" '+(canClearTray()?'':'disabled')+'>Clear</button>'}
@@ -58,6 +58,7 @@ function traySize(r){
 // Show reserved quantities without putting temporary station state in a save.
 function freeStack(w,i,id){
  const n=slotN(w,i);
+ if(state==='craft'&&craftMode==='fire')return n;
  if((state!=='craft'&&state!=='bag')||!ingredients.some(Boolean))return n;
  let held=trayCounts()[id]||0;if(!held)return n;
  const j=w==='hb'?i:i+P.slots.length;
@@ -123,14 +124,22 @@ function putTray(k,i,source={},amount){
  if(!Number.isInteger(i)||i<0||i>=(fire||handTray()?2:ingredients.length))return;
  if(k==='flask')k='water';
  const key=k==='alog'?'log':k;
- if(fire&&NET.claim?.op==='cook')return;
- if(fire?!cookItems.has(k):!r||!(r.c[key]||r.c[k])){toast(fire?'Choose food or logs':'Choose a material shown in the recipe');return}
+ if(fire){
+  if(!cookItems.has(k)){toast('Choose food or logs');return}
+  const have=fireFood(CFIRE)[k]||0;
+  const stack=k==='water'||!source.w?invN(k):slotN(source.w,source.v);
+  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-have);
+  if(!(n>0)){toast('No more room or materials');return}
+  if(!have&&Object.keys(fireFood(CFIRE)).length>=2){toast('Clear ingredients first');return}
+  if(foodAction({k,n,plan:r?.c[k]?r.id:null}))return n;
+  return}
+ if(!r||!(r.c[key]||r.c[k])){toast('Choose a material shown in the recipe');return}
  // A material always goes back into its existing stack, in any position.
  const found=ingredients.findIndex(e=>e?.k===key);
  if(found>=0)i=found;
  else if(ingredients[i]){
-  const empty=ingredients.slice(0,fire||handTray()?2:ingredients.length).indexOf(null);
-  if(empty<0){toast(fire?'Tap a loaded slot to empty it':'Use Clear to change ingredients');return}
+  const empty=ingredients.slice(0,handTray()?2:ingredients.length).indexOf(null);
+  if(empty<0){toast('Use Clear to change ingredients');return}
   i=empty}
  const old=ingredients[i],same=!!old;
  const available=(k==='water'?invN(k):P.inv[k]||0)-(trayCounts()[k]||0);
@@ -140,7 +149,6 @@ function putTray(k,i,source={},amount){
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
  if(source.w&&!same)e.source=source.w==='hb'?source.v:P.slots.length+source.v;
  ingredients[i]=e;
- if(fire&&(!r||!r.c[k]))cSel=null;
  finishPlacement(k,source,i);
  return n}
 function finishPlacement(k,source,target){
@@ -151,12 +159,7 @@ function finishPlacement(k,source,target){
 function removeFireInput(i,mode){
  if(i===2){fireFuelSlot(mode);return}
  const e=ingredients[i];
- if(!e||NET.claim?.op==='cook')return;
- // Food is reserved until Cook, so releasing it never credits inventory.
- e.n-=stackAmount(e.n,mode);
- if(!e.n)ingredients[i]=null;
- cSel=null;autoBatch=false;ivPick=null;
- uiSnd('click');trayRefresh()}
+ if(e)returnFood(e.k,mode)}
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
  if(state==='craft'&&craftMode==='fire'){craftSlot({dataset:{iv:source.w,i:source.v}},false,mode);return}
@@ -183,7 +186,7 @@ function traySlots(r,n){
   const k=e?.k||ghosts.shift(),icon=k==='water'?'flask':e&&e.anc===e.n?'alog':k;
   const selected=ivPick?.w==='ingredient'&&ivPick.v===i;
   const need=(r?.c[k]??(e?.anc?r?.c.alog:0));
-  const wrong=e&&r&&!need||need&&invN(e?.anc&&r?.c.alog?'alog':k)<need;
+  const wrong=e&&r&&!need||need&&(craftMode==='fire'&&state==='craft'?(e?.n||0):invN(e?.anc&&r?.c.alog?'alog':k))<need;
   const count=(e?.n||0)+(need?'/'+need:'');
   const fire=state==='craft'&&craftMode==='fire';
   const label=fire?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
@@ -272,18 +275,17 @@ function recipePanel(r,hand){
   (hand?'':'<div class="benchInfo" aria-live="polite"><span class="benchName">'+r.n+'</span>'+
    description+(sideStatus?'':stationStatus(help))+'</div>'+(sideStatus?stationStatus(help)+repair:''))}
 function confirmBatch(all=false){
- if(state==='craft'&&craftMode==='furnace')return;
+ if(state==='craft'&&(craftMode==='furnace'||craftMode==='fire'))return;
  if(isRackMode())return;
- const hand=handTray(),fire=!hand&&craftMode==='fire';
- const r=fire?mealPreview().meal:trayRecipe();
+ const hand=handTray(),r=trayRecipe();
  if(!r||!recShown(r)||(hand?stOf(r)!=='hand':!inCM(r)))return;
  const n=all?recipeMax(r):canMakeBatch(r)?1:0;
  if(!n){if(!all&&recipeMax(r))toast('Bag full. Hold Craft to use the whole stack.');return}
  const cost=trayCost(r,n),refill=autoBatch,ok=craft1(r.id,n,cost);
  if(ok===true){
-  if(!fire)useTray(cost);
+  useTray(cost);
   if(refill)prefillRecipe(r);
-  nSnd(fire?'move_items_inventory':'finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
+  nSnd('finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
  else if(ok!=='pending')toast(ok==='room'?'No room for more':'Missing materials or station');
  trayRefresh()}
 

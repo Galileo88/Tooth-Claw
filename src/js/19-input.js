@@ -95,7 +95,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace'||craftMode==='fire')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.meal||el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace'||craftMode==='fire')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;
@@ -104,7 +104,8 @@ function holdFocused(h){
 function trayPress(el,all){
  const d=el.dataset;
  if(d.collectButton||d.take||d.collectDry)all=true;
- if(d.result)confirmBatch(all);
+ if(d.meal)selectMeal(d.meal,all);
+ else if(d.result)confirmBatch(all);
  else if(d.collectDry)returnStationItems('collectDry',all);
  else if(d.rackOut)rackCollect(d.rackOut,all);
  else if(d.take){if(CFIRE)fireTake(CFIRE,all)}
@@ -129,7 +130,7 @@ function beginResult(el,id){
   if(typeof id==='number')el.dataset.held='1';
   trayPress(el,true)},TRAY_HOLD_MS)}
 for(const id of ['mCraft','cDet'])$(id).addEventListener('pointerdown',e=>{
- const el=e.target.closest('[data-result],[data-ingredient],[data-rack-out],[data-collect-dry],[data-ingots],[data-take]');
+ const el=e.target.closest('[data-meal],[data-result],[data-ingredient],[data-rack-out],[data-collect-dry],[data-ingots],[data-take]');
  if(el&&e.isPrimary&&e.button===0)beginResult(el,e.pointerId)});
 addEventListener('pointermove',e=>{
  if(resultHold?.id===e.pointerId&&!resultHold.el.contains(document.elementFromPoint(e.clientX,e.clientY)))endResult(e.pointerId)});

@@ -504,12 +504,13 @@ function netSpend(w,m){
   delProp(p);return items}
  if(p.k==='fire'){
   if(op==='fuel'||op==='unfuel')return changeFireFuel(p,op,a,s.inv);
-  if(op==='cook'&&p.fuel>0){
+  if(op==='food')return changeFood(p,a,s);
+  if(op==='cook'&&!p.food?.length&&p.fuel>0){
    const recipe=fireRecipes.find(q=>q.id===a.id);if(!recipe)return;
    const count=a.count??1;if(!Number.isInteger(count)||count<1||count>2*STACK)return;
    const cost=Object.entries(recipe.c).map(([k,n])=>[k,n*count]);
    if(!cost.every(([k,v])=>(k==='water'?s.flaskW:s.inv[k])>=v))return;
-   (p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);
+   delete p.food;delete p.foodPlan;(p.ck??=[]).push(...Array(count).fill(recipe.id));netDirty(p);
    return Object.fromEntries(cost.map(([k,v])=>[k,-v]))}
   if(op==='meal'&&p.dn?.length){
    const items={};p.dn=p.dn.filter(k=>{
@@ -536,14 +537,15 @@ function netHostClaim(w,m){
   if(m.station&&m.op==='kit')(m.s[packedKey[m.station.id]]??=[]).push(m.station.record);
   if(m.fire)(m.s.packedFires??=[]).push(m.fire);
   netKeep(w,m.s)}
- // Reflect the furnace slots and the pack together, before the next world update.
- const furnace=items&&w.station?.p.k==='furnace'&&netRef(w.station.p)===m.r?netRec(w.station.p):undefined;
- w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station,furnace})}
+ // Reflect the station slots and the pack together, before the next world update.
+ const snapshot=items&&['furnace','fire'].includes(w.station?.p.k)&&netRef(w.station.p)===m.r?netRec(w.station.p):undefined;
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station,furnace:snapshot?.k==='furnace'?snapshot:undefined,hearth:snapshot?.k==='fire'?snapshot:undefined})}
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
  const {op,p}=c;stationResult(op);
- if(m.furnace&&p.k==='furnace'&&netLookup(netRef(p))===p)netWSet(netRef(p),m.furnace,true);
+ const snapshot=m.hearth||m.furnace;
+ if(snapshot&&snapshot.k===p.k&&netLookup(netRef(p))===p)netWSet(netRef(p),snapshot,true);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
  if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
  if(m.station&&op==='kit')(P[packedKey[m.station.id]]??=[]).push(m.station.record);
@@ -551,8 +553,9 @@ function netReceipt(m){
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
  if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
+ if(op==='food')foodChanged(p);
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
- if(op==='meal'&&(m.items.meat||m.items.cfish))DID().cooked=1;
+ if(op==='meal')recordMeals(m.items);
  if(CFIRE===p&&c.draft===ingredients[0]&&['hang','tan'].includes(op))resetTray();
  if(op==='cook'){
   (P.made??={})[c.args.id]=1;if(CFIRE===p&&c.draft===ingredients[0]){
