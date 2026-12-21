@@ -25,16 +25,18 @@ $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.targe
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
 {const box=$('bag'),down=e=>{const item=e.target.closest('[data-iv]');
- if((state==='bag'||state==='craft')&&e.button===0&&!e.shiftKey&&item&&isTrayControl(item)){
+ const bench=state==='craft'&&craftMode==='bench';
+ if(!bench&&(state==='bag'||state==='craft')&&e.button===0&&!e.shiftKey&&item&&isTrayControl(item)){
   e.preventDefault();if(e.isPrimary)beginResult(item,e.pointerId);return}
  if(state==='craft'){const el=item;if(el&&e.button===0){e.preventDefault();
    if(!e.shiftKey){if(!e.isPrimary)return;const k=ivGet(el.dataset.iv,+el.dataset.i);if(!k)return;
-    dragOn(el,e);DRG.food=k;DRG.w=el.dataset.iv;DRG.v=+el.dataset.i;DRG.pointer=e.pointerId;DRG.time=performance.now()}
+    dragOn(el,e);DRG.food=k;DRG.w=el.dataset.iv;DRG.v=+el.dataset.i;DRG.pointer=e.pointerId;DRG.time=performance.now();
+    if(bench&&isTrayControl(el))beginResult(el,e.pointerId)}
    else craftSlot(el,e.shiftKey)}return}if(state!=='bag'||e.button!==0)return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick&&!ivPick.carry;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag){dragOn(el,e);DRG.time=performance.now()}};
  box.addEventListener('pointerdown',down);$('hotbar').addEventListener('pointerdown',down);$('cBag').addEventListener('pointerdown',down);
  /* drag: let go over another slot to drop it there */
  addEventListener('pointerup',e=>{const g=DRG;if(g&&g.food){
-   if(e.pointerId!==g.pointer)return;dragOff();if(state!=='craft')return;
+   if(e.pointerId!==g.pointer)return;endResult(g.pointer);dragOff();if(state!=='craft')return;
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ingredient]');
    const mode=dragAmount(g);
    if(target)distributeTray({w:g.w,v:g.v},[+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
@@ -45,7 +47,7 @@ $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.t
   /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
   else if(!el&&g&&g.mv){ivPick=null;renderBag()}});
  addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
- addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
+ addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(!g.mv&&Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6){g.mv=1;if(g.food)endResult(g.pointer)}
   const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');
   if(g.ov!==el){g.overAt=performance.now();if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
@@ -95,7 +97,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.meal||el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace'||craftMode==='fire')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.meal||el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;
@@ -122,7 +124,9 @@ function beginResult(el,id){
   if(resultHold!==h)return;
   endResult(id);
   if(!holdFocused(h)||!isTrayControl(el))return;
-  if(typeof id==='number')el.dataset.held='1';
+  if(typeof id==='number'){
+   el.dataset.held='1';
+   if(DRG?.food&&DRG.pointer===id)dragOff()}
   trayPress(el,true)},TRAY_HOLD_MS)}
 for(const id of ['mCraft','cDet'])$(id).addEventListener('pointerdown',e=>{
  const el=e.target.closest('[data-meal],[data-result],[data-ingredient],[data-rack-out],[data-collect-dry],[data-ingots],[data-take]');

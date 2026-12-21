@@ -361,7 +361,8 @@ function craftSlot(el,quick,mode){if(!el?.dataset.iv)return;
   else if(k&&k!=='hand')putTray(k,0,{w,v,mode});
   return}
  if(isRackMode()||craftMode==='furnace'){stationPick(k,mode);return}
- trayPickItem(k,w,v,mode)}
+ const i=benchSlot(k);
+ if(i>=0)putTray(k,i,{w,v,mode})}
 const fireRecipes=['meat','cfish','cegg','flatbread','broth','fbroth','cake','heal'].map(id=>REC.find(r=>r.id===id));
 const cookItems=new Set(fireRecipes.flatMap(r=>Object.keys(r.c)));
 // The station owns these stacks, including the serving in progress.
@@ -504,8 +505,7 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]:'Needs mallet')+' &middot; '+durOf(id)+'/'+DUR[id]+'</button>'}
-function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
- for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
+function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
   $('cRec').innerHTML=list.map(r=>tileHTML(r,cSel,'data-id')).join('')+RCAT.map(([g,n],i)=>`<button class="sq tab${i===cTab?' on':''}" data-t="${i}" role="tab" aria-selected="${i===cTab}">${n}</button>`).join('');
@@ -514,6 +514,8 @@ function renderCraft(){const bench=craftMode==='bench';$('craft').classList.togg
  else if(isRackMode()){renderRack();fuelLoop()}
  else if(craftMode==='furnace'){renderForge();fuelLoop()}
  else{$('cdLbl').innerHTML='<span>Recipes</span><span>Campfire</span>';renderFire();fuelLoop()}
+ $('cBag').innerHTML=bagView();
+ for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(state==='craft')craftNav(0,0);requestAnimationFrame(tipRefresh)}
 const cookPct=()=>{const f=CFIRE;if(!f||!(f.ck&&f.ck.length))return 0;return Math.max(0,Math.min(100,(f.ckT||0)/(COOKT[f.ck[0]]||10)*100))};
 // Round the whole interval up before splitting so a running job never reads 0:00.

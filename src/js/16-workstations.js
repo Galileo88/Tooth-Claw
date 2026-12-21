@@ -158,7 +158,8 @@ function stationPick(k,mode){
  const n=stackAmount(Math.min(invN(k),free.length),mode);
  if(n)rackAction('hang',{k,n,slots:free.slice(0,n)})}
 function stationAccepts(k){
- if(!k||state!=='craft'||craftMode==='bench')return true;
+ if(!k||state!=='craft')return true;
+ if(craftMode==='bench')return benchSlot(k)>=0;
  if(craftMode==='rack')return k==='hide';
  if(craftMode==='dry')return k==='fish'||k==='raw';
  if(isFireLog(k))return true;

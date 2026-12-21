@@ -113,12 +113,15 @@ function useTray(cost){
    if(!e.n)ingredients[i]=null}}
  ivPick=null}
 const handTray=()=>state==='bag';
-function trayPickItem(k,w,v,mode){
- if(!k||k==='hand')return;
- if(k==='flask')k='water';
- if(ivPick?.w==='ingredient'){putTray(k,ivPick.v,{w,v,mode});return}
- ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,food:k,mode};
- uiSnd('click');trayRefresh()}
+function benchSlot(k){
+ if(!k||k==='hand')return -1;
+ const r=trayRecipe();
+ return r?Object.keys(r.c).findIndex(id=>id===k||id==='log'&&k==='alog'):-1}
+function removeBenchInput(i,mode){
+ const e=ingredients[i];if(!e)return;
+ if(mode==='all'||e.n===1)ingredients[i]=null;
+ else{e.n--;if(e.anc)e.anc--}
+ autoBatch=false;ivPick=null;uiSnd('click');trayRefresh()}
 function putTray(k,i,source={},amount){
  const fire=state==='craft'&&craftMode==='fire',r=trayRecipe();
  if(!Number.isInteger(i)||i<0||i>=(fire||handTray()?2:ingredients.length))return;
@@ -154,7 +157,7 @@ function putTray(k,i,source={},amount){
 function finishPlacement(k,source,target){
  autoBatch=false;
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0&&!(state==='craft'&&craftMode==='fire')?{...source,food:k,carry:true,target,mode:undefined}:null;
+ ivPick=left>0&&handTray()?{...source,food:k,carry:true,target,mode:undefined}:null;
  uiSnd('click');trayRefresh()}
 function removeFireInput(i,mode){
  if(i===2){fireFuelSlot(mode);return}
@@ -163,10 +166,12 @@ function removeFireInput(i,mode){
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
  if(state==='craft'&&craftMode==='fire'){craftSlot({dataset:{iv:source.w,i:source.v}},false,mode);return}
+ if(state==='craft'&&craftMode==='bench'){putTray(ivGet(source.w,source.v),indices.at(-1),{...source,mode});return}
  ivPick=source;
  if(isRackMode()||state==='craft'&&craftMode==='furnace'){ivPick=null;stationPick(ivGet(source.w,source.v),mode);return}
  tapIngredient(indices.at(-1),mode)}
 function tapIngredient(i,mode){
+ if(state==='craft'&&craftMode==='bench'){removeBenchInput(i,mode);return}
  if(state==='craft'&&craftMode==='fire'){removeFireInput(i,mode);return}
  // Repeated taps add to the same input. Moving to another input only changes focus.
  if(ivPick?.target!=null&&ivPick.target!==i){
@@ -188,9 +193,8 @@ function traySlots(r,n){
   const need=(r?.c[k]??(e?.anc?r?.c.alog:0));
   const wrong=e&&r&&!need||need&&(craftMode==='fire'&&state==='craft'?(e?.n||0):invN(e?.anc&&r?.c.alog?'alog':k))<need;
   const count=(e?.n||0)+(need?'/'+need:'');
-  const fire=state==='craft'&&craftMode==='fire';
-  const label=fire?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
-  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" '+(fire&&!e?'disabled ':'')+'title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
+  const label=state==='craft'?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
+  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" '+(state==='craft'&&!e?'disabled ':'')+'title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
 function actionButtons(verb,enabled,max){
  const label=max>1?verb+' one, hold for '+max:verb;
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}

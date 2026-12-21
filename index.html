@@ -9378,7 +9378,8 @@ function craftSlot(el,quick,mode){if(!el?.dataset.iv)return;
   else if(k&&k!=='hand')putTray(k,0,{w,v,mode});
   return}
  if(isRackMode()||craftMode==='furnace'){stationPick(k,mode);return}
- trayPickItem(k,w,v,mode)}
+ const i=benchSlot(k);
+ if(i>=0)putTray(k,i,{w,v,mode})}
 const fireRecipes=['meat','cfish','cegg','flatbread','broth','fbroth','cake','heal'].map(id=>REC.find(r=>r.id===id));
 const cookItems=new Set(fireRecipes.flatMap(r=>Object.keys(r.c)));
 // The station owns these stacks, including the serving in progress.
@@ -9521,8 +9522,7 @@ function repairTool(id){
 function repairButton(id){
  const k=repairCost(id);if(!k)return '';
  return '<button class="sq repair" data-repair="'+id+'">'+(P.mallet?'Repair &middot; 1 '+({wood:'stick',stone:'stone',shaped:'shaped bone',ingot:'ingot'})[k]:'Needs mallet')+' &middot; '+durOf(id)+'/'+DUR[id]+'</button>'}
-function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);$('cBag').innerHTML=bagView();
- for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
+function renderCraft(){const bench=craftMode==='bench';$('craft').classList.toggle('campMenu',craftMode==='fire');$('craft').classList.toggle('smelting',craftMode==='furnace');$('craft').classList.toggle('tanning',craftMode==='rack');$('craft').classList.toggle('rackMode',isRackMode());$('craft').classList.toggle('fire',!bench);
  if(bench){const tab=RCAT[cTab][0],list=REC.filter(r=>r.g===tab&&inCM(r)&&(nextRecipe(r)||repairCost(r.id)));
   if(!list.some(r=>r.id===cSel))cSel=(list.find(r=>recShown(r)&&recOk(r))||list.find(recShown)||list[0]||{}).id||null;
   $('cRec').innerHTML=list.map(r=>tileHTML(r,cSel,'data-id')).join('')+RCAT.map(([g,n],i)=>`<button class="sq tab${i===cTab?' on':''}" data-t="${i}" role="tab" aria-selected="${i===cTab}">${n}</button>`).join('');
@@ -9531,6 +9531,8 @@ function renderCraft(){const bench=craftMode==='bench';$('craft').classList.togg
  else if(isRackMode()){renderRack();fuelLoop()}
  else if(craftMode==='furnace'){renderForge();fuelLoop()}
  else{$('cdLbl').innerHTML='<span>Recipes</span><span>Campfire</span>';renderFire();fuelLoop()}
+ $('cBag').innerHTML=bagView();
+ for(const el of $('hotbar').querySelectorAll('[data-iv]'))el.classList.toggle('incompatible',!stationAccepts(P.slots[+el.dataset.i]));
  if(state==='craft')craftNav(0,0);requestAnimationFrame(tipRefresh)}
 const cookPct=()=>{const f=CFIRE;if(!f||!(f.ck&&f.ck.length))return 0;return Math.max(0,Math.min(100,(f.ckT||0)/(COOKT[f.ck[0]]||10)*100))};
 // Round the whole interval up before splitting so a running job never reads 0:00.
@@ -10235,12 +10237,15 @@ function useTray(cost){
    if(!e.n)ingredients[i]=null}}
  ivPick=null}
 const handTray=()=>state==='bag';
-function trayPickItem(k,w,v,mode){
- if(!k||k==='hand')return;
- if(k==='flask')k='water';
- if(ivPick?.w==='ingredient'){putTray(k,ivPick.v,{w,v,mode});return}
- ivPick=ivPick?.w===w&&ivPick.v===v?null:{w,v,food:k,mode};
- uiSnd('click');trayRefresh()}
+function benchSlot(k){
+ if(!k||k==='hand')return -1;
+ const r=trayRecipe();
+ return r?Object.keys(r.c).findIndex(id=>id===k||id==='log'&&k==='alog'):-1}
+function removeBenchInput(i,mode){
+ const e=ingredients[i];if(!e)return;
+ if(mode==='all'||e.n===1)ingredients[i]=null;
+ else{e.n--;if(e.anc)e.anc--}
+ autoBatch=false;ivPick=null;uiSnd('click');trayRefresh()}
 function putTray(k,i,source={},amount){
  const fire=state==='craft'&&craftMode==='fire',r=trayRecipe();
  if(!Number.isInteger(i)||i<0||i>=(fire||handTray()?2:ingredients.length))return;
@@ -10276,7 +10281,7 @@ function putTray(k,i,source={},amount){
 function finishPlacement(k,source,target){
  autoBatch=false;
  const left=k==='water'?invN(k)-(trayCounts().water||0):source.w?freeStack(source.w,source.v,k):0;
- ivPick=left>0&&!(state==='craft'&&craftMode==='fire')?{...source,food:k,carry:true,target,mode:undefined}:null;
+ ivPick=left>0&&handTray()?{...source,food:k,carry:true,target,mode:undefined}:null;
  uiSnd('click');trayRefresh()}
 function removeFireInput(i,mode){
  if(i===2){fireFuelSlot(mode);return}
@@ -10285,10 +10290,12 @@ function removeFireInput(i,mode){
 function distributeTray(source,indices,mode){
  if(!source||!isPack(source.w)||!indices.length)return;
  if(state==='craft'&&craftMode==='fire'){craftSlot({dataset:{iv:source.w,i:source.v}},false,mode);return}
+ if(state==='craft'&&craftMode==='bench'){putTray(ivGet(source.w,source.v),indices.at(-1),{...source,mode});return}
  ivPick=source;
  if(isRackMode()||state==='craft'&&craftMode==='furnace'){ivPick=null;stationPick(ivGet(source.w,source.v),mode);return}
  tapIngredient(indices.at(-1),mode)}
 function tapIngredient(i,mode){
+ if(state==='craft'&&craftMode==='bench'){removeBenchInput(i,mode);return}
  if(state==='craft'&&craftMode==='fire'){removeFireInput(i,mode);return}
  // Repeated taps add to the same input. Moving to another input only changes focus.
  if(ivPick?.target!=null&&ivPick.target!==i){
@@ -10310,9 +10317,8 @@ function traySlots(r,n){
   const need=(r?.c[k]??(e?.anc?r?.c.alog:0));
   const wrong=e&&r&&!need||need&&(craftMode==='fire'&&state==='craft'?(e?.n||0):invN(e?.anc&&r?.c.alog?'alog':k))<need;
   const count=(e?.n||0)+(need?'/'+need:'');
-  const fire=state==='craft'&&craftMode==='fire';
-  const label=fire?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
-  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" '+(fire&&!e?'disabled ':'')+'title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
+  const label=state==='craft'?(e?'Return '+NAMES[icon]+' ('+e.n+')':k?'Needs '+NAMES[icon]:'Empty ingredient slot'):'Place '+(k?NAMES[icon]||TNAME[icon]:'ingredient')+' in slot '+(i+1)+(need?', '+(e?.n||0)+' of '+need:'');
+  return '<button class="hs traySlot'+(wrong?' wrong':'')+(e?'':k?' ghost':' e')+(selected?' pk':'')+'" data-ingredient="'+i+'" '+(state==='craft'&&!e?'disabled ':'')+'title="'+label+'" aria-label="'+label+'">'+(k?hsIcon(icon)+'<span class="n">'+count+'</span>':'+')+'</button>'}).join('')}
 function actionButtons(verb,enabled,max){
  const label=max>1?verb+' one, hold for '+max:verb;
  return clearTrayButton()+'<button class="sq commit" data-result="1" aria-label="'+label+'" '+(enabled?'':'disabled')+'>'+verb+'</button>'}
@@ -10648,7 +10654,8 @@ function stationPick(k,mode){
  const n=stackAmount(Math.min(invN(k),free.length),mode);
  if(n)rackAction('hang',{k,n,slots:free.slice(0,n)})}
 function stationAccepts(k){
- if(!k||state!=='craft'||craftMode==='bench')return true;
+ if(!k||state!=='craft')return true;
+ if(craftMode==='bench')return benchSlot(k)>=0;
  if(craftMode==='rack')return k==='hide';
  if(craftMode==='dry')return k==='fish'||k==='raw';
  if(isFireLog(k))return true;
@@ -11347,16 +11354,18 @@ $('hotbar').addEventListener('click',e=>{if(state==='bag')return;const b=e.targe
 $('bBag').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('bBagD').addEventListener('click',e=>{openBag();e.currentTarget.blur()});$('ivClose').addEventListener('click',closeBag);
 $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.taps=DBG.taps.filter(x=>t-x<4000);DBG.taps.push(t);if(DBG.taps.length>=5){DBG.taps=[];DBG.on=!DBG.on;toast(DBG.on?'Animal markers on (tap the compass 5 times to hide)':'Animal markers off')}});
 {const box=$('bag'),down=e=>{const item=e.target.closest('[data-iv]');
- if((state==='bag'||state==='craft')&&e.button===0&&!e.shiftKey&&item&&isTrayControl(item)){
+ const bench=state==='craft'&&craftMode==='bench';
+ if(!bench&&(state==='bag'||state==='craft')&&e.button===0&&!e.shiftKey&&item&&isTrayControl(item)){
   e.preventDefault();if(e.isPrimary)beginResult(item,e.pointerId);return}
  if(state==='craft'){const el=item;if(el&&e.button===0){e.preventDefault();
    if(!e.shiftKey){if(!e.isPrimary)return;const k=ivGet(el.dataset.iv,+el.dataset.i);if(!k)return;
-    dragOn(el,e);DRG.food=k;DRG.w=el.dataset.iv;DRG.v=+el.dataset.i;DRG.pointer=e.pointerId;DRG.time=performance.now()}
+    dragOn(el,e);DRG.food=k;DRG.w=el.dataset.iv;DRG.v=+el.dataset.i;DRG.pointer=e.pointerId;DRG.time=performance.now();
+    if(bench&&isTrayControl(el))beginResult(el,e.pointerId)}
    else craftSlot(el,e.shiftKey)}return}if(state!=='bag'||e.button!==0)return;const el=e.target.closest('[data-iv]');if(!el)return;e.preventDefault();if(e.shiftKey&&e.button===0){ivDrag=null;quickMove(el);return}const had=!!ivPick&&!ivPick.carry;bagTap(el);ivDrag=!had&&ivPick?{w:el.dataset.iv,i:el.dataset.i}:null;if(ivDrag){dragOn(el,e);DRG.time=performance.now()}};
  box.addEventListener('pointerdown',down);$('hotbar').addEventListener('pointerdown',down);$('cBag').addEventListener('pointerdown',down);
  /* drag: let go over another slot to drop it there */
  addEventListener('pointerup',e=>{const g=DRG;if(g&&g.food){
-   if(e.pointerId!==g.pointer)return;dragOff();if(state!=='craft')return;
+   if(e.pointerId!==g.pointer)return;endResult(g.pointer);dragOff();if(state!=='craft')return;
    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-ingredient]');
    const mode=dragAmount(g);
    if(target)distributeTray({w:g.w,v:g.v},[+target.dataset.ingredient],mode);else if(!g.mv)craftSlot({dataset:{iv:g.w,i:g.v}},false,mode);
@@ -11367,7 +11376,7 @@ $('compass').addEventListener('pointerdown',()=>{const t=performance.now();DBG.t
   /* dragged off and let go over nothing: it goes back where it was (a tap without moving still picks it, to tap where it goes) */
   else if(!el&&g&&g.mv){ivPick=null;renderBag()}});
  addEventListener('pointercancel',()=>{if(DRG){dragOff();ivDrag=null}});
- addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6)g.mv=1;
+ addEventListener('pointermove',e=>{if(!DRG||(DRG.food&&DRG.pointer!==e.pointerId))return;const g=DRG;g.g.style.left=e.clientX+'px';g.g.style.top=e.clientY+'px';if(!g.mv&&Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>6){g.mv=1;if(g.food)endResult(g.pointer)}
   const t=document.elementFromPoint(e.clientX,e.clientY),el=t&&t.closest(g.food?'[data-ingredient]':'#bag [data-iv],#hotbar [data-iv],#mCraft [data-ingredient]');
   if(g.ov!==el){g.overAt=performance.now();if(g.ov)g.ov.classList.remove('dov');g.ov=el;if(el&&!el.classList.contains('pk'))el.classList.add('dov')}});
  box.addEventListener('click',e=>{if(e.target===box&&state==='bag')closeBag()})}
@@ -11417,7 +11426,7 @@ document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
-const isTrayControl=el=>el&&(el.dataset.meal||el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&(isRackMode()||craftMode==='furnace'||craftMode==='fire')&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
+const isTrayControl=el=>el&&(el.dataset.meal||el.dataset.result||el.dataset.collectDry||el.dataset.rackOut||el.dataset.ingots||el.dataset.take||(state==='craft'&&isPack(el.dataset.iv)&&ivGet(el.dataset.iv,+el.dataset.i)&&stationAccepts(ivGet(el.dataset.iv,+el.dataset.i)))||el.dataset.ingredient!=null||
  (ivPick?.w==='ingredient'&&isPack(el.dataset.iv)));
 function holdFocused(h){
  if(!h.el.isConnected||state!==h.state)return false;
@@ -11444,7 +11453,9 @@ function beginResult(el,id){
   if(resultHold!==h)return;
   endResult(id);
   if(!holdFocused(h)||!isTrayControl(el))return;
-  if(typeof id==='number')el.dataset.held='1';
+  if(typeof id==='number'){
+   el.dataset.held='1';
+   if(DRG?.food&&DRG.pointer===id)dragOff()}
   trayPress(el,true)},TRAY_HOLD_MS)}
 for(const id of ['mCraft','cDet'])$(id).addEventListener('pointerdown',e=>{
  const el=e.target.closest('[data-meal],[data-result],[data-ingredient],[data-rack-out],[data-collect-dry],[data-ingots],[data-take]');
