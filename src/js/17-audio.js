@@ -319,6 +319,15 @@ const SUBP={},TSTEPS=[];[[.25,.5],[1,.46],[1.71,.62],[2.58,.63],[3.46,.48],[4.19
 const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>((P?.look||LOOK)==='woman'?'female_':'male_')+k;
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
+const stationClips={bench:'crafting_complete',furnace:'furnace_complete',rack:'tanner_complete',dry:'drying_complete'};
+function playStationFinish(k){
+ const clip=stationClips[k];
+ if(!clip||!AC||muted||!SVOL.fx)return;
+ const path=NS(clip),vol=k==='bench' ? .55 : .32,start=performance.now();
+ sBuf(path).then(buf=>{
+  if(!AC||muted||performance.now()-start>600)return;
+  if(buf)sPlay(path,vol,0,1);
+  else sPlay(NS('finish_craft'),vol,0,({furnace:.82,dry:1.18})[k]||1)})}
 function nSnd(k,vol=.5,at,pj=.07){if(!AC||muted)return;sPlay(NS(k),vol*vjit(.12),0,pjit('n'+k,pj)*(k.startsWith('ui_')?UIDEEP:1),0,0,null,at)}
 function nSndAt(k,x,y,range=16,vol=.8,at){if(!AC||muted)return;const q=sPos(x,y,range);if(q)sPlay(NS(k),q[0]*vol*vjit(.12),q[1],pjit('n'+k,.08),0,0,null,at)}
 function hitSnd(tool){nSnd(tool==='fist'?'punch':tool==='club'?'club_hit':'spear_stab',.6,AC?AC.currentTime+.09:undefined)}

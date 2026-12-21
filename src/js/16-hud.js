@@ -206,7 +206,7 @@ function mapPan(dx,dy){const b=BMS()*MAPF;MZ.cx-=dx/b*N/MZ.z;MZ.cy-=dy/b*N/MZ.z;
 function openMap(tab){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab(tab||'map');nSnd('open_close_map',.45)}
 function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.4);$('mapov').classList.remove('on')}
 /* ---------- UI ---------- */
-let tTimer=0;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),3200)}
+let tTimer=0;function toast(msg,duration=3200){const t=$('toast');t.classList.toggle('bagFull',msg==='Bag full');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),duration)}
 const hsIcon=id=>{if(!id||!ICO[id])return'';const I=ICO[id],m=Math.max(I.w,I.h),w=m>38?Math.floor(I.w*38/m):I.w*Math.max(1,Math.min(3,Math.floor(38/m)));return`<img src="${I.u}" style="width:${w}px" alt="">`};
 const durBar=id=>{if(id==='flask'&&P.flask){const f=Math.min(1,(P.flaskW||0)/FCAP());/* the drinks left in all your waterskins (dg305) */return`<span class="db"><i style="width:${f>0?Math.max(4,Math.round(f*100)):0}%;background:#5ab8ff"></i></span>`}
  if(!id||!DUR[id]||!(P[id]||owns(id)))return'';const f=durOf(id)/DUR[id];if(f>=1)return'';return`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.25?'#ffd25e':f>.1?'#ff9134':'#ff5a46'}"></i></span>`};
@@ -532,20 +532,28 @@ function readyCount(p){
  if(p.k==='rack')return p.lth||0;
  if(p.k==='dry')return (p.dm||0)+(p.df||0);
  return p.ready||0}
-function stationFinish(){
+function stationFinish(previousMeat,previousFish){
  const button=document.querySelector('#cDet .collect:enabled,#cDet .collectMeal:enabled');
  if(!button)return;
  button.classList.add('justReady');
+ for(const slot of $('cDet').querySelectorAll('.hs.res.ok')){
+  if(slot.dataset.rackOut==='jerky'&&CFIRE.dm<=previousMeat)continue;
+  if(slot.dataset.rackOut==='dfish'&&CFIRE.df<=previousFish)continue;
+  slot.classList.add('justReady')}
  // The campfire already has a character voice cue when the meal finishes.
- if(AC&&!muted&&CFIRE.k!=='fire')sPlay(NS('finish_craft'),.32,0,({furnace:.82,rack:1,dry:1.18})[CFIRE.k])}
+ if(CFIRE.k!=='fire')playStationFinish(CFIRE.k)}
 function fuelLoop(){
  fuelLoop.ready=readyCount(CFIRE);
+ fuelLoop.meat=CFIRE.dm||0;fuelLoop.fish=CFIRE.df||0;
  if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
   /* Simulation owns all timers. This loop only refreshes the open menu. */
   const count=readyCount(CFIRE),finished=count>fuelLoop.ready;
   fuelLoop.ready=count;
   if(isRackMode()){
-    if(fuelLoop.sig!==rackSig(CFIRE)){renderRack();if(finished)stationFinish();craftNav(0,0)}else rackProgress();
+    if(fuelLoop.sig!==rackSig(CFIRE)){
+     renderRack();if(finished)stationFinish(fuelLoop.meat,fuelLoop.fish);
+     fuelLoop.meat=CFIRE.dm||0;fuelLoop.fish=CFIRE.df||0;craftNav(0,0)
+    }else rackProgress();
     setTimeout(t,250);return}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();if(finished)stationFinish();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;

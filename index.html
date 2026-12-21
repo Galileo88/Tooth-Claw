@@ -673,7 +673,10 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .sq img{max-width:calc(.6*var(--s));max-height:calc(.6*var(--s));image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
  @keyframes stationReady{35%{filter:brightness(1.4);box-shadow:inset 0 0 0 2px #ffda73}}
- #craft.fire .justReady{animation:stationReady .45s ease-out}}
+ #craft.fire .justReady,#hotbar .justReady{animation:stationReady .45s ease-out}
+ #craft.fire .hs.justReady img,#hotbar .hs.justReady img{animation:stationItem .45s ease-out}
+ @keyframes stationItem{35%{opacity:1}}}
+#toast.bagFull{z-index:9}
 #craft.fire .sq:disabled{opacity:.55;cursor:default}
 #craft.fire .sq,.mn :is(.commit,.clearTray){font-size:clamp(11px,calc(.35*var(--s)),17px)}
 :is(#craft,#bag) .mn .sq:is(.commit,.collectMeal,.collect):enabled{--sc:#704828;border-image-source:var(--m-sel);color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
@@ -6836,7 +6839,8 @@ function scSync(){if(!P||!P.bag)return;const L=[...P.slots,...P.bag],H=P.slots.l
 const scAt=j=>SC.n[j]||0;
 function slotN(w,i){const L=[...P.slots,...P.bag],j=w==='hb'?i:P.slots.length+i,id=L[j];if(!id||solo(id))return 0;
  if(SC.P!==P||SC.pos[j]!==id||SC.pos.length!==L.length)scSync();return scAt(j)}
-let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).full=1;discover()}if(now-pfT<1.2)return;pfT=now;ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room');nSnd('inventory_full',.45)}
+let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).full=1;discover()}if(now-pfT<1.2)return;pfT=now;if(state==='craft')toast('Bag full',1400);
+ else{ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room')}nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
 function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
@@ -9219,7 +9223,7 @@ function mapPan(dx,dy){const b=BMS()*MAPF;MZ.cx-=dx/b*N/MZ.z;MZ.cy-=dy/b*N/MZ.z;
 function openMap(tab){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab(tab||'map');nSnd('open_close_map',.45)}
 function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.4);$('mapov').classList.remove('on')}
 /* ---------- UI ---------- */
-let tTimer=0;function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),3200)}
+let tTimer=0;function toast(msg,duration=3200){const t=$('toast');t.classList.toggle('bagFull',msg==='Bag full');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),duration)}
 const hsIcon=id=>{if(!id||!ICO[id])return'';const I=ICO[id],m=Math.max(I.w,I.h),w=m>38?Math.floor(I.w*38/m):I.w*Math.max(1,Math.min(3,Math.floor(38/m)));return`<img src="${I.u}" style="width:${w}px" alt="">`};
 const durBar=id=>{if(id==='flask'&&P.flask){const f=Math.min(1,(P.flaskW||0)/FCAP());/* the drinks left in all your waterskins (dg305) */return`<span class="db"><i style="width:${f>0?Math.max(4,Math.round(f*100)):0}%;background:#5ab8ff"></i></span>`}
  if(!id||!DUR[id]||!(P[id]||owns(id)))return'';const f=durOf(id)/DUR[id];if(f>=1)return'';return`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.25?'#ffd25e':f>.1?'#ff9134':'#ff5a46'}"></i></span>`};
@@ -9545,20 +9549,28 @@ function readyCount(p){
  if(p.k==='rack')return p.lth||0;
  if(p.k==='dry')return (p.dm||0)+(p.df||0);
  return p.ready||0}
-function stationFinish(){
+function stationFinish(previousMeat,previousFish){
  const button=document.querySelector('#cDet .collect:enabled,#cDet .collectMeal:enabled');
  if(!button)return;
  button.classList.add('justReady');
+ for(const slot of $('cDet').querySelectorAll('.hs.res.ok')){
+  if(slot.dataset.rackOut==='jerky'&&CFIRE.dm<=previousMeat)continue;
+  if(slot.dataset.rackOut==='dfish'&&CFIRE.df<=previousFish)continue;
+  slot.classList.add('justReady')}
  // The campfire already has a character voice cue when the meal finishes.
- if(AC&&!muted&&CFIRE.k!=='fire')sPlay(NS('finish_craft'),.32,0,({furnace:.82,rack:1,dry:1.18})[CFIRE.k])}
+ if(CFIRE.k!=='fire')playStationFinish(CFIRE.k)}
 function fuelLoop(){
  fuelLoop.ready=readyCount(CFIRE);
+ fuelLoop.meat=CFIRE.dm||0;fuelLoop.fish=CFIRE.df||0;
  if(fuelLoop.on)return;fuelLoop.on=1;const t=()=>{if(state!=='craft'||craftMode==='bench'){fuelLoop.on=0;return}
   /* Simulation owns all timers. This loop only refreshes the open menu. */
   const count=readyCount(CFIRE),finished=count>fuelLoop.ready;
   fuelLoop.ready=count;
   if(isRackMode()){
-    if(fuelLoop.sig!==rackSig(CFIRE)){renderRack();if(finished)stationFinish();craftNav(0,0)}else rackProgress();
+    if(fuelLoop.sig!==rackSig(CFIRE)){
+     renderRack();if(finished)stationFinish(fuelLoop.meat,fuelLoop.fish);
+     fuelLoop.meat=CFIRE.dm||0;fuelLoop.fish=CFIRE.df||0;craftNav(0,0)
+    }else rackProgress();
     setTimeout(t,250);return}
   if(CFIRE?.k==='furnace'){if(fireSig(CFIRE)!==fuelLoop.sig){renderForge();if(finished)stationFinish();tipRefresh();craftNav(0,0)}else forgeProgress(CFIRE);setTimeout(t,250);return}
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
@@ -10395,7 +10407,8 @@ function confirmBatch(all=false){
  if(ok===true){
   useTray(cost);
   if(refill)prefillRecipe(r);
-  nSnd('finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
+  if(hand)nSnd('finish_craft',.55);else playStationFinish('bench');
+  toast(r.n+' x '+n*(r.out||1))}
  else if(ok!=='pending')toast(ok==='room'?'No room for more':'Missing materials or station');
  trayRefresh()}
 
@@ -10534,6 +10547,32 @@ function stationInputs(p){
  return {}}
 function stationStatus(label,phase='idle'){
  return '<div class="stationStatus '+phase+'" role="status">'+label+'</div>'}
+// Compare actual stack sizes after inventory sync, including split stacks.
+function collectionSlots(){
+ return [P.slots,P.bag].map((slots,row)=>slots.map((id,i)=>[id,id?slotN(row?'bag':'hb',i):0]))}
+function collectionFeedback(before,wanted){
+ let received=0;
+ collectionSlots().forEach((slots,row)=>slots.forEach(([id,n],i)=>{
+  const [prev,old]=before[row][i]||[],added=n-(prev===id?old:0);
+  if(!id||added<=0)return;
+  received+=added;
+  const root=row?'cBag':'hotbar';
+  $(root).querySelector('[data-iv][data-i="'+i+'"]')?.classList.add('justReady')}));
+ if(received&&received<wanted)packFull()}
+function collectOutput(d,all){
+ const p=CFIRE;if(!p)return;
+ const total=d.rackOut?p[d.rackOut==='leather'?'lth':dryField[d.rackOut]]:readyCount(p);
+ if(!total)return;
+ const wanted=all?total:1,before=collectionSlots(),pending=NET.claim;
+ if(d.collectDry)returnStationItems('collectDry',all);
+ else if(d.rackOut)rackCollect(d.rackOut,all);
+ else if(d.take)fireTake(p,all);
+ else{
+  const n=Math.min(room('ingot'),wanted);
+  if(n)forgeAction('ingot','ingot',n);else packFull()}
+ // Guests receive the actual inventory credit with the host receipt.
+ if(NET.claim&&NET.claim!==pending)NET.claim.collectWanted=wanted;
+ else collectionFeedback(before,wanted)}
 function collectLabel(n){return n?'Collect '+n:'Collect'}
 function stationButtons(p,collect,ready){
  const loaded=Object.values(stationInputs(p)).some(n=>n>0);
@@ -10986,6 +11025,15 @@ const SUBP={},TSTEPS=[];[[.25,.5],[1,.46],[1.71,.62],[2.58,.63],[3.46,.48],[4.19
 const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>((P?.look||LOOK)==='woman'?'female_':'male_')+k;
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
+const stationClips={bench:'crafting_complete',furnace:'furnace_complete',rack:'tanner_complete',dry:'drying_complete'};
+function playStationFinish(k){
+ const clip=stationClips[k];
+ if(!clip||!AC||muted||!SVOL.fx)return;
+ const path=NS(clip),vol=k==='bench' ? .55 : .32,start=performance.now();
+ sBuf(path).then(buf=>{
+  if(!AC||muted||performance.now()-start>600)return;
+  if(buf)sPlay(path,vol,0,1);
+  else sPlay(NS('finish_craft'),vol,0,({furnace:.82,dry:1.18})[k]||1)})}
 function nSnd(k,vol=.5,at,pj=.07){if(!AC||muted)return;sPlay(NS(k),vol*vjit(.12),0,pjit('n'+k,pj)*(k.startsWith('ui_')?UIDEEP:1),0,0,null,at)}
 function nSndAt(k,x,y,range=16,vol=.8,at){if(!AC||muted)return;const q=sPos(x,y,range);if(q)sPlay(NS(k),q[0]*vol*vjit(.12),q[1],pjit('n'+k,.08),0,0,null,at)}
 function hitSnd(tool){nSnd(tool==='fist'?'punch':tool==='club'?'club_hit':'spear_stab',.6,AC?AC.currentTime+.09:undefined)}
@@ -11380,12 +11428,7 @@ function trayPress(el,all){
  if(d.collectButton||d.take||d.collectDry)all=true;
  if(d.meal)selectMeal(d.meal,all);
  else if(d.result)confirmBatch(all);
- else if(d.collectDry)returnStationItems('collectDry',all);
- else if(d.rackOut)rackCollect(d.rackOut,all);
- else if(d.take){if(CFIRE)fireTake(CFIRE,all)}
- else if(d.ingots){
-  const n=Math.min(room('ingot'),CFIRE.ready,all?STACK:1);
-  if(n)forgeAction('ingot','ingot',n);else packFull()}
+ else if(d.collectDry||d.rackOut||d.take||d.ingots)collectOutput(d,all);
  else quantityPress(el,all?'all':undefined)}
 let resultHold=null;
 function endResult(id,activate=false){
@@ -14376,7 +14419,7 @@ function netHostClaim(w,m){
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
- const {op,p}=c;stationResult(op);
+ const {op,p}=c,before=c.collectWanted&&collectionSlots();stationResult(op);
  const snapshot=m.hearth||m.furnace;
  if(snapshot&&snapshot.k===p.k&&netLookup(netRef(p))===p)netWSet(netRef(p),snapshot,true);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
@@ -14394,7 +14437,7 @@ function netReceipt(m){
   (P.made??={})[c.args.id]=1;if(CFIRE===p&&c.draft===ingredients[0]){
    if(autoBatch)prefillRecipe();else useTray(Object.fromEntries(Object.entries(m.items).map(([k,v])=>[k,-v])));}
   toast('On the fire: '+NAMES[c.args.id])}
- updInv();pickSnd();NET.hc.send({t:'me',s:netMe()})}
+ updInv();pickSnd();if(before&&CFIRE===p)collectionFeedback(before,c.collectWanted);NET.hc.send({t:'me',s:netMe()})}
 
 function netMe(map=false){const s=svPlayer();if(NET.claim)s.pending=NET.claim.id;if(map)s.explored=svFog();return s}
 function netKeep(w,s){

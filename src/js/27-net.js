@@ -543,7 +543,7 @@ function netHostClaim(w,m){
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
- const {op,p}=c;stationResult(op);
+ const {op,p}=c,before=c.collectWanted&&collectionSlots();stationResult(op);
  const snapshot=m.hearth||m.furnace;
  if(snapshot&&snapshot.k===p.k&&netLookup(netRef(p))===p)netWSet(netRef(p),snapshot,true);
  if(op==='drop'){p.got=1;p._rm=1;NET.dgone.add(p._n)}
@@ -561,7 +561,7 @@ function netReceipt(m){
   (P.made??={})[c.args.id]=1;if(CFIRE===p&&c.draft===ingredients[0]){
    if(autoBatch)prefillRecipe();else useTray(Object.fromEntries(Object.entries(m.items).map(([k,v])=>[k,-v])));}
   toast('On the fire: '+NAMES[c.args.id])}
- updInv();pickSnd();NET.hc.send({t:'me',s:netMe()})}
+ updInv();pickSnd();if(before&&CFIRE===p)collectionFeedback(before,c.collectWanted);NET.hc.send({t:'me',s:netMe()})}
 
 function netMe(map=false){const s=svPlayer();if(NET.claim)s.pending=NET.claim.id;if(map)s.explored=svFog();return s}
 function netKeep(w,s){

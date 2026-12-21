@@ -285,7 +285,8 @@ function confirmBatch(all=false){
  if(ok===true){
   useTray(cost);
   if(refill)prefillRecipe(r);
-  nSnd('finish_craft',.55);toast(r.n+' x '+n*(r.out||1))}
+  if(hand)nSnd('finish_craft',.55);else playStationFinish('bench');
+  toast(r.n+' x '+n*(r.out||1))}
  else if(ok!=='pending')toast(ok==='room'?'No room for more':'Missing materials or station');
  trayRefresh()}
 

@@ -106,12 +106,7 @@ function trayPress(el,all){
  if(d.collectButton||d.take||d.collectDry)all=true;
  if(d.meal)selectMeal(d.meal,all);
  else if(d.result)confirmBatch(all);
- else if(d.collectDry)returnStationItems('collectDry',all);
- else if(d.rackOut)rackCollect(d.rackOut,all);
- else if(d.take){if(CFIRE)fireTake(CFIRE,all)}
- else if(d.ingots){
-  const n=Math.min(room('ingot'),CFIRE.ready,all?STACK:1);
-  if(n)forgeAction('ingot','ingot',n);else packFull()}
+ else if(d.collectDry||d.rackOut||d.take||d.ingots)collectOutput(d,all);
  else quantityPress(el,all?'all':undefined)}
 let resultHold=null;
 function endResult(id,activate=false){

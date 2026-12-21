@@ -57,6 +57,32 @@ function stationInputs(p){
  return {}}
 function stationStatus(label,phase='idle'){
  return '<div class="stationStatus '+phase+'" role="status">'+label+'</div>'}
+// Compare actual stack sizes after inventory sync, including split stacks.
+function collectionSlots(){
+ return [P.slots,P.bag].map((slots,row)=>slots.map((id,i)=>[id,id?slotN(row?'bag':'hb',i):0]))}
+function collectionFeedback(before,wanted){
+ let received=0;
+ collectionSlots().forEach((slots,row)=>slots.forEach(([id,n],i)=>{
+  const [prev,old]=before[row][i]||[],added=n-(prev===id?old:0);
+  if(!id||added<=0)return;
+  received+=added;
+  const root=row?'cBag':'hotbar';
+  $(root).querySelector('[data-iv][data-i="'+i+'"]')?.classList.add('justReady')}));
+ if(received&&received<wanted)packFull()}
+function collectOutput(d,all){
+ const p=CFIRE;if(!p)return;
+ const total=d.rackOut?p[d.rackOut==='leather'?'lth':dryField[d.rackOut]]:readyCount(p);
+ if(!total)return;
+ const wanted=all?total:1,before=collectionSlots(),pending=NET.claim;
+ if(d.collectDry)returnStationItems('collectDry',all);
+ else if(d.rackOut)rackCollect(d.rackOut,all);
+ else if(d.take)fireTake(p,all);
+ else{
+  const n=Math.min(room('ingot'),wanted);
+  if(n)forgeAction('ingot','ingot',n);else packFull()}
+ // Guests receive the actual inventory credit with the host receipt.
+ if(NET.claim&&NET.claim!==pending)NET.claim.collectWanted=wanted;
+ else collectionFeedback(before,wanted)}
 function collectLabel(n){return n?'Collect '+n:'Collect'}
 function stationButtons(p,collect,ready){
  const loaded=Object.values(stationInputs(p)).some(n=>n>0);

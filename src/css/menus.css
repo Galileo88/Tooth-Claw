@@ -303,7 +303,10 @@ body:not(.touch) #options .tonly{display:none}
 #craft.fire .sq img{max-width:calc(.6*var(--s));max-height:calc(.6*var(--s));image-rendering:pixelated}
 @media(prefers-reduced-motion:no-preference){
  @keyframes stationReady{35%{filter:brightness(1.4);box-shadow:inset 0 0 0 2px #ffda73}}
- #craft.fire .justReady{animation:stationReady .45s ease-out}}
+ #craft.fire .justReady,#hotbar .justReady{animation:stationReady .45s ease-out}
+ #craft.fire .hs.justReady img,#hotbar .hs.justReady img{animation:stationItem .45s ease-out}
+ @keyframes stationItem{35%{opacity:1}}}
+#toast.bagFull{z-index:9}
 #craft.fire .sq:disabled{opacity:.55;cursor:default}
 #craft.fire .sq,.mn :is(.commit,.clearTray){font-size:clamp(11px,calc(.35*var(--s)),17px)}
 :is(#craft,#bag) .mn .sq:is(.commit,.collectMeal,.collect):enabled{--sc:#704828;border-image-source:var(--m-sel);color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
