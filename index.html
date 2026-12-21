@@ -10015,7 +10015,7 @@ function start(test=false,world){
   [cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;
   state='play';show(null);fresh=false;
   if(test){updInv();pause();menuOpen('testItems')}else autoSave();
-  if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}
+  BOOT.prepareSpawn()
  }catch(e){
   console.error('World startup failed',e);
   const message='Could not start world. '+String(e.message||e).slice(0,120);
@@ -11176,8 +11176,9 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */const p1=stepSimulation(gdt);PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
- const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
+ const warming=BOOT.warming;
+ if(ready&&!warming){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */const p1=stepSimulation(gdt);PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ const p2=performance.now(),gq=gpuBegin();render3D(warming?0:dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
@@ -11185,6 +11186,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  {const rl=P&&P.riding?(P.row?'Stand':'Row'):'Run',ro=P&&P.riding?!!P.row:runOn;if(hudC.rl!==rl||hudC.ro!==ro){hudC.rl=rl;hudC.ro=ro;const b=$('bRun');b.textContent=rl;b.classList.toggle('on',ro)}}{const hp=pickupProgress(),b=$('bAct');if(hudC.bh!==hp){hudC.bh=hp;b.classList.toggle('hold',hp>0);b.style.setProperty('--hp',hp.toFixed(2))}}}drawFrost();
   drawClock();drawCompass();
   $('hurt').style.opacity=Math.max(flash,P.alive&&P.hp<25?.3+Math.sin(now*5)*.12:0)}
+ if(warming)BOOT.spawnFrame();
  PRF.lastW=performance.now()-fw0;
  requestAnimationFrame(frame)}
 
@@ -11955,7 +11957,7 @@ let PENDLOAD=null,svMsg='';try{const i=sessionStorage.getItem('tcLoad');if(i!=nu
 /* start playing a saved world (from the title, the pause menu or the death screen) */
 function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
  if(placing)endPlace();document.body.classList.remove('bagopen');
- const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv()};
+ const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();BOOT.prepareSpawn()};
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
 function autoSave(){
  if(P?.testWorld)return;
@@ -12053,8 +12055,22 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;
  B.runAfter=fn=>{if(B.on)B.after=fn;else fn()};
+ // Keep the loader over the real spawn camera while the renderer uploads the
+ // model atlas and prepares nearby trees. An existing load may still have its own timer.
+ B.prepareSpawn=()=>{
+  B.warming={frames:0,release:!B.on};
+  if(!B.on){el.style.display='';el.classList.remove('out');B.on=true;setPhase('load');B.progress(1)}
+ };
+ B.spawnFrame=()=>{
+  const w=B.warming;
+  w.frames++;
+  if(!w.release||w.frames<5||(w.pending&&w.frames<12))return;
+  B.warming=null;
+  finish()
+ };
  function finish(){
   if(!B.on)return;
+  if(B.warming){B.warming.release=true;return}
   B.on=false;setPhase('done');
   const fn=B.after;B.after=null;
   try{
@@ -12062,6 +12078,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
    else if(fn)fn()
   }finally{
    if(!B.on){
+    if(state==='play'&&P.wake>0){fadeTo(1,0);fadeTo(0,3.2)}
     el.classList.add('out');
     setTimeout(()=>{if(!B.on)el.style.display='none'},650)}}
   if(state==='title'&&MENU==='title'){try{menuFocus($('start'))}catch(e){}}}
@@ -12880,11 +12897,13 @@ function tcSkip(p){const r=p.tcr;if(!r||!r.ch||!r.ch.ok||r.ch.fr!==TCFR)return f
 /* each frame, before the props are drawn: the chunks that can be on screen, built as needed (one a frame); drawn in the
    shadow pass and the main pass (tcDraw) */
 function tcFrame(r,u,bx,by){const out=[];TCFR++;if(!PG.objc||!pg)return out;let built=0;
+ const warm=BOOT.warming,deadline=warm?performance.now()+6:0;
+ if(warm)warm.pending=false;
  const c0=Math.max(0,Math.floor((R3.fx-R3.vr)/TCS)),c1=Math.min(Math.ceil(N/TCS)-1,Math.floor((R3.fx+R3.vr)/TCS)),r0=Math.max(0,Math.floor((R3.fy-R3.vr)/TCS)),r1=Math.min(Math.ceil(N/TCS)-1,Math.floor((R3.fy+R3.vr)/TCS));
  for(let cj=r0;cj<=r1;cj++)for(let ci=c0;ci<=c1;ci++){let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;
   for(const x of[ci*TCS,(ci+1)*TCS])for(const y of[cj*TCS,(cj+1)*TCS])for(const hh of[-CLIFF,(CLS.length?2*CTH:0)+90]){const W=wpt(x,y,hh),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y}
   if(X1<-90||X0>pbW+90||Y1<-60||Y0>pbH+140)continue;
-  const k=cj*4096+ci;let c=TC.get(k);if(!c){if(built>=1)continue;c=tcBuild(ci,cj);TC.set(k,c);built++}else{TC.delete(k);TC.set(k,c)}
+  const k=cj*4096+ci;let c=TC.get(k);if(!c){if(built&&(!warm||performance.now()>=deadline)){if(warm)warm.pending=true;continue}c=tcBuild(ci,cj);TC.set(k,c);built++}else{TC.delete(k);TC.set(k,c)}
   if(c.n){c.fr=TCFR;out.push(c)}}
  while(TC.size>TC_KEEP){const[k,c]=TC.entries().next().value;tcFree(c);TC.delete(k)}
  return out}

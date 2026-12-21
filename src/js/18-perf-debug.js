@@ -114,8 +114,9 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready)sndTick(dt);
  if(ready&&NET.role)netTick(dt);/* co-op runs on real time, paused or not */
  const p0=performance.now();
- if(ready){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */const p1=stepSimulation(gdt);PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
- const p2=performance.now(),gq=gpuBegin();render3D(dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
+ const warming=BOOT.warming;
+ if(ready&&!warming){let gdt=dt;if(HITSTOP>0){HITSTOP-=dt;gdt*=.08}/* a heavy hit of yours: the action all but stops for a moment */const p1=stepSimulation(gdt);PRF.upd+=p1-p0;PRF.wld+=performance.now()-p1}
+ const p2=performance.now(),gq=gpuBegin();render3D(warming?0:dt);gpuEnd(gq);if(typeof nmTags==='function')nmTags();PRF.rnd+=performance.now()-p2;PRF.n++;
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
@@ -123,6 +124,7 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  {const rl=P&&P.riding?(P.row?'Stand':'Row'):'Run',ro=P&&P.riding?!!P.row:runOn;if(hudC.rl!==rl||hudC.ro!==ro){hudC.rl=rl;hudC.ro=ro;const b=$('bRun');b.textContent=rl;b.classList.toggle('on',ro)}}{const hp=pickupProgress(),b=$('bAct');if(hudC.bh!==hp){hudC.bh=hp;b.classList.toggle('hold',hp>0);b.style.setProperty('--hp',hp.toFixed(2))}}}drawFrost();
   drawClock();drawCompass();
   $('hurt').style.opacity=Math.max(flash,P.alive&&P.hp<25?.3+Math.sin(now*5)*.12:0)}
+ if(warming)BOOT.spawnFrame();
  PRF.lastW=performance.now()-fw0;
  requestAnimationFrame(frame)}
 

@@ -27,8 +27,22 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;
  B.runAfter=fn=>{if(B.on)B.after=fn;else fn()};
+ // Keep the loader over the real spawn camera while the renderer uploads the
+ // model atlas and prepares nearby trees. An existing load may still have its own timer.
+ B.prepareSpawn=()=>{
+  B.warming={frames:0,release:!B.on};
+  if(!B.on){el.style.display='';el.classList.remove('out');B.on=true;setPhase('load');B.progress(1)}
+ };
+ B.spawnFrame=()=>{
+  const w=B.warming;
+  w.frames++;
+  if(!w.release||w.frames<5||(w.pending&&w.frames<12))return;
+  B.warming=null;
+  finish()
+ };
  function finish(){
   if(!B.on)return;
+  if(B.warming){B.warming.release=true;return}
   B.on=false;setPhase('done');
   const fn=B.after;B.after=null;
   try{
@@ -36,6 +50,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
    else if(fn)fn()
   }finally{
    if(!B.on){
+    if(state==='play'&&P.wake>0){fadeTo(1,0);fadeTo(0,3.2)}
     el.classList.add('out');
     setTimeout(()=>{if(!B.on)el.style.display='none'},650)}}
   if(state==='title'&&MENU==='title'){try{menuFocus($('start'))}catch(e){}}}

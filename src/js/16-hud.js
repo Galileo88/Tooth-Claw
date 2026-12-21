@@ -1015,7 +1015,7 @@ function start(test=false,world){
   [cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;
   state='play';show(null);fresh=false;
   if(test){updInv();pause();menuOpen('testItems')}else autoSave();
-  if(P.wake>0){const f=$('wakefade');f.style.transition='none';f.style.opacity=1;void f.offsetWidth;f.style.transition='opacity 3.2s ease-in';f.style.opacity=0}
+  BOOT.prepareSpawn()
  }catch(e){
   console.error('World startup failed',e);
   const message='Could not start world. '+String(e.message||e).slice(0,120);

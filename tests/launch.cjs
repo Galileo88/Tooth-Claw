@@ -69,7 +69,7 @@ const startup=section('04-game-core','function boot()', '/* ----')+
  section('22-splash-loading','const BOOT=', 'return B})();')+'return B})();';
 for(const test of [false,true])for(const path of ['reload','early','audio','error']){
  const frames=[],timers=[],elements=new Map(),noop=()=>{};
- let clock=0,saves=0,builds=0;
+ let clock=0,saves=0,builds=0,draws=0;const fades=[];
  function $(id){
   if(!elements.has(id)){
    const classes=new Set(id==='title'?['on']:[]);
@@ -84,7 +84,7 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
   MENU:'title',SHOWN:'title',MENUS:['newgame','title','pause','testItems'],MSTACK:[],
   JOBS:[()=>{builds++;env.fresh=true}],LATE:[noop,noop],r3Resize:noop,logEv:noop,
   menuFocus:noop,mFade:noop,uiClick:noop,slotTip:noop,fitGameHUD:noop,touchFirst:()=>false,
-  inMode:'kb',WSIZE:'small',WSEED:0,LMV:4,seedText:()=> 'S-0-4',P:{known:{},wake:0},NEWDEATH:'reload',NEWWS:{},WPRE:{peace:{}},WDEF:()=>({}),
+  inMode:'kb',WSIZE:'small',WSEED:0,LMV:4,seedText:()=> 'S-0-4',fadeTo:(...args)=>fades.push(args),P:{known:{},wake:5.5},NEWDEATH:'reload',NEWWS:{},WPRE:{peace:{}},WDEF:()=>({}),
   wsApply:noop,wsTake:noop,REC:[{id:'axe'}],cam:{},scrF:()=>[10,20],sndUnlock:noop,
   console:{error:noop},ngReset:noop,renderTestItems:noop,updInv:noop,autoSave:()=>saves++};
  if(path==='audio')env.sndUnlock=()=>{throw Error('Audio unavailable')};
@@ -100,6 +100,12 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
  }
  for(let tick=0;tick<40;tick++){
   clock+=100;
+  const loader=vm.runInContext('BOOT',page);
+  if(loader.warming){
+   assert.ok(loader.on);assert.deepEqual(fades,[]);
+   loader.warming.pending=path==='early';
+   draws++;loader.spawnFrame()
+  }
   for(const fn of [...timers.splice(0),...frames.splice(0)])fn()}
  assert.equal(builds,1);
  if(path==='error'){
@@ -112,6 +118,8 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
  assert.equal($('newgame').classList.contains('on'),false);
  assert.equal($('testItems').classList.contains('on'),test);
  assert.equal($('boot').style.display,'none');
+ assert.equal(draws,path==='early'?12:5);
+ assert.deepEqual(fades,test?[]:[[1,0],[0,3.2]]);
  assert.equal(saves,test?0:1);
 }
 console.log('PASS world build through menu dismissal, gameplay and test item picker');

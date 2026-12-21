@@ -170,7 +170,7 @@ let PENDLOAD=null,svMsg='';try{const i=sessionStorage.getItem('tcLoad');if(i!=nu
 /* start playing a saved world (from the title, the pause menu or the death screen) */
 function svLoadNow(d){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){AC=null}sndUnlock();
  if(placing)endPlace();document.body.classList.remove('bagopen');
- const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv()};
+ const go=()=>{newGame(d);fresh=false;state='play';MSTACK=[];show(null);[cam.x,cam.y]=scrF(P);camInit=false;updInv();BOOT.prepareSpawn()};
  if(state==='title')go();else{$('svNote').textContent='Loading…';setTimeout(go,30)}}
 function autoSave(){
  if(P?.testWorld)return;

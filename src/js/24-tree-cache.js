@@ -56,11 +56,13 @@ function tcSkip(p){const r=p.tcr;if(!r||!r.ch||!r.ch.ok||r.ch.fr!==TCFR)return f
 /* each frame, before the props are drawn: the chunks that can be on screen, built as needed (one a frame); drawn in the
    shadow pass and the main pass (tcDraw) */
 function tcFrame(r,u,bx,by){const out=[];TCFR++;if(!PG.objc||!pg)return out;let built=0;
+ const warm=BOOT.warming,deadline=warm?performance.now()+6:0;
+ if(warm)warm.pending=false;
  const c0=Math.max(0,Math.floor((R3.fx-R3.vr)/TCS)),c1=Math.min(Math.ceil(N/TCS)-1,Math.floor((R3.fx+R3.vr)/TCS)),r0=Math.max(0,Math.floor((R3.fy-R3.vr)/TCS)),r1=Math.min(Math.ceil(N/TCS)-1,Math.floor((R3.fy+R3.vr)/TCS));
  for(let cj=r0;cj<=r1;cj++)for(let ci=c0;ci<=c1;ci++){let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;
   for(const x of[ci*TCS,(ci+1)*TCS])for(const y of[cj*TCS,(cj+1)*TCS])for(const hh of[-CLIFF,(CLS.length?2*CTH:0)+90]){const W=wpt(x,y,hh),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y}
   if(X1<-90||X0>pbW+90||Y1<-60||Y0>pbH+140)continue;
-  const k=cj*4096+ci;let c=TC.get(k);if(!c){if(built>=1)continue;c=tcBuild(ci,cj);TC.set(k,c);built++}else{TC.delete(k);TC.set(k,c)}
+  const k=cj*4096+ci;let c=TC.get(k);if(!c){if(built&&(!warm||performance.now()>=deadline)){if(warm)warm.pending=true;continue}c=tcBuild(ci,cj);TC.set(k,c);built++}else{TC.delete(k);TC.set(k,c)}
   if(c.n){c.fr=TCFR;out.push(c)}}
  while(TC.size>TC_KEEP){const[k,c]=TC.entries().next().value;tcFree(c);TC.delete(k)}
  return out}
