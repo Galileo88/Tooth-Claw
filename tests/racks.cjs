@@ -59,16 +59,20 @@ require('./game-fixture.cjs')(`
  assert.deepEqual(trayCounts(),{grain:2,raw:1});clearTray();
  pick('grain');assert.equal(trayCounts().grain,1);pick('grain');pick('raw');
  assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
- confirmBatch();assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
+ assert.deepEqual(fire.ck,['cake']);assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
  trayPress(src('raw'),true);trayPress(src('grain'),true);
- confirmBatch(true);assert.equal(fire.ck.length,4);assert.equal(COOKT[fire.ck[0]],15);cookTick(fire,60,1);fireTake(fire);
+ assert.equal(fire.ck.length,4);assert.equal(COOKT[fire.ck[0]],15);cookTick(fire,60,1);fireTake(fire);
  assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);
- P.inv.raw=5;P.inv.grain=10;updInv();selectMeal('cake');
- const cook={dataset:{result:'1'}};
- trayPress(cook,false);assert.equal(fire.ck.length,1);assert.equal(P.inv.raw,4);
- trayPress(cook,true);assert.equal(fire.ck.length,5);assert.equal(P.inv.raw,0);
- assert.equal(P.inv.grain,0);assert.ok(!ingredients.some(Boolean));
- cookTick(fire,75,1);assert.equal(fire.dn.length,5);trayPress({dataset:{take:'1'}},false);assert.equal(fire.dn.length,0);closeCraft();
+ // Food stays in the fire until each meal is cooked, so spare meat can be taken back.
+ assert.deepEqual(fireFood(fire),{raw:2});assert.equal(P.inv.raw,0);
+ returnFood();assert.equal(P.inv.raw,2);assert.deepEqual(fireFood(fire),{});
+ P.inv.raw=5;P.inv.grain=10;updInv();
+ const cook={dataset:{meal:'cake'}};
+ trayPress(cook,false);assert.equal(fire.ck.length,1);assert.equal(P.inv.raw,4);assert.equal(P.inv.grain,8);
+ trayPress(cook,true);assert.equal(fire.ck.length,5);assert.equal(P.inv.raw,0);assert.equal(P.inv.grain,0);
+ assert.deepEqual(fireFood(fire),{grain:10,raw:5});
+ cookTick(fire,75,1);assert.equal(fire.dn.length,5);assert.deepEqual(fireFood(fire),{});
+ trayPress({dataset:{take:'1'}},false);assert.equal(fire.dn.length,0);assert.equal(P.inv.cake,9);closeCraft();
  const rack=prop('dry');stationTap(rack);P.inv.raw=9;updInv();trayPress(src('raw'),true);
  pick('raw');assert.equal(P.inv.raw,3);
  assert.equal(rack.hang.length,DRY_N);assert.equal(P.inv.raw,9-DRY_N);dryTick(DRY_T);
