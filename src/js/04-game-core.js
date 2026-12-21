@@ -22,6 +22,15 @@ const MOBILE=(()=>{
 /* world sizes, 256 apart; every one also runs on a phone (the biggest only a little over the old phone limit, 1024) */
 // A new world can require a reload. Keep the launch request on this
 // history entry too, so a blocked session store cannot drop the selection.
+const WORLD_LAYOUT=4;
+const seedSizes={S:'small',M:'medium',L:'large',XL:'xl'};
+function seedText(size,seed,layout){
+ const key=Object.keys(seedSizes).find(k=>seedSizes[k]===size);
+ return key?key+'-'+seed+'-'+layout:''}
+function parseWorldSeed(text){
+ const m=/^(S|M|L|XL)-([0-9]{1,10})-([0-9])$/.exec(text.trim().toUpperCase());
+ if(!m||+m[2]>2147483647||+m[3]>WORLD_LAYOUT)return null;
+ return {size:seedSizes[m[1]],seed:+m[2],layout:+m[3]}}
 function takeLaunch(){
  let request=null;
  try{
@@ -32,6 +41,7 @@ function takeLaunch(){
   const raw=sessionStorage.getItem('tcLaunch');
   if(raw){sessionStorage.removeItem('tcLaunch');request??=JSON.parse(raw)}
  }catch(e){}
+ if(request?.world){const w=parseWorldSeed(request.world);if(!w||w.size!==request.size)return null;request.world=w}
  return request&&['small','medium','large','xl'].includes(request.size)&&
   ['man','woman'].includes(request.look)&&['play','test'].includes(request.mode)?request:null}
 const launch=takeLaunch();
@@ -299,7 +309,7 @@ const JOBS=[
   bakeWater();uiArt();
   const cell=(c1,c2)=>px2(33,17,D=>{for(let y=0;y<17;y++)for(let x=0;x<33;x++){const d=Math.abs(x-16)/16.5+Math.abs(y-8)/8.5;if(d>1)continue;if(d>.84)D[y*33+x]=C32(c1,.95);else if(!((x+y)&1))D[y*33+x]=C32(c2,.32)}});
   SPR.cellOk=cell('#d8f8ff','#9ee8ff');SPR.cellBad=cell('#ff7a6a','#ff3a2a')},
- ()=>{newGame();fresh=true}];
+ ()=>{newGame(null,launch?.world);fresh=true}];
 /* baked in the background after Play is available: things that live away from the starting area */
 /* the player in armour: those models are built only once you own armour, one at a time (the one in your hand first) so
    play never stalls; until each is ready the unarmoured one is drawn */

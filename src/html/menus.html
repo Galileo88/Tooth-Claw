@@ -32,7 +32,12 @@
 </dialog>
 <section id="newgame" class="ov menu">
   <div class="tablet mpanel">
-    <h2>New Game</h2>
+    <div class="seedHeader"><h2>New Game</h2>
+      <div class="seedControls"><label for="worldSeed">World Seed:</label>
+        <input id="worldSeed" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" aria-describedby="ngNote">
+        <button id="seedRoll" title="Randomize seed" aria-label="Randomize seed"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M5 1h6v1h2v1h1V1h2v6h-6V5h3V4h-2V3H5v1H4v1H3v2H1V5h1V3h1V2h2zM15 9v2h-1v2h-1v1h-2v1H5v-1H3v-1H2v2H0V9h6v2H3v1h2v1h6v-1h1v-1h1V9z"/></svg></button>
+        <button id="seedReset" title="Restore original seed" aria-label="Restore original seed"><svg viewBox="0 0 16 16" shape-rendering="crispEdges"><path d="M6 1v4h5v1h2v1h1v2h1v5h-3v-4h-1V9H9V8H6v4H5v-1H4v-1H3V9H2V8H1V7H0V6h1V5h1V4h1V3h1V2h1V1z"/></svg></button>
+      </div></div>
     <div id="ngWS" class="mbody mscroll"></div>
     <p id="ngNote" class="msub small"></p>
     <div class="mrow"><button class="mb" data-back>Back</button><button id="ngTest" class="mb">Test World</button><button id="ngStart" class="mb sel" data-def style="flex:1">Start</button></div>
@@ -98,7 +103,7 @@
 </section>
 <section id="pause" class="ov menu">
   <div class="tablet mpanel" style="width:440px">
-    <h2>Paused<span id="pWhere" class="pwhere"></span></h2>
+    <h2>Paused<span class="pwhere"><button id="copyWorldSeed" title="Copy world seed" aria-label="Copy world seed"></button><span id="pWhere"></span></span></h2>
     <div class="mbody mscroll">
     <button id="resume" class="mb sel" data-def>Resume</button>
     <button id="pItems" class="mb" data-go="testItems" hidden>Test Items</button>

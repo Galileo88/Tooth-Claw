@@ -183,7 +183,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
  ids(){return['0','1','2','3']},
  name(i){return this.slots[+i]},
  read(i){try{const t=localStorage.getItem(SV_KEY(i));const d=svUp(t?JSON.parse(t):null);return d&&d.v===SV_V&&WSZ[d.size]?d:null}catch(e){return null}},
- info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
+ info(i){const d=this.read(i);return d?{day:d.day,when:svWhen(d.when),size:WS_NAME[d.size]||d.size,t:d.when,seed:d.seed,worldSize:d.size,layout:d.lmv|0,perma:d.death==='perma',pid:d.pid,mp:!!(d.wmp||d.wcid)}:null},
  save(i){if(P?.testWorld){svMsg='Test worlds are temporary.';return false}if(state!=='play'&&state!=='pause')return false;if(NET.role==='guest'){svMsg="Your friend's world is saved on their device.";return false}
   let data;try{data=JSON.stringify(svMake())}catch(e){logEv('save failed '+e.message);svMsg="Couldn't prepare the save. Please try again.";return false}
   try{localStorage.setItem(SV_KEY(i),data)}catch(e){svMsg="Couldn't save. Browser storage is full or disabled.";return false}
@@ -193,7 +193,7 @@ const SAVES={slots:['Autosave','Slot 1','Slot 2','Slot 3'],
   if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>SAVES.load(i));return}svLoadNow(d)},
  latest(){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&d.t>bt){bt=d.t;b=i}}return b},
  /* the newest save of this island (for "reload last save") */
- lastOf(seed){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&!d.perma&&d.seed===seed&&d.t>bt){bt=d.t;b=i}}return b},
+ lastOf(seed){let b=null,bt=-1;for(const i of this.ids()){const d=this.info(i);if(d&&!d.perma&&d.seed===seed&&d.worldSize===WSIZE&&d.layout===LMV&&d.t>bt){bt=d.t;b=i}}return b},
  drop(i){try{localStorage.removeItem(SV_KEY(i))}catch(e){}contSync()},
  /* dying in a permadeath world: every save of it goes, whichever slot it is in */
  dropWorld(pid){if(!pid)return;for(const i of this.ids()){const d=this.info(i);if(d&&d.perma&&d.pid===pid)this.drop(i)}}};

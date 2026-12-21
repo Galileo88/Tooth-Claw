@@ -943,7 +943,9 @@ function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[
  $('pItems').hidden=!P.testWorld;
  for(const b of $('pause').querySelectorAll('#pSave,[data-go="coop"],[data-go="friends"]'))b.hidden=!!P.testWorld;
  /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
- $('pWhere').textContent=P.testWorld?'Test World (no saves)':`World ${WSEED} · ${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
+ const code=seedText(WSIZE,WSEED,LMV),copy=$('copyWorldSeed');
+ copy.hidden=!code;copy.textContent=code+' \u29c9';copy.onclick=()=>clCopy(code,null,copy);
+ $('pWhere').textContent=P.testWorld?'Test World (no saves)':`${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */
@@ -998,12 +1000,12 @@ function raftAct(){const c=raftCtx();if(!c||(c==='Board'&&P.raftLock))return;nSn
  else{const ls=landSpot();if(!ls)return;const wx=P.rx??P.x,wy=P.ry??P.y;P.riding=0;addProp(Object.assign({k:'raft',x:wx,y:wy,ang:P.ra??P.ang,sh:0,rg:0,ph:0},P.rideGC||{}));P.rideGC=null;P.rx=P.ry=null;P.row=0;P.x=ls[0];P.y=ls[1];P.cd=.3;P.raftLock=1;updInv();if(!P.packTip){P.packTip=1;setTimeout(()=>toast(`Tap ${document.body.classList.contains('touch')?'Use':inMode==='pad'?'X':'F'} to board the raft; hold it to pack the raft up`),400)}}}
 function packRaft(){const rp=raftProp();if(!rp)return;if(rp.gc){toast('The Great Canoe is too big to pack up');return}delProp(rp);P.raft=(P.raft|0)+1;nSnd('pickup_raft',.55);toast('Raft packed up');updInv()}
 function setRun(v){runOn=v;$('bRun').classList.toggle('on',v)}
-function start(test=false){
+function start(test=false,world){
  if(!ready)return;
- if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test));return}
+ if(!BOOT.on&&lateI<LATE.length){BOOT.afterModels(()=>start(test,world));return}
  try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();sndUnlock()}catch(e){AC=null}
  const go=()=>{try{
-  if(!fresh)newGame();
+  if(!fresh)newGame(null,world);
   if(test)setupTestWorld();else{DEATH=NEWDEATH;wsTake(NEWWS)}
   wsApply();PID=DEATH==='perma'?Date.now():0;
   [cam.x,cam.y]=scrF(P);cam.y-=12;camInit=false;

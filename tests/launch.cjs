@@ -4,16 +4,23 @@ const src=name=>fs.readFileSync(__dirname+'/../src/js/'+name+'.js','utf8');
 function section(name,begin,end){
  const s=src(name),a=s.indexOf(begin),b=s.indexOf(end,a+1);
  assert.ok(a>=0&&b>a,begin);return s.slice(a,b)}
-const init=section('04-game-core','function takeLaunch()', '/* Reuse the same meshes')+
+const init=section('04-game-core','const WORLD_LAYOUT=', '/* Reuse the same meshes')+
  section('20-menus','let AUTOSTART=', 'function optSync');
 const buttons=section('19-input','function reloadWith(', '/* dropping by holding')+
  section('20-menus','function ngGo(', 'let AUTOSTART=')+
  section('20-menus', "$('ngTest').addEventListener", "$('testGrid')")+
  section('21-saving', "$('ngStart').addEventListener", "$('again')");
+{
+ const parse=vm.runInNewContext(init+';parseWorldSeed');
+ for(const bad of ['M-2147483648-4','L-1-5','Q-99-4','S-1',''])assert.equal(parse(bad),null);
+ assert.equal(parse(' xl-2147483647-4 ').size,'xl');
+ assert.equal(parse('M-0-3').layout,3);
+}
 for(const test of [true,false])for(const blocked of ['none','session','history','lost']){
  const storage=new Map(),handlers={},calls=[];
  const access=()=>{if(blocked==='session')throw Error('blocked')};
  const env={
+  seedInput:{value:'S-0-4'},WSEED:0,LMV:4,
   NG:{size:'small',look:'man',ws:{needs:1,temp:0},death:'things'},
   NEWWS:{},NEWDEATH:'reload',DBG:{},document:{body:{classList:{contains:()=>false}}},
   localStorage:{getItem:()=>null,setItem(){}},
@@ -29,11 +36,11 @@ for(const test of [true,false])for(const blocked of ['none','session','history',
  vm.runInContext(init+buttons,page());
  const click=handlers[test?'ngTest':'ngStart'];
  click({type:'click'});assert.deepEqual(calls,[test]);
- Object.assign(env.NG,{size:'medium',look:'woman'});click({type:'click'});
+ env.seedInput.value='M-1006958957-4';Object.assign(env.NG,{size:'medium',look:'woman'});click({type:'click'});
  assert.deepEqual(calls,[test,'reload']);
  if(blocked==='lost')storage.clear();
- const got=vm.runInContext(init+';[WSIZE,LOOK,AUTOSTART,AUTOTEST,NEWWS.temp,NEWDEATH]',page());
- assert.deepEqual([...got],['medium','woman',true,test,test?undefined:0,test?'reload':'things']);
+ const got=vm.runInContext(init+';[WSIZE,LOOK,AUTOSTART,AUTOTEST,NEWWS.temp,NEWDEATH,launch.world.seed,launch.world.layout]',page());
+ assert.deepEqual([...got],['medium','woman',true,test,test?undefined:0,test?'reload':'things',1006958957,4]);
  assert.equal(env.history.state.keep,1);
  assert.equal(vm.runInContext(init+';AUTOSTART',page()),false);
 }
@@ -77,7 +84,7 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
   MENU:'title',SHOWN:'title',MENUS:['newgame','title','pause','testItems'],MSTACK:[],
   JOBS:[()=>{builds++;env.fresh=true}],LATE:[noop,noop],r3Resize:noop,logEv:noop,
   menuFocus:noop,mFade:noop,uiClick:noop,slotTip:noop,fitGameHUD:noop,touchFirst:()=>false,
-  inMode:'kb',P:{known:{},wake:0},NEWDEATH:'reload',NEWWS:{},WPRE:{peace:{}},WDEF:()=>({}),
+  inMode:'kb',WSIZE:'small',WSEED:0,LMV:4,seedText:()=> 'S-0-4',P:{known:{},wake:0},NEWDEATH:'reload',NEWWS:{},WPRE:{peace:{}},WDEF:()=>({}),
   wsApply:noop,wsTake:noop,REC:[{id:'axe'}],cam:{},scrF:()=>[10,20],sndUnlock:noop,
   console:{error:noop},ngReset:noop,renderTestItems:noop,updInv:noop,autoSave:()=>saves++};
  if(path==='audio')env.sndUnlock=()=>{throw Error('Audio unavailable')};

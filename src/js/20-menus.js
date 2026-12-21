@@ -44,7 +44,7 @@ function cgSync(root,ng,lock){if(!root)return;
  for(const b of root.querySelectorAll('[data-tg]')){const on=!!+cgVal(b.dataset.tg,ng);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}
  for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock}
 /* a picker's arrow: the next (or last) choice; Custom difficulty is only ever reached by changing a setting */
-function cgStep(k,d,ng){const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=String(cgVal(k,ng));let i=o.findIndex(([v])=>String(v)===cur);
+function cgStep(k,d,ng){if(ng&&k==='size'&&NG.shared)return;const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=String(cgVal(k,ng));let i=o.findIndex(([v])=>String(v)===cur);
  /* volume stops at Off and High; everything else goes round */
  if(k[1]==='.'){volSet(k.slice(2),Math.max(0,Math.min(3,i+d)));optSync();return}if(i<0)i=d>0?-1:o.length;
  const v=o[(i+d+o.length)%o.length][0];if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
@@ -59,7 +59,32 @@ const svSlot=()=>'0';
 /* how fast the main menu's view drifts round its island (radians a second) */
 const TPAN=.012;
 const NG={size:WSIZES.includes(SIZE_PICK)?SIZE_PICK:'medium',look:LOOK,death:NEWDEATH};
-function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=MY_STYLE.look;NG.death=NEWDEATH;ngSync()}
+const seedInput=$('worldSeed');
+function ngSeedSync(){
+ seedInput.value=seedText(NG.size,NG.seed,NG.layout);
+ $('seedReset').disabled=seedInput.value===NG.original;
+ seedInput.removeAttribute('aria-invalid');
+ $('ngStart').disabled=$('ngTest').disabled=false}
+function ngSeedApply(text){
+ const world=parseWorldSeed(text);
+ if(!world){
+  seedInput.setAttribute('aria-invalid','true');
+  $('ngStart').disabled=$('ngTest').disabled=true;
+  $('seedReset').disabled=false;
+  $('ngNote').textContent='Invalid seed. Example: M-1006958957-'+WORLD_LAYOUT;
+  $('ngNote').style.display='';return}
+ Object.assign(NG,world);NG.shared=text!==NG.original;ngSync()}
+seedInput.onfocus=()=>seedInput.select();
+seedInput.onchange=()=>ngSeedApply(seedInput.value);
+seedInput.onkeydown=e=>{
+ e.stopPropagation();
+ if(e.key==='Enter'||e.key==='Escape'){
+  e.preventDefault();if(e.key==='Escape')ngSync();seedInput.blur()}}
+$('seedRoll').onclick=()=>{NG.shared=false;NG.seed=newSeed();NG.layout=WORLD_LAYOUT;ngSync()};
+$('seedReset').onclick=()=>ngSeedApply(NG.original);
+function ngReset(){NG.ws=Object.assign({},NEWWS);NG.size=WSIZES.includes(SIZE_PICK)?SIZE_PICK:({s1:'small',m1:'small',l1:'medium'}[SIZE_PICK]||'medium');NG.look=MY_STYLE.look;NG.death=NEWDEATH;
+ NG.shared=false;NG.seed=fresh?WSEED:newSeed();NG.layout=WORLD_LAYOUT;
+ NG.original=seedText(NG.size,NG.seed,NG.layout);ngSync()}
 /* scrolling menu lists: fade the bottom while there's more below */
 function mFade(root){if(!root)return;for(const e of root.querySelectorAll('.mscroll'))e.classList.toggle('more',e.scrollTop+e.clientHeight<e.scrollHeight-4)}
 addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('mscroll'))mFade(t.parentNode)},true);
@@ -110,14 +135,20 @@ $('ngTest').addEventListener('click',()=>ngGo(true));
 $('testGrid').addEventListener('click',e=>{
  const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
 $('testPlay').addEventListener('click',resume);
-function ngSync(){if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
+function ngSync(){ngSeedSync();if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);
+ for(const b of $('ngWS').querySelectorAll('[data-pk^="size:"]'))b.disabled=NG.shared;
  const n=$('ngNote'),d=NG.death==='perma';if(n){n.textContent=d?"Permadeath worlds can't be made multiplayer.":'';n.style.display=d?'':'none'}}
 function ngGo(test=false){
+ const world=parseWorldSeed(seedInput.value);
+ if(!world){ngSeedApply(seedInput.value);return}
+ Object.assign(NG,world);
  if(!test){
   NEWDEATH=NG.death;NEWWS=Object.assign({},NG.ws);
   try{localStorage.setItem('tcNG',JSON.stringify(NEWWS))}catch(e){}}
- if(NG.size===WSIZE&&NG.look===LOOK){start(test);return}
- const request={mode:test?'test':'play',size:NG.size,look:NG.look,death:NG.death,ws:NG.ws};
+ if(NG.size===WSIZE&&NG.look===LOOK){
+  if(world.seed!==WSEED||world.layout!==LMV)fresh=false;
+  start(test,world);return}
+ const request={world:seedText(NG.size,NG.seed,NG.layout),mode:test?'test':'play',size:NG.size,look:NG.look,death:NG.death,ws:NG.ws};
  let stored=false;
  try{sessionStorage.setItem('tcLaunch',JSON.stringify(request));stored=!!sessionStorage.getItem('tcLaunch')}catch(e){}
  try{history.replaceState({...history.state,tcLaunch:request},'');stored=true}catch(e){}

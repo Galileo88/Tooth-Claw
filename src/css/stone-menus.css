@@ -268,3 +268,18 @@ body.pad #coPCcopy{display:none}
  .swatches button{max-width:8.4vh}#editSprite{max-width:40vh}}
 @media(orientation:portrait) and (max-width:560px){
  .editBody{grid-template-columns:1fr;gap:12px}#editSprite{width:min(35vh,190px)}.editFoot{gap:4px}}
+
+/* Keep the editable seed on the existing header line. */
+.seedHeader,.seedControls{display:flex;align-items:center;justify-content:space-between}
+.seedControls{font:400 clamp(14px,1.9vw,21px)/1 'Tooth and Claw Carved',sans-serif;color:#efe6c8;gap:.46em;text-shadow:0 2px #211a15;white-space:nowrap}
+#worldSeed,#copyWorldSeed{background:transparent;border:0;padding:0;font:inherit;color:#ffda88;text-shadow:inherit;cursor:pointer}
+#worldSeed{text-transform:uppercase;letter-spacing:.04em;width:9em;text-align:center;cursor:text;height:1.75em}
+.seedControls button{position:relative;width:1.55em;height:1.42em;padding:.19em;background:#53483d;color:#ffdf99;border:2px solid #211b15;border-radius:4px;font:inherit;cursor:pointer}
+.seedControls button:before{content:"";position:absolute;inset:-.32em -.23em}
+.seedControls button:disabled{color:#938473;cursor:default}
+.seedControls button:enabled:hover{background:#815531}
+.seedControls svg{fill:currentColor;width:100%;height:100%;display:block}
+.seedControls :is(.kf,:focus-visible),#copyWorldSeed:is(.kf,:focus-visible){outline:2px solid #ffda88}
+#worldSeed[aria-invalid=true]{outline:2px solid #ff866c}
+#copyWorldSeed{display:block;margin-left:auto;line-height:1.5}
+@media(max-width:580px){.seedControls{font-size:13px;gap:.35em}.seedHeader h2{font-size:22px}}
