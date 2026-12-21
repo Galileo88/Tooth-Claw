@@ -59,7 +59,7 @@ require('./game-fixture.cjs')(`
  assert.deepEqual(trayCounts(),{raw:1,grain:2});assert.equal(P.inv.berry,9);
  confirmBatch();assert.equal(P.inv.raw,5);assert.equal(P.inv.berry,9);assert.equal(P.inv.grain,6);
  trayPress(src('raw'),true);trayPress(src('grain'),true);
- confirmBatch(true);assert.equal(fire.ck.length,4);assert.equal(cookRemaining(fire),'0:15');cookTick(fire,60,1);fireTake(fire);
+ confirmBatch(true);assert.equal(fire.ck.length,4);assert.equal(COOKT[fire.ck[0]],15);cookTick(fire,60,1);fireTake(fire);
  assert.equal(P.inv.cake,4);assert.equal(P.inv.berry,9);
  P.inv.raw=5;P.inv.grain=10;updInv();selectMeal('cake');
  const cook={dataset:{result:'1'}};

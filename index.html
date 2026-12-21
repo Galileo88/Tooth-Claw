@@ -9474,7 +9474,7 @@ function renderFire(){
  if(CFIRE.foodPlan)cSel=CFIRE.foodPlan;
  const f=CFIRE,C=f.ck||[],D=f.dn||[],lit=f.fuel>0,{meal,guide,locked,hint}=mealPreview();
  const missing=guide&&!meal&&!has(guide.c);
- const status=C.length?NAMES[C[0]]+' <span id="cookTime">'+(lit?cookRemaining(f):'Paused - Add fuel')+'</span>':D.length?'Food ready':
+ const status=C.length?NAMES[C[0]]+(lit?'':' - Paused - Add fuel'):D.length?'Food ready':
   locked?'Recipe locked':missing?'':
   guide?'Add ingredients':ingredients.some(Boolean)?'No recipe':'';
  const phase=C.length?(lit?'active':'idle'):D.length?'done':'idle';
@@ -9533,7 +9533,6 @@ const cookPct=()=>{const f=CFIRE;if(!f||!(f.ck&&f.ck.length))return 0;return Mat
 function stationTime(seconds){
  const t=Math.max(0,Math.ceil(seconds));
  return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
-function cookRemaining(f){return stationTime((COOKT[f.ck[0]]||10)-(f.ckT||0))}
 // Both readouts include the current burn and all logs waiting in the slot.
 function fuelSeconds(f){
  return f?Math.max(0,f.fuel||0)+(f.fuelN||0)*logFuel(f.fuelKind):0}
@@ -9565,7 +9564,6 @@ function fuelLoop(){
   const label=$('fuelTime'),remaining=fuelLabel(CFIRE);if(label&&label.textContent!==remaining)label.textContent=remaining;
   /* A completed dish or an extinguished fire changes the available actions. */
   if(fireSig(CFIRE)!==fuelLoop.sig){renderFire();if(finished)stationFinish();craftNav(0,0)}
-  if(CFIRE.fuel>0&&CFIRE.ck?.length)$('cookTime').textContent=cookRemaining(CFIRE);
   const pb=$('cookBar');if(pb)pb.style.width=cookPct()+'%';setTimeout(t,250)};t()}
 /* the fuel slot: a log from the bag goes on the fire (and lights it again if it had gone out) */
 const isFireLog=k=>k==='log'||k==='alog';

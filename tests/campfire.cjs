@@ -117,7 +117,8 @@ require('./game-fixture.cjs')(`
   tapIngredient(2,'all');assert.equal(P.inv.alog,3);assert.equal(fuelPct(f),50);assert.equal(fuelLabel(f),'Fuel 1:00');
   assert.deepEqual(f.ck,['broth']);
   burnFire(f,3,true);closeCraft();openCraft('fire',f);
-  assert.match($('cDet').innerHTML,/stoneArrow.*cookBar[^]*cookTime[^]*fuelTime/);
+  assert.match($('cDet').innerHTML,/stoneArrow.*cookBar[^]*fuelTime/);
+  assert.doesNotMatch($('cDet').innerHTML,/cookTime|0:11/);
   assert.equal(f.ckT,3);
   clearTray();assert.equal(P.flaskW,2);assert.equal(P.inv.raw,2);assert.equal(f.ckT,0);
   choose('raw');burnFire(f,4,true);choose('raw');assert.equal(f.ckT,4);
