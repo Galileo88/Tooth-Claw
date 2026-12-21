@@ -464,6 +464,19 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
  CFM={v:null,cv:null,n:CH.length,cn:CH.length,ch:CH,g:new Map(CH.map(c=>[c.bi,c])),cache:new Map(),build,tri:0};logEv(`cliff mesh: ${CH.length} buckets, built as they come into view`)}
 /* one bucket's cliff meshes, built if need be; kept most-recently-used last, the oldest freed past CF_KEEP */
 const CF_KEEP=700;
+// Start with the normal shadow and rim passes. On subsequent loading frames
+// prepare the next strip of cliffs without adding it to either draw list.
+function warmCliffView(w){
+ if(!w.frames||w.cliffsDone)return;
+ const until=performance.now()+3;
+ for(const c of cfVis(300)){
+  if(CFM.cache.size>=CF_KEEP)break;
+  if(CFM.cache.has(c.bi))continue;
+  cfGet(c);
+  if(performance.now()>=until){w.pending=true;return}
+ }
+ w.cliffsDone=true
+}
 function cfFree(g){for(const b of[g.b,g.cb])if(b)gl.deleteBuffer(b);for(const v of[g.v,g.cv])if(v)gl.deleteVertexArray(v)}
 function cfGet(c){const C=CFM.cache;let g=C.get(c.bi);if(g){C.delete(c.bi);C.set(c.bi,g);return g}g=CFM.build(c.bi);C.set(c.bi,g);
  while(C.size>CF_KEEP){const[k,o]=C.entries().next().value;cfFree(o);C.delete(k)}return g}

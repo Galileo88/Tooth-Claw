@@ -4099,6 +4099,19 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
  CFM={v:null,cv:null,n:CH.length,cn:CH.length,ch:CH,g:new Map(CH.map(c=>[c.bi,c])),cache:new Map(),build,tri:0};logEv(`cliff mesh: ${CH.length} buckets, built as they come into view`)}
 /* one bucket's cliff meshes, built if need be; kept most-recently-used last, the oldest freed past CF_KEEP */
 const CF_KEEP=700;
+// Start with the normal shadow and rim passes. On subsequent loading frames
+// prepare the next strip of cliffs without adding it to either draw list.
+function warmCliffView(w){
+ if(!w.frames||w.cliffsDone)return;
+ const until=performance.now()+3;
+ for(const c of cfVis(300)){
+  if(CFM.cache.size>=CF_KEEP)break;
+  if(CFM.cache.has(c.bi))continue;
+  cfGet(c);
+  if(performance.now()>=until){w.pending=true;return}
+ }
+ w.cliffsDone=true
+}
 function cfFree(g){for(const b of[g.b,g.cb])if(b)gl.deleteBuffer(b);for(const v of[g.v,g.cv])if(v)gl.deleteVertexArray(v)}
 function cfGet(c){const C=CFM.cache;let g=C.get(c.bi);if(g){C.delete(c.bi);C.set(c.bi,g);return g}g=CFM.build(c.bi);C.set(c.bi,g);
  while(C.size>CF_KEEP){const[k,o]=C.entries().next().value;cfFree(o);C.delete(k)}return g}
@@ -8685,7 +8698,14 @@ function render3D(dt){rdt=dt;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
  let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
+ // Pack every nearby animation frame together. A new billboard otherwise
+ // replaces the whole texture mid-turn, including when grass first bends.
+ if(BOOT.warming?.frames===0){
+  for(const d of nc.d)for(const im of d.fr)bbRect(im);
+  for(const tier of SPR.flame)for(const im of tier)bbRect(im)
+ }
  R3.tcl=tcFrame(r,u,bx,by);
+ if(BOOT.warming&&CFM&&CFM.n)warmCliffView(BOOT.warming);
  const finished=[];
  COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90)){
   propM(p,PW,pX,pY);
@@ -8824,7 +8844,8 @@ function render3D(dt){rdt=dt;
     const fl=.5+.5*Math.sin(now*(3+ph*.4)+ph);if(fl<.25)continue;const W=wpt(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,gz(c.x,c.y)+.5),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ);
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
-  if(PI2.length){if(!TX.pa){const ca=mkC(2286,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));TX.pa=mkTex(2286,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(2286,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));TX.pa=mkTex(2286,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
    gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
@@ -12899,12 +12920,24 @@ function tcSkip(p){const r=p.tcr;if(!r||!r.ch||!r.ch.ok||r.ch.fr!==TCFR)return f
 function tcFrame(r,u,bx,by){const out=[];TCFR++;if(!PG.objc||!pg)return out;let built=0;
  const warm=BOOT.warming,deadline=warm?performance.now()+6:0;
  if(warm)warm.pending=false;
+ const fringe=warm&&TC.size<TC_KEEP?[]:null;
  const c0=Math.max(0,Math.floor((R3.fx-R3.vr)/TCS)),c1=Math.min(Math.ceil(N/TCS)-1,Math.floor((R3.fx+R3.vr)/TCS)),r0=Math.max(0,Math.floor((R3.fy-R3.vr)/TCS)),r1=Math.min(Math.ceil(N/TCS)-1,Math.floor((R3.fy+R3.vr)/TCS));
  for(let cj=r0;cj<=r1;cj++)for(let ci=c0;ci<=c1;ci++){let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;
   for(const x of[ci*TCS,(ci+1)*TCS])for(const y of[cj*TCS,(cj+1)*TCS])for(const hh of[-CLIFF,(CLS.length?2*CTH:0)+90]){const W=wpt(x,y,hh),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y}
-  if(X1<-90||X0>pbW+90||Y1<-60||Y0>pbH+140)continue;
+  if(X1<-90||X0>pbW+90||Y1<-60||Y0>pbH+140){
+   if(fringe&&X1>=-210&&X0<=pbW+210&&Y1>=-165&&Y0<=pbH+245&&!TC.has(cj*4096+ci))
+    fringe.push([ci,cj,Math.hypot(ci*TCS+TCS/2-R3.fx,cj*TCS+TCS/2-R3.fy)]);
+   continue
+  }
   const k=cj*4096+ci;let c=TC.get(k);if(!c){if(built&&(!warm||performance.now()>=deadline)){if(warm)warm.pending=true;continue}c=tcBuild(ci,cj);TC.set(k,c);built++}else{TC.delete(k);TC.set(k,c)}
   if(c.n){c.fr=TCFR;out.push(c)}}
+ // Visible chunks take priority. Only fill unused cache space, and never
+ // mark offscreen trees as drawn by this frame.
+ if(fringe&&!warm.pending)for(const [ci,cj] of fringe.sort((a,b)=>a[2]-b[2])){
+  if(TC.size>=TC_KEEP)break;
+  if(performance.now()>=deadline){warm.pending=true;break}
+  TC.set(cj*4096+ci,tcBuild(ci,cj))
+ }
  while(TC.size>TC_KEEP){const[k,c]=TC.entries().next().value;tcFree(c);TC.delete(k)}
  return out}
 function tcDraw(L,sh){if(!L||!L.length)return;const pr=PG.objc;gl.useProgram(pr.p);
