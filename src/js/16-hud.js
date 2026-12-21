@@ -541,9 +541,7 @@ function stationFinish(previousMeat,previousFish){
  for(const slot of $('cDet').querySelectorAll('.hs.res.ok')){
   if(slot.dataset.rackOut==='jerky'&&CFIRE.dm<=previousMeat)continue;
   if(slot.dataset.rackOut==='dfish'&&CFIRE.df<=previousFish)continue;
-  slot.classList.add('justReady')}
- // The campfire already has a character voice cue when the meal finishes.
- if(CFIRE.k!=='fire')playStationFinish(CFIRE.k)}
+  slot.classList.add('justReady')}}
 function fuelLoop(){
  fuelLoop.ready=readyCount(CFIRE);
  fuelLoop.meat=CFIRE.dm||0;fuelLoop.fish=CFIRE.df||0;

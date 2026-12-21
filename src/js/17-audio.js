@@ -26,7 +26,9 @@ const VOXV=.6;
 const SRAW=[],SBUF=new Map,SLAST={};let SBYTES=0,sLoad=0,SACT=0;
 const sUrl=n=>typeof n==='string'?n:'sfx/v/s'+String(n).padStart(3,'0')+'.mp4';
 /* fetch every voice file once, a few at a time, after the first tap */
-function sPreload(){if(sLoad||!AC)return;sLoad=1;const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
+function sPreload(){if(sLoad||!AC)return;sLoad=1;
+ for(const clip of Object.values(stationClips))stationBuffer(NS(clip));
+ const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
  let i=0;const next=()=>{if(i>=all.length)return;const n=all[i++];if(SRAW[n]){next();return}
   SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(next)};for(let k=0;k<4;k++)next()}
 function sBuf(n){const b=SBUF.get(n);if(b){if(b.then)return b;SBUF.delete(n);SBUF.set(n,b);return Promise.resolve(b)}
@@ -320,14 +322,22 @@ const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>((P?.look||LOOK)==='woman'?'female_':'mal
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
 const stationClips={bench:'crafting_complete',furnace:'furnace_complete',rack:'tanner_complete',dry:'drying_complete'};
+function stationBuffer(path){
+ return sBuf(path).then(buf=>{
+  // A failed first fetch must not silence this station for the session.
+  if(!buf)delete SRAW[path];
+  return buf})}
 function playStationFinish(k){
  const clip=stationClips[k];
  if(!clip||!AC||muted||!SVOL.fx)return;
- const path=NS(clip),vol=k==='bench' ? .55 : .32,start=performance.now();
- sBuf(path).then(buf=>{
-  if(!AC||muted||performance.now()-start>600)return;
-  if(buf)sPlay(path,vol,0,1);
-  else sPlay(NS('finish_craft'),vol,0,({furnace:.82,dry:1.18})[k]||1)})}
+ const path=NS(clip),start=performance.now();
+ stationBuffer(path).then(buf=>{
+  if(!AC||muted||performance.now()-start>2500)return;
+  sPlay(buf?path:NS('finish_craft'),.8,0,1)})}
+// Timed jobs can finish while walking around or using a different station.
+function stationDone(p){
+ if(!P||!AC||!stationClips[p.k]||state==='title')return;
+ if((state==='craft'&&CFIRE===p)||Math.hypot(p.x-P.x,p.y-P.y)<6)playStationFinish(p.k)}
 function nSnd(k,vol=.5,at,pj=.07){if(!AC||muted)return;sPlay(NS(k),vol*vjit(.12),0,pjit('n'+k,pj)*(k.startsWith('ui_')?UIDEEP:1),0,0,null,at)}
 function nSndAt(k,x,y,range=16,vol=.8,at){if(!AC||muted)return;const q=sPos(x,y,range);if(q)sPlay(NS(k),q[0]*vol*vjit(.12),q[1],pjit('n'+k,.08),0,0,null,at)}
 function hitSnd(tool){nSnd(tool==='fist'?'punch':tool==='club'?'club_hit':'spear_stab',.6,AC?AC.currentTime+.09:undefined)}

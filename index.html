@@ -9558,9 +9558,7 @@ function stationFinish(previousMeat,previousFish){
  for(const slot of $('cDet').querySelectorAll('.hs.res.ok')){
   if(slot.dataset.rackOut==='jerky'&&CFIRE.dm<=previousMeat)continue;
   if(slot.dataset.rackOut==='dfish'&&CFIRE.df<=previousFish)continue;
-  slot.classList.add('justReady')}
- // The campfire already has a character voice cue when the meal finishes.
- if(CFIRE.k!=='fire')playStationFinish(CFIRE.k)}
+  slot.classList.add('justReady')}}
 function fuelLoop(){
  fuelLoop.ready=readyCount(CFIRE);
  fuelLoop.meat=CFIRE.dm||0;fuelLoop.fish=CFIRE.df||0;
@@ -10432,6 +10430,7 @@ function forgeTick(p,dt){
    p.ore-=2;p.smeltT=SMELT_T}
   if(dt<p.smeltT){p.smeltT-=dt;break}
   dt-=p.smeltT;p.smeltT=0;p.ready=(p.ready|0)+1}
+ if(out<(p.ready|0))stationDone(p);
  if(out!==(p.ready|0)||before!==Math.ceil((p.smeltT||0)/5))netDirty(p)}
 // Only unspent items can move between the furnace and the pack.
 // The host checks both the real item type and the shared fuel slot capacity.
@@ -10505,6 +10504,7 @@ function dryingSlots(r){
   if(h.i>=0)slots[h.i]=h}
  return slots}
 function advanceRack(r,dt){
+ const before=readyCount(r);
  if(r.k==='dry'){
   if(!r.hang?.length)return;
   if(r.hang.some(h=>h.i==null))dryingSlots(r);
@@ -10518,7 +10518,8 @@ function advanceRack(r,dt){
   while(r.tt>=TAN_T&&tanCount(r)){
    r.tt-=TAN_T;r.hides--;
    r.lth=(r.lth||0)+1;netDirty(r)}
-  if(!tanCount(r))r.tt=0}}
+  if(!tanCount(r))r.tt=0}
+ if(readyCount(r)>before)stationDone(r)}
 function rackSpend(r,op,a,inv){
  const {k,n}=a;
  if(!Number.isInteger(n)||n<1||(n>STACK&&op!=='leather'&&op!=='dry'))return;
@@ -10739,7 +10740,9 @@ const VOXV=.6;
 const SRAW=[],SBUF=new Map,SLAST={};let SBYTES=0,sLoad=0,SACT=0;
 const sUrl=n=>typeof n==='string'?n:'sfx/v/s'+String(n).padStart(3,'0')+'.mp4';
 /* fetch every voice file once, a few at a time, after the first tap */
-function sPreload(){if(sLoad||!AC)return;sLoad=1;const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
+function sPreload(){if(sLoad||!AC)return;sLoad=1;
+ for(const clip of Object.values(stationClips))stationBuffer(NS(clip));
+ const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
  let i=0;const next=()=>{if(i>=all.length)return;const n=all[i++];if(SRAW[n]){next();return}
   SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(next)};for(let k=0;k<4;k++)next()}
 function sBuf(n){const b=SBUF.get(n);if(b){if(b.then)return b;SBUF.delete(n);SBUF.set(n,b);return Promise.resolve(b)}
@@ -11033,14 +11036,22 @@ const NS=k=>'sfx/n/'+k+'.mp4',lookK=k=>((P?.look||LOOK)==='woman'?'female_':'mal
 /* UIDEEP: every UI click plays this much slower, so deeper (.7 = about 6 semitones down; .85 was too subtle) */
 const UIDEEP=.7;
 const stationClips={bench:'crafting_complete',furnace:'furnace_complete',rack:'tanner_complete',dry:'drying_complete'};
+function stationBuffer(path){
+ return sBuf(path).then(buf=>{
+  // A failed first fetch must not silence this station for the session.
+  if(!buf)delete SRAW[path];
+  return buf})}
 function playStationFinish(k){
  const clip=stationClips[k];
  if(!clip||!AC||muted||!SVOL.fx)return;
- const path=NS(clip),vol=k==='bench' ? .55 : .32,start=performance.now();
- sBuf(path).then(buf=>{
-  if(!AC||muted||performance.now()-start>600)return;
-  if(buf)sPlay(path,vol,0,1);
-  else sPlay(NS('finish_craft'),vol,0,({furnace:.82,dry:1.18})[k]||1)})}
+ const path=NS(clip),start=performance.now();
+ stationBuffer(path).then(buf=>{
+  if(!AC||muted||performance.now()-start>2500)return;
+  sPlay(buf?path:NS('finish_craft'),.8,0,1)})}
+// Timed jobs can finish while walking around or using a different station.
+function stationDone(p){
+ if(!P||!AC||!stationClips[p.k]||state==='title')return;
+ if((state==='craft'&&CFIRE===p)||Math.hypot(p.x-P.x,p.y-P.y)<6)playStationFinish(p.k)}
 function nSnd(k,vol=.5,at,pj=.07){if(!AC||muted)return;sPlay(NS(k),vol*vjit(.12),0,pjit('n'+k,pj)*(k.startsWith('ui_')?UIDEEP:1),0,0,null,at)}
 function nSndAt(k,x,y,range=16,vol=.8,at){if(!AC||muted)return;const q=sPos(x,y,range);if(q)sPlay(NS(k),q[0]*vol*vjit(.12),q[1],pjit('n'+k,.08),0,0,null,at)}
 function hitSnd(tool){nSnd(tool==='fist'?'punch':tool==='club'?'club_hit':'spear_stab',.6,AC?AC.currentTime+.09:undefined)}
@@ -14205,6 +14216,8 @@ function netWSet(r,c0,chg){
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
  if(p.k==='basket'&&NET.role==='guest'&&NET.station?.p===p)return;
  if(p.k==='basket'&&p.bx!==c.bx)delete p.box;
+ // Guests receive finished outputs from the host instead of ticking jobs locally.
+ if(chg&&NET.role==='guest'&&(p.k==='dry'||p.k==='rack'||p.k==='furnace')&&readyCount(c)>readyCount(p))stationDone(p);
  svTouch(p);const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
  for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);trackLoose(p);p._nf=netFpS(p);if(BOX===p){ivPick=ivDrag=null;renderBag()}}
 function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);

@@ -318,6 +318,8 @@ function netWSet(r,c0,chg){
  if(!p){if(typeof r!=='string')return;c._n=r;addProp(c);NET.byN.set(r,c);c._nf=netFpS(c);return}
  if(p.k==='basket'&&NET.role==='guest'&&NET.station?.p===p)return;
  if(p.k==='basket'&&p.bx!==c.bx)delete p.box;
+ // Guests receive finished outputs from the host instead of ticking jobs locally.
+ if(chg&&NET.role==='guest'&&(p.k==='dry'||p.k==='rack'||p.k==='furnace')&&readyCount(c)>readyCount(p))stationDone(p);
  svTouch(p);const cur=svPick(p,SV_PT),dl=NDEL.has(p),mv=dl||c.x!==p.x||c.y!==p.y;if(mv&&!dl)delProp(p);
  for(const k in cur)if(!(k in c)&&k!=='_n')delete p[k];Object.assign(p,c);if(mv)addProp(p);trackLoose(p);p._nf=netFpS(p);if(BOX===p){ivPick=ivDrag=null;renderBag()}}
 function netWApply(m){NET.ap=1;try{for(const[r,c]of m.c||[])netWSet(r,c,1);for(const[n,c]of m.a||[])netWSet(n,c);

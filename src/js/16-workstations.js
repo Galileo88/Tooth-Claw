@@ -9,6 +9,7 @@ function dryingSlots(r){
   if(h.i>=0)slots[h.i]=h}
  return slots}
 function advanceRack(r,dt){
+ const before=readyCount(r);
  if(r.k==='dry'){
   if(!r.hang?.length)return;
   if(r.hang.some(h=>h.i==null))dryingSlots(r);
@@ -22,7 +23,8 @@ function advanceRack(r,dt){
   while(r.tt>=TAN_T&&tanCount(r)){
    r.tt-=TAN_T;r.hides--;
    r.lth=(r.lth||0)+1;netDirty(r)}
-  if(!tanCount(r))r.tt=0}}
+  if(!tanCount(r))r.tt=0}
+ if(readyCount(r)>before)stationDone(r)}
 function rackSpend(r,op,a,inv){
  const {k,n}=a;
  if(!Number.isInteger(n)||n<1||(n>STACK&&op!=='leather'&&op!=='dry'))return;

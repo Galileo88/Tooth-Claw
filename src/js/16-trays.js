@@ -308,6 +308,7 @@ function forgeTick(p,dt){
    p.ore-=2;p.smeltT=SMELT_T}
   if(dt<p.smeltT){p.smeltT-=dt;break}
   dt-=p.smeltT;p.smeltT=0;p.ready=(p.ready|0)+1}
+ if(out<(p.ready|0))stationDone(p);
  if(out!==(p.ready|0)||before!==Math.ceil((p.smeltT||0)/5))netDirty(p)}
 // Only unspent items can move between the furnace and the pack.
 // The host checks both the real item type and the shared fuel slot capacity.
