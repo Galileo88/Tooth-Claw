@@ -3577,7 +3577,16 @@ const vt=(i,j)=>{const k=vk(i,j);return k<0?0:T[k]};
 const dep=o=>rot===0?o.x+o.y:rot===1?o.x-o.y:rot===2?-o.x-o.y:o.y-o.x;
 const dirV=a=>dirOf(a+rot*PI/2);
 const v2w=(a,b)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return[c*a+s*b,-s*a+c*b]};
-const walk=(x,y)=>(land(x,y)||fordAt(x,y))&&!BLK[Math.floor(y)*N+Math.floor(x)]&&!(CDG&&onDrop(x,y));
+// Shore smoothing can submerge the edge of a bank tile. Join those tiles
+// to the ford without extending the crossing into unmarked river water.
+function groundRoute(x,y){
+ if(land(x,y))return true;
+ if(!FORD||x<0||y<0||x>=N||y>=N)return false;
+ const k=Math.floor(y)*N+Math.floor(x);
+ return FORD[k]>=128||!!T[k]&&(FORD[k-1]>=128||FORD[k+1]>=128||FORD[k-N]>=128||FORD[k+N]>=128)}
+const openGround=(x,y)=>!BLK[Math.floor(y)*N+Math.floor(x)]&&!(CDG&&onDrop(x,y));
+const walk=(x,y)=>(land(x,y)||fordAt(x,y))&&openGround(x,y);
+const creatureWalk=(x,y)=>groundRoute(x,y)&&openGround(x,y);
 const gz=(x,y,raw)=>{const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=N||j>=N)return -CLIFF;const k=j*N+i;if(!(NEAR&&NEAR[k]))return T[k]?(PHG?cliffH(x,y,raw):0):-CLIFF;const sd=SDw(x,y);return sd>0?hl(sd):-CLIFF};
 function vnP(x,y,p){const X=Math.floor(x),Y=Math.floor(y),u=sm(x-X),v=sm(y-Y),h=(a,b)=>RV[PERM[PERM[((a%p)+p)%p]+((b%p)+p)%p]],a=h(X,Y),b=h(X+1,Y),cc=h(X,Y+1),d=h(X+1,Y+1);return a+(b-a)*u+(cc-a)*v+(a-b-cc+d)*u*v}
 const NT=new Float32Array(65536);for(let y=0;y<256;y++)for(let x=0;x<256;x++)NT[y*256+x]=vnP(x/8,y/8,32)*.6+vnP(x/4,y/4,64)*.4;
@@ -3731,10 +3740,21 @@ function genCliffs(){RMPB.clear();PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB
    &&[[.9,2.2],[.9,-2.2],[.9,3],[.9,-3],[1.8,2.4],[1.8,-2.4]].every(([aa,bb])=>low(c.lv,c.x+c.nx*aa-c.ny*bb,c.y+c.ny*aa+c.nx*bb));
   c.rsc=sc+r()*.5-(solid?0:100);const key=c.lv*1e6+lab;if(!grp.has(key))grp.set(key,[]);grp.get(key).push(c)}
  const per=new Map();for(const c of CLS){const lab=LB[c.lv][GI(c.x-c.nx*.9,c.y-c.ny*.9)];if(lab){const key=c.lv*1e6+lab;per.set(key,(per.get(key)||0)+Math.hypot(c.bx-c.ax,c.by-c.ay))}}
+ // Only cut the face the ramp starts on. Check the whole width of both
+ // landings against nearby segments, including walls of a different tier.
+ const nearRamp=LMV>=4?binPieces(CLS,4):null;
+ function roomForRamp(c){
+  if(!nearRamp)return true;
+  for(const o of nearRamp(c.x,c.y,5)){
+   const dx=o.ax-c.x,dy=o.ay-c.y,ex=o.bx-c.x,ey=o.by-c.y;
+   const a=dx*c.nx+dy*c.ny,b=dy*c.nx-dx*c.ny,A=ex*c.nx+ey*c.ny,B=ey*c.nx-ex*c.ny;
+   if(Math.min(b,B)>RW2+.25||Math.max(b,B)<-RW2-.25||Math.min(a,A)>RA1+1.25||Math.max(a,A)<RA0-1.25)continue;
+   if(o.lv!==c.lv||o.tall!==1||Math.max(a,A)>1.2||Math.min(a,A)<-1.2||o.nx*c.nx+o.ny*c.ny<.3)return false}
+  return true}
  RMP=[];for(const[key,L]of grp){const want=1+Math.floor((per.get(key)||0)/45);L.sort((p,q)=>q.rsc-p.rsc);
-  for(const c of L){if(RMP.filter(R=>R.key===key).length>=want||c.rsc<12&&RMP.some(R=>R.key===key)||c.rsc<-50)break;if(RMP.some(R=>Math.hypot(R.x-c.x,R.y-c.y)<(R.lv===c.lv?14:5)))continue;RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv,sc:c.rsc,per:per.get(key)})}
+  for(const c of L){if(RMP.filter(R=>R.key===key).length>=want||c.rsc<12&&RMP.some(R=>R.key===key)||c.rsc<-50)break;if(!roomForRamp(c)||RMP.some(R=>Math.hypot(R.x-c.x,R.y-c.y)<(R.lv===c.lv?14:nearRamp?6:5)))continue;RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv,sc:c.rsc,per:per.get(key)})}
   /* every patch gets its way up, even if that means two ramps closer together */
-  if(!RMP.some(R=>R.key===key)&&L[0].rsc>-50){const c=L[0];RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv})}}
+  if(!RMP.some(R=>R.key===key)){const c=L.find(o=>o.rsc>-50&&roomForRamp(o)&&(!nearRamp||!RMP.some(r=>Math.hypot(r.x-o.x,r.y-o.y)<6)));if(!c)continue;RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv})}}
  /* a ramp: a bank of earth and fallen rock piled out in front of the cliff (from RA1 tiles out, its sides sloping
     away), climbing on through a short shallow notch RA0 tiles into the level, where rock walls stand either side (built
     with the faces) and the ground behind them changes height under a strip of top ground. RAMP: how much the ramp
@@ -3930,9 +3950,29 @@ function cfDraw(L,rim){for(const c of L){const g=cfGet(c),v=rim?g.cv:g.v,n=rim?g
    cliff vines (here) and the lookout spires' (23) */
 const VINER=.8;
 function vineOut(raw,vr){const n=raw.length,o=[];for(let k=0;k<n;k++){let s=0,c=0;for(let j=Math.max(0,k-3);j<=Math.min(n-1,k+3);j++){s+=raw[j]+vr*.9;c++}o.push(Math.max(s/c,raw[k]+vr*.25))}return o}
+const cliffHash=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const cliffBlocks=(L,qx,qy,r)=>Math.max(1,Math.round(L/.32+(cliffHash(qx+r*11,qy+r)-.5)*.8));
+const cliffBlockDepth=(qx,qy,r,b)=>.07+.17*cliffHash(qx+r*31+b*7,qy+b*13)+(r===0?.05:0);
+// Cache the bottom edge in local coordinates. Match the rendered joints,
+// tapered corners and middle vertex without waiting for a GPU mesh.
+function cliffFoot(c,L){
+ if(c.foot)return c.foot;
+ const qx=Math.round(c.x*37),qy=Math.round(c.y*37),n=cliffBlocks(L,qx,qy,0);
+ const sharp=o=>o&&o.nx*c.nx+o.ny*c.ny<.8,A=sharp(c.na),B=sharp(c.nb);
+ const start=A?0:-.07,end=L+(B?0:.07),points=[];
+ let left=0;
+ for(let b=0;b<n;b++){
+  const right=b===n-1?1:(b+1+(cliffHash(qx+(b+1)*5,qy)-.5)*.5)/n;
+  const depth=cliffBlockDepth(qx,qy,0,b);
+  for(const u of [0,.5,1]){
+   const t=(left+(b?.006:0))*(1-u)+(right-(b+1<n?.006:0))*u;
+   const taper=Math.min(1,A?.15+t*L/.28:1,B?.15+(1-t)*L/.28:1);
+   points.push(start+(end-start)*t,depth*taper*(u===.5?.95:.62))}
+  left=right}
+ return c.foot=points}
 function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n=2*N+1;let F=PHG;if(PHG.sc){F=new Float32Array(PHG.length);for(let k=0;k<F.length;k++)F[k]=PHG[k]*PHG.sc}TX.ch=mkTex(n,n,gl.R16F,gl.RED,gl.FLOAT,F,1)}
  if(CFM){for(const g of CFM.cache.values())cfFree(g);CFM=null}
- if(!CLS.length||!PG.cf)return;let V=[],C=[];let pid=0;const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+ if(!CLS.length||!PG.cf)return;let V=[],C=[];let pid=0;const hs=cliffHash;
  const W=(x,y,h)=>[x*TU,h*HU,y*TU];
  const tri=(a,b,c,want,m,pt,ua,ub,uc)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
   if(n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0)n=n.map(x=>-x);for(const[p,uv]of[[a,ua],[b,ub],[c,uc]])V.push(p[0],p[1],p[2],n[0],n[1],n[2],m,pt,uv[0],uv[1])};
@@ -3964,8 +4004,8 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
   const shA=c.na&&c.na.nx*nx+c.na.ny*ny<.8,shB=c.nb&&c.nb.nx*nx+c.nb.ny*ny<.8,exA=shA?0:.07,exB=shB?0:.07,tp=t=>Math.min(1,shA?.15+t*L/.28:1,shB?.15+(1-t)*L/.28:1),
    P=(t,d,h)=>{const dd=d*tp(t);return W(c.ax-tx*exA+(dx+tx*(exA+exB))*t+nx*dd,c.ay-ty*exA+(dy+ty*(exA+exB))*t+ny*dd,h)},HC=(r,t)=>{const k=cut[r];return H0(t)+(H1(t)-H0(t))*(k[0]+(k[1]-k[0])*t)};
   const FD=[];for(let r=0;r<nr;r++){
-   const nb=Math.max(1,Math.round(L/.32+(hs(qx+r*11,qy+r)-.5)*.8)),sp=[[0,0]];for(let b=1;b<nb;b++){const u=(b+(hs(qx-r+b*5,qy+r*5)-.5)*.5)/nb,w=(b+(hs(qx+r*3,qy-r*7+b*3)-.5)*.5)/nb;sp.push([u,w])}sp.push([1,1]);FD[r]={sp,bd:[]};
-   for(let b=0;b+1<sp.length;b++){const k=hs(qx+r*31+b*7,qy+b*13),pt=100+(pid++%800),dB=.07+.17*k+(r===0?.05:0),dT=Math.max(.04,dB+(hs(qx+b,qy+r*3)-.6)*.09);FD[r].bd[b]=[dB,dT];
+   const nb=cliffBlocks(L,qx,qy,r),sp=[[0,0]];for(let b=1;b<nb;b++){const u=(b+(hs(qx-r+b*5,qy+r*5)-.5)*.5)/nb,w=(b+(hs(qx+r*3,qy-r*7+b*3)-.5)*.5)/nb;sp.push([u,w])}sp.push([1,1]);FD[r]={sp,bd:[]};
+   for(let b=0;b+1<sp.length;b++){const pt=100+(pid++%800),dB=cliffBlockDepth(qx,qy,r,b),dT=Math.max(.04,dB+(hs(qx+b,qy+r*3)-.6)*.09);FD[r].bd[b]=[dB,dT];
     const top=r===nr-1,dip=top&&hs(qx+r,qy+b*5)<.35?2+hs(qy,qx+r)*6:0;
     /* the block's face as a 3x3 grid: u across, v up; its edges follow the slanted cuts and leaning joints */
     const tAt=(u,v)=>{const l=sp[b][0]+(sp[b][1]-sp[b][0])*v,rr=sp[b+1][0]+(sp[b+1][1]-sp[b+1][0])*v,g=.006;return (b>0?l+g:l)+((b+2<sp.length?rr-g:rr)-(b>0?l+g:l))*u};
@@ -4298,7 +4338,11 @@ function volcMesh(){const V=VOLC;if(V&&V.gb){gl.deleteBuffer(V.gb);gl.deleteVert
  const b=gl.createBuffer(),v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
  for(const[nm,sz,of]of[['aP',3,0],['aN',3,3],['aI',4,6]]){const l=PG.cf.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,of*4);gl.vertexAttribDivisor(l,0)}
  gl.bindVertexArray(null);V.gb=b;V.gv=v;V.gn=D.length/10;logEv('volcano mesh: '+V.gn/3+' triangles')}
-function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);if(PG.cf.u.tVN&&TX.vn)bindT(PG.cf,'tVN',6,TX.vn);if(PG.cf.u.tNT&&TX.nt)bindT(PG.cf,'tNT',7,TX.nt);if(PG.cf.u.uN)gl.uniform1i(PG.cf.u.uN,N);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0)}
+// The composite pass reuses texture unit 6 for a ground attachment.
+ // Bind both samplers before the first cliff draw in each pass.
+function bindCliffTextures(){
+ bindT(PG.cf,'tVN',6,TX.vn);bindT(PG.cf,'tNT',7,TX.nt);gl.uniform1i(PG.cf.u.uN,N)}
+function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0)}
 /* ---------- ground: drawn per pixel on demand, in 256px chunks around the camera ---------- */
 const Q32=a=>a.map(x=>C32(x)),PAL={
  1:[Q32(['#c8a66a','#d6b678','#e3c78c','#eed7a0']),C32('#b39058'),C32('#fff2dc')],
@@ -4677,7 +4721,7 @@ function unwedge(d){const c=bodyClr(d,d.x,d.y,d.ang);if(c>=0)return;let b=null,b
  if(b){d.x=b[0];d.y=b[1];d.ang=b[2]}}
 /* how far in front of a creature's middle its head reaches (tiles): from the model's furthest part, cached per kind */
 const HEADR={};function headR(e){const k=e.mdk||e.k;if(HEADR[k]!=null)return HEADR[k];const md=MD[k]||MD[e.k];if(!md||!md.rad)return 0;return HEADR[k]=Math.max(0,Math.min(2.2,md.rad/TU*.8*(e.bsz||1)))}
-function canStand(x,y,r){const m=Math.min(r,.35);return walk(x,y)&&walk(x+m,y)&&walk(x-m,y)&&walk(x,y+m)&&walk(x,y-m)}
+function canStand(x,y,r,check=walk){const m=Math.min(r,.35);return check(x,y)&&check(x+m,y)&&check(x-m,y)&&check(x,y+m)&&check(x,y-m)}
 /* with a raft the player can also stand on open water */
 const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
 /* the player's body (.22 each way) has to be clear of water, blocked tiles, the map's edge and cliff bands, except that
@@ -4687,11 +4731,41 @@ const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)
    at that height, so walking can never take you up or down a level (where two faces stand one above the other, the
    lower face's strip lies right in front of the upper one) */
 const pOkN=(x,y)=>P.riding?pOk(x,y):(land(x,y)&&!BLK[Math.floor(y)*N+Math.floor(x)])||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
+// Half-tile cliff samples can close a flat passage when only the outer
+// footprint samples touch the band. Check the finite faces, including their
+// endpoints, before allowing a player to walk along the foot of the wall.
+function clearCliffFoot(x,y,r,h){
+ if(!CLB||!land(x,y)||onDrop(x,y)||Math.abs(gridAt(PHG,x,y)-h)>2)return false;
+ const level=Math.round(h/CTH)*CTH;
+ if(Math.abs(h-level)>1)return false;
+ let near=false;
+ for(const c of clNear(x,y)){
+  if(Math.abs(x-c.x)>2||Math.abs(y-c.y)>2)continue;
+  const dx=c.bx-c.ax,dy=c.by-c.ay;
+  const t=Math.max(0,Math.min(1,((x-c.ax)*dx+(y-c.ay)*dy)/(dx*dx+dy*dy||1)));
+  const ex=x-c.ax-t*dx,ey=y-c.ay-t*dy,d2=ex*ex+ey*ey;
+  if(d2>1)continue;
+  // Keep space for the projecting bottom row of rock on the exposed side.
+  if(ex*c.nx+ey*c.ny<0||c.side||c.lv*CTH!==level)return false;
+  const L=Math.hypot(dx,dy);
+  if(!L||d2<r*r)return false;
+  const along=((x-c.ax)*dx+(y-c.ay)*dy)/L,out=ex*c.nx+ey*c.ny;
+  const foot=cliffFoot(c,L);
+  for(let i=2;i<foot.length;i+=2){
+   const u=foot[i]-foot[i-2],v=foot[i+1]-foot[i-1],a=along-foot[i-2],b=out-foot[i-1];
+   const f=Math.max(0,Math.min(1,(a*u+b*v)/(u*u+v*v||1)));
+   if((a-u*f)**2+(b-v*f)**2<r*r)return false}
+  near=true}
+ return near}
 function pStand(x,y,href){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m))return true;
- if(P.riding||!CDG||!pOkN(x,y))return false;const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);if(h==null||(href!=null&&Math.abs(h-href)>6))return false;
- return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
+ if(P.riding||!CDG||!pOkN(x,y))return false;if(!pOkN(x+m,y)||!pOkN(x-m,y)||!pOkN(x,y+m)||!pOkN(x,y-m))return false;
+ const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);
+ if(h!=null)return href==null||Math.abs(h-href)<=6;
+ if(!EDGE_DEEP)return false;
+ const floor=cliffH(x,y);
+ return (href==null||Math.abs(floor-href)<=2)&&clearCliffFoot(x,y,m,floor)}
 const STEPOVER={rex:1,bronto:1,spino:1,stego:1,mammoth:1};
-function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y)&&cliffClear(e,x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),/* (a wader at the shore still keeps clear of cliffs: this way round it had none, and could be shoved up onto a top) */
+function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r,creatureWalk)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&creatureWalk(x,y)&&cliffClear(e,x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),/* (a wader at the shore still keeps clear of cliffs: this way round it had none, and could be shoved up onto a top) */
   /* the rex and raptors never set foot (or fin) in the frozen island's zone; one already there can walk out */
   cs1=NOCOLD[e.k]&&!frozenZone(e.x,e.y)?(x,y)=>cs0(x,y)&&!frozenZone(x,y):cs0,
   /* Apex Island's own animals stay on it, and the land animals of elsewhere stay off it (29-apex-island) */
@@ -4700,7 +4774,8 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
  if(e!==P&&e.dino&&!land(e.x,e.y)){dx*=.5;dy*=.5}if(cs(e.x+dx,e.y))e.x+=dx;if(cs(e.x,e.y+dy))e.y+=dy;
  const ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
+  for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
+   if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
    /* the giants step over boulders instead of getting stuck behind them */
    if(e.dino&&STEPOVER[e.k]&&p.k==='rock')continue;
    if(e.dino&&e.r>.5&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')){if(d<m*.85){bendTree(p,e);if(e.mv&&P&&Math.hypot(e.x-P.x,e.y-P.y)<24)folSnd(e,1)}continue}
@@ -4736,10 +4811,13 @@ const NAV={s:new Float64Array(NWS*NWS).fill(1e9),l:new Float64Array(NWS*NWS).fil
 const EX=new Uint8Array((N+1)*(N+1)),EY=new Uint8Array((N+1)*(N+1));
 const nLoc=(i,j)=>{const a=i-NW[0],b=j-NW[2];return a<0||b<0||i>NW[1]||j>NW[3]?-1:b*NWS+a};
 const navD=(D,i,j)=>{const q=nLoc(i,j);return q<0?1e9:D[q]};
+// The shared chase map uses tile centers. Include marked shallows while
+// leaving deep river tiles, peaks and cliff edges blocked.
+const navTile=k=>(T[k]||(FORD&&FORD[k]>=128))&&!BLK[k]&&!(CTB&&CTB[k]);
 function navUpdate(pk){const{cs,cl}=NAV,pi=pk%N,pj=(pk/N)|0,i0=Math.max(0,pi-NR),i1=Math.min(N-1,pi+NR),j0=Math.max(0,pj-NR),j1=Math.min(N-1,pj+NR);NW=[i0,i1,j0,j1];for(const[A,k]of NAV.we||[])A[k]=0;NAV.we=[];
  for(const p of walls){if(Math.abs(p.ax-p.bx)<.01){const k=Math.round(Math.min(p.ay,p.by))*(N+1)+Math.round(p.ax);EX[k]=1;NAV.we.push([EX,k])}else{const k=Math.round(p.ay)*(N+1)+Math.round(Math.min(p.ax,p.bx));EY[k]=1;NAV.we.push([EY,k])}}
- const wk=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&T[j*N+i]&&!BLK[j*N+i]&&!(CTB&&CTB[j*N+i]);cs.fill(0);cl.fill(0);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i,q=(j-j0)*NWS+(i-i0);if(!T[k]||BLK[k]||(CTB&&CTB[k]))continue;cs[q]=1;cl[q]=(!wk(i+1,j)||!wk(i-1,j)||!wk(i,j+1)||!wk(i,j-1))?4:1;
+ const wk=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&navTile(j*N+i);cs.fill(0);cl.fill(0);
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i,q=(j-j0)*NWS+(i-i0);if(!navTile(k))continue;cs[q]=1;cl[q]=(!wk(i+1,j)||!wk(i-1,j)||!wk(i,j+1)||!wk(i,j-1))?4:1;
   const L=pg[k];if(L)for(const p of L){const sr=solidR(p);if(!sr||WALL[p.k])continue;cs[q]+=sr>.25?3:1.5;cl[q]+=p.k==='rock'?14:1}}
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=pg[j*N+i];if(L)for(const p of L)if(p.k==='rock'&&p.amt>0)for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const q=(nj-j0)*NWS+(ni-i0);if(cl[q])cl[q]+=5}}
  for(const f of fires)if(f.fuel>0)for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const i=Math.floor(f.x)+u,j=Math.floor(f.y)+v;if(u*u+v*v>10)continue;const q=nLoc(i,j);if(q<0)continue;if(cs[q])cs[q]+=6;if(cl[q])cl[q]+=6}
@@ -4757,7 +4835,7 @@ function dijkstra(D,C,src){const[i0,i1,j0,j1]=NW;D.fill(1e9);const s0=nLoc(src%N
    const nd=d+(u&&v?1.414:1)*cc+wc;if(nd<D[nq]){D[nq]=nd;push(nq,nd)}}}}
 function clearLine(x0,y0,x1,y1,r,big,d){
  let lastH=d&&LOWLAND[d.k]&&PHG?rampHeight(cliffH(x0,y0)):null;const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
- for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r))return false;
+ for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r,creatureWalk))return false;
   if(lastH!==null){const h=rampHeight(cliffH(x,y));if(h>lastH)return false;lastH=h}
   const ti=Math.floor(x),tj=Math.floor(y);
   for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
@@ -4775,7 +4853,7 @@ function aimAlongRamp(d,gx,gy){
   if((t-a)*(b-a)<=0||!clearLine(d.x,d.y,x,y,d.r,d.r>.5))continue;
   d.gx=x;d.gy=y;return true}}
 function steer(d){const D=d.r>.5?NAV.l:NAV.s,dist=Math.hypot(P.x-d.x,P.y-d.y);d.los=false;
- if(LOWLAND[d.k]&&PHG&&land(P.x,P.y)&&land(d.x,d.y)){
+ if(LOWLAND[d.k]&&PHG&&groundRoute(P.x,P.y)&&groundRoute(d.x,d.y)){
   if(uphill(d,P.x,P.y)){d.gx=d.x;d.gy=d.y;return}
   if(dist<10&&aimAlongRamp(d,P.x,P.y))return;
   if(!clearLine(d.x,d.y,P.x,P.y,d.r*.6,true,d)){
@@ -4783,7 +4861,7 @@ function steer(d){const D=d.r>.5?NAV.l:NAV.s,dist=Math.hypot(P.x-d.x,P.y-d.y);d.
   d.gx=P.x;d.gy=P.y;d.los=true;return}
  if(dist<10&&aimAlongRamp(d,P.x,P.y))return;
  if(dist<7&&clearLine(d.x,d.y,P.x,P.y,d.r>.5?d.r*.6:d.r,d.r>.5)){d.gx=P.x;d.gy=P.y;d.los=true;return}
- /* you're in the water, within the depth this one will wade to: straight in after you (the route map only covers land) */
+ /* you're in the water, within the depth this one will wade to: straight in after you (the route map covers land and fords) */
  if(SWIM[d.k]&&dist<10&&!land(P.x,P.y)&&dSwimOk(d,P.x,P.y)&&wadeLine(d,P.x,P.y)){d.gx=P.x;d.gy=P.y;d.los=true;return}
  let i=Math.floor(d.x),j=Math.floor(d.y),gx=null,gy=null;if(navD(D,i,j)>=1e9){d.gx=P.x;d.gy=P.y;return}
  for(let s=0;s<6;s++){let bk=-1,bd=navD(D,i,j);for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<0||nj<0||ni>=N||nj>=N)continue;const dv=navD(D,ni,nj);if(dv<bd){bd=dv;bk=nj*N+ni}}
@@ -4827,7 +4905,7 @@ function tilePath(d,gx,gy){
  /* scratch only for the box searched (start, goal and the 12-tile margin), not the whole world: L = place in the box */
  const bi=Math.min(i0,si,ti),bj=Math.min(j0,sj,tj),BW=Math.max(i1,si,ti)-bi+1,BH=Math.max(j1,sj,tj)-bj+1,L=k=>((k/N|0)-bj)*BW+(k%N-bi);
  if(!AST.g||AST.g.length<BW*BH){const z=Math.max(BW*BH,4096)*2;AST.g=new Float32Array(z);AST.p=new Int32Array(z);AST.v=new Uint32Array(z);AST.c=new Uint32Array(z)}const{g,p,v,c}=AST;
- const ok=(i,j)=>walk(i+.5,j+.5)&&(d.r>.5?canStand(i+.5,j+.5,d.r):big?canStand(i+.5,j+.5,d.r)&&ptClear(i+.5,j+.5,d.r,1):ptClear(i+.5,j+.5,d.r));
+ const ok=(i,j)=>creatureWalk(i+.5,j+.5)&&(d.r>.5?canStand(i+.5,j+.5,d.r,creatureWalk):big?canStand(i+.5,j+.5,d.r,creatureWalk)&&ptClear(i+.5,j+.5,d.r,1):ptClear(i+.5,j+.5,d.r));
  const cost=(i,j)=>{let q=1;if(big&&(!walk(i+1.5,j+.5)||!walk(i-.5,j+.5)||!walk(i+.5,j+1.5)||!walk(i+.5,j-.5)))q+=3;
   if(s.open&&tile(i,j)!==2)q+=6;const L=pg[j*N+i];if(L)for(const o of L){const sr=solidR(o);if(!sr||WALL[o.k])continue;q+=o.k==='rock'?(big?12:3):big?.3:1.5}
   for(const f of fires)if(f.fuel>0&&Math.abs(f.x-i-.5)<3.5&&Math.abs(f.y-j-.5)<3.5)q+=8;return q};
@@ -4879,7 +4957,7 @@ function pickStep(d,W,far){const s=d.sp;
  for(let t=0;t<8;t++){const a=d.hd+(R()-.5)*PI*(far?2:.7),L=far?far*(.4+R()*.6):1+R()*1.8,x=d.x+Math.cos(a)*L,y=d.y+Math.sin(a)*L;
   if(!canStand(x,y,d.r)||!clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d))continue;if(s.open&&!openOk(x,y,2.5,1.8))continue;return[x,y]}return null}
 /* plan a trip to (x,y): a path, or a straight line for the shallows */
-function wGo(d,x,y,mode,pace){if(uphill(d,x,y))return false;const water=!land(x,y);d.wade=water;const pth=water||clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);
+function wGo(d,x,y,mode,pace){if(uphill(d,x,y))return false;const water=!groundRoute(x,y);d.wade=water;const pth=water||clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);
  if(!pth)return false;d.path=pth;d.pi=0;d.wm=mode;d.pace=pace;d.tx=x;d.ty=y;d.wsk=0;d.rp=0;d.sc=.4;return true}
 
 /* like avoid(), but herd-mates only nudge each other gently (formation spacing does the rest) */
@@ -4905,14 +4983,14 @@ function wMove(d,tx,ty,vt,dt,blend,arrive){const s=d.sp,ex=tx-d.x,ey=ty-d.y,q=Ma
  if(d.lw>0&&d.lpx!=null){const got=Math.hypot(d.x-d.lpx,d.y-d.lpy);if(got<d.lw*.3)d.wsk=(d.wsk||0)+dt;else d.wsk=Math.max(0,(d.wsk||0)-dt*2)}
  d.lpx=d.x;d.lpy=d.y;d.lw=d.wv>.15?d.wv*dt:0;
  if(d.wv>0){let mx=Math.cos(d.hd)*d.wv*dt,my=Math.sin(d.hd)*d.wv*dt;
-  /* on dry land and not meaning to wade: slide along the water's edge rather than step in */
-  if(!d.wade&&land(d.x,d.y)&&!land(d.x+mx*3,d.y+my*3)){if(land(d.x+mx*3,d.y))my=0;else if(land(d.x,d.y+my*3))mx=0;else mx=my=0}
+  /* Follow the bank unless a ford or an intentional wade leads across. */
+  if(!d.wade&&groundRoute(d.x,d.y)&&!groundRoute(d.x+mx*3,d.y+my*3)){if(groundRoute(d.x+mx*3,d.y))my=0;else if(groundRoute(d.x,d.y+my*3))mx=0;else mx=my=0}
   if(mx||my)move(d,mx,my)}
  return q}
 /* stuck behind another creature: add a corner beside it to walk round */
 function wDetour(d){const fx=Math.cos(d.hd),fy=Math.sin(d.hd);let b=null,bq=1e9;for(const o of dinos){if(o===d||!live(o)||o.sp.fly||o.sp.aq)continue;const dx=o.x-d.x,dy=o.y-d.y,q=Math.hypot(dx,dy);if(q<d.r+o.r+1&&dx*fx+dy*fy>0&&q<bq){bq=q;b=o}}
  if(!b)return false;const cr=fx*(b.y-d.y)-fy*(b.x-d.x),first=cr>0?-1:1;
- for(const sd of[first,-first]){const off=d.r+b.r+.7,x=b.x-fy*sd*off+fx*.3,y=b.y+fx*sd*off+fy*.3;if(canStand(x,y,d.r)&&(d.wade||land(x,y))&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){d.path.splice(d.pi,0,[x,y]);d.sc=1.2;return true}}return false}
+ for(const sd of[first,-first]){const off=d.r+b.r+.7,x=b.x-fy*sd*off+fx*.3,y=b.y+fx*sd*off+fy*.3;if(canStand(x,y,d.r)&&(d.wade||groundRoute(x,y))&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){d.path.splice(d.pi,0,[x,y]);d.sc=1.2;return true}}return false}
 /* follow the planned path: aim at the next corner, skip a corner once the one after it is in clear view */
 function wFollow(d,dt,vt){if((d.sc=(d.sc||0)-dt)<=0){d.sc=.4;const nx=d.path[d.pi+1];if(nx&&clearLine(d.x,d.y,nx[0],nx[1],d.r,wBig(d),d))d.pi++}
  d.pi=Math.min(d.pi,d.path.length-1);const pt=d.path[d.pi],last=d.pi>=d.path.length-1;
@@ -4977,7 +5055,7 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
  /* out in the water too long (a paddle that can't reach its spot): give it up */
  if(d.inW>4+5*(SWIM[d.k]||0)&&d.path&&!land(...d.path[d.path.length-1])){d.path=null;d.wq=0;d.wm='rest'}
  /* standing in the water (waded out, or pushed): after a moment, back to the nearest shore */
- if(!land(d.x,d.y)&&!d.path&&(d.wq=(d.wq??(2+R()*2)*SWIM[d.k])-dt)<=0){d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1);let bd=1e9,fb=null;for(let t=0;t<24;t++){const a=t/24*TAU,rr=1+(t%3)*1.5,tx=d.x+Math.cos(a)*rr,ty=d.y+Math.sin(a)*rr;if(canStand(tx,ty,d.r)&&rr<bd){bd=rr;fb=[tx,ty]}}
+ if(!groundRoute(d.x,d.y)&&!d.path&&(d.wq=(d.wq??(2+R()*2)*SWIM[d.k])-dt)<=0){d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1);let bd=1e9,fb=null;for(let t=0;t<24;t++){const a=t/24*TAU,rr=1+(t%3)*1.5,tx=d.x+Math.cos(a)*rr,ty=d.y+Math.sin(a)*rr;if(canStand(tx,ty,d.r)&&rr<bd){bd=rr;fb=[tx,ty]}}
   if(fb){d.path=[fb];d.pi=0;d.wm='step';d.pace=.7;d.sc=.4;d.wade=true}}
  if(lead){
   if(d.wm==='rest'){d.wtm-=dt;d.mt-=dt;
@@ -5024,7 +5102,7 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
  const W2=W.spread+Math.sqrt(dinos.filter(o=>o.g===d.g).length);
  if(d.wm==='form'||d.wm==='catch'||d.wm==='trail'){d.wm='rest';d.path=null;d.mt=2+R()*8}
  if(d.path){const done=wFollow(d,dt,s.wsp*d.pace);if(done||d.wsk>1){d.path=null;d.wsk=0;d.wm='rest';d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1)}}
- else{d.mt=(d.mt||0)-dt;if(land(d.x,d.y))d.wade=false;
+ else{d.mt=(d.mt||0)-dt;if(groundRoute(d.x,d.y))d.wade=false;
   if(lq>W2*1.5&&d.mt<=0){d.mt=2+R()*3;const a=R()*TAU,rr=R()*W2*.6,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&AST.n<2){const p2=clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);if(p2){d.path=p2;d.pi=0;d.pace=.8;d.wm='step'}}}
   else if(d.mt<=0){d.mt=10+R()*20;const wd=SWIM[d.k]>=.8&&R()<(SWIM[d.k]>=2?.3:.15)?pickStep(d,W):null;if(wd&&!land(wd[0],wd[1])){d.path=[wd];d.pi=0;d.pace=.5;d.wm='step';d.wade=true;d.look=null}
    else if(R()<.4){for(let t=0;t<6;t++){const a=R()*TAU,rr=R()*W2,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr,L=Math.hypot(x-d.x,y-d.y);
@@ -5184,7 +5262,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
 function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
-function newGame(sv){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):3;reseed(WSEED);
+function newGame(sv){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):4;reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
  P=mkP();ftReset();if(LMV>=3)vineTops();
@@ -5242,7 +5320,7 @@ function dodge(d,mx,my){if(d.r>.5)return null;const L=.7+d.r*1.6,r=d.r*.85,a0=Ma
 function ease(d,a){if(d.dgA==null)d.dgA=a;else d.dgA+=angD(a,d.dgA)*Math.min(1,DT1*12);return[Math.cos(d.dgA),Math.sin(d.dgA)]}
 /* after prey that's out of sight behind cover: a route round the obstacles (the same planner wandering uses), refreshed
    as the prey moves; heads for the furthest point on it still in a clear line */
-function preyRoute(d,o){if(LOWLAND[d.k]&&PHG&&land(d.x,d.y)&&land(o.x,o.y))return routeTo(d,o.x,o.y);if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
+function preyRoute(d,o){if(LOWLAND[d.k]&&PHG&&groundRoute(d.x,d.y)&&groundRoute(o.x,o.y))return routeTo(d,o.x,o.y);if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
  if(!d.pr||now-d.prT>.7||Math.hypot(d.prX-o.x,d.prY-o.y)>1.5){if(AST.n<3){d.pr=tilePath(d,o.x,o.y);d.prT=now;d.prX=o.x;d.prY=o.y}}
  const R0=d.pr;if(!R0||!R0.length)return null;while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.5)R0.shift();
  let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],d.r*.8,false)){w=R0[i];R0.splice(0,i);break}
@@ -5281,7 +5359,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&uphill(d,P.x,P.y),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
  if(escaped&&d.st==='chase'&&s.carn){d.watchRamp=2;d.st='stand';d.siege=null;d.nt=0}
  if(d.watchRamp&&!escaped)d.watchRamp=0;
- d.inW=land(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
+ d.inW=groundRoute(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
  if(s.carn){const f=nearFire(d.x,d.y,3.3)||heldTorchNear(d.x,d.y,2.4);if(f){d.scared=1;d.fx=f.x;d.fy=f.y}}
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
  if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,0);d.wind-=dt;d.wLast=Math.max(0,d.wind);const w=d.wt2,q=d.wo,fh=d.wf&&nearFish(d.wf,d.x,d.y);tg=w?Math.atan2(cpt(w,d.x,d.y)[1]-d.y,cpt(w,d.x,d.y)[0]-d.x):q?Math.atan2(q.y-d.y,q.x-d.x):fh?Math.atan2(fh.y-d.y,fh.x-d.x):Math.atan2(dy,dx);
@@ -8638,7 +8716,7 @@ function render3D(dt){rdt=dt;
   gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.sh.f);gl.viewport(0,0,SMAPN,SMAPN);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
   const pr=PG.obj;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u.uV,false,LVm);gl.uniformMatrix4fv(pr.u.uP,false,LPm);gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uBy,Lb[1]);gl.uniform1f(pr.u.uShd,1);
-  if(CFM&&CFM.n||VOLC&&VOLC.gv){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0)}volcDraw();gl.useProgram(pr.p)}
+  if(CFM&&CFM.n||VOLC&&VOLC.gv){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);bindCliffTextures();if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0)}volcDraw();gl.useProgram(pr.p)}
   if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now);bindT(pr,'tAt',0,TX.at);gl.bindVertexArray(VB.vObj);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);
   for(const[B,n]of[[IB,nI],[IB2,nI2],[IB3,nI3]])if(n){gl.bufferData(gl.ARRAY_BUFFER,B.subarray(0,n*20),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
   {const pc=PG.objc;if(pc&&R3.tcl&&R3.tcl.length){gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uSeaY,-CLIFF*HU);if(pc.u.uBy)gl.uniform1f(pc.u.uBy,Lb[1]);bindT(pc,'tAt',0,TX.at);tcDraw(R3.tcl,1);gl.useProgram(pr.p)}}
@@ -8667,7 +8745,7 @@ function render3D(dt){rdt=dt;
   gl.bindVertexArray(GRN.svao);gl.drawElements(gl.TRIANGLES,GRN.sn,gl.UNSIGNED_SHORT,0);
   if(CFM&&CFM.cn){R3.cfv=cfVis(40);gl.bindVertexArray(CFM.cv);cfDraw(R3.cfv,1)}}
  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
- {if(CFM&&CFM.n||VOLC&&VOLC.gv){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}volcDraw()}}
+ {if(CFM&&CFM.n||VOLC&&VOLC.gv){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);bindCliffTextures();if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}volcDraw()}}
  if(DSC.length){const pr=PG.disc;cam(pr);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE,gl.COLOR_ATTACHMENT2]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
   gl.bindBuffer(gl.ARRAY_BUFFER,VB.disc);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(DSC),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vDisc);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,DSC.length/12);
   gl.disable(gl.BLEND);gl.depthMask(true);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}

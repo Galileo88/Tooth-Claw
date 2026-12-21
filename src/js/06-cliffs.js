@@ -131,10 +131,21 @@ function genCliffs(){RMPB.clear();PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB
    &&[[.9,2.2],[.9,-2.2],[.9,3],[.9,-3],[1.8,2.4],[1.8,-2.4]].every(([aa,bb])=>low(c.lv,c.x+c.nx*aa-c.ny*bb,c.y+c.ny*aa+c.nx*bb));
   c.rsc=sc+r()*.5-(solid?0:100);const key=c.lv*1e6+lab;if(!grp.has(key))grp.set(key,[]);grp.get(key).push(c)}
  const per=new Map();for(const c of CLS){const lab=LB[c.lv][GI(c.x-c.nx*.9,c.y-c.ny*.9)];if(lab){const key=c.lv*1e6+lab;per.set(key,(per.get(key)||0)+Math.hypot(c.bx-c.ax,c.by-c.ay))}}
+ // Only cut the face the ramp starts on. Check the whole width of both
+ // landings against nearby segments, including walls of a different tier.
+ const nearRamp=LMV>=4?binPieces(CLS,4):null;
+ function roomForRamp(c){
+  if(!nearRamp)return true;
+  for(const o of nearRamp(c.x,c.y,5)){
+   const dx=o.ax-c.x,dy=o.ay-c.y,ex=o.bx-c.x,ey=o.by-c.y;
+   const a=dx*c.nx+dy*c.ny,b=dy*c.nx-dx*c.ny,A=ex*c.nx+ey*c.ny,B=ey*c.nx-ex*c.ny;
+   if(Math.min(b,B)>RW2+.25||Math.max(b,B)<-RW2-.25||Math.min(a,A)>RA1+1.25||Math.max(a,A)<RA0-1.25)continue;
+   if(o.lv!==c.lv||o.tall!==1||Math.max(a,A)>1.2||Math.min(a,A)<-1.2||o.nx*c.nx+o.ny*c.ny<.3)return false}
+  return true}
  RMP=[];for(const[key,L]of grp){const want=1+Math.floor((per.get(key)||0)/45);L.sort((p,q)=>q.rsc-p.rsc);
-  for(const c of L){if(RMP.filter(R=>R.key===key).length>=want||c.rsc<12&&RMP.some(R=>R.key===key)||c.rsc<-50)break;if(RMP.some(R=>Math.hypot(R.x-c.x,R.y-c.y)<(R.lv===c.lv?14:5)))continue;RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv,sc:c.rsc,per:per.get(key)})}
+  for(const c of L){if(RMP.filter(R=>R.key===key).length>=want||c.rsc<12&&RMP.some(R=>R.key===key)||c.rsc<-50)break;if(!roomForRamp(c)||RMP.some(R=>Math.hypot(R.x-c.x,R.y-c.y)<(R.lv===c.lv?14:nearRamp?6:5)))continue;RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv,sc:c.rsc,per:per.get(key)})}
   /* every patch gets its way up, even if that means two ramps closer together */
-  if(!RMP.some(R=>R.key===key)&&L[0].rsc>-50){const c=L[0];RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv})}}
+  if(!RMP.some(R=>R.key===key)){const c=L.find(o=>o.rsc>-50&&roomForRamp(o)&&(!nearRamp||!RMP.some(r=>Math.hypot(r.x-o.x,r.y-o.y)<6)));if(!c)continue;RMP.push({key,x:c.x,y:c.y,nx:c.nx,ny:c.ny,lv:c.lv})}}
  /* a ramp: a bank of earth and fallen rock piled out in front of the cliff (from RA1 tiles out, its sides sloping
     away), climbing on through a short shallow notch RA0 tiles into the level, where rock walls stand either side (built
     with the faces) and the ground behind them changes height under a strip of top ground. RAMP: how much the ramp
@@ -330,9 +341,29 @@ function cfDraw(L,rim){for(const c of L){const g=cfGet(c),v=rim?g.cv:g.v,n=rim?g
    cliff vines (here) and the lookout spires' (23) */
 const VINER=.8;
 function vineOut(raw,vr){const n=raw.length,o=[];for(let k=0;k<n;k++){let s=0,c=0;for(let j=Math.max(0,k-3);j<=Math.min(n-1,k+3);j++){s+=raw[j]+vr*.9;c++}o.push(Math.max(s/c,raw[k]+vr*.25))}return o}
+const cliffHash=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+const cliffBlocks=(L,qx,qy,r)=>Math.max(1,Math.round(L/.32+(cliffHash(qx+r*11,qy+r)-.5)*.8));
+const cliffBlockDepth=(qx,qy,r,b)=>.07+.17*cliffHash(qx+r*31+b*7,qy+b*13)+(r===0?.05:0);
+// Cache the bottom edge in local coordinates. Match the rendered joints,
+// tapered corners and middle vertex without waiting for a GPU mesh.
+function cliffFoot(c,L){
+ if(c.foot)return c.foot;
+ const qx=Math.round(c.x*37),qy=Math.round(c.y*37),n=cliffBlocks(L,qx,qy,0);
+ const sharp=o=>o&&o.nx*c.nx+o.ny*c.ny<.8,A=sharp(c.na),B=sharp(c.nb);
+ const start=A?0:-.07,end=L+(B?0:.07),points=[];
+ let left=0;
+ for(let b=0;b<n;b++){
+  const right=b===n-1?1:(b+1+(cliffHash(qx+(b+1)*5,qy)-.5)*.5)/n;
+  const depth=cliffBlockDepth(qx,qy,0,b);
+  for(const u of [0,.5,1]){
+   const t=(left+(b?.006:0))*(1-u)+(right-(b+1<n?.006:0))*u;
+   const taper=Math.min(1,A?.15+t*L/.28:1,B?.15+(1-t)*L/.28:1);
+   points.push(start+(end-start)*t,depth*taper*(u===.5?.95:.62))}
+  left=right}
+ return c.foot=points}
 function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n=2*N+1;let F=PHG;if(PHG.sc){F=new Float32Array(PHG.length);for(let k=0;k<F.length;k++)F[k]=PHG[k]*PHG.sc}TX.ch=mkTex(n,n,gl.R16F,gl.RED,gl.FLOAT,F,1)}
  if(CFM){for(const g of CFM.cache.values())cfFree(g);CFM=null}
- if(!CLS.length||!PG.cf)return;let V=[],C=[];let pid=0;const hs=(a,b)=>{let h=Math.imul(a|0,374761393)+Math.imul(b|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296};
+ if(!CLS.length||!PG.cf)return;let V=[],C=[];let pid=0;const hs=cliffHash;
  const W=(x,y,h)=>[x*TU,h*HU,y*TU];
  const tri=(a,b,c,want,m,pt,ua,ub,uc)=>{const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...n)||1;n=n.map(x=>x/l);
   if(n[0]*want[0]+n[1]*want[1]+n[2]*want[2]<0)n=n.map(x=>-x);for(const[p,uv]of[[a,ua],[b,ub],[c,uc]])V.push(p[0],p[1],p[2],n[0],n[1],n[2],m,pt,uv[0],uv[1])};
@@ -364,8 +395,8 @@ function r3Cliffs(){if(TX.ch){gl.deleteTexture(TX.ch);TX.ch=null}if(PHG){const n
   const shA=c.na&&c.na.nx*nx+c.na.ny*ny<.8,shB=c.nb&&c.nb.nx*nx+c.nb.ny*ny<.8,exA=shA?0:.07,exB=shB?0:.07,tp=t=>Math.min(1,shA?.15+t*L/.28:1,shB?.15+(1-t)*L/.28:1),
    P=(t,d,h)=>{const dd=d*tp(t);return W(c.ax-tx*exA+(dx+tx*(exA+exB))*t+nx*dd,c.ay-ty*exA+(dy+ty*(exA+exB))*t+ny*dd,h)},HC=(r,t)=>{const k=cut[r];return H0(t)+(H1(t)-H0(t))*(k[0]+(k[1]-k[0])*t)};
   const FD=[];for(let r=0;r<nr;r++){
-   const nb=Math.max(1,Math.round(L/.32+(hs(qx+r*11,qy+r)-.5)*.8)),sp=[[0,0]];for(let b=1;b<nb;b++){const u=(b+(hs(qx-r+b*5,qy+r*5)-.5)*.5)/nb,w=(b+(hs(qx+r*3,qy-r*7+b*3)-.5)*.5)/nb;sp.push([u,w])}sp.push([1,1]);FD[r]={sp,bd:[]};
-   for(let b=0;b+1<sp.length;b++){const k=hs(qx+r*31+b*7,qy+b*13),pt=100+(pid++%800),dB=.07+.17*k+(r===0?.05:0),dT=Math.max(.04,dB+(hs(qx+b,qy+r*3)-.6)*.09);FD[r].bd[b]=[dB,dT];
+   const nb=cliffBlocks(L,qx,qy,r),sp=[[0,0]];for(let b=1;b<nb;b++){const u=(b+(hs(qx-r+b*5,qy+r*5)-.5)*.5)/nb,w=(b+(hs(qx+r*3,qy-r*7+b*3)-.5)*.5)/nb;sp.push([u,w])}sp.push([1,1]);FD[r]={sp,bd:[]};
+   for(let b=0;b+1<sp.length;b++){const pt=100+(pid++%800),dB=cliffBlockDepth(qx,qy,r,b),dT=Math.max(.04,dB+(hs(qx+b,qy+r*3)-.6)*.09);FD[r].bd[b]=[dB,dT];
     const top=r===nr-1,dip=top&&hs(qx+r,qy+b*5)<.35?2+hs(qy,qx+r)*6:0;
     /* the block's face as a 3x3 grid: u across, v up; its edges follow the slanted cuts and leaning joints */
     const tAt=(u,v)=>{const l=sp[b][0]+(sp[b][1]-sp[b][0])*v,rr=sp[b+1][0]+(sp[b+1][1]-sp[b+1][0])*v,g=.006;return (b>0?l+g:l)+((b+2<sp.length?rr-g:rr)-(b>0?l+g:l))*u};
@@ -698,5 +729,9 @@ function volcMesh(){const V=VOLC;if(V&&V.gb){gl.deleteBuffer(V.gb);gl.deleteVert
  const b=gl.createBuffer(),v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
  for(const[nm,sz,of]of[['aP',3,0],['aN',3,3],['aI',4,6]]){const l=PG.cf.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,of*4);gl.vertexAttribDivisor(l,0)}
  gl.bindVertexArray(null);V.gb=b;V.gv=v;V.gn=D.length/10;logEv('volcano mesh: '+V.gn/3+' triangles')}
-function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);if(PG.cf.u.tVN&&TX.vn)bindT(PG.cf,'tVN',6,TX.vn);if(PG.cf.u.tNT&&TX.nt)bindT(PG.cf,'tNT',7,TX.nt);if(PG.cf.u.uN)gl.uniform1i(PG.cf.u.uN,N);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0)}
+// The composite pass reuses texture unit 6 for a ground attachment.
+ // Bind both samplers before the first cliff draw in each pass.
+function bindCliffTextures(){
+ bindT(PG.cf,'tVN',6,TX.vn);bindT(PG.cf,'tNT',7,TX.nt);gl.uniform1i(PG.cf.u.uN,N)}
+function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0)}
 /* ----

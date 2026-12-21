@@ -149,7 +149,7 @@ function unwedge(d){const c=bodyClr(d,d.x,d.y,d.ang);if(c>=0)return;let b=null,b
  if(b){d.x=b[0];d.y=b[1];d.ang=b[2]}}
 /* how far in front of a creature's middle its head reaches (tiles): from the model's furthest part, cached per kind */
 const HEADR={};function headR(e){const k=e.mdk||e.k;if(HEADR[k]!=null)return HEADR[k];const md=MD[k]||MD[e.k];if(!md||!md.rad)return 0;return HEADR[k]=Math.max(0,Math.min(2.2,md.rad/TU*.8*(e.bsz||1)))}
-function canStand(x,y,r){const m=Math.min(r,.35);return walk(x,y)&&walk(x+m,y)&&walk(x-m,y)&&walk(x,y+m)&&walk(x,y-m)}
+function canStand(x,y,r,check=walk){const m=Math.min(r,.35);return check(x,y)&&check(x+m,y)&&check(x-m,y)&&check(x,y+m)&&check(x,y-m)}
 /* with a raft the player can also stand on open water */
 const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
 /* the player's body (.22 each way) has to be clear of water, blocked tiles, the map's edge and cliff bands, except that
@@ -159,11 +159,41 @@ const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)
    at that height, so walking can never take you up or down a level (where two faces stand one above the other, the
    lower face's strip lies right in front of the upper one) */
 const pOkN=(x,y)=>P.riding?pOk(x,y):(land(x,y)&&!BLK[Math.floor(y)*N+Math.floor(x)])||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
+// Half-tile cliff samples can close a flat passage when only the outer
+// footprint samples touch the band. Check the finite faces, including their
+// endpoints, before allowing a player to walk along the foot of the wall.
+function clearCliffFoot(x,y,r,h){
+ if(!CLB||!land(x,y)||onDrop(x,y)||Math.abs(gridAt(PHG,x,y)-h)>2)return false;
+ const level=Math.round(h/CTH)*CTH;
+ if(Math.abs(h-level)>1)return false;
+ let near=false;
+ for(const c of clNear(x,y)){
+  if(Math.abs(x-c.x)>2||Math.abs(y-c.y)>2)continue;
+  const dx=c.bx-c.ax,dy=c.by-c.ay;
+  const t=Math.max(0,Math.min(1,((x-c.ax)*dx+(y-c.ay)*dy)/(dx*dx+dy*dy||1)));
+  const ex=x-c.ax-t*dx,ey=y-c.ay-t*dy,d2=ex*ex+ey*ey;
+  if(d2>1)continue;
+  // Keep space for the projecting bottom row of rock on the exposed side.
+  if(ex*c.nx+ey*c.ny<0||c.side||c.lv*CTH!==level)return false;
+  const L=Math.hypot(dx,dy);
+  if(!L||d2<r*r)return false;
+  const along=((x-c.ax)*dx+(y-c.ay)*dy)/L,out=ex*c.nx+ey*c.ny;
+  const foot=cliffFoot(c,L);
+  for(let i=2;i<foot.length;i+=2){
+   const u=foot[i]-foot[i-2],v=foot[i+1]-foot[i-1],a=along-foot[i-2],b=out-foot[i-1];
+   const f=Math.max(0,Math.min(1,(a*u+b*v)/(u*u+v*v||1)));
+   if((a-u*f)**2+(b-v*f)**2<r*r)return false}
+  near=true}
+ return near}
 function pStand(x,y,href){const m=.22;if(pOk(x,y)&&pOk(x+m,y)&&pOk(x-m,y)&&pOk(x,y+m)&&pOk(x,y-m))return true;
- if(P.riding||!CDG||!pOkN(x,y))return false;const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);if(h==null||(href!=null&&Math.abs(h-href)>6))return false;
- return pOkN(x+m,y)&&pOkN(x-m,y)&&pOkN(x,y+m)&&pOkN(x,y-m)}
+ if(P.riding||!CDG||!pOkN(x,y))return false;if(!pOkN(x+m,y)||!pOkN(x-m,y)||!pOkN(x,y+m)||!pOkN(x,y-m))return false;
+ const h=EDGE_DEEP?edgeTop(x,y,1.6,true):edgeTop(x,y);
+ if(h!=null)return href==null||Math.abs(h-href)<=6;
+ if(!EDGE_DEEP)return false;
+ const floor=cliffH(x,y);
+ return (href==null||Math.abs(floor-href)<=2)&&clearCliffFoot(x,y,m,floor)}
 const STEPOVER={rex:1,bronto:1,spino:1,stego:1,mammoth:1};
-function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&walk(x,y)&&cliffClear(e,x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),/* (a wader at the shore still keeps clear of cliffs: this way round it had none, and could be shoved up onto a top) */
+function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pStand(e.x,e.y),href=e===P&&CDG&&!P.riding?cliffH(e.x,e.y):null,cs0=e===P?(x,y)=>pStand(x,y,href)||(pin&&land(x,y)&&gridAt(CDG,x,y)>gridAt(CDG,e.x,e.y)+1e-5):(x,y)=>(canStand(x,y,e.r,creatureWalk)&&cliffClear(e,x,y))||(e.dino&&!e.sp.aq&&!e.sp.fly&&(dSwimOk(e,x,y)||(SWIM[e.k]&&creatureWalk(x,y)&&cliffClear(e,x,y))||(SWIM[e.k]&&!land(e.x,e.y)&&!land(x,y)&&SDw(x,y)>SDw(e.x,e.y)))),/* (a wader at the shore still keeps clear of cliffs: this way round it had none, and could be shoved up onto a top) */
   /* the rex and raptors never set foot (or fin) in the frozen island's zone; one already there can walk out */
   cs1=NOCOLD[e.k]&&!frozenZone(e.x,e.y)?(x,y)=>cs0(x,y)&&!frozenZone(x,y):cs0,
   /* Apex Island's own animals stay on it, and the land animals of elsewhere stay off it (29-apex-island) */
@@ -172,7 +202,8 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
  if(e!==P&&e.dino&&!land(e.x,e.y)){dx*=.5;dy*=.5}if(cs(e.x+dx,e.y))e.x+=dx;if(cs(e.x,e.y+dy))e.y+=dy;
  const ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
+  for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
+   if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
    /* the giants step over boulders instead of getting stuck behind them */
    if(e.dino&&STEPOVER[e.k]&&p.k==='rock')continue;
    if(e.dino&&e.r>.5&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')){if(d<m*.85){bendTree(p,e);if(e.mv&&P&&Math.hypot(e.x-P.x,e.y-P.y)<24)folSnd(e,1)}continue}
@@ -208,10 +239,13 @@ const NAV={s:new Float64Array(NWS*NWS).fill(1e9),l:new Float64Array(NWS*NWS).fil
 const EX=new Uint8Array((N+1)*(N+1)),EY=new Uint8Array((N+1)*(N+1));
 const nLoc=(i,j)=>{const a=i-NW[0],b=j-NW[2];return a<0||b<0||i>NW[1]||j>NW[3]?-1:b*NWS+a};
 const navD=(D,i,j)=>{const q=nLoc(i,j);return q<0?1e9:D[q]};
+// The shared chase map uses tile centers. Include marked shallows while
+// leaving deep river tiles, peaks and cliff edges blocked.
+const navTile=k=>(T[k]||(FORD&&FORD[k]>=128))&&!BLK[k]&&!(CTB&&CTB[k]);
 function navUpdate(pk){const{cs,cl}=NAV,pi=pk%N,pj=(pk/N)|0,i0=Math.max(0,pi-NR),i1=Math.min(N-1,pi+NR),j0=Math.max(0,pj-NR),j1=Math.min(N-1,pj+NR);NW=[i0,i1,j0,j1];for(const[A,k]of NAV.we||[])A[k]=0;NAV.we=[];
  for(const p of walls){if(Math.abs(p.ax-p.bx)<.01){const k=Math.round(Math.min(p.ay,p.by))*(N+1)+Math.round(p.ax);EX[k]=1;NAV.we.push([EX,k])}else{const k=Math.round(p.ay)*(N+1)+Math.round(Math.min(p.ax,p.bx));EY[k]=1;NAV.we.push([EY,k])}}
- const wk=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&T[j*N+i]&&!BLK[j*N+i]&&!(CTB&&CTB[j*N+i]);cs.fill(0);cl.fill(0);
- for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i,q=(j-j0)*NWS+(i-i0);if(!T[k]||BLK[k]||(CTB&&CTB[k]))continue;cs[q]=1;cl[q]=(!wk(i+1,j)||!wk(i-1,j)||!wk(i,j+1)||!wk(i,j-1))?4:1;
+ const wk=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&navTile(j*N+i);cs.fill(0);cl.fill(0);
+ for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i,q=(j-j0)*NWS+(i-i0);if(!navTile(k))continue;cs[q]=1;cl[q]=(!wk(i+1,j)||!wk(i-1,j)||!wk(i,j+1)||!wk(i,j-1))?4:1;
   const L=pg[k];if(L)for(const p of L){const sr=solidR(p);if(!sr||WALL[p.k])continue;cs[q]+=sr>.25?3:1.5;cl[q]+=p.k==='rock'?14:1}}
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const L=pg[j*N+i];if(L)for(const p of L)if(p.k==='rock'&&p.amt>0)for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const q=(nj-j0)*NWS+(ni-i0);if(cl[q])cl[q]+=5}}
  for(const f of fires)if(f.fuel>0)for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const i=Math.floor(f.x)+u,j=Math.floor(f.y)+v;if(u*u+v*v>10)continue;const q=nLoc(i,j);if(q<0)continue;if(cs[q])cs[q]+=6;if(cl[q])cl[q]+=6}
@@ -229,7 +263,7 @@ function dijkstra(D,C,src){const[i0,i1,j0,j1]=NW;D.fill(1e9);const s0=nLoc(src%N
    const nd=d+(u&&v?1.414:1)*cc+wc;if(nd<D[nq]){D[nq]=nd;push(nq,nd)}}}}
 function clearLine(x0,y0,x1,y1,r,big,d){
  let lastH=d&&LOWLAND[d.k]&&PHG?rampHeight(cliffH(x0,y0)):null;const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
- for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r))return false;
+ for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r,creatureWalk))return false;
   if(lastH!==null){const h=rampHeight(cliffH(x,y));if(h>lastH)return false;lastH=h}
   const ti=Math.floor(x),tj=Math.floor(y);
   for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
@@ -247,7 +281,7 @@ function aimAlongRamp(d,gx,gy){
   if((t-a)*(b-a)<=0||!clearLine(d.x,d.y,x,y,d.r,d.r>.5))continue;
   d.gx=x;d.gy=y;return true}}
 function steer(d){const D=d.r>.5?NAV.l:NAV.s,dist=Math.hypot(P.x-d.x,P.y-d.y);d.los=false;
- if(LOWLAND[d.k]&&PHG&&land(P.x,P.y)&&land(d.x,d.y)){
+ if(LOWLAND[d.k]&&PHG&&groundRoute(P.x,P.y)&&groundRoute(d.x,d.y)){
   if(uphill(d,P.x,P.y)){d.gx=d.x;d.gy=d.y;return}
   if(dist<10&&aimAlongRamp(d,P.x,P.y))return;
   if(!clearLine(d.x,d.y,P.x,P.y,d.r*.6,true,d)){
@@ -255,7 +289,7 @@ function steer(d){const D=d.r>.5?NAV.l:NAV.s,dist=Math.hypot(P.x-d.x,P.y-d.y);d.
   d.gx=P.x;d.gy=P.y;d.los=true;return}
  if(dist<10&&aimAlongRamp(d,P.x,P.y))return;
  if(dist<7&&clearLine(d.x,d.y,P.x,P.y,d.r>.5?d.r*.6:d.r,d.r>.5)){d.gx=P.x;d.gy=P.y;d.los=true;return}
- /* you're in the water, within the depth this one will wade to: straight in after you (the route map only covers land) */
+ /* you're in the water, within the depth this one will wade to: straight in after you (the route map covers land and fords) */
  if(SWIM[d.k]&&dist<10&&!land(P.x,P.y)&&dSwimOk(d,P.x,P.y)&&wadeLine(d,P.x,P.y)){d.gx=P.x;d.gy=P.y;d.los=true;return}
  let i=Math.floor(d.x),j=Math.floor(d.y),gx=null,gy=null;if(navD(D,i,j)>=1e9){d.gx=P.x;d.gy=P.y;return}
  for(let s=0;s<6;s++){let bk=-1,bd=navD(D,i,j);for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<0||nj<0||ni>=N||nj>=N)continue;const dv=navD(D,ni,nj);if(dv<bd){bd=dv;bk=nj*N+ni}}
@@ -299,7 +333,7 @@ function tilePath(d,gx,gy){
  /* scratch only for the box searched (start, goal and the 12-tile margin), not the whole world: L = place in the box */
  const bi=Math.min(i0,si,ti),bj=Math.min(j0,sj,tj),BW=Math.max(i1,si,ti)-bi+1,BH=Math.max(j1,sj,tj)-bj+1,L=k=>((k/N|0)-bj)*BW+(k%N-bi);
  if(!AST.g||AST.g.length<BW*BH){const z=Math.max(BW*BH,4096)*2;AST.g=new Float32Array(z);AST.p=new Int32Array(z);AST.v=new Uint32Array(z);AST.c=new Uint32Array(z)}const{g,p,v,c}=AST;
- const ok=(i,j)=>walk(i+.5,j+.5)&&(d.r>.5?canStand(i+.5,j+.5,d.r):big?canStand(i+.5,j+.5,d.r)&&ptClear(i+.5,j+.5,d.r,1):ptClear(i+.5,j+.5,d.r));
+ const ok=(i,j)=>creatureWalk(i+.5,j+.5)&&(d.r>.5?canStand(i+.5,j+.5,d.r,creatureWalk):big?canStand(i+.5,j+.5,d.r,creatureWalk)&&ptClear(i+.5,j+.5,d.r,1):ptClear(i+.5,j+.5,d.r));
  const cost=(i,j)=>{let q=1;if(big&&(!walk(i+1.5,j+.5)||!walk(i-.5,j+.5)||!walk(i+.5,j+1.5)||!walk(i+.5,j-.5)))q+=3;
   if(s.open&&tile(i,j)!==2)q+=6;const L=pg[j*N+i];if(L)for(const o of L){const sr=solidR(o);if(!sr||WALL[o.k])continue;q+=o.k==='rock'?(big?12:3):big?.3:1.5}
   for(const f of fires)if(f.fuel>0&&Math.abs(f.x-i-.5)<3.5&&Math.abs(f.y-j-.5)<3.5)q+=8;return q};
@@ -351,7 +385,7 @@ function pickStep(d,W,far){const s=d.sp;
  for(let t=0;t<8;t++){const a=d.hd+(R()-.5)*PI*(far?2:.7),L=far?far*(.4+R()*.6):1+R()*1.8,x=d.x+Math.cos(a)*L,y=d.y+Math.sin(a)*L;
   if(!canStand(x,y,d.r)||!clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d))continue;if(s.open&&!openOk(x,y,2.5,1.8))continue;return[x,y]}return null}
 /* plan a trip to (x,y): a path, or a straight line for the shallows */
-function wGo(d,x,y,mode,pace){if(uphill(d,x,y))return false;const water=!land(x,y);d.wade=water;const pth=water||clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);
+function wGo(d,x,y,mode,pace){if(uphill(d,x,y))return false;const water=!groundRoute(x,y);d.wade=water;const pth=water||clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);
  if(!pth)return false;d.path=pth;d.pi=0;d.wm=mode;d.pace=pace;d.tx=x;d.ty=y;d.wsk=0;d.rp=0;d.sc=.4;return true}
 
 /* like avoid(), but herd-mates only nudge each other gently (formation spacing does the rest) */
@@ -377,14 +411,14 @@ function wMove(d,tx,ty,vt,dt,blend,arrive){const s=d.sp,ex=tx-d.x,ey=ty-d.y,q=Ma
  if(d.lw>0&&d.lpx!=null){const got=Math.hypot(d.x-d.lpx,d.y-d.lpy);if(got<d.lw*.3)d.wsk=(d.wsk||0)+dt;else d.wsk=Math.max(0,(d.wsk||0)-dt*2)}
  d.lpx=d.x;d.lpy=d.y;d.lw=d.wv>.15?d.wv*dt:0;
  if(d.wv>0){let mx=Math.cos(d.hd)*d.wv*dt,my=Math.sin(d.hd)*d.wv*dt;
-  /* on dry land and not meaning to wade: slide along the water's edge rather than step in */
-  if(!d.wade&&land(d.x,d.y)&&!land(d.x+mx*3,d.y+my*3)){if(land(d.x+mx*3,d.y))my=0;else if(land(d.x,d.y+my*3))mx=0;else mx=my=0}
+  /* Follow the bank unless a ford or an intentional wade leads across. */
+  if(!d.wade&&groundRoute(d.x,d.y)&&!groundRoute(d.x+mx*3,d.y+my*3)){if(groundRoute(d.x+mx*3,d.y))my=0;else if(groundRoute(d.x,d.y+my*3))mx=0;else mx=my=0}
   if(mx||my)move(d,mx,my)}
  return q}
 /* stuck behind another creature: add a corner beside it to walk round */
 function wDetour(d){const fx=Math.cos(d.hd),fy=Math.sin(d.hd);let b=null,bq=1e9;for(const o of dinos){if(o===d||!live(o)||o.sp.fly||o.sp.aq)continue;const dx=o.x-d.x,dy=o.y-d.y,q=Math.hypot(dx,dy);if(q<d.r+o.r+1&&dx*fx+dy*fy>0&&q<bq){bq=q;b=o}}
  if(!b)return false;const cr=fx*(b.y-d.y)-fy*(b.x-d.x),first=cr>0?-1:1;
- for(const sd of[first,-first]){const off=d.r+b.r+.7,x=b.x-fy*sd*off+fx*.3,y=b.y+fx*sd*off+fy*.3;if(canStand(x,y,d.r)&&(d.wade||land(x,y))&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){d.path.splice(d.pi,0,[x,y]);d.sc=1.2;return true}}return false}
+ for(const sd of[first,-first]){const off=d.r+b.r+.7,x=b.x-fy*sd*off+fx*.3,y=b.y+fx*sd*off+fy*.3;if(canStand(x,y,d.r)&&(d.wade||groundRoute(x,y))&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){d.path.splice(d.pi,0,[x,y]);d.sc=1.2;return true}}return false}
 /* follow the planned path: aim at the next corner, skip a corner once the one after it is in clear view */
 function wFollow(d,dt,vt){if((d.sc=(d.sc||0)-dt)<=0){d.sc=.4;const nx=d.path[d.pi+1];if(nx&&clearLine(d.x,d.y,nx[0],nx[1],d.r,wBig(d),d))d.pi++}
  d.pi=Math.min(d.pi,d.path.length-1);const pt=d.path[d.pi],last=d.pi>=d.path.length-1;
@@ -449,7 +483,7 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
  /* out in the water too long (a paddle that can't reach its spot): give it up */
  if(d.inW>4+5*(SWIM[d.k]||0)&&d.path&&!land(...d.path[d.path.length-1])){d.path=null;d.wq=0;d.wm='rest'}
  /* standing in the water (waded out, or pushed): after a moment, back to the nearest shore */
- if(!land(d.x,d.y)&&!d.path&&(d.wq=(d.wq??(2+R()*2)*SWIM[d.k])-dt)<=0){d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1);let bd=1e9,fb=null;for(let t=0;t<24;t++){const a=t/24*TAU,rr=1+(t%3)*1.5,tx=d.x+Math.cos(a)*rr,ty=d.y+Math.sin(a)*rr;if(canStand(tx,ty,d.r)&&rr<bd){bd=rr;fb=[tx,ty]}}
+ if(!groundRoute(d.x,d.y)&&!d.path&&(d.wq=(d.wq??(2+R()*2)*SWIM[d.k])-dt)<=0){d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1);let bd=1e9,fb=null;for(let t=0;t<24;t++){const a=t/24*TAU,rr=1+(t%3)*1.5,tx=d.x+Math.cos(a)*rr,ty=d.y+Math.sin(a)*rr;if(canStand(tx,ty,d.r)&&rr<bd){bd=rr;fb=[tx,ty]}}
   if(fb){d.path=[fb];d.pi=0;d.wm='step';d.pace=.7;d.sc=.4;d.wade=true}}
  if(lead){
   if(d.wm==='rest'){d.wtm-=dt;d.mt-=dt;
@@ -496,7 +530,7 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
  const W2=W.spread+Math.sqrt(dinos.filter(o=>o.g===d.g).length);
  if(d.wm==='form'||d.wm==='catch'||d.wm==='trail'){d.wm='rest';d.path=null;d.mt=2+R()*8}
  if(d.path){const done=wFollow(d,dt,s.wsp*d.pace);if(done||d.wsk>1){d.path=null;d.wsk=0;d.wm='rest';d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1)}}
- else{d.mt=(d.mt||0)-dt;if(land(d.x,d.y))d.wade=false;
+ else{d.mt=(d.mt||0)-dt;if(groundRoute(d.x,d.y))d.wade=false;
   if(lq>W2*1.5&&d.mt<=0){d.mt=2+R()*3;const a=R()*TAU,rr=R()*W2*.6,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&AST.n<2){const p2=clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);if(p2){d.path=p2;d.pi=0;d.pace=.8;d.wm='step'}}}
   else if(d.mt<=0){d.mt=10+R()*20;const wd=SWIM[d.k]>=.8&&R()<(SWIM[d.k]>=2?.3:.15)?pickStep(d,W):null;if(wd&&!land(wd[0],wd[1])){d.path=[wd];d.pi=0;d.pace=.5;d.wm='step';d.wade=true;d.look=null}
    else if(R()<.4){for(let t=0;t<6;t++){const a=R()*TAU,rr=R()*W2,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr,L=Math.hypot(x-d.x,y-d.y);

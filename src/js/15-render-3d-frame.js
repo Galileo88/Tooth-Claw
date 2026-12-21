@@ -476,7 +476,7 @@ function render3D(dt){rdt=dt;
   gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.sh.f);gl.viewport(0,0,SMAPN,SMAPN);gl.drawBuffers([gl.COLOR_ATTACHMENT0]);gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
   const pr=PG.obj;gl.useProgram(pr.p);gl.uniformMatrix4fv(pr.u.uV,false,LVm);gl.uniformMatrix4fv(pr.u.uP,false,LPm);gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uBy,Lb[1]);gl.uniform1f(pr.u.uShd,1);
-  if(CFM&&CFM.n||VOLC&&VOLC.gv){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0)}volcDraw();gl.useProgram(pr.p)}
+  if(CFM&&CFM.n||VOLC&&VOLC.gv){const pc=PG.cf;gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uShd,1);bindCliffTextures();if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(cfVis(160),0)}volcDraw();gl.useProgram(pr.p)}
   if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now);bindT(pr,'tAt',0,TX.at);gl.bindVertexArray(VB.vObj);gl.bindBuffer(gl.ARRAY_BUFFER,VB.inst);
   for(const[B,n]of[[IB,nI],[IB2,nI2],[IB3,nI3]])if(n){gl.bufferData(gl.ARRAY_BUFFER,B.subarray(0,n*20),gl.DYNAMIC_DRAW);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n)}
   {const pc=PG.objc;if(pc&&R3.tcl&&R3.tcl.length){gl.useProgram(pc.p);gl.uniformMatrix4fv(pc.u.uV,false,LVm);gl.uniformMatrix4fv(pc.u.uP,false,LPm);gl.uniform1f(pc.u.uSeaY,-CLIFF*HU);if(pc.u.uBy)gl.uniform1f(pc.u.uBy,Lb[1]);bindT(pc,'tAt',0,TX.at);tcDraw(R3.tcl,1);gl.useProgram(pr.p)}}
@@ -505,7 +505,7 @@ function render3D(dt){rdt=dt;
   gl.bindVertexArray(GRN.svao);gl.drawElements(gl.TRIANGLES,GRN.sn,gl.UNSIGNED_SHORT,0);
   if(CFM&&CFM.cn){R3.cfv=cfVis(40);gl.bindVertexArray(CFM.cv);cfDraw(R3.cfv,1)}}
  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
- {if(CFM&&CFM.n||VOLC&&VOLC.gv){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}volcDraw()}}
+ {if(CFM&&CFM.n||VOLC&&VOLC.gv){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);bindCliffTextures();if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}volcDraw()}}
  if(DSC.length){const pr=PG.disc;cam(pr);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.NONE,gl.COLOR_ATTACHMENT2]);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
   gl.bindBuffer(gl.ARRAY_BUFFER,VB.disc);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(DSC),gl.DYNAMIC_DRAW);gl.bindVertexArray(VB.vDisc);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,DSC.length/12);
   gl.disable(gl.BLEND);gl.depthMask(true);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1])}

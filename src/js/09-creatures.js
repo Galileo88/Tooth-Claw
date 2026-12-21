@@ -148,7 +148,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
 function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
-function newGame(sv){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):3;reseed(WSEED);
+function newGame(sv){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:newSeed();LMV=sv?(sv.lmv|0):4;reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
  P=mkP();ftReset();if(LMV>=3)vineTops();
@@ -206,7 +206,7 @@ function dodge(d,mx,my){if(d.r>.5)return null;const L=.7+d.r*1.6,r=d.r*.85,a0=Ma
 function ease(d,a){if(d.dgA==null)d.dgA=a;else d.dgA+=angD(a,d.dgA)*Math.min(1,DT1*12);return[Math.cos(d.dgA),Math.sin(d.dgA)]}
 /* after prey that's out of sight behind cover: a route round the obstacles (the same planner wandering uses), refreshed
    as the prey moves; heads for the furthest point on it still in a clear line */
-function preyRoute(d,o){if(LOWLAND[d.k]&&PHG&&land(d.x,d.y)&&land(o.x,o.y))return routeTo(d,o.x,o.y);if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
+function preyRoute(d,o){if(LOWLAND[d.k]&&PHG&&groundRoute(d.x,d.y)&&groundRoute(o.x,o.y))return routeTo(d,o.x,o.y);if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
  if(!d.pr||now-d.prT>.7||Math.hypot(d.prX-o.x,d.prY-o.y)>1.5){if(AST.n<3){d.pr=tilePath(d,o.x,o.y);d.prT=now;d.prX=o.x;d.prY=o.y}}
  const R0=d.pr;if(!R0||!R0.length)return null;while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.5)R0.shift();
  let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],d.r*.8,false)){w=R0[i];R0.splice(0,i);break}
@@ -245,7 +245,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&uphill(d,P.x,P.y),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
  if(escaped&&d.st==='chase'&&s.carn){d.watchRamp=2;d.st='stand';d.siege=null;d.nt=0}
  if(d.watchRamp&&!escaped)d.watchRamp=0;
- d.inW=land(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
+ d.inW=groundRoute(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
  if(s.carn){const f=nearFire(d.x,d.y,3.3)||heldTorchNear(d.x,d.y,2.4);if(f){d.scared=1;d.fx=f.x;d.fy=f.y}}
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
  if(d.wind>0){if(d.wind>(d.wLast||0)+1e-4)biteCue(d,dist,0);d.wind-=dt;d.wLast=Math.max(0,d.wind);const w=d.wt2,q=d.wo,fh=d.wf&&nearFish(d.wf,d.x,d.y);tg=w?Math.atan2(cpt(w,d.x,d.y)[1]-d.y,cpt(w,d.x,d.y)[0]-d.x):q?Math.atan2(q.y-d.y,q.x-d.x):fh?Math.atan2(fh.y-d.y,fh.x-d.x):Math.atan2(dy,dx);

@@ -15,7 +15,16 @@ const vt=(i,j)=>{const k=vk(i,j);return k<0?0:T[k]};
 const dep=o=>rot===0?o.x+o.y:rot===1?o.x-o.y:rot===2?-o.x-o.y:o.y-o.x;
 const dirV=a=>dirOf(a+rot*PI/2);
 const v2w=(a,b)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return[c*a+s*b,-s*a+c*b]};
-const walk=(x,y)=>(land(x,y)||fordAt(x,y))&&!BLK[Math.floor(y)*N+Math.floor(x)]&&!(CDG&&onDrop(x,y));
+// Shore smoothing can submerge the edge of a bank tile. Join those tiles
+// to the ford without extending the crossing into unmarked river water.
+function groundRoute(x,y){
+ if(land(x,y))return true;
+ if(!FORD||x<0||y<0||x>=N||y>=N)return false;
+ const k=Math.floor(y)*N+Math.floor(x);
+ return FORD[k]>=128||!!T[k]&&(FORD[k-1]>=128||FORD[k+1]>=128||FORD[k-N]>=128||FORD[k+N]>=128)}
+const openGround=(x,y)=>!BLK[Math.floor(y)*N+Math.floor(x)]&&!(CDG&&onDrop(x,y));
+const walk=(x,y)=>(land(x,y)||fordAt(x,y))&&openGround(x,y);
+const creatureWalk=(x,y)=>groundRoute(x,y)&&openGround(x,y);
 const gz=(x,y,raw)=>{const i=Math.floor(x),j=Math.floor(y);if(i<0||j<0||i>=N||j>=N)return -CLIFF;const k=j*N+i;if(!(NEAR&&NEAR[k]))return T[k]?(PHG?cliffH(x,y,raw):0):-CLIFF;const sd=SDw(x,y);return sd>0?hl(sd):-CLIFF};
 function vnP(x,y,p){const X=Math.floor(x),Y=Math.floor(y),u=sm(x-X),v=sm(y-Y),h=(a,b)=>RV[PERM[PERM[((a%p)+p)%p]+((b%p)+p)%p]],a=h(X,Y),b=h(X+1,Y),cc=h(X,Y+1),d=h(X+1,Y+1);return a+(b-a)*u+(cc-a)*v+(a-b-cc+d)*u*v}
 const NT=new Float32Array(65536);for(let y=0;y<256;y++)for(let x=0;x<256;x++)NT[y*256+x]=vnP(x/8,y/8,32)*.6+vnP(x/4,y/4,64)*.4;
