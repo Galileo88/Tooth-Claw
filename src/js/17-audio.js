@@ -333,7 +333,8 @@ function playStationFinish(k){
  const path=NS(clip),start=performance.now();
  stationBuffer(path).then(buf=>{
   if(!AC||muted||performance.now()-start>2500)return;
-  sPlay(buf?path:NS('finish_craft'),.8,0,1)})}
+  const volume=k==='furnace'?1.7:k==='dry'?1.45:.8;
+  sPlay(buf?path:NS('finish_craft'),buf?volume:.8,0,1)})}
 // Timed jobs can finish while walking around or using a different station.
 function stationDone(p){
  if(!P||!AC||!stationClips[p.k]||state==='title')return;
