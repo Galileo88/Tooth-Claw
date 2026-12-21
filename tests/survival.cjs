@@ -83,6 +83,13 @@ require('./game-fixture.cjs')(`
  P.inv.meat=1;eatItem('meat');assert.equal(P.hp,97);
  wsTake(WDEF());P=mkP();fires=[];
  const advance=(seconds,biome)=>{for(let i=0;i<seconds*20;i++)survivalTick(.05,biome,false)};
+ // River cooling, even with rain and darkness, must not look like freezing.
+ P.swim=true;advance(35,0);drawFrost();
+ assert.ok(P.chill>0);assert.equal(FROST.lv,0);
+ P.chill=.12+.22+.35;P.hp=10;drawFrost();assert.equal(FROST.lv,0);
+ P=mkP();advance(36,9);drawFrost();assert.ok(FROST.lv>0);
+ advance(12,0);drawFrost();assert.equal(FROST.lv,0);
+ P=mkP();
  advance(46,9);assert.equal(P.chill,1);assert.ok(P.hp<100&&P.hp>98);
  P.chill=0;P.tool='torch';P.inv.torch=1;survivalTick(5,9,false);assert.equal(P.chill,.1);
  fires.push({k:'torch',x:P.x,y:P.y,fuel:100});

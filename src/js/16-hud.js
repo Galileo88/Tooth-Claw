@@ -11,7 +11,11 @@ function fogImg(){if(!FOG.cv){FOG.cv=mkC(N,N);FOG.im=FOG.cv.getContext('2d').cre
    D[k*4]=FOGC[0];D[k*4+1]=FOGC[1];D[k*4+2]=FOGC[2];D[k*4+3]=a>B4[(i&3)+((j&3)<<2)]*.96+.02?0:255}
   FOG.cv.getContext('2d').putImageData(FOG.im,0,0);FOG.dirty=0}return FOG.cv}
 const FROST={n:null,lv:-1};
-function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){const c=P.chill||0;L=P.alive?c*(.45+.55*(1-P.hp/100)):(P.cause==='cold'?1:c)}
+function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){
+ // Normal swimming, rain and night together reach at most 69% chill.
+ // Legacy cold damage starts immediately, so retain its early warning.
+ const chill=P.chill||0,c=WSET.temp?Math.max(0,(chill-.7)/.3):chill;
+ L=P.alive?c*(.45+.55*(1-P.hp/100)):(P.cause==='cold'?1:c)}
  L=Math.round(Math.min(1,L)*40)/40;if(L===FROST.lv)return;FROST.lv=L;if(L<=0){el.style.display='none';return}el.style.display='block';
  const w=160,h=90,g=el.getContext('2d');if(!FROST.n){FROST.n=new Float32Array(w*h);const r=mkR(911);const G=[];for(let i=0;i<20*12;i++)G.push(r());
   const vn2=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,a=G[(j%12)*20+i%20],b=G[(j%12)*20+(i+1)%20],c=G[((j+1)%12)*20+i%20],d=G[((j+1)%12)*20+(i+1)%20],sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy};
