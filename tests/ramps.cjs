@@ -42,7 +42,23 @@ require('./game-fixture.cjs')(`
     for(let i=0;i<66;i++)move(d,sign*r.nx*.1,sign*r.ny*.1);
     assert.ok(Math.hypot(d.x-P.x,d.y-P.y)<.2,k+' crossed the ramp '+sign);
   }
-  state='play';P.alive=true;
+  // Exercise the path search itself, even when direct movement would skip it.
+  navUpdate(Math.floor(P.y)*N+Math.floor(P.x));
+  for(const k of ['trike','stego','aurochs','rex','raptor']){
+    const walker=animal(k);
+    [walker.x,walker.y]=at(3.6);
+    const path=tilePath(walker,...at(-3));
+    if(k==='rex')assert.ok(!path||path.every(([x,y])=>cliffH(x,y)<1),'no uphill route');
+    else assert.ok(path&&Math.hypot(path.at(-1)[0]-at(-3)[0],path.at(-1)[1]-at(-3)[1])<.01,k+' found a ramp route');
+  }
+  state='play';P.alive=true;drops=[];dinos=[];carcs=[];
+  [P.x,P.y]=at(-3);
+  for(let i=0;P.wake>0&&i<600;i++)updPlayer(.016);
+  const startX=P.x,startY=P.y;
+  keys.KeyD=true;
+  for(let i=0;i<8;i++)updPlayer(.016);
+  keys.KeyD=false;
+  assert.ok(Math.hypot(P.x-startX,P.y-startY)>.05,'player moves after pathfinding');
   [P.x,P.y]=at(-3);
   const chaser={...animal('rex'),ang:Math.atan2(-r.ny,-r.nx),st:'chase',hun:1,
     hp:SP.rex.hp,th:10,bck:1,wp:0,it:0,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,
@@ -63,6 +79,6 @@ require('./game-fixture.cjs')(`
   assert.ok(bodyClr(d,r.x,r.y,d.ang)>=0);
   RMPB.clear();
   assert.ok(bodyClr(d,r.x,r.y,d.ang)<0,'unmarked cliff still blocks a long body');
-  console.log('PASS uphill and downhill, flanking, cliff and side-wall guards');
+  console.log('PASS route searches, player movement, uphill and downhill, flanking, cliff and side-wall guards');
 }
 `);

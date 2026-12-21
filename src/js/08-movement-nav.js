@@ -225,8 +225,7 @@ function dijkstra(D,C,src){const[i0,i1,j0,j1]=NW;D.fill(1e9);const s0=nLoc(src%N
   for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const nq=(lj+v)*NWS+li+u,nk=nj*N+ni,cc=C[nq];if(!cc)continue;
    if(u&&v&&(!C[lj*NWS+li+u]||!C[(lj+v)*NWS+li]))continue;let wc=0;const cx=Math.max(i,ni),cy=Math.max(j,nj);
    if(u&&!v)wc=EX[j*(N+1)+cx]?30:0;else if(v&&!u)wc=EY[cy*(N+1)+i]?30:0;else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
-   const rise=CTHt?rampHeight(CTHt[nk])-rampHeight(CTHt[k]):0;
-   if(Math.abs(rise)>26||(LOWLAND[d.k]&&rise>0))continue;
+   if(CTHt&&Math.abs(CTHt[k]-CTHt[nk])>26)continue;
    const nd=d+(u&&v?1.414:1)*cc+wc;if(nd<D[nq]){D[nq]=nd;push(nq,nd)}}}}
 function clearLine(x0,y0,x1,y1,r,big,d){
  let lastH=d&&LOWLAND[d.k]&&PHG?rampHeight(cliffH(x0,y0)):null;const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
@@ -314,7 +313,8 @@ function tilePath(d,gx,gy){
    if(nk!==tk&&!ok(ni,nj))continue;if(di&&dj&&(!ok(i+di,j)||!ok(i,j+dj)))continue;
    const cx=Math.max(i,ni),cy=Math.max(j,nj);
    if(di&&!dj){if(EX[j*(N+1)+cx])continue}else if(dj&&!di){if(EY[cy*(N+1)+i])continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
-   if(CTHt&&Math.abs(CTHt[k]-CTHt[nk])>26)continue;
+   const rise=CTHt?rampHeight(CTHt[nk])-rampHeight(CTHt[k]):0;
+   if(Math.abs(rise)>26||(LOWLAND[d.k]&&rise>0))continue;
    const ng=g[kq]+(di&&dj?1.414:1)*cost(ni,nj)+(PREFERS_FLAT[d.k]?Math.abs(rise)*.15:0);if(v[nq]!==gen||ng<g[nq]){v[nq]=gen;g[nq]=ng;p[nq]=k;push(nk,ng+h(ni,nj))}}}
  /* not reachable: settle for the closest tile it could get to, if that is a real step towards it */
  let end=tk;if(!found){if(bestK===sk||bestH>Math.hypot(gx-d.x,gy-d.y)*.7)return null;end=bestK}
