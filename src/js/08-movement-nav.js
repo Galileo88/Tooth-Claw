@@ -203,7 +203,9 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
  const ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
   for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
-   if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
+   if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;
+   const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
+   if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;
    /* the giants step over boulders instead of getting stuck behind them */
    if(e.dino&&STEPOVER[e.k]&&p.k==='rock')continue;
    if(e.dino&&e.r>.5&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')){if(d<m*.85){bendTree(p,e);if(e.mv&&P&&Math.hypot(e.x-P.x,e.y-P.y)<24)folSnd(e,1)}continue}

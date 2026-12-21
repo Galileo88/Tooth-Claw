@@ -8,7 +8,22 @@ if(seed===1006958957&&size==='xl'){
 }
 if(LMV>=4)for(const r of RMP)for(const a of Object.values(r.cut||{}))
   assert.ok(Math.abs(a)<=1.21,'only the local wall was cut');
+// Exercise the actual movement loop with a populated collision grid.
 pg.fill(null);
+{
+ const x=P.x,y=P.y;
+ assert.ok(CDG && pStand(x,y),'walkable spawn with cliff collisions active');
+ for(const prop of [{k:'rock',amt:1},{k:'tree',hp:1},{k:'palm',hp:1},{k:'bench'}]){
+  P.x=x;P.y=y;
+  prop.x=x+.3;prop.y=y;
+  const cell=Math.floor(y)*N+Math.floor(prop.x);
+  pg[cell]=[prop];
+  for(let i=0;i<5;i++)move(P,.02,0);
+  assert.ok(P.x<x && Number.isFinite(P.y),prop.k+' still blocks the player');
+  pg[cell]=null;
+ }
+ P.x=x;P.y=y;
+}
 let gained=0;
 for(const c of CLS){
   if(c.side||c.lv)continue;
