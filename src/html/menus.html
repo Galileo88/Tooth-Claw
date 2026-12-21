@@ -181,9 +181,15 @@
 <section id="tabov" class="ov">
   <div class="tbw">
     <div id="tbScene" aria-label="A painted stone: drag to turn it"><div id="tbRot"><canvas id="tbCv" class="tbf" width="146" height="204"></canvas><canvas id="tbCvB" class="tbf tbb" width="146" height="204"></canvas></div></div>
-    <button id="tbClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
     <button id="tbTurn" class="sq">Turn</button>
   </div>
+  <article id="tbStory" class="tablet" aria-labelledby="tbHeading">
+    <button id="tbClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="tbHeading"></h2>
+      <p id="tbText"></p>
+    </div>
+  </article>
 </section>
 <section id="craft" class="ov">
   <div class="box pn mn">

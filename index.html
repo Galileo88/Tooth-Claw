@@ -751,16 +751,21 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 
 /* a painted stone, read (31, dg266): just the stone itself, rough and chipped pixel stone (drawn by tabDraw), over the
    dimmed world; Turn flips it over */
-#tabov{align-items:center;justify-content:center;background:rgba(6,10,8,.66);z-index:9}
+#tabov{gap:clamp(18px,5vw,84px);align-items:center;justify-content:center;background:rgba(6,10,8,.66);z-index:9}
 #tabov .tbw{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px}
 /* the stone in 3D (dg269): a front and a back with a stack of edge slices between, so it has real thickness; drag (or
    the right stick, or the arrow keys) to spin it any way; Turn spins it half round */
-#tbScene{--tw:min(300px,62vw,calc((100vh - 104px)*.716));width:var(--tw);height:calc(var(--tw)*1.397);perspective:1100px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#tbScene{--tw:min(300px,34vw,calc((100vh - 104px)*.716));width:var(--tw);height:calc(var(--tw)*1.397);perspective:1100px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #tbScene:active{cursor:grabbing}
 #tbRot{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
 #tbRot>canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}
 #tbRot>.tbf{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-#tabov #tbClose{position:absolute;top:0;right:-52px;width:44px;height:44px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}#tabov #tbClose svg{width:18px;height:18px;display:block;pointer-events:none}
+#tbStory{position:relative;box-sizing:border-box;width:min(410px,49vw);height:min(310px,78dvh);display:flex;flex-direction:column;justify-content:center;padding:0 clamp(0px,1vw,12px)}
+#tbStory>div{overflow-y:auto;touch-action:pan-y}
+#tbHeading{margin:0 44px 12px 0;font:400 clamp(27px,4vw,40px)/1.12 'Kindlewild',sans-serif;color:#ffd581;text-shadow:0 2px #1b1611}
+#tbText{margin:0;font-size:clamp(17px,2.6vw,23px);line-height:1.35;color:#f3e6c8}
+@media(orientation:portrait){#tabov{flex-direction:column;gap:14px}#tbScene{--tw:min(50vw,29dvh)}#tbStory{width:min(410px,90vw);height:min(255px,38dvh)}}
+#tabov #tbClose{position:absolute;top:-12px;right:-12px;width:44px;height:44px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}#tabov #tbClose svg{width:18px;height:18px;display:block;pointer-events:none}
 #tbTurn{min-width:140px;height:46px;font-size:19px;padding:0 18px}
 @media(max-height:520px){#tbTurn{height:38px;font-size:16px}#tabov .tbw{gap:6px}}
 #jrPage .jturn{display:block;margin:10px auto 0;min-width:120px;height:42px;font-size:17px}
@@ -974,9 +979,15 @@ body.ending .ui:not(#ftCard),body.ending #bPause,body.ending #bTurn{visibility:h
 <section id="tabov" class="ov">
   <div class="tbw">
     <div id="tbScene" aria-label="A painted stone: drag to turn it"><div id="tbRot"><canvas id="tbCv" class="tbf" width="146" height="204"></canvas><canvas id="tbCvB" class="tbf tbb" width="146" height="204"></canvas></div></div>
-    <button id="tbClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
     <button id="tbTurn" class="sq">Turn</button>
   </div>
+  <article id="tbStory" class="tablet" aria-labelledby="tbHeading">
+    <button id="tbClose" class="sq xb" aria-label="Close"><svg viewBox='0 0 10 10' aria-hidden='true'><path d='M2 2L8 8M8 2L2 8' stroke='#f3e6c8' stroke-width='1.6' stroke-linecap='square'/></svg></button>
+    <div aria-live="polite" aria-atomic="true">
+      <h2 id="tbHeading"></h2>
+      <p id="tbText"></p>
+    </div>
+  </article>
 </section>
 <section id="craft" class="ov">
   <div class="box pn mn">
@@ -15359,7 +15370,15 @@ function tabEdge(ti){if(TBE[ti])return TBE[ti];const st=tabStone(ti,0),W=st.widt
    const c=TBC[Math.max(0,Math.min(5,Math.round(t)))],o=(y*w+x)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
   g.putImageData(d,0,0);S.push({cv,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,w,a:Math.atan2(ey,ex)});cum+=L}
  return TBE[ti]={S,W,H,TH}}
-function tabShow(){if(!TB)return;const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
+function tabRead(back){
+ if(TB.back===back)return;
+ TB.back=back;
+ const i=TB.p.ti,[title,story,clue]=STORY[i];
+ $('tbHeading').textContent=back?clue:title;
+ $('tbText').textContent=back?storyNx(i):story;
+ $('tbText').parentElement.scrollTop=0;
+}
+function tabShow(){if(!TB)return;tabRead(false);const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
  for(const c of[...R.querySelectorAll('.tbs,.tbi')])c.remove();const E=tabEdge(ti);
  /* (dg306 tried plain stone layers just inside the faces: on iPhone they fought the faces for which is in front and flickered; gone, dg308) */
  for(const q of E.S){const c=document.createElement('canvas');c.className='tbs';c.width=q.cv.width;c.height=q.cv.height;c.getContext('2d').drawImage(q.cv,0,0);c._q=q;R.insertBefore(c,$('tbCvB'))}
@@ -15375,6 +15394,8 @@ function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.
  if(TB.stx||TB.sty){TB.vy=(TB.stx||0)*220;TB.vx=-(TB.sty||0)*160;TB.gx=TB.gy=null}
  if(!TB.drag){if(TB.gy!=null){const k=Math.min(1,dt*6);TB.ry+=(TB.gy-TB.ry)*k;TB.rx+=(TB.gx-TB.rx)*k;if(Math.abs(TB.gy-TB.ry)<.05&&Math.abs(TB.gx-TB.rx)<.05)TB.gx=TB.gy=null}
   else{TB.ry+=TB.vy*dt;TB.rx+=TB.vx*dt;const f=Math.pow(.06,dt);TB.vx*=f;TB.vy*=f}}
+ // The visible face depends on both axes when dragging the stone.
+ tabRead(Math.cos(TB.rx*Math.PI/180)*Math.cos(TB.ry*Math.PI/180)<0);
  $('tbRot').style.transform=`rotateX(${TB.rx.toFixed(2)}deg) rotateY(${TB.ry.toFixed(2)}deg)`;requestAnimationFrame(tabSpin)}
 /* Turn: half round from whichever side is nearest facing you, upright again */
 function tabTurn(){if(state!=='tablet'||!TB)return;uiSnd('click');const base=Math.round(TB.ry/180)*180;TB.gy=base+180;TB.gx=0;TB.vx=TB.vy=0}

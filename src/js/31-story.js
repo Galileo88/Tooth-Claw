@@ -300,7 +300,15 @@ function tabEdge(ti){if(TBE[ti])return TBE[ti];const st=tabStone(ti,0),W=st.widt
    const c=TBC[Math.max(0,Math.min(5,Math.round(t)))],o=(y*w+x)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}
   g.putImageData(d,0,0);S.push({cv,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,w,a:Math.atan2(ey,ex)});cum+=L}
  return TBE[ti]={S,W,H,TH}}
-function tabShow(){if(!TB)return;const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
+function tabRead(back){
+ if(TB.back===back)return;
+ TB.back=back;
+ const i=TB.p.ti,[title,story,clue]=STORY[i];
+ $('tbHeading').textContent=back?clue:title;
+ $('tbText').textContent=back?storyNx(i):story;
+ $('tbText').parentElement.scrollTop=0;
+}
+function tabShow(){if(!TB)return;tabRead(false);const ti=TB.p.ti,R=$('tbRot');tabFace($('tbCv'),ti,0);tabFace($('tbCvB'),ti,1);
  for(const c of[...R.querySelectorAll('.tbs,.tbi')])c.remove();const E=tabEdge(ti);
  /* (dg306 tried plain stone layers just inside the faces: on iPhone they fought the faces for which is in front and flickered; gone, dg308) */
  for(const q of E.S){const c=document.createElement('canvas');c.className='tbs';c.width=q.cv.width;c.height=q.cv.height;c.getContext('2d').drawImage(q.cv,0,0);c._q=q;R.insertBefore(c,$('tbCvB'))}
@@ -316,6 +324,8 @@ function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.
  if(TB.stx||TB.sty){TB.vy=(TB.stx||0)*220;TB.vx=-(TB.sty||0)*160;TB.gx=TB.gy=null}
  if(!TB.drag){if(TB.gy!=null){const k=Math.min(1,dt*6);TB.ry+=(TB.gy-TB.ry)*k;TB.rx+=(TB.gx-TB.rx)*k;if(Math.abs(TB.gy-TB.ry)<.05&&Math.abs(TB.gx-TB.rx)<.05)TB.gx=TB.gy=null}
   else{TB.ry+=TB.vy*dt;TB.rx+=TB.vx*dt;const f=Math.pow(.06,dt);TB.vx*=f;TB.vy*=f}}
+ // The visible face depends on both axes when dragging the stone.
+ tabRead(Math.cos(TB.rx*Math.PI/180)*Math.cos(TB.ry*Math.PI/180)<0);
  $('tbRot').style.transform=`rotateX(${TB.rx.toFixed(2)}deg) rotateY(${TB.ry.toFixed(2)}deg)`;requestAnimationFrame(tabSpin)}
 /* Turn: half round from whichever side is nearest facing you, upright again */
 function tabTurn(){if(state!=='tablet'||!TB)return;uiSnd('click');const base=Math.round(TB.ry/180)*180;TB.gy=base+180;TB.gx=0;TB.vx=TB.vy=0}
