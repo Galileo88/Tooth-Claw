@@ -18,7 +18,12 @@ const f32map=(F,fn)=>{const o=new Float32Array(F.length);for(let k=0;k<F.length;
 const binPieces=(L,s)=>{const M=new Map();L.forEach((o,i)=>{const k=Math.floor(o.y/s)*65536+Math.floor(o.x/s);let l=M.get(k);if(!l)M.set(k,l=[]);l.push(i)});
  return(x,y,r)=>{const ix=[];for(let j=Math.floor((y-r)/s);j<=Math.floor((y+r)/s);j++)for(let i=Math.floor((x-r)/s);i<=Math.floor((x+r)/s);i++){const l=M.get(j*65536+i);if(l)ix.push(...l)}ix.sort((a,b)=>a-b);return ix.map(i=>L[i])}};
 const mkRampZone=(RA0,RA1,RW2)=>(x,y)=>{for(const R of RMP){const ex=x-R.x,ey=y-R.y;if(Math.abs(ex)>9||Math.abs(ey)>9)continue;const a=ex*R.nx+ey*R.ny,b=Math.abs(-ex*R.ny+ey*R.nx);if(a<RA1+1.8&&a>RA0-3.2&&b<RW2+.9)return true}return false};
-function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null;RMP=[];CTHt=null;CTB=null;if(!CLIFFS_ON)return;
+// Share the generated slope profile and spatial index with creature movement.
+const RA1=2.4,RA0=-1.6,RW2=1.25,RMPB=new Map();
+function rampRise(a){
+ const t=Math.max(0,Math.min(1,(RA1-a)/(RA1-RA0)));
+ return t*t*(3-2*t)}
+function genCliffs(){RMPB.clear();PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null;RMP=[];CTHt=null;CTB=null;if(!CLIFFS_ON)return;
  const r=mkR((WSEED^0x2c1f)|0),o=[r()*300,r()*300,r()*300,r()*300],p1=15*BSC,p2=5.5*BSC,n=2*N+1,sm2=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  /* suitability per tile, softened over the neighbours so a plateau fades out at a biome border instead of stopping on it */
  let W=new Float32Array(N*N);for(let k=0;k<N*N;k++){const t=T[k]===TALL?15:T[k];W[k]=(CBIO[t]||0)*sm2((SDT[k]-3)/4)*sm2((Math.hypot(k%N+.5-START[0],((k/N)|0)+.5-START[1])-9)/6)*(VOLC?sm2((Math.hypot(k%N+.5-VOLC.x,((k/N)|0)+.5-VOLC.y)-VOLC.rb*1.15-3)/6):1)}
@@ -135,13 +140,13 @@ function genCliffs(){PHG=null;VINES=[];PHM=null;CDG=null;CLS=[];CLB=null;CE=null
     with the faces) and the ground behind them changes height under a strip of top ground. RAMP: how much the ramp
     takes over at a point, its floor height there (fraction of the level), whether the point is right against a notch
     wall, and how much the notch alone takes over (for which cliff pieces it removes) */
- const RA1=2.4,RA0=-1.6,RW2=1.25,RAMP=(q,x,y)=>{let w=0,f=0,sd=0,wn=0,nr=0,fn=0;const RL=RMPB.get((Math.floor(y/8))*4096+Math.floor(x/8));if(RL)for(const R of RL){if(R.lv!==q)continue;const ex=x-R.x,ey=y-R.y;if(Math.abs(ex)>5||Math.abs(ey)>5)continue;const a=ex*R.nx+ey*R.ny,b=Math.abs(-ex*R.ny+ey*R.nx);
-  if(a>RA1+.8||a<RA0-1.6)continue;const fl=sm2((RA1-a)/(RA1-RA0));
+ const RAMP=(q,x,y)=>{let w=0,f=0,sd=0,wn=0,nr=0,fn=0;const RL=RMPB.get((Math.floor(y/8))*4096+Math.floor(x/8));if(RL)for(const R of RL){if(R.lv!==q)continue;const ex=x-R.x,ey=y-R.y;if(Math.abs(ex)>5||Math.abs(ey)>5)continue;const a=ex*R.nx+ey*R.ny,b=Math.abs(-ex*R.ny+ey*R.nx);
+  if(a>RA1+.8||a<RA0-1.6)continue;const fl=rampRise(a);
   const win=b<RW2?1:b<RW2+.45?1-sm2((b-RW2)/.45):0,wout=(b<RW2?1:b<RW2+1.1?1-sm2((b-RW2)/1.1):0)*(a>RA1?1-sm2((a-RA1)/.6):1);
   const ww=a<0?win:wout;if(a<0&&a>RA0&&b>RW2-.32&&b<RW2+.1)sd=1;if(a<.6&&win>wn)wn=win;if(b<RW2+.7&&a<RA1&&a>.1){nr=1;fn=fl}
   if(ww>w){w=ww;f=fl}}const o=RAMPO;o[0]=w;o[1]=f;o[2]=sd;o[3]=wn;o[4]=nr;o[5]=fn;return o},RAMPO=[0,0,0,0,0,0],RAMP0=[0,0,0,0,0,0];
  /* ramps by 8-tile bucket (each listed in every bucket within 5 tiles of it), so RAMP looks only at the ones nearby */
- const RMPB=new Map();for(const R of RMP)for(let bj=Math.floor((R.y-5)/8);bj<=Math.floor((R.y+5)/8);bj++)for(let bi=Math.floor((R.x-5)/8);bi<=Math.floor((R.x+5)/8);bi++){const k=bj*4096+bi;let L=RMPB.get(k);if(!L)RMPB.set(k,L=[]);L.push(R)}
+ for(const R of RMP)for(let bj=Math.floor((R.y-5)/8);bj<=Math.floor((R.y+5)/8);bj++)for(let bi=Math.floor((R.x-5)/8);bi<=Math.floor((R.x+5)/8);bi++){const k=bj*4096+bi;let L=RMPB.get(k);if(!L)RMPB.set(k,L=[]);L.push(R)}
  EU=E.slice();
  /* heights: the wall face stands on the contour (d=0); the ground rises only behind it (d .1-.55), under a strip of
     top ground laid over the rim, so no slope shows; on a ramp it rises evenly instead. CDG = how far outside the ground

@@ -98,17 +98,35 @@ function spireGap(e,f,x,y,a){
   const u=Math.max(along-f.F,-along-f.B),w=Math.abs(dy*c-dx*s)-f.W;
   gap=Math.min(gap,(u>0&&w>0?Math.hypot(u,w):Math.max(u,w))-radius)}
  return gap}
+// A long animal can span both landings. Only accept a height difference when
+// both samples follow the same ramp, inside its width and at its own level.
+function onRampFloor(r,x,y,h){
+ const dx=x-r.x,dy=y-r.y;
+ if(Math.abs(dy*r.nx-dx*r.ny)>RW2)return false;
+ const a=dx*r.nx+dy*r.ny;
+ return Math.abs(h-CTH*(r.lv+rampRise(a)))<5}
+function followsRamp(x,y,h,px,py,ph){
+ const ramps=RMPB.get(Math.floor(y/8)*4096+Math.floor(x/8));
+ return !!ramps&&ramps.some(r=>onRampFloor(r,x,y,h)&&onRampFloor(r,px,py,ph))}
 /* (when something is in the way, how much: the shortfalls added up, a whole one for each point at another height, so
    backing a head out of the rock bit by bit counts as better each step and the animal can work itself free) */
 function bodyClr(e,x,y,a){const f=fpOf(e),gap=spireGap(e,f,x,y,a);if(!CDG)return gap;
  const c0=gridAt(CDG,x,y)-(f?Math.min(.45,e.r*.5+.08):Math.min(1.1,e.r+.12));if(!f)return Math.min(gap,c0);const h=cliffH(x,y),ca=Math.cos(a),sa=Math.sin(a);let m=Math.min(gap,c0),bad=Math.max(0,-gap)+Math.max(0,-c0);
  for(const[t,l,nd]of f.pts){const px=x+ca*t-sa*l,py=y+sa*t+ca*l,c=gridAt(CDG,px,py)-nd;if(c<m)m=c;if(c<0)bad-=c;
-  if(Math.abs(cliffH(px,py)-h)>12&&land(px,py))bad+=1+Math.max(0,c)}/* (past the band: the further past, the worse) */
+  const ph=cliffH(px,py);if(Math.abs(ph-h)>12&&land(px,py)&&!followsRamp(x,y,h,px,py,ph))bad+=1+Math.max(0,c)}/* (past the band: the further past, the worse) */
  return bad>0?-bad:m}
 const bodyCk=e=>(CDG||SVINES.length)&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
+// Species rules stay independent of model scaling, including babies.
+// Ignore sub-pixel variation at landings. Existing high-ground animals can descend.
+const LOWLAND={bronto:1,rex:1,spino:1,mammoth:1,pachyrhino:1};
+const PREFERS_FLAT={trike:1,stego:1,aurochs:1};
+function rampHeight(h){const flat=Math.round(h/CTH)*CTH;return Math.abs(flat-h)<1?flat:h}
+function uphill(d,x,y){
+ return LOWLAND[d.k]&&PHG&&rampHeight(cliffH(x,y))>rampHeight(cliffH(d.x,d.y))}
 function cliffClear(e,x,y){if(!bodyCk(e))return true;
  /* never a step that changes level (a shove by a boulder, a knock-back: across a thin band onto the top, a pop) */
- const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
+ const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(LOWLAND[e.k]&&rampHeight(h1)>rampHeight(h0))return false;
+ if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
  const q=Math.hypot(x-e.x,y-e.y);if(q>.3){
   const f=fpOf(e),start=Math.min(0,spireGap(e,f,e.x,e.y,e.ang));
   for(let i=1,n=Math.ceil(q/.25);i<n;i++){const u=i/n,mx=e.x+(x-e.x)*u,my=e.y+(y-e.y)*u;if(CDG&&land(mx,my)&&(gridAt(CDG,mx,my)<.02||Math.abs(cliffH(mx,my)-h0)>8))return false;
@@ -119,14 +137,14 @@ function cliffClear(e,x,y){if(!bodyCk(e))return true;
 /* turning near a cliff: a turn that would swing the head or tail into the rock is held, and the animal backs off a little
    (the way that frees it most) so it can come round */
 function turnClr(e,a0,dt){if(!bodyCk(e)||!land(e.x,e.y))return true;const c=bodyClr(e,e.x,e.y,e.ang);if(c>=0)return true;const c0=bodyClr(e,e.x,e.y,a0);if(c>c0-1e-5)return true;
- const st=Math.min(.12,1.2*dt);let bx=0,by=0,bc=c;for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(!canStand(x,y,e.r))continue;const v=bodyClr(e,x,y,e.ang);if(v>bc){bc=v;bx=x;by=y}}
+ const st=Math.min(.12,1.2*dt);let bx=0,by=0,bc=c;for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(!canStand(x,y,e.r)||uphill(e,x,y))continue;const v=bodyClr(e,x,y,e.ang);if(v>bc){bc=v;bx=x;by=y}}
  if(bc>=0||bc>c0){e.x=bx;e.y=by;return true}
- const nb=[];for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(canStand(x,y,e.r)){const v=bodyClr(e,x,y,a0);if(v>c0+1e-5)nb.push([v,x,y])}}
+ const nb=[];for(let i=0;i<8;i++){const a=i*PI/4,x=e.x+Math.cos(a)*st,y=e.y+Math.sin(a)*st;if(canStand(x,y,e.r)&&!uphill(e,x,y)){const v=bodyClr(e,x,y,a0);if(v>c0+1e-5)nb.push([v,x,y])}}
  if(nb.length){nb.sort((p,q)=>q[0]-p[0]);e.x=nb[0][1];e.y=nb[0][2]}return false}
 /* a creature standing with part of itself in the rock (one from an older save, or squeezed in somehow) eases itself free
    even while it stands still: a small step or a small turn, whichever frees it most, four times a second */
 function unwedge(d){const c=bodyClr(d,d.x,d.y,d.ang);if(c>=0)return;let b=null,bc=c;
- for(let i=0;i<8;i++){const a=i*PI/4,x=d.x+Math.cos(a)*.1,y=d.y+Math.sin(a)*.1;if(!canStand(x,y,d.r)||Math.abs(cliffH(x,y)-cliffH(d.x,d.y))>8)continue;const v=bodyClr(d,x,y,d.ang);if(v>bc){bc=v;b=[x,y,d.ang]}}
+ for(let i=0;i<8;i++){const a=i*PI/4,x=d.x+Math.cos(a)*.1,y=d.y+Math.sin(a)*.1;if(!canStand(x,y,d.r)||uphill(d,x,y)||Math.abs(cliffH(x,y)-cliffH(d.x,d.y))>8)continue;const v=bodyClr(d,x,y,d.ang);if(v>bc){bc=v;b=[x,y,d.ang]}}
  for(const da of[-.25,.25]){const v=bodyClr(d,d.x,d.y,d.ang+da);if(v>bc){bc=v;b=[d.x,d.y,d.ang+da]}}
  if(b){d.x=b[0];d.y=b[1];d.ang=b[2]}}
 /* how far in front of a creature's middle its head reaches (tiles): from the model's furthest part, cached per kind */
@@ -207,20 +225,43 @@ function dijkstra(D,C,src){const[i0,i1,j0,j1]=NW;D.fill(1e9);const s0=nLoc(src%N
   for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const nq=(lj+v)*NWS+li+u,nk=nj*N+ni,cc=C[nq];if(!cc)continue;
    if(u&&v&&(!C[lj*NWS+li+u]||!C[(lj+v)*NWS+li]))continue;let wc=0;const cx=Math.max(i,ni),cy=Math.max(j,nj);
    if(u&&!v)wc=EX[j*(N+1)+cx]?30:0;else if(v&&!u)wc=EY[cy*(N+1)+i]?30:0;else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
-   if(CTHt&&Math.abs(CTHt[k]-CTHt[nk])>26)continue;
+   const rise=CTHt?rampHeight(CTHt[nk])-rampHeight(CTHt[k]):0;
+   if(Math.abs(rise)>26||(LOWLAND[d.k]&&rise>0))continue;
    const nd=d+(u&&v?1.414:1)*cc+wc;if(nd<D[nq]){D[nq]=nd;push(nq,nd)}}}}
-function clearLine(x0,y0,x1,y1,r,big){const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
- for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r))return false;const ti=Math.floor(x),tj=Math.floor(y);
+function clearLine(x0,y0,x1,y1,r,big,d){
+ let lastH=d&&LOWLAND[d.k]&&PHG?rampHeight(cliffH(x0,y0)):null;const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
+ for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r))return false;
+  if(lastH!==null){const h=rampHeight(cliffH(x,y));if(h>lastH)return false;lastH=h}
+  const ti=Math.floor(x),tj=Math.floor(y);
   for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
 function wadeLine(d,x1,y1){const dx=x1-d.x,dy=y1-d.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));for(let s=1;s<=n;s++){const x=d.x+dx*s/n,y=d.y+dy*s/n;if(!walk(x,y)&&!dSwimOk(d,x,y))return false}return true}
+// Keep a pursuing animal lined up instead of flanking into a ramp wall.
+function aimAlongRamp(d,gx,gy){
+ const ramps=RMPB.get(Math.floor(d.y/8)*4096+Math.floor(d.x/8));
+ if(!ramps)return;
+ for(const r of ramps){
+  const a=(d.x-r.x)*r.nx+(d.y-r.y)*r.ny,b=(gx-r.x)*r.nx+(gy-r.y)*r.ny;
+  if(a<RA0-2.5||a>RA1+2.5||Math.abs((d.x-r.x)*r.ny-(d.y-r.y)*r.nx)>RW2)continue;
+  if(Math.abs(rampRise(a)-rampRise(b))<.16||Math.abs(b-a)<1)continue;
+  if(!onRampFloor(r,d.x,d.y,cliffH(d.x,d.y))||!onRampFloor(r,gx,gy,cliffH(gx,gy)))continue;
+  const t=Math.max(RA0-.8,Math.min(RA1+.8,b)),x=r.x+r.nx*t,y=r.y+r.ny*t;
+  if((t-a)*(b-a)<=0||!clearLine(d.x,d.y,x,y,d.r,d.r>.5))continue;
+  d.gx=x;d.gy=y;return true}}
 function steer(d){const D=d.r>.5?NAV.l:NAV.s,dist=Math.hypot(P.x-d.x,P.y-d.y);d.los=false;
+ if(LOWLAND[d.k]&&PHG&&land(P.x,P.y)&&land(d.x,d.y)){
+  if(uphill(d,P.x,P.y)){d.gx=d.x;d.gy=d.y;return}
+  if(dist<10&&aimAlongRamp(d,P.x,P.y))return;
+  if(!clearLine(d.x,d.y,P.x,P.y,d.r*.6,true,d)){
+   const [vx,vy]=routeTo(d,P.x,P.y,true);d.gx=d.x+vx;d.gy=d.y+vy;return}
+  d.gx=P.x;d.gy=P.y;d.los=true;return}
+ if(dist<10&&aimAlongRamp(d,P.x,P.y))return;
  if(dist<7&&clearLine(d.x,d.y,P.x,P.y,d.r>.5?d.r*.6:d.r,d.r>.5)){d.gx=P.x;d.gy=P.y;d.los=true;return}
  /* you're in the water, within the depth this one will wade to: straight in after you (the route map only covers land) */
  if(SWIM[d.k]&&dist<10&&!land(P.x,P.y)&&dSwimOk(d,P.x,P.y)&&wadeLine(d,P.x,P.y)){d.gx=P.x;d.gy=P.y;d.los=true;return}
  let i=Math.floor(d.x),j=Math.floor(d.y),gx=null,gy=null;if(navD(D,i,j)>=1e9){d.gx=P.x;d.gy=P.y;return}
  for(let s=0;s<6;s++){let bk=-1,bd=navD(D,i,j);for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){if(!u&&!v)continue;const ni=i+u,nj=j+v;if(ni<0||nj<0||ni>=N||nj>=N)continue;const dv=navD(D,ni,nj);if(dv<bd){bd=dv;bk=nj*N+ni}}
   if(bk<0)break;i=bk%N;j=(bk/N)|0;const cx=i+.5,cy=j+.5;if(gx===null||clearLine(d.x,d.y,cx,cy,d.r>.5?d.r*.6:d.r,d.r>.5)){gx=cx;gy=cy}else break;if(bd===0)break}
- if(gx===null){gx=P.x;gy=P.y}d.gx=gx;d.gy=gy}
+ if(gx===null){gx=P.x;gy=P.y}d.gx=gx;d.gy=gy;aimAlongRamp(d,gx,gy)}
 
 /* ---------- wandering: rest and travel, herds that keep formation, paths round obstacles ---------- */
 /* per species: rest (seconds between trips), trip (tiles), pace (share of walking speed on a trip), gap (formation spacing),
@@ -274,7 +315,7 @@ function tilePath(d,gx,gy){
    const cx=Math.max(i,ni),cy=Math.max(j,nj);
    if(di&&!dj){if(EX[j*(N+1)+cx])continue}else if(dj&&!di){if(EY[cy*(N+1)+i])continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
    if(CTHt&&Math.abs(CTHt[k]-CTHt[nk])>26)continue;
-   const ng=g[kq]+(di&&dj?1.414:1)*cost(ni,nj);if(v[nq]!==gen||ng<g[nq]){v[nq]=gen;g[nq]=ng;p[nq]=k;push(nk,ng+h(ni,nj))}}}
+   const ng=g[kq]+(di&&dj?1.414:1)*cost(ni,nj)+(PREFERS_FLAT[d.k]?Math.abs(rise)*.15:0);if(v[nq]!==gen||ng<g[nq]){v[nq]=gen;g[nq]=ng;p[nq]=k;push(nk,ng+h(ni,nj))}}}
  /* not reachable: settle for the closest tile it could get to, if that is a real step towards it */
  let end=tk;if(!found){if(bestK===sk||bestH>Math.hypot(gx-d.x,gy-d.y)*.7)return null;end=bestK}
  const pts=[];for(let k=end;k!==-1&&k!==sk;k=p[L(k)])pts.push([k%N+.5,((k/N)|0)+.5]);pts.reverse();if(found)pts[pts.length-1]=[gx,gy];
@@ -282,8 +323,8 @@ function tilePath(d,gx,gy){
  /* smoothing: from each corner, skip ahead to the furthest point still in a clear straight line */
  const rr=d.r,out=[];let ax=d.x,ay=d.y,a=0;
  /* can't even see the first corner from here (squeezed against water or a rock): step to the middle of this tile first */
- if(!clearLine(ax,ay,pts[0][0],pts[0][1],rr,big)&&walk(si+.5,sj+.5)){out.push([si+.5,sj+.5]);ax=si+.5;ay=sj+.5}
- while(a<pts.length){let b=a;for(let q=Math.min(pts.length-1,a+14);q>a;q--)if(clearLine(ax,ay,pts[q][0],pts[q][1],rr,big)){b=q;break}
+ if(!clearLine(ax,ay,pts[0][0],pts[0][1],rr,big,d)&&walk(si+.5,sj+.5)){out.push([si+.5,sj+.5]);ax=si+.5;ay=sj+.5}
+ while(a<pts.length){let b=a;for(let q=Math.min(pts.length-1,a+14);q>a;q--)if(clearLine(ax,ay,pts[q][0],pts[q][1],rr,big,d)){b=q;break}
   out.push(pts[b]);ax=pts[b][0];ay=pts[b][1];a=b+1}
  return out}
 
@@ -293,7 +334,11 @@ const shoreNear=(x,y)=>{for(let a=0;a<8;a++){const c=Math.cos(a*PI/4)*1.8,s=Math
 function pickTrip(d,W){const s=d.sp,hm=s.home||s.bio,drink=R()<W.drink,any=d.ab>0,NN=BABY[d.k]?nestOf(d.g):null;d.ab=0;let best=null,bs=-1e9;
  for(let t=0;t<16;t++){const fwd=!any&&t<11,a=d.hd+(fwd?(R()-.5)*2.4:R()*TAU),L=rr2(W.trip),x=d.x+Math.cos(a)*L,y=d.y+Math.sin(a)*L;
   if(x<3||y<3||x>N-3||y>N-3||!canStand(x,y,d.r)||nearFire(x,y,6))continue;if(s.open&&!openOk(x,y,3,2.2))continue;if(NN&&Math.hypot(x-NN.x,y-NN.y)>9)continue;
-  let sc=R()-(fwd?0:1.5);if(hm&&hm.includes(tile(Math.floor(x),Math.floor(y))))sc+=2;if(drink&&shoreNear(x,y))sc+=3;
+  if(uphill(d,x,y))continue;
+  let sc=R()-(fwd?0:1.5);
+  if(PREFERS_FLAT[d.k]&&Math.abs(cliffH(x,y)-cliffH(d.x,d.y))>2)sc-=3;
+  if(LOWLAND[d.k]&&cliffH(x,y)<cliffH(d.x,d.y)-2)sc+=3;
+  if(hm&&hm.includes(tile(Math.floor(x),Math.floor(y))))sc+=2;if(drink&&shoreNear(x,y))sc+=3;
   if(P&&Math.hypot(x-P.x,y-P.y)>SPN)sc-=1;
   /* uneasy (a hunter shadowing the herd): trips that take them further from it */
   if(d.unT>0)sc+=(Math.hypot(x-d.unX,y-d.unY)-Math.hypot(d.x-d.unX,d.y-d.unY))*.3;
@@ -304,9 +349,9 @@ function pickStep(d,W,far){const s=d.sp;
  if(SWIM[d.k]>=.8&&!far&&R()<(SWIM[d.k]>=2?.4:SWIM[d.k]>=1?.25:.12))for(let t=0;t<14;t++){const a=R()*TAU,rr=2+R()*(2+SWIM[d.k]*1.5),tx=d.x+Math.cos(a)*rr,ty=d.y+Math.sin(a)*rr;if(land(tx,ty)||!dSwimOk(d,tx,ty))continue;
   let ok=true;for(let u=.1;u<=1&&ok;u+=.1){const x=d.x+(tx-d.x)*u,y=d.y+(ty-d.y)*u;if(!canStand(x,y,d.r)&&!dSwimOk(d,x,y))ok=false}if(ok)return[tx,ty]}
  for(let t=0;t<8;t++){const a=d.hd+(R()-.5)*PI*(far?2:.7),L=far?far*(.4+R()*.6):1+R()*1.8,x=d.x+Math.cos(a)*L,y=d.y+Math.sin(a)*L;
-  if(!canStand(x,y,d.r)||!clearLine(d.x,d.y,x,y,d.r*.8,wBig(d)))continue;if(s.open&&!openOk(x,y,2.5,1.8))continue;return[x,y]}return null}
+  if(!canStand(x,y,d.r)||!clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d))continue;if(s.open&&!openOk(x,y,2.5,1.8))continue;return[x,y]}return null}
 /* plan a trip to (x,y): a path, or a straight line for the shallows */
-function wGo(d,x,y,mode,pace){const water=!land(x,y);d.wade=water;const pth=water||clearLine(d.x,d.y,x,y,d.r*.8,wBig(d))?[[x,y]]:tilePath(d,x,y);
+function wGo(d,x,y,mode,pace){if(uphill(d,x,y))return false;const water=!land(x,y);d.wade=water;const pth=water||clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);
  if(!pth)return false;d.path=pth;d.pi=0;d.wm=mode;d.pace=pace;d.tx=x;d.ty=y;d.wsk=0;d.rp=0;d.sc=.4;return true}
 
 /* like avoid(), but herd-mates only nudge each other gently (formation spacing does the rest) */
@@ -339,9 +384,9 @@ function wMove(d,tx,ty,vt,dt,blend,arrive){const s=d.sp,ex=tx-d.x,ey=ty-d.y,q=Ma
 /* stuck behind another creature: add a corner beside it to walk round */
 function wDetour(d){const fx=Math.cos(d.hd),fy=Math.sin(d.hd);let b=null,bq=1e9;for(const o of dinos){if(o===d||!live(o)||o.sp.fly||o.sp.aq)continue;const dx=o.x-d.x,dy=o.y-d.y,q=Math.hypot(dx,dy);if(q<d.r+o.r+1&&dx*fx+dy*fy>0&&q<bq){bq=q;b=o}}
  if(!b)return false;const cr=fx*(b.y-d.y)-fy*(b.x-d.x),first=cr>0?-1:1;
- for(const sd of[first,-first]){const off=d.r+b.r+.7,x=b.x-fy*sd*off+fx*.3,y=b.y+fx*sd*off+fy*.3;if(canStand(x,y,d.r)&&(d.wade||land(x,y))&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d))){d.path.splice(d.pi,0,[x,y]);d.sc=1.2;return true}}return false}
+ for(const sd of[first,-first]){const off=d.r+b.r+.7,x=b.x-fy*sd*off+fx*.3,y=b.y+fx*sd*off+fy*.3;if(canStand(x,y,d.r)&&(d.wade||land(x,y))&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){d.path.splice(d.pi,0,[x,y]);d.sc=1.2;return true}}return false}
 /* follow the planned path: aim at the next corner, skip a corner once the one after it is in clear view */
-function wFollow(d,dt,vt){if((d.sc=(d.sc||0)-dt)<=0){d.sc=.4;const nx=d.path[d.pi+1];if(nx&&clearLine(d.x,d.y,nx[0],nx[1],d.r,wBig(d)))d.pi++}
+function wFollow(d,dt,vt){if((d.sc=(d.sc||0)-dt)<=0){d.sc=.4;const nx=d.path[d.pi+1];if(nx&&clearLine(d.x,d.y,nx[0],nx[1],d.r,wBig(d),d))d.pi++}
  d.pi=Math.min(d.pi,d.path.length-1);const pt=d.path[d.pi],last=d.pi>=d.path.length-1;
  const q=wMove(d,pt[0],pt[1],vt,dt,null,last);
  if(!last&&q<Math.max(.7,d.r*1.2))d.pi++;
@@ -366,7 +411,7 @@ function babyWander(d,dt,W){if(d.wsk>2){d.wsk=0;const cx=Math.floor(d.x)+.5,cy=M
   if(d.wm!=='catch'){d.path=null;d.wm='form'}const off=m.r+d.r+.35,sx=m.x-mf[1]*d.side*off-mf[0]*m.r*.35,sy=m.y+mf[0]*d.side*off-mf[1]*m.r*.35,ex=sx-d.x,ey=sy-d.y,q=Math.hypot(ex,ey);
   if(d.wsk>.8&&AST.n<2){d.wsk=0;const p2=tilePath(d,m.x,m.y);if(p2){d.path=p2;d.pi=0;d.wm='catch'}}
   if(d.wm==='catch'&&d.path){if(wFollow(d,dt,trot)||q<2.5){d.path=null;d.wm='form'}return d.wv>.05?d.hd:null}
-  if(q>3||!clearLine(d.x,d.y,sx,sy,d.r*.8,wBig(d)))wMove(d,q>3?sx:m.x,q>3?sy:m.y,trot,dt,null,false);
+  if(q>3||!clearLine(d.x,d.y,sx,sy,d.r*.8,wBig(d),d))wMove(d,q>3?sx:m.x,q>3?sy:m.y,trot,dt,null,false);
   else{const al=ex*mf[0]+ey*mf[1],vt=Math.max(vM*.5,Math.min(trot,vM+al*.7)),k=Math.min(.6,q*.3);wMove(d,d.x+mf[0]*2+ex*k*2,d.y+mf[1]*2+ey*k*2,vt,dt,null,false)}
   return d.wv>.05?d.hd:null}
  /* mum is standing: potter about */
@@ -375,10 +420,10 @@ function babyWander(d,dt,W){if(d.wsk>2){d.wsk=0;const cx=Math.floor(d.x)+.5,cy=M
  else{d.mt=(d.mt||0)-dt;
   if(d.bst>0&&q0>2.5&&AST.n<2){const p2=tilePath(d,m.x,m.y);d.bst=0;if(p2){d.path=p2;d.pi=0;d.pace=1;d.wm='step';d.mt=3+R()*4}}
   else if(q0>5.5||(d.mt<=0&&q0>3.5)){/* back to mum's side */const a=Math.atan2(d.y-m.y,d.x-m.x)+(R()-.5),rr=m.r+d.r+.4,x=m.x+Math.cos(a)*rr,y=m.y+Math.sin(a)*rr;
-   if(canStand(x,y,d.r)){d.path=clearLine(d.x,d.y,x,y,d.r,wBig(d))||AST.n>=2?[[x,y]]:(tilePath(d,x,y)||[[x,y]]);d.pi=0;d.pace=q0>5.5?1.6:.8;d.wm='step';d.mt=2+R()*5}}
+   if(canStand(x,y,d.r)){d.path=clearLine(d.x,d.y,x,y,d.r,wBig(d),d)||AST.n>=2?[[x,y]]:(tilePath(d,x,y)||[[x,y]]);d.pi=0;d.pace=q0>5.5?1.6:.8;d.wm='step';d.mt=2+R()*5}}
   else if(d.mt<=0){d.mt=3+R()*6;const r=R();
-   if(r<.55){/* a few steps to sniff at something */for(let t=0;t<6;t++){const a=R()*TAU,rr=1.2+R()*2.6,x=m.x+Math.cos(a)*rr,y=m.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&land(x,y)&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d))){d.path=[[x,y]];d.pi=0;d.pace=.55+R()*.2;d.wm='step';break}}}
-   else if(r<.72){/* a dash out and back */for(let t=0;t<6;t++){const a=R()*TAU,rr=3+R()*1.8,x=m.x+Math.cos(a)*rr,y=m.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&land(x,y)&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d))){const bx=m.x+Math.cos(a+2)*(m.r+d.r+.5),by=m.y+Math.sin(a+2)*(m.r+d.r+.5);d.path=canStand(bx,by,d.r)?[[x,y],[bx,by]]:[[x,y]];d.pi=0;d.pace=2;d.wm='step';break}}}
+   if(r<.55){/* a few steps to sniff at something */for(let t=0;t<6;t++){const a=R()*TAU,rr=1.2+R()*2.6,x=m.x+Math.cos(a)*rr,y=m.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&land(x,y)&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){d.path=[[x,y]];d.pi=0;d.pace=.55+R()*.2;d.wm='step';break}}}
+   else if(r<.72){/* a dash out and back */for(let t=0;t<6;t++){const a=R()*TAU,rr=3+R()*1.8,x=m.x+Math.cos(a)*rr,y=m.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&land(x,y)&&clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)){const bx=m.x+Math.cos(a+2)*(m.r+d.r+.5),by=m.y+Math.sin(a+2)*(m.r+d.r+.5);d.path=canStand(bx,by,d.r)?[[x,y],[bx,by]]:[[x,y]];d.pi=0;d.pace=2;d.wm='step';break}}}
    else d.look=d.ang+(R()<.5?-1:1)*(.5+R()*.8)}
   wMove(d,d.x,d.y,0,dt,null,false);if(d.look!=null){const f=d.look;if(Math.abs(angD(d.look,d.ang))<.05)d.look=null;return d.wv>.05?d.hd:f}}
  return d.wv>.05?d.hd:null}
@@ -387,9 +432,9 @@ function babyWander(d,dt,W){if(d.wsk>2){d.wsk=0;const cx=Math.floor(d.x)+.5,cy=M
 function nestWander(d,dt,W){const s=d.sp,n=d.nest,q0=Math.hypot(n.x-d.x,n.y-d.y);
  if(d.path){const done=wFollow(d,dt,s.wsp*d.pace);if(done||d.wsk>1){d.path=null;d.wsk=0;d.wm='rest'}}
  else{d.mt=(d.mt||0)-dt;
-  if(q0>3.5&&d.mt<=0){d.mt=2;const p2=clearLine(d.x,d.y,n.x,n.y,d.r,wBig(d))?[[n.x,n.y]]:AST.n<2?tilePath(d,n.x,n.y):null;if(p2){d.path=p2;d.pi=0;d.pace=.9;d.wm='step'}}
+  if(q0>3.5&&d.mt<=0){d.mt=2;const p2=clearLine(d.x,d.y,n.x,n.y,d.r,wBig(d),d)?[[n.x,n.y]]:AST.n<2?tilePath(d,n.x,n.y):null;if(p2){d.path=p2;d.pi=0;d.pace=.9;d.wm='step'}}
   else if(d.mt<=0){d.mt=6+R()*10;const r=R();
-   if(r<.5){for(let t=0;t<6;t++){const a=R()*TAU,rr=d.r+.9+R()*1.4,x=n.x+Math.cos(a)*rr,y=n.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&clearLine(d.x,d.y,x,y,d.r,wBig(d))){d.path=[[x,y]];d.pi=0;d.pace=.45;d.wm='step';break}}}
+   if(r<.5){for(let t=0;t<6;t++){const a=R()*TAU,rr=d.r+.9+R()*1.4,x=n.x+Math.cos(a)*rr,y=n.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&clearLine(d.x,d.y,x,y,d.r,wBig(d),d)){d.path=[[x,y]];d.pi=0;d.pace=.45;d.wm='step';break}}}
    else if(r<.7&&q0>.8){d.path=[[n.x,n.y]];d.pi=0;d.pace=.4;d.wm='step'}
    else d.look=d.ang+(R()<.5?-1:1)*(.4+R()*.7)}
   wMove(d,d.x,d.y,0,dt,null,false);if(d.look!=null){const f=d.look;if(Math.abs(angD(d.look,d.ang))<.05)d.look=null;return d.wv>.05?d.hd:f}}
@@ -428,9 +473,9 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
   const[sx,sy,tfx,tfy]=wSlotPos(ld,d.fo[0],d.fo[1]),q=Math.hypot(sx-d.x,sy-d.y);
   const vL=ld.wv||0,trot=Math.min(s.spd*.75,s.wsp*1.9),cap=q>4?trot:s.wsp*1.3,ex=sx-d.x,ey=sy-d.y;
   /* can it see its slot? (checked twice a second, and only given up after a moment) */
-  if((d.sc=(d.sc||0)-dt)<=0){d.sc=.5;const c=canStand(sx,sy,d.r)&&clearLine(d.x,d.y,sx,sy,d.r*.8,wBig(d));d.clr=c?(d.clr||0)+.5:0;d.nc=c?0:(d.nc||0)+.5;if(d.nc>=1)d.blk=true;else if(d.clr>=1.5)d.blk=false;
+  if((d.sc=(d.sc||0)-dt)<=0){d.sc=.5;const c=canStand(sx,sy,d.r)&&clearLine(d.x,d.y,sx,sy,d.r*.8,wBig(d),d);d.clr=c?(d.clr||0)+.5:0;d.nc=c?0:(d.nc||0)+.5;if(d.nc>=1)d.blk=true;else if(d.clr>=1.5)d.blk=false;
    /* blocked: walk in the leader's footsteps, from the newest footprint it can see */
-   if(d.blk){d.ck=null;const C=ld.crumb||[];for(let i=C.length-1;i>=Math.max(0,C.length-25);i--)if(clearLine(d.x,d.y,C[i][0],C[i][1],d.r*.8,wBig(d))){d.ck=i;break}}}
+   if(d.blk){d.ck=null;const C=ld.crumb||[];for(let i=C.length-1;i>=Math.max(0,C.length-25);i--)if(clearLine(d.x,d.y,C[i][0],C[i][1],d.r*.8,wBig(d),d)){d.ck=i;break}}}
   if(d.blk){const C=ld.crumb||[];let tx=ld.x,ty=ld.y;
    /* pinned while walking in the footprints: plan a proper way to the leader */
    if(d.wm==='trail'&&d.wsk>1&&AST.n<2){d.wsk=0;const p2=tilePath(d,ld.x,ld.y);if(p2){d.path=p2;d.pi=0;d.wm='catch';d.ck=null}}
@@ -452,10 +497,10 @@ function wander(d,dt,fresh){const s=d.sp,W=WAN[d.k]||WAN0;
  if(d.wm==='form'||d.wm==='catch'||d.wm==='trail'){d.wm='rest';d.path=null;d.mt=2+R()*8}
  if(d.path){const done=wFollow(d,dt,s.wsp*d.pace);if(done||d.wsk>1){d.path=null;d.wsk=0;d.wm='rest';d.wq=(2+R()*3)*Math.max(.6,SWIM[d.k]||1)}}
  else{d.mt=(d.mt||0)-dt;if(land(d.x,d.y))d.wade=false;
-  if(lq>W2*1.5&&d.mt<=0){d.mt=2+R()*3;const a=R()*TAU,rr=R()*W2*.6,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&AST.n<2){const p2=clearLine(d.x,d.y,x,y,d.r*.8,wBig(d))?[[x,y]]:tilePath(d,x,y);if(p2){d.path=p2;d.pi=0;d.pace=.8;d.wm='step'}}}
+  if(lq>W2*1.5&&d.mt<=0){d.mt=2+R()*3;const a=R()*TAU,rr=R()*W2*.6,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr;if(canStand(x,y,d.r)&&AST.n<2){const p2=clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)?[[x,y]]:tilePath(d,x,y);if(p2){d.path=p2;d.pi=0;d.pace=.8;d.wm='step'}}}
   else if(d.mt<=0){d.mt=10+R()*20;const wd=SWIM[d.k]>=.8&&R()<(SWIM[d.k]>=2?.3:.15)?pickStep(d,W):null;if(wd&&!land(wd[0],wd[1])){d.path=[wd];d.pi=0;d.pace=.5;d.wm='step';d.wade=true;d.look=null}
    else if(R()<.4){for(let t=0;t<6;t++){const a=R()*TAU,rr=R()*W2,x=ld.x+Math.cos(a)*rr,y=ld.y+Math.sin(a)*rr,L=Math.hypot(x-d.x,y-d.y);
-     if(L<.6||L>W2*1.2||!canStand(x,y,d.r)||!clearLine(d.x,d.y,x,y,d.r*.8,wBig(d))||(s.open&&!openOk(x,y,2.5,1.8)))continue;d.path=[[x,y]];d.pi=0;d.pace=.45;d.wm='step';d.look=null;break}}
+     if(L<.6||L>W2*1.2||!canStand(x,y,d.r)||!clearLine(d.x,d.y,x,y,d.r*.8,wBig(d),d)||(s.open&&!openOk(x,y,2.5,1.8)))continue;d.path=[[x,y]];d.pi=0;d.pace=.45;d.wm='step';d.look=null;break}}
    else d.look=d.ang+(R()<.5?-1:1)*(.35+R()*.6)}
   wMove(d,d.x,d.y,0,dt,null,false);if(d.look!=null){face=d.look;if(Math.abs(angD(d.look,d.ang))<.05)d.look=null}}
  if(d.wv>.05)face=d.hd;return face}

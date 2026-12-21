@@ -32,7 +32,8 @@ function frozenZone(x,y){let bq=-1,bd=1e9;for(let q=0;q<ISL.length;q++){const s=
 /* the game's clock in days, always rising (for the rex and spinosaurus return timers) */
 function gameDays(){return dayN+clk/CYCLE}
 /* land creatures never spawn up on the cliffs (plateau tops or their ramps); they can still walk up later */
-const canSpawn=(s,x,y,first,scale=1)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s,scale)&&(ISLSP?inLagoon(x,y):!inLagoon(x,y)):!(PHG&&cliffH(x,y)>6)&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
+const lowlandSpecies=new Set(Object.keys(LOWLAND).map(k=>SP[k]));
+const canSpawn=(s,x,y,first,scale=1)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,y)?false:/* Apex Island's land animals are its own (29-apex-island) */!ISLSP&&!s.fly&&!s.aq&&crtZone(x,y)?false:s.fly?true:s.aq?OCN[Math.floor(y)*N+Math.floor(x)]&&swimOk(x,y,s,scale)&&(ISLSP?inLagoon(x,y):!inLagoon(x,y)):!(PHG&&cliffH(x,y)>(lowlandSpecies.has(s)?0:6))&&canStand(x,y,s.r)&&(!s.open||openOk(x,y))&&(!first||ISLSP||!s.bio||s.bio.includes(tile(Math.floor(x),Math.floor(y))));
 /* ---------- babies ----------
    Some parasaurolophus, triceratops and stegosaurus herds have young. A baby is the same species with d.baby set, an
    age (0 newborn .. 1 grown) and its mother (d.mom). It gets its own copy of the species numbers (d.sp), scaled to its
@@ -49,7 +50,7 @@ function babySet(d){const S=SP[d.k],z=babyZ(d.age),z2=z*z,h0=d.sp.hp;
  d.r=d.sp.r;d.bsz=z;d.mdk=d.age<.4?d.k+'_b':d.age<.8?d.k+'_y':d.k;if(h0&&h0!==d.sp.hp)d.hp=Math.max(1,d.hp*d.sp.hp/h0)}
 function growUp(d){const S=SP[d.k],f=d.hp/d.sp.hp;d.baby=false;d.sp=S;d.r=S.r;d.hp=Math.max(1,Math.round(S.hp*f));d.bsz=1;d.mdk=null;d.mom=null}
 /* a newborn or young one beside its mother */
-function addBaby(m,age){const a=R()*TAU,off=m.r+.6;let x=m.x+Math.cos(a)*off,y=m.y+Math.sin(a)*off;if(!canStand(x,y,.25)){x=m.x;y=m.y}
+function addBaby(m,age){const a=R()*TAU,off=m.r+.6;let x=m.x+Math.cos(a)*off,y=m.y+Math.sin(a)*off;if(!canStand(x,y,.25)||(LOWLAND[m.k]&&cliffH(x,y)>0)){x=m.x;y=m.y}
  /* a fresh creature (not a copy of the mother: the renderer keeps its own notes on each one) */
  const b={k:m.k,sp:SP[m.k],x,y,r:m.r,hp:0,g:m.g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:m.ang+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,baby:true,age,mom:m};
@@ -205,7 +206,7 @@ function dodge(d,mx,my){if(d.r>.5)return null;const L=.7+d.r*1.6,r=d.r*.85,a0=Ma
 function ease(d,a){if(d.dgA==null)d.dgA=a;else d.dgA+=angD(a,d.dgA)*Math.min(1,DT1*12);return[Math.cos(d.dgA),Math.sin(d.dgA)]}
 /* after prey that's out of sight behind cover: a route round the obstacles (the same planner wandering uses), refreshed
    as the prey moves; heads for the furthest point on it still in a clear line */
-function preyRoute(d,o){if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
+function preyRoute(d,o){if(LOWLAND[d.k]&&PHG&&land(d.x,d.y)&&land(o.x,o.y))return routeTo(d,o.x,o.y);if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<2||clearLine(d.x,d.y,o.x,o.y,d.r*.8,false)){d.pr=null;return null}
  if(!d.pr||now-d.prT>.7||Math.hypot(d.prX-o.x,d.prY-o.y)>1.5){if(AST.n<3){d.pr=tilePath(d,o.x,o.y);d.prT=now;d.prX=o.x;d.prY=o.y}}
  const R0=d.pr;if(!R0||!R0.length)return null;while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.5)R0.shift();
  let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],d.r*.8,false)){w=R0[i];R0.splice(0,i);break}
@@ -216,16 +217,16 @@ function preyRoute(d,o){if(d.r>.5)return null;const q=Math.hypot(o.x-d.x,o.y-d.y
 const FOLLOW={rex:{trike:1,para:1,stego:1},saber:{mammoth:1,aurochs:1,pachyrhino:1},imperobator:{aurochs:1},compy:{rex:1}},FBAND={rex:[10,13],saber:[9,12],imperobator:[10,13],compy:[6,10]},FBANDH={rex:[5,7],saber:[7,9],imperobator:[7,9]},FSCENT=40;
 function followPick(d){const F=FOLLOW[d.k];if(!F)return null;let c=d.fol;
  if(c&&!live(c)){const g=c.g;c=null;for(const o of dinos)if(o.g===g&&live(o)&&!o.baby){c=o;break}}
- if(c&&live(c)&&near2(c,d)<FSCENT+8)return d.fol=c;
- let b=null,bd=FSCENT;for(const o of dinos){if(!F[o.k]||!live(o)||o.baby||o===d)continue;const q=near2(o,d);if(q<bd){bd=q;b=o}}return d.fol=b}
+ if(c&&live(c)&&near2(c,d)<FSCENT+8&&!uphill(d,c.x,c.y))return d.fol=c;
+ let b=null,bd=FSCENT;for(const o of dinos){if(!F[o.k]||!live(o)||o.baby||o===d)continue;const q=near2(o,d);if(q<bd&&!uphill(d,o.x,o.y)){bd=q;b=o}}return d.fol=b}
 /* the middle of the herd o belongs to */
 function herdMid(o){let x=0,y=0,n=0;for(const q of dinos)if(q.g===o.g&&live(q)&&!q.baby&&near2(q,o)<16){x+=q.x;y+=q.y;n++}return n?[x/n,y/n]:[o.x,o.y]}
 /* a way to (x,y): straight on if the line is clear, else along a planned route (refreshed now and then) */
-function routeTo(d,x,y){const big=d.r>.5;if(clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+function routeTo(d,x,y,blocked=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
  if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);d.rtT=now;d.rtX=x;d.rtY=y}}
  const R0=d.rt;if(!R0||!R0.length){const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
  while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.6)R0.shift();
- let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big)){w=R0[i];R0.splice(0,i);break}
+ let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
  const ax=w[0]-d.x,ay=w[1]-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
 /* shadowing: keep the band from the middle of the herd (further back when full). Out of it: walk to the near edge of the
    band; too close: back off; inside: stand and watch (resting when they rest), moving again only once well out of it */
@@ -241,7 +242,9 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
- const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,pl=P.alive&&state==='play';let mx=0,my=0,sp=0,tg=null;
+ const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&uphill(d,P.x,P.y),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
+ if(escaped&&d.st==='chase'&&s.carn){d.watchRamp=2;d.st='stand';d.siege=null;d.nt=0}
+ if(d.watchRamp&&!escaped)d.watchRamp=0;
  d.inW=land(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
  if(s.carn){const f=nearFire(d.x,d.y,3.3)||heldTorchNear(d.x,d.y,2.4);if(f){d.scared=1;d.fx=f.x;d.fy=f.y}}
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
@@ -259,6 +262,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
  else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=s.wsp*1.7;d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
+ else if(d.watchRamp>0){d.watchRamp-=dt;tg=Math.atan2(dy,dx);d.st='stand'}
  else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;
  else if(d.ram)[mx,my,sp,tg]=pachyRam(d,dt,pl,dist);
@@ -270,7 +274,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   d.st='flee';if(qe>.35){mx=ex/qe;my=ey/qe;sp=Math.min(s.spd,.6+qe*1.2)}else tg=Math.atan2(t.y-d.y,t.x-d.x)}
  else if(G==='flee'){const t=live(o)?o:P,ax=d.x-t.x,ay=d.y-t.y,q=Math.hypot(ax,ay)||1;mx=ax/q-ay/q*d.side*.6;my=ay/q+ax/q*d.side*.6;sp=s.spd*(d.k==='compy'?.85:.8);d.st='flee';
   /* the way straight off leads into the water (or a wall of rock): bend along the shore instead, keeping to dry land */
-  if((d.fc2=(d.fc2||0)-dt)<=0){d.fc2=.3;const a0=Math.atan2(my,mx);d.fla=null;const ok=a=>{const x=d.x+Math.cos(a)*1.6,y=d.y+Math.sin(a)*1.6;return canStand(x,y,Math.min(d.r,.35))};
+  if((d.fc2=(d.fc2||0)-dt)<=0){d.fc2=.3;const a0=Math.atan2(my,mx);d.fla=null;const ok=a=>{const x=d.x+Math.cos(a)*1.6,y=d.y+Math.sin(a)*1.6;return !uphill(d,x,y)&&canStand(x,y,Math.min(d.r,.35))};
    if(!ok(a0))for(const da of[.6,-.6,1.2,-1.2,1.75,-1.75,2.3,-2.3].map(v=>v*d.side)){if(ok(a0+da)){d.fla=a0+da;break}}}
   if(d.fla!=null){mx=Math.cos(d.fla);my=Math.sin(d.fla)}
   if(d.inW>3){const L=landNear(d.x,d.y,Math.min(d.r,.35));if(L){const ex=L[0]-d.x,ey=L[1]-d.y,el=Math.hypot(ex,ey)||1;mx=ex/el;my=ey/el}}}
@@ -499,7 +503,7 @@ function packSize(d,R){let n=0;for(const o of dinos)if(o.k===d.k&&o.g===d.g&&liv
 function herdNear(o,R){for(const q of dinos)if(q!==o&&q.k===o.k&&live(q)&&near2(q,o)<R)return true;return false}
 /* could d bring o down? raptors count their pack before taking on a triceratops, and only a lone one;
    a saber-tooth only takes a mammoth that has wandered from its herd */
-function canTake(d,o){if(!live(o)||lvlGap(d,o)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k])))return false;
+function canTake(d,o){if(!live(o)||lvlGap(d,o)||uphill(d,o.x,o.y)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k])))return false;
  /* a baby with its herd close by is guarded; one that has strayed is fair game */
  if(o.baby)return!herdNear(o,d.k==='rex'?2.5:4.5);
  if(d.k==='compy')return o.k==='santuccimeryx'&&packSize(d,6)>=2;
