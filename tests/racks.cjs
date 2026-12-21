@@ -23,6 +23,7 @@ require('./game-fixture.cjs')(`
  pick('hide');assert.equal(r.hides,8);assert.equal(P.inv.hide,4);
  tapIngredient(0);assert.equal(P.inv.hide,5);assert.equal(r.tt,20);
  rackTick(40);assert.equal(r.hides,6);assert.equal(r.lth,1);
+ renderRack();assert.ok($('cDet').innerHTML.includes('>Collect 1</button>'));
  r.lth=STACK+2;
  trayPress({dataset:{rackOut:'leather'}},false);assert.equal(r.lth,STACK+1);
  trayPress({dataset:{rackOut:'leather',collectButton:'1'}},false);assert.equal(P.inv.leather,STACK+2);assert.equal(r.lth,0);assert.ok(P.known.fcoat);
@@ -49,6 +50,7 @@ require('./game-fixture.cjs')(`
  const d2=Object.assign(prop('dry'),unpackStation('dry'));
  assert.equal(d2.dm,2);assert.equal(dryingSlots(d2)[3].t,80);
  dryTick(40);stationTap(d2);
+ assert.ok($('cDet').innerHTML.includes('>Collect 4</button>'));
  const collect={dataset:{collectDry:'1',collectButton:'1'}};
  trayPress(collect,false);assert.equal(d2.dm+d2.df,0);
  assert.equal(P.inv.jerky,2);assert.equal(P.inv.dfish,2);closeCraft();

@@ -57,10 +57,11 @@ function stationInputs(p){
  return {}}
 function stationStatus(label,phase='idle'){
  return '<div class="stationStatus '+phase+'" role="status">'+label+'</div>'}
+function collectLabel(n){return n?'Collect '+n:'Collect'}
 function stationButtons(p,collect,ready){
  const loaded=Object.values(stationInputs(p)).some(n=>n>0);
  return '<div class="stationButtons"><button class="sq" data-station-clear="1" '+(loaded?'':'disabled')+'>Clear</button>'+
-  '<button class="sq collect" data-collect-button="1" '+collect+' aria-label="Collect all" '+(ready?'':'disabled')+'>Collect</button></div>'}
+  '<button class="sq collect" data-collect-button="1" '+collect+' '+(ready?'':'disabled')+'>'+collectLabel(ready)+'</button></div>'}
 // Reserve each empty slot only once when several item types come back together.
 function stationSpace(counts,all){
  let free=P.bag.filter(x=>!x).length+P.slots.filter(x=>!x).length;
@@ -178,7 +179,7 @@ function renderDrying(r){
  $('cDet').innerHTML='<div class="dryFlow">'+hooks+
   '<div class="dryReady">'+time+ready.map(k=>rackOutput(k,r[dryField[k]])).join('')+'</div>'+
   stationStatus(status,busy?'active':ready.length?'done':'idle')+
-  stationButtons(r,'data-collect-dry="1"',ready.length)+'</div>'}
+  stationButtons(r,'data-collect-dry="1"',ready.reduce((n,k)=>n+r[dryField[k]],0))+'</div>'}
 function retrieveRack(id,mode){
  const h=craftMode==='dry'?dryingSlots(CFIRE)[+id]:null;
  if(!h&&craftMode!=='rack')return;

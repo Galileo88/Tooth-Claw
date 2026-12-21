@@ -476,10 +476,10 @@ function renderFire(){
   ${traySlots(guide,2)}<b aria-hidden="true">+</b>
   <button class="hs traySlot${f.fuelN?'':' ghost'}" data-ingredient="2" data-fire-fuel="1" aria-label="${f.fuelN?'Return unused fuel':'Fuel'}" ${f.fuelN?'':'disabled'}>${hsIcon(f.fuelKind||'log')}${f.fuelN?'<span class="n">'+f.fuelN+'</span>':''}</button>
   <div class="stoneArrow" aria-hidden="true"><i><b id="cookBar" style="width:${cookPct()}%"></b></i></div>
-  <button class="hs ${D.length?'res ok':'e'}" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0]):''}</button>
+  <button class="hs ${D.length?'res ok':'e'}" data-take="1" aria-label="${collectLabel(D.length)} ${D.length===1?'meal':'meals'}" ${D.length?'':'disabled'}>${D.length?hsIcon(D[0])+'<span class="n">'+D.length+'</span>':''}</button>
   ${stationStatus(status+'<span id="fuelTime">'+fuelLabel(f)+'</span>',phase)}
   <div class="stationButtons">${clearTrayButton()}
-  <button class="sq collectMeal" data-take="1" aria-label="Collect all meals" ${D.length?'':'disabled'}> Collect${D.length>1?' '+D.length:''}</button></div>
+  <button class="sq collectMeal" data-take="1" ${D.length?'':'disabled'}>${collectLabel(D.length)}</button></div>
  </div>`;
  fuelLoop.sig=fireSig(f);tipRefresh()}
 function recipeHint(r){

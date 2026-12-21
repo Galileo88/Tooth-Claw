@@ -93,7 +93,7 @@ require('./game-fixture.cjs')(`
   assert.ok(right>html.lastIndexOf('data-meal=')&&html.includes('data-meal='));
   assert.match(html,/data-ingredient="0"[^]*data-ingredient="1"[^]*>[+]<[^]*data-fire-fuel[^]*cookBar[^]*data-take="1"[^>]*disabled><[/]button>/);
   assert.doesNotMatch(html,/class="fb"|class="dish cooking"/);
-  assert.match(html,/data-take="1"[^>]*disabled> Collect/);
+  assert.match(html,/data-take="1"[^>]*disabled>Collect<[/]button>/);
   assert.ok(html.indexOf('data-fire-fuel')<html.indexOf('data-clear-tray'));
   for(const control of ['data-ingredient=','data-clear-tray','data-fire-fuel'])assert.ok(html.indexOf(control)>right);
   assert.ok(!html.includes('Pack up')&&!html.includes('Add log'));
@@ -124,12 +124,17 @@ require('./game-fixture.cjs')(`
   choose('raw');burnFire(f,4,true);choose('raw');assert.equal(f.ckT,4);
   choose('flask');assert.equal(f.ckT,0);assert.deepEqual(f.ck,['broth']);
   burnFire(f,14,true);assert.deepEqual(fireFood(f),{raw:1});assert.equal(f.ck.length,0);
-  renderFire();assert.ok($('cDet').innerHTML.split('data-take="1"')[1].includes(hsIcon('broth')));
+  renderFire();
+  const checkReady=n=>{
+    const [,slot,button]=$('cDet').innerHTML.split('data-take="1"');
+    assert.ok(slot.includes(hsIcon('broth')+'<span class="n">'+n+'</span>'));
+    assert.ok(button.includes('>Collect '+n+'</button>'))};
+  checkReady(1);
   choose('flask');assert.deepEqual(f.ck,['broth']);
   f.fuel=3;burnFire(f,10,true);assert.equal(f.ckT,3);assert.equal(f.fuel,0);
   choose('alog');assert.equal(f.ckT,3);closeCraft();burnFire(f,11,true);
   assert.deepEqual(f.dn,['broth','broth']);assert.deepEqual(fireFood(f),{});
-  openCraft('fire',f);fireTake(f);assert.equal(P.inv.broth,2);
+  openCraft('fire',f);checkReady(2);fireTake(f);assert.equal(P.inv.broth,2);
   Object.assign(P.inv,{raw:3,fish:2,grain:4,berry:6,fiber:3,egg:1});P.flaskW=2;updInv();
   f.fuel=200;
   trayPress({dataset:{meal:'meat'}},true);
