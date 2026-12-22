@@ -7706,7 +7706,7 @@ if(gl&&gl.getExtension('EXT_color_buffer_float'))R3.ok=true;
 /* ---------- pattern atlas: every primitive's surface pattern, sampled once on a lat-long grid ---------- */
 const ATW=2048;let ATH=1024,atl=new Uint8Array(ATW*ATH*4),atX=0,atY=0,atRow=0,atDirty=true;let atUp=0;
 function atAlloc(w,h){if(atX+w>ATW){atX=0;atY+=atRow;atRow=0}while(atY+h>ATH){const na=new Uint8Array(ATW*ATH*2*4);na.set(atl);atl=na;ATH*=2}const r=[atX,atY];atX+=w;atRow=Math.max(atRow,h);return r}
-function sampleSlot(p){const r=p.r,rm=Math.max(r[1],r[2]),w=Math.max(6,Math.min(88,Math.round(TAU*rm*.75))),h=Math.max(3,Math.min(48,Math.round(PI*(r[0]+rm)*.38)));
+function sampleSlot(p){const r=p.r,q=p.hr||1/* finer, for a painted face */,rm=Math.max(r[1],r[2])*q,w=Math.max(6,Math.min(88*q,Math.round(TAU*rm*.75))),h=Math.max(3,Math.min(48*q,Math.round(PI*(r[0]*q+rm)*.38)));
  const[ax,ay]=atAlloc(w,h),R=p.R,C=p.c;
  for(let iv=0;iv<h;iv++){const ph=(iv+.5)/h*PI,c0=Math.cos(ph),s0=Math.sin(ph);
   for(let iu=0;iu<w;iu++){const th=(iu+.5)/w*TAU,u0=c0,u1=s0*Math.cos(th),u2=s0*Math.sin(th),l0=u0*r[0],l1=u1*r[1],l2=u2*r[2],
@@ -8618,7 +8618,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
    if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
- case'tablet':{if(!tabOn(p)||!MD.tablet)break;pushM(MD.tablet,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
+ case'tablet':{if(!tabOn(p))break;pushM(MD.tablets[p.ti],0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
  case'lmlife':{const md=MD.lmlife;if(!md)break;/* the Tree of Life: never goes see-through (dg248); your outline shows through it */pushM(md,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),70)}break;
  case'lmblk':break;
  case'cairn':if(MD.cairn){pushM(MD.cairn,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),10)}break;
@@ -15516,13 +15516,52 @@ function tabGen(r){TABP.length=0;const used=[];
 const TABA=Math.atan2(.5,.86)-PI/2;
 /* the model: an upright slab of warm grey stone, its face painted in red ochre, a few stones round its foot */
 mat('tslab',['#5a5048','#746a60','#8e8478','#a89e90','#c2b8a8','#dad2c2'],'#241e18');
-const TABMK=[[-4.4,19.6,-4.4,19.6,1.9],[1.6,17.6,1.6,17.6,1.25],[1.6,16.2,1.6,12.8,.6],[0,15.4,3.2,15.4,.5],[1.6,12.8,.6,9.8,.5],[1.6,12.8,2.6,9.8,.5],
- [5.2,15.6,5.2,15.6,1],[5.2,14.6,5.2,12.4,.5],[5.2,12.4,4.6,10.4,.45],[5.2,12.4,5.8,10.4,.45],[-6,7.2,6,7.2,.7],[-5.6,7,-4.4,5,.5],[5.6,7,4.4,5,.5],[-4.4,5,4.4,5,.6]];
-const capD=(x,y,[ax,ay,bx,by,w])=>{const dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1e-6,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2));return Math.hypot(x-ax-dx*t,y-ay-dy*t)-w};
-const tabPat=pc=>{const n=(hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)-.5)*.22;if(pc[2]>1.1&&TABMK.some(m=>capD(pc[0],pc[1],m)<0))return['ochre',.08+n*.3];return[null,n]};
-function tabM(){E([0,8,0],[8.8,8.4,2.4],Rx(-.04),'tslab',1,tabPat);E([0,15.6,-.3],[8.1,9.4,2.3],Rx(-.05),'tslab',1,tabPat);
+/* what's painted on each stone, front and back: its story and the next place (JPIC st_, sb_ in 26) boiled down to a few
+   thick strokes, since a stone is only about 28 by 38 pixels on screen. [x0,y0,x1,y1,half width] or a dot [x,y,radius],
+   in the slab's units: x -6.5 to 6.5, y 3.5 to 23 */
+const TABMK=(()=>{
+ const zig=(y,x0=-6)=>{const o=[];for(let x=x0,u=0;x<6;x+=2,u^=1)o.push([x,y+u*1.5,x+2,y+(u^1)*1.5,.5]);return o},
+  man=(x,y,z=1)=>[[x,y+5.2*z,.95*z],[x,y+4*z,x,y+2*z,.6*z],[x,y+2*z,x-1.1*z,y,.45*z],[x,y+2*z,x+1.1*z,y,.45*z]],
+  flake=(x,y)=>[[x-2,y,x+2,y,.4],[x,y-2,x,y+2,.4],[x-1.3,y-1.3,x+1.3,y+1.3,.3],[x-1.3,y+1.3,x+1.3,y-1.3,.3]],
+  boat=(y,w=5.2,k=.95)=>[[-w,y+2.6,1-w+1,y+.3,.7],[2-w,y,w-2,y,k],[w-2,y+.3,w,y+2.6,.7]],
+  bones=(y=0,up=0)=>[[-6,9+y,-4.2,13+y,.75],[-4.2,13+y,-1.4,15+y,.75],[-1.4,15+y,1.6,14.4+y,.75],[1.6,14.4+y,3.8,17+y,.7],[3.8,17+y,4.8,20.6+y,.65],[4.8,20.8+y,6.4,20.2+y,.75],
+   [-4.2,13+y,-4,8.6+y+up,.5],[-2,14.6+y,-1.6,8+y+up,.5],[.3,14.6+y,.7,8.4+y+up,.5]],
+  steam=(y=0)=>[[-3.4,8.2+y,3.4,8.2+y,1.6],...[-3.2,0,3.2].flatMap(x=>[[x,11.4+y,x-.9,13.8+y,.6],[x-.9,13.8+y,x+.9,16.6+y,.6],[x+.9,16.6+y,x,19.4+y,.6]])],
+  spire=[[0,4.6,0,13.4,1.9],[0,13.4,0,17,1.25]],
+  flyer=(y=0)=>[[-6,20.4+y,0,18.4+y,.8],[0,18.4+y,6,20.4+y,.8],[0,18.4+y,1.1,21.8+y,.55]],
+  volcano=[[-5.4,5.6,-1.5,14,.8],[5.4,5.6,1.5,14,.8],[-4.4,5.8,4.4,5.8,1],[-3,8,3,8,1.3],[-1.8,10.6,1.8,10.6,1.3],[-1,13,1,13,1],[0,17,1.2],[2.2,19.2,1.5],[-1.5,20.4,1.1],[4.4,16.8,.7]],
+  stone=[[5.3,5.2,5.3,7.6,1]];/* the little stone that waits there: only on the backs */
+ const shift=(L,dx,k=1)=>L.map(m=>m.length>3?[m[0]*k+dx,m[1],m[2]*k+dx,m[3],m[4]]:[m[0]*k+dx,m[1],m[2]]);/* moved over, to leave room for it */
+ const front=[
+  [[-3.6,20,3.6,20,1.7],[-1,21.2,1.8,21.2,1.5],[1,18,-.9,15.8,.55],[-.9,15.8,1.1,15.2,.55],[1.1,15.2,-.6,12.6,.55],...zig(8.8),...zig(5.6)],
+  [...bones(2,1.4),...man(-3,4.8,.74),...man(.6,4.8,.74),...man(4.2,4.8,.74)],
+  [...shift(steam(1.4),0,.66),...man(-4.9,6.4,1.05),...man(4.9,6.4,1.05)],
+  [...spire,[0,22.2,.95],[0,21,0,18.4,.6],[0,20.4,2.6,21.4,.45],[-5.4,7.6,-3.8,7.6,.8],[4,10,5.6,10,.8]],
+  [...flyer(.9),[-4.8,11.2,-1.8,11.2,.85],[-6,12.6,-4.8,11,.4],[-.6,12.6,-1.8,11,.4],[-4.3,13.7,.85],[-2.2,13.7,.85],
+   [2.4,14.2,1.05],[2.2,12.8,1.5,9.8,.7],[1.5,9.8,3.6,8.6,.5],[3.6,8.6,3.2,6.2,.5],[1.5,9.8,-.4,8,.5],[-.4,8,-2.2,8.2,.45],[2.2,12,4.2,11.4,.45],[5.3,12,.95],[-5,5,4.6,5,.35]],
+  [[-4.4,7.6,4.4,7.6,1.7],[-2,13,1.4,13.2,1.7],[3.8,14,1.6],[4.4,15,6.2,17.2,.42],[5,13.8,6.6,15,.42],[-3.4,13,-5.8,11.6,.55],[-1.8,11.4,-1.8,9.4,.6],[1.3,11.4,1.3,9.4,.6]],
+  [...flake(-3,18),...flake(2.8,19),...man(-4.2,6),...man(0,5.6),...man(4.2,5.2)],
+  volcano,
+  [[-2.4,19.2,2.4,19.2,2.2],[0,17,0,12.2,.85],[-1.8,12,1.8,12,.5],...boat(6)],
+  [[0,20,2.2],...boat(11.4),...man(-1.6,12.2,.7),...man(1.6,12.2,.7),...zig(6)]];
+ const back=[[...bones(1),...stone],[...shift(steam(1),-1.4,.82),...stone],[...spire,[0,17,0,20.4,.8],[-1.6,16,-1.9,9,.4],...stone],
+  [[-4.6,5.4,1.6,5.4,1.2],[-3.9,7.8,1.2,7.8,1.4],[-3.2,10.2,.8,10.2,1.4],[-3.4,13.4,1.2,13.4,.6],[-4.2,14.6,-3,13.2,.4],[2,14.6,.8,13.2,.4],[-1.8,14.9,.8],[-.2,14.9,.8],...flyer(.9),...stone],
+  [[-4,8,1.2,8,1.7],[-2.8,9,-3.6,14.4,.55],[-.6,9,.4,13,.55],[-1.6,17.6,1],[1.8,16.2,.7],[-3.8,19.4,.7],...stone],
+  [...[-4.6,.2].flatMap(x=>[[x,5.4,x-.9,9.6,.95],[x-.9,9.6,x+.5,13,.75],[x+.5,13,x+2.8,14.4,.5]]),...flake(-2.8,19),...flake(3.4,18.4),...stone],
+  [...shift(volcano,-1.7,.66),...stone],
+  [[-3,18,3,18,3],[0,20.6,2.4],[0,15.4,0,5,1.35],[-2.4,4.6,2.2,4.6,.6],...stone],
+  [[-2.8,6,-1.8,16,.75],...[[-6,14.4],[-4.6,19],[1,19.4],[2.8,15]].map(([x,y])=>[-1.8,16,x,y,.65]),[4,20,1.7],...zig(3.6,-2).map(m=>[m[0],m[1]-.4,m[2],m[3]-.4,.4]),[1.8,7.6,1.8,9.8,1]],
+  [...boat(9,6,1.1),[-3,10.6,-3,14.6,.45],[0,10.6,0,14.6,.45],[3,10.6,3,14.6,.45],[-4.4,14.8,4.4,14.8,.4],[-3,16.4,.7],[0,16.4,.7],[3,16.4,.7],...zig(4.6)]];
+ return[front,back]})();
+const capD=(x,y,m)=>{if(m.length===3)return Math.hypot(x-m[0],y-m[1])-m[2];const[ax,ay,bx,by,w]=m,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1e-6,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2));return Math.hypot(x-ax-dx*t,y-ay-dy*t)-w};
+/* (the slab is made 1.5 times bigger after it's shaped, and the paint is laid on at that size) */
+const TABSZ=1.5,tabPat=ti=>p0=>{const pc=scl(p0,1/TABSZ),n=(hsh3(p0[0]*.9|0,p0[1]*.9|0,p0[2]*.9|0)-.5)*.22,z=pc[2],s=z<0?1:0;
+ /* seen from behind, left and right swap */
+ if(Math.abs(z)>.5&&TABMK[s][ti].some(m=>capD(s?-pc[0]:pc[0],pc[1],m)<0))return['ochre',.12+n*.3];return[null,n]};
+function tabM(ti){const pat=tabPat(ti),slab=(...a)=>{E(...a,'tslab',1,pat);PR[PR.length-1].hr=2};slab([0,8,0],[8.8,8.4,2.4],Rx(-.04));slab([0,15.6,-.3],[8.1,9.4,2.3],Rx(-.05));
  for(let i=0;i<5;i++){const a=i/5*TAU+.4,q=hsh3(i,3,7);E([Math.cos(a)*7.6,1,Math.sin(a)*4.4],[2.2+q,1.4+q*.5,2+q*.6],Ry(a),q>.5?'mstone':'stone',2,pc=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.2])}}
-LATE.push(()=>{MD.tablet=model([big(()=>tabM(),1.5)])});
+/* ten models, one for each stone, built one at a time */
+MD.tablets=[];TABMK[0].forEach((_,ti)=>LATE.push(()=>{MD.tablets[ti]=model([big(()=>tabM(ti),TABSZ)])}));
 /* an unread stone in sight glints now and then, so a child spots it */
 let tabGl=0;function storyTick(dt){if((tabGl-=dt)>0)return;tabGl=.8;for(const p of TABP)if(p&&!p.rd&&tabOn(p)&&Math.abs(p.x-P.x)<26&&Math.abs(p.y-P.y)<26)burst(p.x+(R()-.5)*.5,p.y+(R()-.5)*.2,'#ffe9a0',2,24,.5)}
 /* near one: look at it */

@@ -335,7 +335,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
    if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
- case'tablet':{if(!tabOn(p)||!MD.tablet)break;pushM(MD.tablet,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
+ case'tablet':{if(!tabOn(p))break;pushM(MD.tablets[p.ti],0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
  case'lmlife':{const md=MD.lmlife;if(!md)break;/* the Tree of Life: never goes see-through (dg248); your outline shows through it */pushM(md,0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),70)}break;
  case'lmblk':break;
  case'cairn':if(MD.cairn){pushM(MD.cairn,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),10)}break;

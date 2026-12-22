@@ -20,7 +20,7 @@ if(gl&&gl.getExtension('EXT_color_buffer_float'))R3.ok=true;
 /* ---------- pattern atlas: every primitive's surface pattern, sampled once on a lat-long grid ---------- */
 const ATW=2048;let ATH=1024,atl=new Uint8Array(ATW*ATH*4),atX=0,atY=0,atRow=0,atDirty=true;let atUp=0;
 function atAlloc(w,h){if(atX+w>ATW){atX=0;atY+=atRow;atRow=0}while(atY+h>ATH){const na=new Uint8Array(ATW*ATH*2*4);na.set(atl);atl=na;ATH*=2}const r=[atX,atY];atX+=w;atRow=Math.max(atRow,h);return r}
-function sampleSlot(p){const r=p.r,rm=Math.max(r[1],r[2]),w=Math.max(6,Math.min(88,Math.round(TAU*rm*.75))),h=Math.max(3,Math.min(48,Math.round(PI*(r[0]+rm)*.38)));
+function sampleSlot(p){const r=p.r,q=p.hr||1/* finer, for a painted face */,rm=Math.max(r[1],r[2])*q,w=Math.max(6,Math.min(88*q,Math.round(TAU*rm*.75))),h=Math.max(3,Math.min(48*q,Math.round(PI*(r[0]*q+rm)*.38)));
  const[ax,ay]=atAlloc(w,h),R=p.R,C=p.c;
  for(let iv=0;iv<h;iv++){const ph=(iv+.5)/h*PI,c0=Math.cos(ph),s0=Math.sin(ph);
   for(let iu=0;iu<w;iu++){const th=(iu+.5)/w*TAU,u0=c0,u1=s0*Math.cos(th),u2=s0*Math.sin(th),l0=u0*r[0],l1=u1*r[1],l2=u2*r[2],
