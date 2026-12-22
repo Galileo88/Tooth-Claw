@@ -182,7 +182,7 @@ function stk(x,y,d){const m=Math.hypot(x,y);if(m<d)return[0,0];const k=Math.min(
 const UNAV={scr:'',el:null,key:'',x:0,y:0,ax:null,ay:null};
 /* what a button is, so it can be found again after a redraw: its box's id and its own id or data- attributes */
 function navKey(el){const c=el.parentElement&&el.parentElement.closest('[id]'),h=(c?c.id:'')+'>'+(el.id||'');let k=h;
- for(const a of el.attributes)if(a.name.startsWith('data-'))k+='|'+a.name+'='+a.value;return k===h?k+(el.textContent||'').trim().slice(0,30):k}
+ for(const a of el.attributes)if(a.name.startsWith('data-')&&a.name!=='data-tip')k+='|'+a.name+'='+a.value;return k===h?k+(el.textContent||'').trim().slice(0,30):k}
 function navSet(el,keep){UNAV.el=el;UNAV.key=el?navKey(el):'';if(el){const r=el.getBoundingClientRect();UNAV.x=r.left+r.width/2;UNAV.y=r.top+r.height/2}if(!keep)UNAV.ax=UNAV.ay=null}
 /* the button the cursor is on among L (this screen's buttons); a screen opened afresh starts on def */
 function navCur(scr,L,def){if(UNAV.scr!==scr){UNAV.scr=scr;UNAV.el=null;UNAV.key=''}let el=null;
@@ -209,7 +209,7 @@ function navStep(L,cur,dx,dy,grid){const a=cur.getBoundingClientRect(),V=!!dy,s=
 function navMove(L,el,dx,dy,grid){const b=navStep(L,el,dx,dy,grid);if(!b)return null;const r=el.getBoundingClientRect();
  if(dy){if(UNAV.ax==null)UNAV.ax=r.left+r.width/2;UNAV.ay=null}else{if(UNAV.ay==null)UNAV.ay=r.top+r.height/2;UNAV.ax=null}navSet(b,1);return b}
 /* the white outline on the inventory / bench / campfire button the cursor is on: only while playing on a pad */
-function navPaint(el){for(const e of document.querySelectorAll('.gsel'))if(e!==el)e.classList.remove('gsel');if(el)el.classList.toggle('gsel',inMode==='pad');if(inMode==='pad')slotTip(el)}
+function navPaint(el){for(const e of document.querySelectorAll('.gsel'))if(e!==el)e.classList.remove('gsel');if(el)el.classList.toggle('gsel',inMode==='pad');if(inMode==='pad'){tipTouch=false;slotTip(el)}}
 const CRQ='#cRec .hs[data-id],#cRec .tab,#cDet button:enabled,#cBag .hs,#hotbar .hs';
 function useCraftFocus(){const el=craftNav(0,0);if(!el)return;
  const id=el.dataset.id;if(el.dataset.iv)craftSlot(el);else if(id)craftPick(id);else el.click()}

@@ -185,6 +185,24 @@ require('./game-fixture.cjs')(`
  P=mkP();P.known.fire=1;Object.assign(P.inv,{stone:18,log:4,alog:6});updInv();
  openBag();hcTap({dataset:{hc:'fire'}});trayPress({dataset:{result:'1'}},true);
  assert.equal(P.inv.kfire,3);assert.equal(P.inv.log,0);assert.equal(P.inv.alog,1);closeBag();
+ // Gold means selected: with some of the stack in the tray, the next tap still moves it or picks something else.
+ {
+  P=mkP();Object.assign(P.inv,{wood:9,berry:5});updInv();openBag();hcSel='club';
+  let draws=0;const render=renderBag;renderBag=()=>{draws++;render()};
+  const slot=(iv,i)=>({dataset:{iv,i}}),spare=P.bag.lastIndexOf(null);
+  bagTap(src('wood'));tapIngredient(0);tapIngredient(0);assert.equal(ivPick.carry,true);
+  bagTap(slot('bag',spare));
+  assert.equal(P.bag[spare],'wood');assert.equal(P.slots.includes('wood'),false);assert.equal(ivPick,null);
+  assert.equal(ingredients[0].n,2);assert.equal(ingredients[0].source,P.slots.length+spare);
+  assert.equal(freeStack('bag',spare,'wood'),7,'the moved stack still shows what is left');
+  bagTap(src('wood'));tapIngredient(0);bagTap(src('berry'));
+  assert.equal(ivGet(ivPick.w,ivPick.v),'berry','a full slot is picked instead');assert.equal(!!ivPick.carry,false);
+  bagTap(src('berry'));assert.equal(ivPick,null);
+  // Places that can't take it clear the selection on screen too.
+  for(const el of [slot('worn',0),slot('hb',0)]){
+   bagTap(src('wood'));tapIngredient(0);assert.equal(ivPick.carry,true);
+   draws=0;bagTap(el);assert.equal(ivPick,null);assert.ok(draws>0,'redrawn without the gold frame')}
+  renderBag=render;closeBag()}
  console.log('PASS shapeless recipes, hold and tap, split/merge, basket, Bag and bench batches, cooking, 10 ingots, saved timers and output limits');
 }
 `);
