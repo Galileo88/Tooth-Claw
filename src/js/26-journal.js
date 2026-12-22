@@ -568,7 +568,24 @@ function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGr
  const cols=Number(g.style.getPropertyValue('--jc'))||1,j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
 function setMapTab(t){mapTab=t;if(t==='journal'){JNEW=0;mapDot()}const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
  $('mClose').setAttribute('aria-label',t==='journal'?'Close journal':'Close map');
- if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
+ if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;mapStats();drawBigMap()}}
+/* The first opening of each menu draws its pictures and lays it out, which froze the game for a moment.
+   The loading screen does that here instead, one step a frame: laid out but unseen, and nothing in the game changes. */
+function laidOut(id,draw){
+ const el=$(id);if(el.classList.contains('on'))return;
+ el.classList.add('warm');
+ // Filled in, a menu can be taller than when empty: paint its stone at the real size.
+ try{draw();el.offsetHeight;if(window.wallReady)wallReady(el)}finally{el.classList.remove('warm')}}
+const MENU_WARM=[
+ ()=>{$('mapov').style.backgroundImage=`url(${jrHide()})`},
+ ()=>{mapHideImg();fogImg()},
+ ()=>laidOut('mapov',()=>{MZ.cx=P.x;MZ.cy=P.y;mapStats();drawBigMap()}),
+ ()=>laidOut('mapov',()=>{
+  const c=$('mapov').classList;c.add('jrn');jrDirty=1;
+  try{jrRender();if(window.wallReady)wallReady($('jrnl'))}finally{c.remove('jrn');jrDirty=1}}),
+ ()=>laidOut('bag',renderBag),
+ ()=>laidOut('craft',()=>{craftMode='bench';cSel=null;renderCraft();cSel=null}),
+ ()=>laidOut('pause',pauseInfo)];
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}
 
 /* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you
