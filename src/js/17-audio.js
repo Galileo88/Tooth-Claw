@@ -190,10 +190,11 @@ function muStart(k,lvl,fin,fout){if(!MP.length)return;const i=muCur<0?0:1-muCur,
  if(!p.e.src.endsWith('/'+k+'.mp4'))p.e.src=muUrl(k);try{p.e.currentTime=0}catch(x){}p.e.play().catch(()=>{})}
 function muStop(t){const p=MP[muCur];if(p&&p.k&&p.tv>0){p.tv=0;p.rate=1/t}}
 /* a fight: called when you're hit, or hit something */
-function muHit(d){if(!d||!d.sp||d.sp.hp<10)return;MUC.t=now;if(MUBIG[d.k])MUC.big=now}
+function muHit(d){if(!d||d.tame||!d.sp||d.sp.hp<10)return;MUC.t=now;if(MUBIG[d.k])MUC.big=now}
 /* what's around you now: watched (w), chased (c, cb: by a big one) */
 function muThreat(){let w=0,c=0,cb=0;const nt=dark()>.5?1.4:1;
- for(const d of dinos){if(!live(d)||d.baby||d.dying)continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>34)continue;
+ /* Following pets use chase to catch up. */
+ for(const d of dinos){if(!live(d)||d.tame||d.baby)continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>34)continue;
   if((d.st==='chase'&&d.sp.hp>=10&&q<30)||(d.st==='charge'&&q<16&&(d.bw||(d.ram&&d.ram.tg===P)))){c=1;if(MUBIG[d.k])cb=1}
   else if(PCHASE[d.k]&&(d.st==='stalk'&&d.tgt===P||!d.sp.fly&&q<(d.sp.aggro||8)*nt*1.8))w=1}
  return{w,c,cb}}

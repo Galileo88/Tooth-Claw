@@ -5228,6 +5228,10 @@ function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,
  dinos.push(e);return e}
 /* its home: the nest box it hatched in (or was last sent to) */
 function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
+/* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box. Ground hunters don't care */
+const PET_SAFE=5;
+function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
+ return!!box&&near(box)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
 function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);
  const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
@@ -5921,7 +5925,7 @@ function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.
 /* ---------- pterodactyls: snatch compys out in the open, circle down over carcasses ---------- */
 function thinkFly(d,dist,pl){if(d.st!=='soar'&&d.st!=='circ')return;
  if(d.hun<HUNGRY){if(d.st==='circ'){d.st='soar';d.cc=null}return}
- if(d.cd<=0&&dark()<.45&&R()<.5){let b=null,bd=9;for(const o of dinos)if(o.k==='compy'&&live(o)){const q=near2(o,d);if(q<bd&&canopyAt(o.x,o.y,3)<=0&&!nearFire(o.x,o.y,3)){bd=q;b=o}}
+ if(d.cd<=0&&dark()<.45&&R()<.5){let b=null,bd=9;for(const o of dinos)if(o.k==='compy'&&live(o)){const q=near2(o,d);if(q<bd&&canopyAt(o.x,o.y,3)<=0&&!nearFire(o.x,o.y,3)&&!petSafe(o)){bd=q;b=o}}
   if(b&&!(pl&&dist<bd)){d.st='dive';d.dt=0;d.prey=b;if(state==='play'&&dist<14&&vox(d,'T',20)<0)sfx('screech');return}}
  let bc=null,bd=30;for(const c of carcs){if(c.meat<=.05||c.fade)continue;const q=Math.hypot(c.x-d.cx,c.y-d.cy);if(q<bd){bd=q;bc=c}}
  if(bc){if(d.cc!==bc){d.cc=bc;d.crr=d.cr}d.st='circ'}else if(d.st==='circ')d.st='soar'}
@@ -5933,6 +5937,8 @@ function pteroLeave(d){const a=Math.atan2(d.y-P.y,d.x-P.x)+(R()-.5)*1.2,L=18+R()
    It gives up and takes off if the prey gets under trees or away, after eating, at dusk, or when badly hurt.
    Between hunts it also comes down every so often to forage: it lands on clear open ground away from you and strides
    about pecking at the ground, then takes off again after a while, or straight away if you or a big predator come close */
+/* a compy it leaves alone: a guarded pet, or any compy by a lit fire (as pterodactyls do). Fires don't hide you from it */
+const qSafe=o=>o!==P&&(petSafe(o)||!!nearFire(o.x,o.y,3.2));
 function qOpen(x,y){return walk(x,y)&&canStand(x,y,1)&&canopyAt(x,y,3.6)<=0}
 /* flyers don't fly about at night: they come down to roost, up on the top of a high (level 2) cliff where there's
    one near, otherwise on open ground away from you; by day they sometimes stop on a high cliff top for a while too.
@@ -5988,7 +5994,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    if(q<10||d.fmT<=0){const sd=R()<.5?-1:1;d.fm='th';d.fmT=10+R()*12;d.thU=0;d.cr=8+R()*6;d.cw=sd*(.2+R()*.08);
     d.cx=d.x-Math.sin(d.ang)*d.cr*sd;d.cy=d.y+Math.cos(d.ang)*d.cr*sd;d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}}
   if(day&&d.cd<=0&&d.hun>.45&&R()<dt*.12){let best=null,bd=28;
-   for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
+   for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)&&!qSafe(o)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
    if(pl&&!WPEACE()&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28*WAW()&&(!best||R()<.35||d.apex)){best=P;bd=q}}
    if(best){for(let t=0;t<10;t++){const a=Math.atan2(d.y-best.y,d.x-best.x)+(R()-.5)*1.2,r=4.5+R()*1.5,lx=best.x+Math.cos(a)*r,ly=best.y+Math.sin(a)*r;if(qOpen(lx,ly)){d.tgt=best;d.lx=lx;d.ly=ly;d.st='descend';break}}}
    if(d.st!=='descend')d.cd=8}
@@ -6011,7 +6017,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)||inCamp(d.lx,d.ly)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
    else if(q<.6&&d.alt<.8&&d.roost){d.st='roost';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.ldT=0;d.rT=d.rN?0:15+R()*25;d.ra=null}
    else if(q<.6&&d.alt<.8){d.st='forage';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.fT=20+R()*20;d.fpause=1.5;d.fx=null;d.ldT=0}}
-  else if(!T||!day){d.st='takeoff'}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
+  else if(!T||!day||qSafe(T)){d.st='takeoff';d.tgt=null}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
  else if(d.st==='forage'){d.alt=0;talt=0;d.fT-=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
   const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||inCamp(d.x,d.y);
   if(d.fT<=0||scare||dark()>.6||d.hp<s.hp*.5||d.hurt>0){d.st='takeoff';d.rest=0;d.fx=null}
@@ -6029,7 +6035,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   else{if(R()<dt*.08)d.ra=d.ang+(R()-.5)*1.6;if(d.ra!=null)turn(d,d.ra,dt,.8)}
   return}
  else if(d.st==='stalk'){d.alt=0;d.stT+=dt;talt=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
-  if(!T||!day||d.stT>25||underTrees(T.x,T.y)||Math.hypot(T.x-d.x,T.y-d.y)>12||d.hp<s.hp*.5){d.st='takeoff';d.tgt=null}
+  if(!T||!day||qSafe(T)||d.stT>25||underTrees(T.x,T.y)||Math.hypot(T.x-d.x,T.y-d.y)>12||d.hp<s.hp*.5){d.st='takeoff';d.tgt=null}
   else{const ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||1,rch=s.reach+(T===P?P.r:T.r);turn(d,Math.atan2(ay,ax),dt,2.5);
    if(d.eat>0){d.eat-=dt;d.mv=false;if(d.eat<=0){d.st='takeoff';d.tgt=null}}
    else if(q<rch){d.mv=false;if(d.cd<=0&&!(d.bite>0)){d.bite=.45;d.cd=s.cool;d.snapT=.22}}
@@ -6407,7 +6413,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
    if(q<.6&&d.alt<3){d.st='roost';d.alt=0;d.x=d.px;d.y=d.py;d.mv=false;d.rT=d.rN?0:12+R()*25;d.ra=null;return}}}
  if(d.st==='perchgo'){}
  else if(d.st==='dive'){sp=s.spd;tr=4.4;tx=T.x;ty=T.y;talt=dist>1.4?Math.max(7,d.cruise*Math.min(1,(dist-1)/6)):9;d.dt=(d.dt||0)+dt;
-  if((pr?underTrees(T.x,T.y)||nearFire(T.x,T.y,3.2):!pl||nearFire(P.x,P.y,3.2)||underTrees(P.x,P.y))||dist>14||(d.prey&&!pr)||d.dt>9){if(!pr){pteroLeave(d);d.cd=Math.max(d.cd,40+R()*30)}d.st='climb';d.prey=null}
+  if((pr?underTrees(T.x,T.y)||nearFire(T.x,T.y,3.2)||petSafe(T):!pl||nearFire(P.x,P.y,3.2)||underTrees(P.x,P.y))||dist>14||(d.prey&&!pr)||d.dt>9){if(!pr){pteroLeave(d);d.cd=Math.max(d.cd,40+R()*30)}d.st='climb';d.prey=null}
   else if(dist<(pr?.6:.42)&&d.alt<17){if(pr)snatch(d,T);else{hitPlayer(d);pteroLeave(d)}d.st='climb';d.prey=null;d.cd=pr?35+R()*30:80+R()*60;d.flap=2}
   else if(dist<2.4&&d.alt<12&&Math.cos(d.ang)*dx+Math.sin(d.ang)*dy<0){d.st='climb';if(!pr)pteroLeave(d);d.prey=null;d.cd=pr?18+R()*15:45+R()*30;d.flap=2}}
  else if(d.st==='climb'){sp=s.spd*.85;tx=d.x+Math.cos(d.ang)*5;ty=d.y+Math.sin(d.ang)*5;d.flap=Math.max(d.flap,.3);if(d.alt>d.cruise-8)d.st='soar'}
@@ -9194,7 +9200,6 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
     angry or provoked) and green again once that passes. Your tame compys in pale blue */
  const isPl=t=>!!t&&(t===P||PL.includes(t)),angry=d=>d.mad>0||d.prov>0||(d.st==='chase'&&(!d.tgt||isPl(d.tgt))),
   DCOL=d=>(d.sp.carn&&d.k!=='compy')||angry(d)?'#ff3b2f':'#5fd068';/* compys run from you: green, red while their pack is after you for an egg */
- for(const d of dinos)if(d.tame&&!d.dead&&!d.dying)dot(d.x,d.y,3,'#9fd8ff','#10261c');
  for(const d of dinos)if(!d.tame&&!d.dead&&!d.dying&&Math.hypot(d.x-P.x,d.y-P.y)<30&&seenAt(d.x,d.y)&&!(d.k==='raptor'&&inTall(d.x,d.y)))dot(d.x,d.y,d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'||d.apex?4:3,DCOL(d),'#10261c');
  if(props)for(const rp of RAFTS)dot(rp.x,rp.y,4,'#d0a060','#10261c');
  /* where your things are: an X */
@@ -9207,12 +9212,24 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
   if(p.nm){const fs=Math.round(13*F);g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
    const tx=Math.round(X+5*u),ty=Math.round(Y-2*u);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(p.nm,tx,ty);g.fillStyle='#f3e6c8';g.fillText(p.nm,tx,ty)}}
  lmMap(g,at,F);
- if(state==='title')return;const[X,Y]=at(P.x,P.y);
+ if(state==='title')return;petMarks(g,at,F);const[X,Y]=at(P.x,P.y);
 
  netMapMarks(g,at,F);
  /* the player: an arrow pointing the way they face */
  g.save();g.translate(Math.round(X),Math.round(Y));g.rotate(P.ang);g.scale(F*.85,F*.85);g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-4,0);g.lineTo(-8,8);g.closePath();
  g.lineJoin='miter';g.lineWidth=4;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#ffffff';g.fill();g.restore()}
+/* your compys on the map: a little compy each, with its name. The name is left
+   off when it's right beside you, and moves down a line rather than sit on another's */
+const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###...','...#.#...','..##.##..'];
+function petMarks(g,at,F){const L=tames();if(!L.length)return;
+ const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
+ for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
+  for(const[c,m]of[['#10261c',u],['#9fd8ff',0]]){g.fillStyle=c;PETPX.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
+  if(!d.nm||Math.hypot(d.x-P.x,d.y-P.y)<8)continue;
+  g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
+  const tx=x0+11*u,w=g.measureText(d.nm).width;let ty=Math.round(Y);
+  while(used.some(q=>Math.abs(q[1]-ty)<fs&&tx<q[0]+q[2]&&q[0]<tx+w))ty+=fs+2;used.push([tx,ty,w]);
+  g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(d.nm,tx,ty);g.fillStyle='#dff2ff';g.fillText(d.nm,tx,ty)}}
 const bmx=$('bigmap').getContext('2d');
 /* map view: zoom 1 (whole map) to 8 (times WSC on bigger worlds); the view centre is clamped so the map always fills it */
 const MZ={z:WSC,cx:N/2,cy:N/2,ptr:new Map(),moved:0,pd:0,mx:0,my:0};
@@ -10904,10 +10921,11 @@ function muStart(k,lvl,fin,fout){if(!MP.length)return;const i=muCur<0?0:1-muCur,
  if(!p.e.src.endsWith('/'+k+'.mp4'))p.e.src=muUrl(k);try{p.e.currentTime=0}catch(x){}p.e.play().catch(()=>{})}
 function muStop(t){const p=MP[muCur];if(p&&p.k&&p.tv>0){p.tv=0;p.rate=1/t}}
 /* a fight: called when you're hit, or hit something */
-function muHit(d){if(!d||!d.sp||d.sp.hp<10)return;MUC.t=now;if(MUBIG[d.k])MUC.big=now}
+function muHit(d){if(!d||d.tame||!d.sp||d.sp.hp<10)return;MUC.t=now;if(MUBIG[d.k])MUC.big=now}
 /* what's around you now: watched (w), chased (c, cb: by a big one) */
 function muThreat(){let w=0,c=0,cb=0;const nt=dark()>.5?1.4:1;
- for(const d of dinos){if(!live(d)||d.baby||d.dying)continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>34)continue;
+ /* Following pets use chase to catch up. */
+ for(const d of dinos){if(!live(d)||d.tame||d.baby)continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>34)continue;
   if((d.st==='chase'&&d.sp.hp>=10&&q<30)||(d.st==='charge'&&q<16&&(d.bw||(d.ram&&d.ram.tg===P)))){c=1;if(MUBIG[d.k])cb=1}
   else if(PCHASE[d.k]&&(d.st==='stalk'&&d.tgt===P||!d.sp.fly&&q<(d.sp.aggro||8)*nt*1.8))w=1}
  return{w,c,cb}}
@@ -13302,7 +13320,7 @@ const BION={1:'beaches',2:'plains',3:'jungle',4:'swamps',5:'pine forest',6:'badl
 const JRG=[['cre','Creatures'],['plant','Plants'],['food','Food'],['mat','Materials'],['tool','Tools'],['gear','Gear'],['build','Builds'],['land','Places'],['story','Story']];
 const JRE=[];
 /* creatures: k, name, words; danger/strength/where/gives come from the game's own numbers */
-[['compy','Compsognathus','A tiny dinosaur, about the size of a chicken. Compys live in groups and eat leftover meat and eggs. They run away from you. Hatch a compy egg in a nest box to get a pet compy!'],
+[['compy','Compsognathus','A tiny dinosaur, about the size of a chicken. Compys live in groups and eat leftover meat and eggs. They run away from you. Hatch a compy egg in a nest box to get a pet compy! You can find your pets on the map.'],
  ['raptor','Raptor','A fast hunter that lives in a pack. If one chases you, the others come too.'],
  ['imperobator','Imperobator','A raptor that lives in the snow. It hunts in packs.'],
  ['terrorbird','Terror bird',"A tall bird that can't fly. It has a big hooked beak and runs very fast."],
@@ -13410,15 +13428,15 @@ const JRE=[];
 const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
- quetz:'Leaves you alone unless you attack it',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
+ quetz:'Hunts you in the open when hungry. Hide under trees!',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
 /* the story (31): the ten painted stones, as you read them */
 /* (dg276) the tribe's own words: they painted each stone where it happened, as they went. nx: what the back shows (the
    hint to the next), the words shown when the stone is turned (dg279) */
 const STORY=[['Storm','A storm broke our boat on these rocks. The waves carried us onto this beach.','Giant Bones','Giant bones, with a stone beside them.','by the bones of a giant beast'],
- ['Giants','Huge beasts walked this land. We hid behind old bones so they would not see us.','Smoking Water','Warm water that smokes.','by the hot spring'],
+ ['The Giant','We found the bones of a beast bigger than any other. We wondered what could kill something so big.','Smoking Water','Warm water that smokes.','by the hot spring'],
  ['Warm Water','We found water that smokes and is warm. We stood around it to get warm.','Tall Rock','A tall rock that touches the sky.','at the lookout spire'],
  ['Lookout','One of us climbed this tall rock. From the top we saw the whole land and other islands.','Nesting Rocks','Rocks where flying beasts nest.','at the rookery'],
- ['Taken','A giant flying beast grabbed one of us and flew off to its nest.','Black Pool','A black sticky pool.','by the tar pit'],
+ ['Stolen Eggs','We took eggs from the nests. The flying beasts chased us until we hid under the trees.','Black Pool','A black sticky pool.','by the tar pit'],
  ['Sticky Tar','Beasts that walk into this black pool get stuck. We dipped sticks in the tar. The tar keeps water out.','Frozen Tusks','Giant tusks in the snow.','on the frozen island'],
  ['Long Winter','Winter came. We walked across the frozen island in a long line.','Burning Mountain','A mountain of fire.','by the volcano'],
  ['Fire Mountain','The mountain woke up with fire and smoke. Our homes burned, and we ran.','Biggest Tree','The biggest tree of all.','by the great tree on the green island'],
@@ -13704,19 +13722,25 @@ const JPIC=(()=>{const T={};
   p([[56,86],[64,64],[70,74],[77,58],[86,86]]);p([[14,62],[42,72],[40,78],[17,69]]);p([[48,70],[58,50],[63,53],[54,73]]);
   for(const[x,y]of[[30,86],[44,90]]){e(x,y,2.8,3);l([[x,y-3],[x+3,y-9]],2)}wave(k,80,4,52);wave(k,94);wave(k,104,4,96,2.4,1.8);
   ground(k,126);lie(k,50,124,1.7)});
- /* 2. the bone field: huge beasts walk by; the people hide behind the old bones */
- SP('st_1',(k,put)=>{const{l,e}=k;put('rex',52,32,.62);put('bronto',30,64,.38,1);
-  for(let x=18;x<=82;x+=9)l([[x,92],[x+4,108],[x+1,122]],3);l([[12,92],[90,90]],3.2);e(92,88,6,4);
-  sit(k,38,124,.95,-1);sit(k,60,124,.95);ground(k,127)});
+ /* 2. the bone field: the people, tiny, look up at the bones of a giant long-neck and wonder what killed it */
+ SP('st_1',(k)=>{const{l,e,t}=k;l([[4,96],[10,78],[20,62],[32,53],[44,51],[55,54],[65,49],[74,39],[81,27],[87,16]],4);e(89,14,4.8,3.6);t(90,14,98,18,3.2,2);
+  for(const[x,y,b,h]of[[14,71,3,98],[23,59,5,102],[33,53,6,104],[43,51,6,103],[53,53,5,99]])l([[x,y],[x+b,y+(h-y)*.5],[x-b*.3,h]],3);
+  fig(k,14,130,.66,'pt');fig(k,32,130,.66,'up');fig(k,50,130,.66,'pt');fig(k,72,130,.66,'up');fig(k,86,130,.52,'dn');ground(k,132)});
  /* 3. the hot spring: warm water that smokes, and the people standing round it (dg279) */
  SP('st_2',(k)=>{const{e,l}=k;e(50,82,25,8);for(const x of[36,50,64])l([[x,74],[x-5,60],[x+3,46],[x-3,32],[x+2,20]],3);
   for(const[x,y,a]of[[10,92,'out'],[90,92,'out'],[24,130,'dn'],[50,132,'up'],[76,130,'dn']])fig(k,x,y,.95,a);ground(k,134)});
  /* 4. the lookout spire: one climbs to the top and sees the land and the other islands */
  SP('st_3',(k)=>{const{e,l,p,t}=k;t(52,128,52,40,22,8);p([[41,128],[52,44],[63,128]]);fig(k,52,38,.9,'pt');
   e(16,92,12,5);e(84,86,14,6);e(86,106,9,4);wave(k,100,4,36,2,1.8);wave(k,114,66,96,2,1.8);for(const[x,y]of[[16,20],[84,18]])e(x,y,5,5);ground(k,130)});
- /* 5. the rookery: a great pterosaur carries one of them off, the others reach up */
- SP('st_4',(k,put)=>{const{l}=k;put('ptero',50,30,.78);fig(k,52,78,.75,'up');/* its legs reach down and grip the raised hands (dg284) */l([[48,36],[45,44],[46,52]],2.4);l([[54,36],[58,44],[57,52]],2.4);l([[44,52],[48,53]],1.6);l([[55,53],[59,52]],1.6);
-  fig(k,26,122,1,'up');fig(k,74,122,1,'up');fig(k,50,126,.8,'up');ground(k,128)});
+ /* 5. the rookery: they took eggs from a nest, and run for the trees with a flying beast right over them */
+ const thief=({e,t,l},x,y,z=1)=>{e(x+2.5*z,y-28*z,3.3*z,3.5*z);t(x+1.5*z,y-24*z,x-1*z,y-12.5*z,3.8*z,3.1*z);l([[x-1*z,y-12*z],[x+6*z,y-8*z],[x+5*z,y]],2.5*z);l([[x-1*z,y-12*z],[x-5*z,y-6*z],[x-11*z,y-5*z]],2.5*z);
+  l([[x+1.5*z,y-22*z],[x+5*z,y-16.5*z],[x+9*z,y-17*z]],2.1*z);e(x+12*z,y-19*z,3.6*z,4.6*z)};
+ /* a nest: a heap of sticks, their ends poking out every way (a smooth bowl looked like one of the boats) */
+ const nest=({e,l,cut},x,y,z=1)=>{e(x,y,17*z,6*z);for(const[a,b,c,d]of[[-22,-6,12,5],[-24,1,20,-3],[-19,7,15,-4],[22,-7,-12,5],[24,2,-16,-2],[18,8,-10,0],[-9,9,6,-2],[9,10,-3,1]])l([[x+a*z,y+b*z],[x+c*z,y+d*z]],2*z);
+  cut(()=>{l([[x-13*z,y-2*z],[x+2*z,y+2*z]],1.1*z);l([[x+13*z,y-2*z],[x+1*z,y+4*z]],1.1*z)})};
+ SP('st_4',(k,put)=>{const{e,t}=k;put('ptero',50,27,.68);
+  for(const[x,y]of[[13,68],[25,64],[37,68]])e(x,y,5,6.6);nest(k,25,80,1.12);
+  t(84,130,84,96,4.4,3.6);e(84,78,14,11);e(75,87,9,8);e(92,87,7,8);ground(k,131,2);thief(k,18,129,1.05);thief(k,49,129,1.05)});
  /* 6. the tar pit: a beast caught in the tar (a three-horned one: they live round the tar pits), and sticks dipped at its edge */
  SP('st_5',(k,put)=>{const{e,l}=k;put('trike',50,60,.58);e(50,88,40,10);/* the beast stuck, and sticks dipped at the edge (dg286: no boat) */
   for(const[x,s]of[[12,1],[88,-1]]){fig(k,x,126,.95,'out');l([[x+s*9,104],[x+s*24,90]],2.4)}ground(k,128)});

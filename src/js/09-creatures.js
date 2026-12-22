@@ -78,6 +78,10 @@ function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,
  dinos.push(e);return e}
 /* its home: the nest box it hatched in (or was last sent to) */
 function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
+/* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box. Ground hunters don't care */
+const PET_SAFE=5;
+function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
+ return!!box&&near(box)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
 function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);
  const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
@@ -771,7 +775,7 @@ function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.
 /* ---------- pterodactyls: snatch compys out in the open, circle down over carcasses ---------- */
 function thinkFly(d,dist,pl){if(d.st!=='soar'&&d.st!=='circ')return;
  if(d.hun<HUNGRY){if(d.st==='circ'){d.st='soar';d.cc=null}return}
- if(d.cd<=0&&dark()<.45&&R()<.5){let b=null,bd=9;for(const o of dinos)if(o.k==='compy'&&live(o)){const q=near2(o,d);if(q<bd&&canopyAt(o.x,o.y,3)<=0&&!nearFire(o.x,o.y,3)){bd=q;b=o}}
+ if(d.cd<=0&&dark()<.45&&R()<.5){let b=null,bd=9;for(const o of dinos)if(o.k==='compy'&&live(o)){const q=near2(o,d);if(q<bd&&canopyAt(o.x,o.y,3)<=0&&!nearFire(o.x,o.y,3)&&!petSafe(o)){bd=q;b=o}}
   if(b&&!(pl&&dist<bd)){d.st='dive';d.dt=0;d.prey=b;if(state==='play'&&dist<14&&vox(d,'T',20)<0)sfx('screech');return}}
  let bc=null,bd=30;for(const c of carcs){if(c.meat<=.05||c.fade)continue;const q=Math.hypot(c.x-d.cx,c.y-d.cy);if(q<bd){bd=q;bc=c}}
  if(bc){if(d.cc!==bc){d.cc=bc;d.crr=d.cr}d.st='circ'}else if(d.st==='circ')d.st='soar'}
@@ -783,6 +787,8 @@ function pteroLeave(d){const a=Math.atan2(d.y-P.y,d.x-P.x)+(R()-.5)*1.2,L=18+R()
    It gives up and takes off if the prey gets under trees or away, after eating, at dusk, or when badly hurt.
    Between hunts it also comes down every so often to forage: it lands on clear open ground away from you and strides
    about pecking at the ground, then takes off again after a while, or straight away if you or a big predator come close */
+/* a compy it leaves alone: a guarded pet, or any compy by a lit fire (as pterodactyls do). Fires don't hide you from it */
+const qSafe=o=>o!==P&&(petSafe(o)||!!nearFire(o.x,o.y,3.2));
 function qOpen(x,y){return walk(x,y)&&canStand(x,y,1)&&canopyAt(x,y,3.6)<=0}
 /* flyers don't fly about at night: they come down to roost, up on the top of a high (level 2) cliff where there's
    one near, otherwise on open ground away from you; by day they sometimes stop on a high cliff top for a while too.
@@ -838,7 +844,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
    if(q<10||d.fmT<=0){const sd=R()<.5?-1:1;d.fm='th';d.fmT=10+R()*12;d.thU=0;d.cr=8+R()*6;d.cw=sd*(.2+R()*.08);
     d.cx=d.x-Math.sin(d.ang)*d.cr*sd;d.cy=d.y+Math.cos(d.ang)*d.cr*sd;d.ca=Math.atan2(d.y-d.cy,d.x-d.cx)}}
   if(day&&d.cd<=0&&d.hun>.45&&R()<dt*.12){let best=null,bd=28;
-   for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
+   for(const o of dinos)if(o.k==='compy'&&live(o)&&qOpen(o.x,o.y)&&!qSafe(o)){const q=Math.hypot(o.x-d.x,o.y-d.y);if(q<bd){bd=q;best=o}}
    if(pl&&!WPEACE()&&land(P.x,P.y)&&qOpen(P.x,P.y)){const q=Math.hypot(P.x-d.x,P.y-d.y);if(q<28*WAW()&&(!best||R()<.35||d.apex)){best=P;bd=q}}
    if(best){for(let t=0;t<10;t++){const a=Math.atan2(d.y-best.y,d.x-best.x)+(R()-.5)*1.2,r=4.5+R()*1.5,lx=best.x+Math.cos(a)*r,ly=best.y+Math.sin(a)*r;if(qOpen(lx,ly)){d.tgt=best;d.lx=lx;d.ly=ly;d.st='descend';break}}}
    if(d.st!=='descend')d.cd=8}
@@ -861,7 +867,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   if(d.rest){if((pl&&Math.hypot(P.x-d.lx,P.y-d.ly)<6)||bigNear({x:d.lx,y:d.ly},3.5)||inCamp(d.lx,d.ly)){d.st='takeoff';d.rest=0;d.roost=0;d.px=null}
    else if(q<.6&&d.alt<.8&&d.roost){d.st='roost';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.ldT=0;d.rT=d.rN?0:15+R()*25;d.ra=null}
    else if(q<.6&&d.alt<.8){d.st='forage';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.fT=20+R()*20;d.fpause=1.5;d.fx=null;d.ldT=0}}
-  else if(!T||!day){d.st='takeoff'}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
+  else if(!T||!day||qSafe(T)){d.st='takeoff';d.tgt=null}else if(q<.6&&d.alt<.8){d.st='stalk';d.alt=0;d.qlift=37;d.x=d.lx;d.y=d.ly;d.stT=0;d.ldT=0}}
  else if(d.st==='forage'){d.alt=0;talt=0;d.fT-=dt;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
   const scare=(pl&&Math.hypot(P.x-d.x,P.y-d.y)<(P.run?6.5:4.5))||bigNear(d,3)||inCamp(d.x,d.y);
   if(d.fT<=0||scare||dark()>.6||d.hp<s.hp*.5||d.hurt>0){d.st='takeoff';d.rest=0;d.fx=null}
@@ -879,7 +885,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   else{if(R()<dt*.08)d.ra=d.ang+(R()-.5)*1.6;if(d.ra!=null)turn(d,d.ra,dt,.8)}
   return}
  else if(d.st==='stalk'){d.alt=0;d.stT+=dt;talt=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
-  if(!T||!day||d.stT>25||underTrees(T.x,T.y)||Math.hypot(T.x-d.x,T.y-d.y)>12||d.hp<s.hp*.5){d.st='takeoff';d.tgt=null}
+  if(!T||!day||qSafe(T)||d.stT>25||underTrees(T.x,T.y)||Math.hypot(T.x-d.x,T.y-d.y)>12||d.hp<s.hp*.5){d.st='takeoff';d.tgt=null}
   else{const ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||1,rch=s.reach+(T===P?P.r:T.r);turn(d,Math.atan2(ay,ax),dt,2.5);
    if(d.eat>0){d.eat-=dt;d.mv=false;if(d.eat<=0){d.st='takeoff';d.tgt=null}}
    else if(q<rch){d.mv=false;if(d.cd<=0&&!(d.bite>0)){d.bite=.45;d.cd=s.cool;d.snapT=.22}}

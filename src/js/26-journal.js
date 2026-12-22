@@ -7,7 +7,7 @@ const BION={1:'beaches',2:'plains',3:'jungle',4:'swamps',5:'pine forest',6:'badl
 const JRG=[['cre','Creatures'],['plant','Plants'],['food','Food'],['mat','Materials'],['tool','Tools'],['gear','Gear'],['build','Builds'],['land','Places'],['story','Story']];
 const JRE=[];
 /* creatures: k, name, words; danger/strength/where/gives come from the game's own numbers */
-[['compy','Compsognathus','A tiny dinosaur, about the size of a chicken. Compys live in groups and eat leftover meat and eggs. They run away from you. Hatch a compy egg in a nest box to get a pet compy!'],
+[['compy','Compsognathus','A tiny dinosaur, about the size of a chicken. Compys live in groups and eat leftover meat and eggs. They run away from you. Hatch a compy egg in a nest box to get a pet compy! You can find your pets on the map.'],
  ['raptor','Raptor','A fast hunter that lives in a pack. If one chases you, the others come too.'],
  ['imperobator','Imperobator','A raptor that lives in the snow. It hunts in packs.'],
  ['terrorbird','Terror bird',"A tall bird that can't fly. It has a big hooked beak and runs very fast."],
@@ -115,15 +115,15 @@ const JRE=[];
 const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
- quetz:'Leaves you alone unless you attack it',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
+ quetz:'Hunts you in the open when hungry. Hide under trees!',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
 /* the story (31): the ten painted stones, as you read them */
 /* (dg276) the tribe's own words: they painted each stone where it happened, as they went. nx: what the back shows (the
    hint to the next), the words shown when the stone is turned (dg279) */
 const STORY=[['Storm','A storm broke our boat on these rocks. The waves carried us onto this beach.','Giant Bones','Giant bones, with a stone beside them.','by the bones of a giant beast'],
- ['Giants','Huge beasts walked this land. We hid behind old bones so they would not see us.','Smoking Water','Warm water that smokes.','by the hot spring'],
+ ['The Giant','We found the bones of a beast bigger than any other. We wondered what could kill something so big.','Smoking Water','Warm water that smokes.','by the hot spring'],
  ['Warm Water','We found water that smokes and is warm. We stood around it to get warm.','Tall Rock','A tall rock that touches the sky.','at the lookout spire'],
  ['Lookout','One of us climbed this tall rock. From the top we saw the whole land and other islands.','Nesting Rocks','Rocks where flying beasts nest.','at the rookery'],
- ['Taken','A giant flying beast grabbed one of us and flew off to its nest.','Black Pool','A black sticky pool.','by the tar pit'],
+ ['Stolen Eggs','We took eggs from the nests. The flying beasts chased us until we hid under the trees.','Black Pool','A black sticky pool.','by the tar pit'],
  ['Sticky Tar','Beasts that walk into this black pool get stuck. We dipped sticks in the tar. The tar keeps water out.','Frozen Tusks','Giant tusks in the snow.','on the frozen island'],
  ['Long Winter','Winter came. We walked across the frozen island in a long line.','Burning Mountain','A mountain of fire.','by the volcano'],
  ['Fire Mountain','The mountain woke up with fire and smoke. Our homes burned, and we ran.','Biggest Tree','The biggest tree of all.','by the great tree on the green island'],
@@ -409,19 +409,25 @@ const JPIC=(()=>{const T={};
   p([[56,86],[64,64],[70,74],[77,58],[86,86]]);p([[14,62],[42,72],[40,78],[17,69]]);p([[48,70],[58,50],[63,53],[54,73]]);
   for(const[x,y]of[[30,86],[44,90]]){e(x,y,2.8,3);l([[x,y-3],[x+3,y-9]],2)}wave(k,80,4,52);wave(k,94);wave(k,104,4,96,2.4,1.8);
   ground(k,126);lie(k,50,124,1.7)});
- /* 2. the bone field: huge beasts walk by; the people hide behind the old bones */
- SP('st_1',(k,put)=>{const{l,e}=k;put('rex',52,32,.62);put('bronto',30,64,.38,1);
-  for(let x=18;x<=82;x+=9)l([[x,92],[x+4,108],[x+1,122]],3);l([[12,92],[90,90]],3.2);e(92,88,6,4);
-  sit(k,38,124,.95,-1);sit(k,60,124,.95);ground(k,127)});
+ /* 2. the bone field: the people, tiny, look up at the bones of a giant long-neck and wonder what killed it */
+ SP('st_1',(k)=>{const{l,e,t}=k;l([[4,96],[10,78],[20,62],[32,53],[44,51],[55,54],[65,49],[74,39],[81,27],[87,16]],4);e(89,14,4.8,3.6);t(90,14,98,18,3.2,2);
+  for(const[x,y,b,h]of[[14,71,3,98],[23,59,5,102],[33,53,6,104],[43,51,6,103],[53,53,5,99]])l([[x,y],[x+b,y+(h-y)*.5],[x-b*.3,h]],3);
+  fig(k,14,130,.66,'pt');fig(k,32,130,.66,'up');fig(k,50,130,.66,'pt');fig(k,72,130,.66,'up');fig(k,86,130,.52,'dn');ground(k,132)});
  /* 3. the hot spring: warm water that smokes, and the people standing round it (dg279) */
  SP('st_2',(k)=>{const{e,l}=k;e(50,82,25,8);for(const x of[36,50,64])l([[x,74],[x-5,60],[x+3,46],[x-3,32],[x+2,20]],3);
   for(const[x,y,a]of[[10,92,'out'],[90,92,'out'],[24,130,'dn'],[50,132,'up'],[76,130,'dn']])fig(k,x,y,.95,a);ground(k,134)});
  /* 4. the lookout spire: one climbs to the top and sees the land and the other islands */
  SP('st_3',(k)=>{const{e,l,p,t}=k;t(52,128,52,40,22,8);p([[41,128],[52,44],[63,128]]);fig(k,52,38,.9,'pt');
   e(16,92,12,5);e(84,86,14,6);e(86,106,9,4);wave(k,100,4,36,2,1.8);wave(k,114,66,96,2,1.8);for(const[x,y]of[[16,20],[84,18]])e(x,y,5,5);ground(k,130)});
- /* 5. the rookery: a great pterosaur carries one of them off, the others reach up */
- SP('st_4',(k,put)=>{const{l}=k;put('ptero',50,30,.78);fig(k,52,78,.75,'up');/* its legs reach down and grip the raised hands (dg284) */l([[48,36],[45,44],[46,52]],2.4);l([[54,36],[58,44],[57,52]],2.4);l([[44,52],[48,53]],1.6);l([[55,53],[59,52]],1.6);
-  fig(k,26,122,1,'up');fig(k,74,122,1,'up');fig(k,50,126,.8,'up');ground(k,128)});
+ /* 5. the rookery: they took eggs from a nest, and run for the trees with a flying beast right over them */
+ const thief=({e,t,l},x,y,z=1)=>{e(x+2.5*z,y-28*z,3.3*z,3.5*z);t(x+1.5*z,y-24*z,x-1*z,y-12.5*z,3.8*z,3.1*z);l([[x-1*z,y-12*z],[x+6*z,y-8*z],[x+5*z,y]],2.5*z);l([[x-1*z,y-12*z],[x-5*z,y-6*z],[x-11*z,y-5*z]],2.5*z);
+  l([[x+1.5*z,y-22*z],[x+5*z,y-16.5*z],[x+9*z,y-17*z]],2.1*z);e(x+12*z,y-19*z,3.6*z,4.6*z)};
+ /* a nest: a heap of sticks, their ends poking out every way (a smooth bowl looked like one of the boats) */
+ const nest=({e,l,cut},x,y,z=1)=>{e(x,y,17*z,6*z);for(const[a,b,c,d]of[[-22,-6,12,5],[-24,1,20,-3],[-19,7,15,-4],[22,-7,-12,5],[24,2,-16,-2],[18,8,-10,0],[-9,9,6,-2],[9,10,-3,1]])l([[x+a*z,y+b*z],[x+c*z,y+d*z]],2*z);
+  cut(()=>{l([[x-13*z,y-2*z],[x+2*z,y+2*z]],1.1*z);l([[x+13*z,y-2*z],[x+1*z,y+4*z]],1.1*z)})};
+ SP('st_4',(k,put)=>{const{e,t}=k;put('ptero',50,27,.68);
+  for(const[x,y]of[[13,68],[25,64],[37,68]])e(x,y,5,6.6);nest(k,25,80,1.12);
+  t(84,130,84,96,4.4,3.6);e(84,78,14,11);e(75,87,9,8);e(92,87,7,8);ground(k,131,2);thief(k,18,129,1.05);thief(k,49,129,1.05)});
  /* 6. the tar pit: a beast caught in the tar (a three-horned one: they live round the tar pits), and sticks dipped at its edge */
  SP('st_5',(k,put)=>{const{e,l}=k;put('trike',50,60,.58);e(50,88,40,10);/* the beast stuck, and sticks dipped at the edge (dg286: no boat) */
   for(const[x,s]of[[12,1],[88,-1]]){fig(k,x,126,.95,'out');l([[x+s*9,104],[x+s*24,90]],2.4)}ground(k,128)});

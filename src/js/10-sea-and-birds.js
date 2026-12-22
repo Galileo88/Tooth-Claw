@@ -332,7 +332,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
    if(q<.6&&d.alt<3){d.st='roost';d.alt=0;d.x=d.px;d.y=d.py;d.mv=false;d.rT=d.rN?0:12+R()*25;d.ra=null;return}}}
  if(d.st==='perchgo'){}
  else if(d.st==='dive'){sp=s.spd;tr=4.4;tx=T.x;ty=T.y;talt=dist>1.4?Math.max(7,d.cruise*Math.min(1,(dist-1)/6)):9;d.dt=(d.dt||0)+dt;
-  if((pr?underTrees(T.x,T.y)||nearFire(T.x,T.y,3.2):!pl||nearFire(P.x,P.y,3.2)||underTrees(P.x,P.y))||dist>14||(d.prey&&!pr)||d.dt>9){if(!pr){pteroLeave(d);d.cd=Math.max(d.cd,40+R()*30)}d.st='climb';d.prey=null}
+  if((pr?underTrees(T.x,T.y)||nearFire(T.x,T.y,3.2)||petSafe(T):!pl||nearFire(P.x,P.y,3.2)||underTrees(P.x,P.y))||dist>14||(d.prey&&!pr)||d.dt>9){if(!pr){pteroLeave(d);d.cd=Math.max(d.cd,40+R()*30)}d.st='climb';d.prey=null}
   else if(dist<(pr?.6:.42)&&d.alt<17){if(pr)snatch(d,T);else{hitPlayer(d);pteroLeave(d)}d.st='climb';d.prey=null;d.cd=pr?35+R()*30:80+R()*60;d.flap=2}
   else if(dist<2.4&&d.alt<12&&Math.cos(d.ang)*dx+Math.sin(d.ang)*dy<0){d.st='climb';if(!pr)pteroLeave(d);d.prey=null;d.cd=pr?18+R()*15:45+R()*30;d.flap=2}}
  else if(d.st==='climb'){sp=s.spd*.85;tx=d.x+Math.cos(d.ang)*5;ty=d.y+Math.sin(d.ang)*5;d.flap=Math.max(d.flap,.3);if(d.alt>d.cruise-8)d.st='soar'}

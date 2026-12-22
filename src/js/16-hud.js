@@ -177,7 +177,6 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
     angry or provoked) and green again once that passes. Your tame compys in pale blue */
  const isPl=t=>!!t&&(t===P||PL.includes(t)),angry=d=>d.mad>0||d.prov>0||(d.st==='chase'&&(!d.tgt||isPl(d.tgt))),
   DCOL=d=>(d.sp.carn&&d.k!=='compy')||angry(d)?'#ff3b2f':'#5fd068';/* compys run from you: green, red while their pack is after you for an egg */
- for(const d of dinos)if(d.tame&&!d.dead&&!d.dying)dot(d.x,d.y,3,'#9fd8ff','#10261c');
  for(const d of dinos)if(!d.tame&&!d.dead&&!d.dying&&Math.hypot(d.x-P.x,d.y-P.y)<30&&seenAt(d.x,d.y)&&!(d.k==='raptor'&&inTall(d.x,d.y)))dot(d.x,d.y,d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'||d.apex?4:3,DCOL(d),'#10261c');
  if(props)for(const rp of RAFTS)dot(rp.x,rp.y,4,'#d0a060','#10261c');
  /* where your things are: an X */
@@ -190,12 +189,24 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
   if(p.nm){const fs=Math.round(13*F);g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
    const tx=Math.round(X+5*u),ty=Math.round(Y-2*u);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(p.nm,tx,ty);g.fillStyle='#f3e6c8';g.fillText(p.nm,tx,ty)}}
  lmMap(g,at,F);
- if(state==='title')return;const[X,Y]=at(P.x,P.y);
+ if(state==='title')return;petMarks(g,at,F);const[X,Y]=at(P.x,P.y);
 
  netMapMarks(g,at,F);
  /* the player: an arrow pointing the way they face */
  g.save();g.translate(Math.round(X),Math.round(Y));g.rotate(P.ang);g.scale(F*.85,F*.85);g.beginPath();g.moveTo(12,0);g.lineTo(-8,-8);g.lineTo(-4,0);g.lineTo(-8,8);g.closePath();
  g.lineJoin='miter';g.lineWidth=4;g.strokeStyle='#10261c';g.stroke();g.fillStyle='#ffffff';g.fill();g.restore()}
+/* your compys on the map: a little compy each, with its name. The name is left
+   off when it's right beside you, and moves down a line rather than sit on another's */
+const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###...','...#.#...','..##.##..'];
+function petMarks(g,at,F){const L=tames();if(!L.length)return;
+ const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
+ for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
+  for(const[c,m]of[['#10261c',u],['#9fd8ff',0]]){g.fillStyle=c;PETPX.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
+  if(!d.nm||Math.hypot(d.x-P.x,d.y-P.y)<8)continue;
+  g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
+  const tx=x0+11*u,w=g.measureText(d.nm).width;let ty=Math.round(Y);
+  while(used.some(q=>Math.abs(q[1]-ty)<fs&&tx<q[0]+q[2]&&q[0]<tx+w))ty+=fs+2;used.push([tx,ty,w]);
+  g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(d.nm,tx,ty);g.fillStyle='#dff2ff';g.fillText(d.nm,tx,ty)}}
 const bmx=$('bigmap').getContext('2d');
 /* map view: zoom 1 (whole map) to 8 (times WSC on bigger worlds); the view centre is clamped so the map always fills it */
 const MZ={z:WSC,cx:N/2,cy:N/2,ptr:new Map(),moved:0,pd:0,mx:0,my:0};
