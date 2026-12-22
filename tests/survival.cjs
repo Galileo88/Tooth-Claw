@@ -52,35 +52,41 @@ require('./game-fixture.cjs')(`
  P.inv.broth=1;eatItem('broth');assert.equal(P.fullness,100);assert.equal(P.hydration,80);
  P.warmT=0;P.hp=100;P.hydration=0;survivalTick(1,2,false);assert.ok(P.hp<100);
  P=mkP();WX.kind='clear';fires=[];LEANS.length=0;
- P.hp=20;P.fullness=P.hydration=10;P.inv.berry=1;eatItem('berry');
- assert.deepEqual([P.hp,P.fullness,P.hydration],[20,15,13]);
- for(const k of Object.keys(FOODS)){
-  P.inv[k]=1;eatItem(k);assert.equal(P.hp,20,k);
-  assert.ok(!foodBenefits(k).join().includes('health'),k)}
- P.inv.heal=1;startEat('heal');for(let i=0;i<30;i++)eatTick(.05);assert.equal(P.hp,70);
- P=mkP();P.hp=40;
- for(const [n,rate] of [[100,1],[75,1],[74,.5],[50,.5],[49,.25],[25,.25],[24,0],[0,0]]){
-  P.fullness=n;P.hydration=100;assert.equal(recoveryFraction(),rate);
-  P.fullness=100;P.hydration=n;assert.equal(recoveryFraction(),rate)}
- P.hydration=100;hurtP(5,'burn');recoverHealth(10);assert.equal(P.hp,35);
- recoverHealth(20);assert.equal(P.hp,36);
- P.sit=1;recoverHealth(20);assert.equal(P.hp,38);
- fires.push({x:P.x,y:P.y,fuel:10});recoverHealth(20);assert.equal(P.hp,41);
- P.inv.meat=1;eatItem('meat');assert.equal(P.mealHours,2);
- recoverHealth(20);assert.equal(P.hp,45.5);
- P.inv.broth=1;eatItem('broth');assert.equal(P.mealHours,4);
- recoverHealth(20);assert.equal(P.hp,51.5);
- const remaining=P.mealHours;P.inv.cegg=1;eatItem('cegg');
- assert.equal(P.mealRate,2);assert.equal(P.mealHours,remaining);
- hurtP(1,'burn');const mealSave=JSON.parse(JSON.stringify(svMake()));
- P=mkP();svApply(mealSave);
- assert.equal(P.regenDelay,10);assert.equal(P.mealRate,2);assert.ok(Math.abs(P.mealHours-remaining)<.001);
- assert.equal(netGuestSave({sv:netMe()}).P.mealRate,2);
- P.hp=20;P.fullness=60;P.hydration=100;survivalSleep(CYCLE*.25);
- assert.equal(P.hp,60);assert.equal(P.mealRate,1);assert.equal(P.regenDelay,0);
- P.hydration=20;survivalSleep(20);assert.equal(P.hp,60);
- wsTake({...WDEF(),needs:0});P.inv.berry=1;eatItem('berry');assert.equal(P.hp,65);
- P.inv.meat=1;eatItem('meat');assert.equal(P.hp,97);
+ // Food gives its health over a few seconds, at any level of hunger or thirst.
+ const heal=s=>{for(let i=0;i<Math.round(s*20);i++)recoverHealth(.05)},near=(a,b)=>assert.ok(Math.abs(a-b)<.01,a+' is not '+b);
+ for(const needs of [1,0]){
+  wsTake({...WDEF(),needs});P=mkP();P.hp=20;P.fullness=P.hydration=10;P.regenDelay=1e9;P.inv.berry=1;texts=[];eatItem('berry');
+  assert.deepEqual([P.hp,P.fullness,P.hydration],needs?[20,15,13]:[20,10,10]);
+  assert.ok(texts.some(t=>t.txt==='+5 health'));heal(3);near(P.hp,25);
+  P.inv.meat=2;eatItem('meat');heal(1);near(P.hp,29);heal(7);near(P.hp,57);
+  // A second meal adds on, and being hurt doesn't stop either of them.
+  P.hp=20;P.inv.meat=2;eatItem('meat');eatItem('meat');heal(8);near(P.hp,52);hurtP(10,'burn');heal(8);near(P.hp,74);
+  // Never more than you're missing, so nothing is saved up at full health.
+  P.hp=95;P.inv.meat=1;texts=[];eatItem('meat');assert.ok(texts.some(t=>t.txt==='+5 health'));heal(8);near(P.hp,100);near(P.mealHeal,0);
+  P.inv.meat=1;texts=[];eatItem('meat');assert.ok(!texts.some(t=>t.txt.includes('health')));near(P.mealHeal,0);
+  for(const k of Object.keys(FOODS)){
+   P.hp=20;P.mealHeal=0;P.regenDelay=1e9;P.inv[k]=1;eatItem(k);heal(12);near(P.hp,20+FOOD_EFFECTS[k].hp);
+   assert.ok(foodBenefits(k)[0]==='+'+FOOD_EFFECTS[k].hp+' health',k);
+   assert.equal(foodBenefits(k).join().includes('Food'),!!needs,k)}
+  P.hp=20;P.inv.heal=1;startEat('heal');for(let i=0;i<30;i++)eatTick(.05);assert.equal(P.hp,70)}
+ // Slow healing: all or nothing at 25% food and water, twice as fast sitting or by a fire.
+ wsTake(WDEF());P=mkP();P.hp=40;
+ for(const [n,ok] of [[100,true],[25,true],[24,false],[0,false]]){
+  P.fullness=n;P.hydration=100;assert.equal(wellFed(),ok);
+  P.fullness=100;P.hydration=n;assert.equal(wellFed(),ok)}
+ P.hydration=20;heal(60);assert.equal(P.hp,40);
+ P.hydration=100;hurtP(5,'burn');heal(10);near(P.hp,35);heal(20);near(P.hp,39);
+ P.sit=1;heal(20);near(P.hp,47);P.sit=null;
+ fires.push({x:P.x,y:P.y,fuel:10});heal(20);near(P.hp,55);fires=[];
+ P.hp=40;heal(299);assert.ok(P.hp<100);heal(2);assert.equal(P.hp,100);
+ P.awakeDays=2.5;P.hp=40;P.inv.jerky=2;eatItem('jerky');eatItem('jerky');heal(20);assert.equal(P.hp,75);P.awakeDays=0;
+ // Half-eaten meals survive a save, and old saves without them load.
+ P.hp=20;P.inv.broth=1;eatItem('broth');heal(1);hurtP(1,'burn');const mealSave=JSON.parse(JSON.stringify(svMake()));
+ P=mkP();svApply(mealSave);near(P.mealHeal,22);near(P.regenDelay,10);near(netGuestSave({sv:netMe()}).P.mealHeal,22);
+ delete mealSave.P.mealHeal;mealSave.P.mealRate=2;mealSave.P.mealHours=4;P=mkP();svApply(mealSave);assert.equal(P.mealHeal,0);
+ // Sleep restores you fully unless you're hungry or thirsty.
+ P.hp=20;P.fullness=60;P.hydration=100;survivalSleep(CYCLE*.25);assert.equal(P.hp,100);
+ P.hp=20;P.hydration=20;P.mealHeal=5;survivalSleep(20);assert.equal(P.hp,25);assert.equal(P.mealHeal,0);
  wsTake(WDEF());P=mkP();fires=[];
  const advance=(seconds,biome)=>{for(let i=0;i<seconds*20;i++)survivalTick(.05,biome,false)};
  // River cooling, even with rain and darkness, must not look like freezing.

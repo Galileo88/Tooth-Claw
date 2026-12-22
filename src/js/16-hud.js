@@ -463,9 +463,8 @@ function mealStats(id){
   if(!n)return '';
   if(art)mealIcons[key]??=art.toDataURL();
   return '<span>'+(mealIcons[key]?'<img alt="'+name+'" src="'+mealIcons[key]+'">':name)+' +'+n+'</span>'};
- return '<span class="mealStats">'+(WSET.needs?
-  stat('food','Food',f.food,hudC.needArt?.food.green)+stat('water','Water',f.water,hudC.needArt?.water.green):
-  stat('heart','Health',f.hp,vitalIcons?.heart))+stat('bolt','Stamina',f.sta,vitalIcons?.bolt)+'</span>'}
+ return '<span class="mealStats">'+stat('heart','Health',f.hp,vitalIcons?.heart)+(WSET.needs?
+  stat('food','Food',f.food,hudC.needArt?.food.green)+stat('water','Water',f.water,hudC.needArt?.water.green):'')+stat('bolt','Stamina',f.sta,vitalIcons?.bolt)+'</span>'}
 function renderFire(){
  if(!CFIRE.food?.length&&ingredients.some(Boolean))cSel=null;
  ingredients.fill(null);

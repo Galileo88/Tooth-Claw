@@ -83,7 +83,7 @@ const foodHeld=()=>!!FOODS[held()];
 const EAT_T=1.25,EAT_B=.36,DROP_MAX=120;
 function startEat(k){if(!(P.inv[k]>0))return;if(P.swim){toast(k==='heal'?"Can't do that while swimming":"Can't eat while swimming");P.cd=.4;return}P.eat=EAT_T;P.eatK=k;P.eatDone=0;P.cd=EAT_T}
 function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.eatDone)){P.eat=0;return}const u=1-P.eat/EAT_T;
- if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;P.hp=Math.min(restCap(),P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
+ if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;healText(Math.min(50,restCap()-P.hp));P.hp=Math.min(restCap(),P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
  P.eat=Math.max(0,P.eat-dt)}
 const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of

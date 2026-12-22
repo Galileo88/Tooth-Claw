@@ -202,8 +202,8 @@ const REC=[
  // Keep the original item key for saved stacks, discovery, and campfire queues.
  {id:'cake',g:'supplies',st:'fire',n:'Meat pie',d:'Meat baked in a golden grain crust. A hearty meal that restores stamina.',c:{grain:2,raw:1}},
  {id:'flatbread',g:'supplies',st:'fire',n:'Flatbread',d:'Grain pressed flat and baked on a hot stone. Fills you up and keeps you going.',c:{grain:2}},
- {id:'broth',g:'supplies',st:'fire',n:'Warm broth',d:'Meat simmered in water from your waterskin. Supports recovery, restores stamina and keeps you warm.',c:{raw:1,water:1}},
- {id:'fbroth',g:'supplies',st:'fire',n:'Warm fish broth',d:'Fish simmered in water from your waterskin. Supports recovery, restores stamina and keeps you warm.',c:{fish:1,water:1}},
+ {id:'broth',g:'supplies',st:'fire',n:'Warm broth',d:'Meat simmered in water from your waterskin. Heals you, restores stamina and keeps you warm.',c:{raw:1,water:1}},
+ {id:'fbroth',g:'supplies',st:'fire',n:'Warm fish broth',d:'Fish simmered in water from your waterskin. Heals you, restores stamina and keeps you warm.',c:{fish:1,water:1}},
  {id:'bmeal',g:'supplies',n:'Bone meal',out:2,d:'Crushed bone. Scatter it on a planted crop (Use) to make it grow twice as fast.',c:{bone:1}},
  {id:'cegg',g:'supplies',st:'fire',n:'Cooked egg',d:'An egg fried on a hot stone by the fire.',c:{egg:1}},
  {id:'heal',g:'supplies',st:'fire',n:'Berry poultice',d:'+50 health when used from your hotbar.',c:{berry:6,fiber:3}},

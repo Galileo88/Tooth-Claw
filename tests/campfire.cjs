@@ -83,7 +83,7 @@ require('./game-fixture.cjs')(`
   assert.ok(html.includes('stoneArrow')&&!html.includes(stationTime(COOKT.broth)));
   const needsBefore=WSET.needs;
   WSET.needs=1;
-  assert.match(mealStats('broth'),/Food.*[+]50.*Water.*[+]40.*Stamina.*[+]30/);
+  assert.match(mealStats('broth'),/Health.*[+]26.*Food.*[+]50.*Water.*[+]40.*Stamina.*[+]30/);
   WSET.needs=0;
   assert.match(mealStats('broth'),/Health.*[+]26.*Stamina.*[+]30/);
   assert.ok(!mealStats('broth').includes('Water'));
