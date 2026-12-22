@@ -477,6 +477,14 @@ function warmCliffView(w){
  }
  w.cliffsDone=true
 }
+/* in play: the cliffs just beyond the edge of the screen, one block a frame, so they're ready when you reach them. Building
+   several in the frame they came into view was a stutter you could see */
+const CFQ={x:-1e9,y:0,yaw:0,q:[]};
+function cliffAhead(){
+ if(CFQ.w!==CFM||Math.abs(R3.fx-CFQ.x)>2||Math.abs(R3.fy-CFQ.y)>2||Math.abs(yaw-CFQ.yaw)>.2){
+  CFQ.w=CFM;CFQ.x=R3.fx;CFQ.y=R3.fy;CFQ.yaw=yaw;
+  CFQ.q=cfVis(170).filter(c=>!CFM.cache.has(c.bi)).sort((a,b)=>Math.hypot(b.x0+4-R3.fx,b.y0+4-R3.fy)-Math.hypot(a.x0+4-R3.fx,a.y0+4-R3.fy))}
+ let c;while((c=CFQ.q.pop()))if(!CFM.cache.has(c.bi)){cfGet(c);return}}
 function cfFree(g){for(const b of[g.b,g.cb])if(b)gl.deleteBuffer(b);for(const v of[g.v,g.cv])if(v)gl.deleteVertexArray(v)}
 function cfGet(c){const C=CFM.cache;let g=C.get(c.bi);if(g){C.delete(c.bi);C.set(c.bi,g);return g}g=CFM.build(c.bi);C.set(c.bi,g);
  while(C.size>CF_KEEP){const[k,o]=C.entries().next().value;cfFree(o);C.delete(k)}return g}

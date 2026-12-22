@@ -590,9 +590,18 @@ function grnBuild(c){const st=GST,w=c.w,h=c.h,V=new Float32Array((w+1)*(h+1)*3);
  const ib=GRN.ib[c.key];gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib.b);gl.bindVertexArray(null);const g={v,b,n:ib.n};GRN.cache.set(c.id,g);GRN.built=(GRN.built||0)+1;return g}
 const GCH=32,GST=2,GRN_KEEP=240;
 /* billboard atlas: every 2D sprite frame used on the ground (decor, flames) packed into one texture */
-const BBM=new Map;let BBdirty=true,BBcv=null;
+// Once it's on the card, a new sprite is added on its own (bbUpload): sending it all again for each one caused stutter.
+const BBM=new Map,BBN=[];let BBdirty=true,BBcv=null;
 function bbRect(im){let r=BBM.get(im);if(r)return r;if(!BBcv){BBcv=mkC(1024,512);BBcv.x=0;BBcv.y=0;BBcv.row=0}
- const C=BBcv;if(C.x+im.width>C.width){C.x=0;C.y+=C.row;C.row=0}if(C.y+im.height>C.height){const nc=mkC(C.width,C.height*2);nc.getContext('2d').drawImage(C,0,0);Object.assign(nc,{x:C.x,y:C.y,row:C.row});BBcv=nc}
- BBcv.getContext('2d').drawImage(im,BBcv.x,BBcv.y);r=[BBcv.x,BBcv.y,im.width,im.height];BBcv.x+=im.width+1;BBcv.row=Math.max(BBcv.row,im.height+1);BBM.set(im,r);BBdirty=true;return r}
+ const C=BBcv;if(C.x+im.width>C.width){C.x=0;C.y+=C.row;C.row=0}if(C.y+im.height>C.height){const nc=mkC(C.width,C.height*2);nc.getContext('2d').drawImage(C,0,0);Object.assign(nc,{x:C.x,y:C.y,row:C.row});BBcv=nc;BBdirty=true}
+ BBcv.getContext('2d').drawImage(im,BBcv.x,BBcv.y);r=[BBcv.x,BBcv.y,im.width,im.height];BBcv.x+=im.width+1;BBcv.row=Math.max(BBcv.row,im.height+1);BBM.set(im,r);if(!BBdirty)BBN.push([im,r]);return r}
+function bbUpload(){
+ if(BBdirty){
+  if(TX.bb)gl.deleteTexture(TX.bb);
+  TX.bb=mkTex(BBcv.width,BBcv.height,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,BBcv);BBdirty=false}
+ else if(BBN.length){
+  gl.bindTexture(gl.TEXTURE_2D,TX.bb);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+  for(const [im,r] of BBN)gl.texSubImage2D(gl.TEXTURE_2D,0,r[0],r[1],gl.RGBA,gl.UNSIGNED_BYTE,im)}
+ BBN.length=0}
 
 /* ----

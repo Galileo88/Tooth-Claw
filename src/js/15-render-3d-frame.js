@@ -417,14 +417,16 @@ function render3D(dt){rdt=dt;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
  let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
- // Pack every nearby animation frame together. A new billboard otherwise
- // replaces the whole texture mid-turn, including when grass first bends.
+ // Behind the loading screen: work that would otherwise wait for the first steps and make them stutter.
+ // Pack the ground sprites of the whole world, not only those nearby, and find the cliff tops birds land on.
  if(BOOT.warming?.frames===0){
-  for(const d of nc.d)for(const im of d.fr)bbRect(im);
+  const seen=new Set();
+  for(const d of DS)if(!seen.has(d.fr)){seen.add(d.fr);for(const im of d.fr)bbRect(im)}
+  perchList();
   for(const tier of SPR.flame)for(const im of tier)bbRect(im)
  }
  R3.tcl=tcFrame(r,u,bx,by);
- if(BOOT.warming&&CFM&&CFM.n)warmCliffView(BOOT.warming);
+ if(CFM&&CFM.n)if(BOOT.warming)warmCliffView(BOOT.warming);else cliffAhead();
  const finished=[];
  COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90)){
   propM(p,PW,pX,pY);
@@ -466,7 +468,9 @@ function render3D(dt){rdt=dt;
  /* upload: only the atlas rows that changed */
  if(atDirty){logEv('model atlas upload');if(!TX.at||TX.atH!==ATH){if(TX.at)gl.deleteTexture(TX.at);TX.at=mkTex(ATW,ATH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,atl);TX.atH=ATH}
   else{const y0=atUp,y1=Math.min(ATH,atY+atRow);gl.bindTexture(gl.TEXTURE_2D,TX.at);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texSubImage2D(gl.TEXTURE_2D,0,0,y0,ATW,y1-y0,gl.RGBA,gl.UNSIGNED_BYTE,atl.subarray(y0*ATW*4,y1*ATW*4))}atUp=atY;atDirty=false}
- if(BBdirty&&BBcv){if(TX.bb)gl.deleteTexture(TX.bb);TX.bb=mkTex(BBcv.width,BBcv.height,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,BBcv);BBdirty=false}
+ if(BBcv)bbUpload();
+ // Drivers can finish building a shader only when it first draws: draw one of each out of sight while loading.
+ if(BOOT.warming){if(!BBB.length)BBB.push(-1e4,0,-1e4,0,0,1,1);if(!DSC.length)DSC.push(-1e4,0,-1e4,1,0,0,0,0,1,0,0,0)}
  /* ---- shadow map: everything gathered this frame, drawn from the sun over the ground the camera can see ---- */
  Object.assign(SUN,sunNow());SUN.st*=1-.8*overcast();SUN.ok=false;
  if(SUN.st>.01&&!R3.noShadow){const Lb=SUN.Ls,Lr=nrm([Lb[2],0,-Lb[0]]),Lu=crs(Lb,Lr);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z1=-1e9;

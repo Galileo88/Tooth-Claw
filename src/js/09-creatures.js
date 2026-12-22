@@ -795,10 +795,12 @@ function qOpen(x,y){return walk(x,y)&&canStand(x,y,1)&&canopyAt(x,y,3.6)<=0}
    NIGHT_ON: dusk, when they go down; they stay down until dark is under NIGHT_OFF (dawn) */
 const NIGHT_ON=.55,NIGHT_OFF=.35,flyNight=()=>dark()>NIGHT_ON;
 /* the level-2 cliff tops, every other tile, worked out once per world (CLS is a new array for each world).
-   e: a drop within 2.5 tiles, so it sits looking out over the edge */
+   e: a drop within 2.5 tiles, so it sits looking out over the edge.
+   This looks at the whole world, so it's done while loading (see 15). The stored tile heights (CTHt) rule out all but
+   the high ground at once: measuring every spot took a third of a second in an XL world, when the first bird landed */
 let PERCH=null;
 function perchList(){if(PERCH&&PERCH.cls===CLS)return PERCH;PERCH=[];PERCH.cls=CLS;if(!CLS.length||!PHG)return PERCH;const H=2*CTH-6;
- for(let j=4;j<N-4;j+=2)for(let i=4;i<N-4;i+=2){const x=i+.5,y=j+.5;if(!walk(x,y)||gz(x,y)<H)continue;let ok=true,e=0;
+ for(let j=4;j<N-4;j+=2)for(let i=4;i<N-4;i+=2){if(CTHt&&CTHt[j*N+i]<CTH)continue;const x=i+.5,y=j+.5;if(!walk(x,y)||gz(x,y)<H)continue;let ok=true,e=0;
   for(let a=0;a<8;a++){const c=Math.cos(a*PI/4),s=Math.sin(a*PI/4);if(gz(x+c*.7,y+s*.7)<H||!walk(x+c*.7,y+s*.7)){ok=false;break}if(gz(x+c*2.5,y+s*2.5)<H-20)e=1}
   if(ok)PERCH.push([x,y,e])}return PERCH}
 /* a free cliff-top perch near (x,y) for a flyer of radius rad: flat and clear round it, not under trees, not taken, away from you */
