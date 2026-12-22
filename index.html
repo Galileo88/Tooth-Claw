@@ -9110,7 +9110,7 @@ function makeSurvivalIcons(){
  const icons={
   food:variants(survivalShapes.food,levels),water:variants(survivalShapes.water,levels),
   temperature:variants(survivalShapes.temperature,['blue','green','orange']),
-  sleep:variants(survivalShapes.sleep,['green','yellow']),
+  sleep:variants(survivalShapes.sleep,['green','yellow','orange']),
   // Remove the star and shorten the upper tip to leave room for the Zs.
   tired:variants(survivalShapes.sleep.map((row,i)=>i<8?row.slice(0,7)+'.....':row),['yellow','orange','red','purple']),
   z:maskIcon(['####','..#.','.#..','####'],'#fff4ce','#fff4ce','#fff4ce')};
@@ -9124,8 +9124,9 @@ function makeSurvivalIcons(){
   '#96e6ff','#e5fbff','#50afff');
  return icons}
 // Blend matching silhouettes so their pixel outlines and highlights stay crisp.
-const needStops=[[0,'grey'],[1,'red'],[10,'red'],[25,'orange'],[50,'yellow'],[100,'green']],
- sleepStops=[[0,'green'],[100,'yellow'],[150,'orange'],[200,'red'],[300,'purple']],
+// Red starts where slow healing stops (25%). Sleep turns yellow at nightfall and red with the first penalty.
+const needStops=[[0,'grey'],[1,'red'],[25,'red'],[50,'orange'],[75,'yellow'],[100,'green']],
+ sleepStops=[[0,'green'],[50,'yellow'],[100,'orange'],[200,'red'],[300,'purple']],
  coldStops=[[0,'green'],[50,'blue'],[100,'deepBlue']],
  heatStops=[[0,'green'],[50,'orange'],[100,'red']];
 function drawNeed(cv,label,kind,value){
