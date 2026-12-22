@@ -979,7 +979,10 @@ function wornMove(k,w,i){const W=P.worn;
 function bagTap(el,mode,drag=false){if(!el)return;const w=el.dataset.iv;if(w!=='hb'&&w!=='bag'&&w!=='box'&&w!=='worn')return;const i=+el.dataset.i||0;
  if(ivPick&&isPack(ivPick.w)&&(w!==ivPick.w||i!==ivPick.v)){
   // Taps switch recipe materials. An intentional drag can still rearrange the bag.
-  if(ivPick.carry)ivPick=null;
+  // After some of a stack went in the tray, an empty slot still takes the rest of it. A full one is picked instead.
+  if(ivPick.carry){
+   if(w!=='worn'&&!ivGet(w,i))ivPick={w:ivPick.w,v:ivPick.v};
+   else{ivPick=null;renderBag()}}
   else if(!drag&&!BOX&&isPack(w)){
    const cost=trayRecipe()?.c,needed=k=>cost?.[k]||(k==='alog'&&cost?.log);
    if(needed(ivGet(ivPick.w,ivPick.v))&&needed(ivGet(w,i))&&ivGet(ivPick.w,ivPick.v)!==ivGet(w,i))ivPick=null}}
@@ -990,6 +993,7 @@ function bagTap(el,mode,drag=false){if(!el)return;const w=el.dataset.iv;if(w!=='
  if(!ivPick){if(ivGet(w,i)){ivPick={w,v:i,mode};nSnd('ui_click2',.4);renderBag()}return}
  const k=ivPick;ivPick=null;if(!(k.w===w&&k.v===i)&&!splitMove(k,w,i,mode)){if(k.w==='box'||w==='box')boxMove(k,w,i);else{const a=ivGet(k.w,k.v),b=ivGet(w,i);
   ivSet(w,i,a);ivSet(k.w,k.v,b);nSnd('move_items_inventory',.45)}}
+ if(isPack(k.w)&&isPack(w)&&!ivGet(k.w,k.v))moveTraySource(k,{w,v:i});
  hbSync();
  selectIdx(P.sel);renderBag()}
 /* quick move: shift+click (X on a pad) sends a slot's whole stack across in one go: bag to hotbar and hotbar
@@ -1011,17 +1015,23 @@ const BAGQ='#mChar,#rotL,#rotR,#mBox .hs,#mWorn .hs,#mBag .hs,#mCraft button:ena
 /* menu slots are small: the name of the slot you're on shows just above it. The pad cursor, a mouse over a slot
    and a tap on one all move it; it follows a redraw (same slot by key) and goes when the menu closes. The slot's own
    title moves into data-tip so the browser's tooltip doesn't show as well */
-const TIP=(()=>{const d=document.createElement('div');d.id='slotTip';d.setAttribute('aria-hidden','true');document.body.appendChild(d);return d})();let tipKey='';
+const TIP=(()=>{const d=document.createElement('div');d.id='slotTip';d.setAttribute('aria-hidden','true');document.body.appendChild(d);return d})();let tipKey='',tipTouch=false,tipTimer=0;
 const tipQ='.ov.on .hs[title],.ov.on .hs[data-tip],#hotbar .hs';
-function slotTip(el){if(!el||!el.isConnected||!(state==='bag'||state==='craft')||!el.matches(tipQ)){TIP.classList.remove('on');tipKey='';return}
+function slotTip(el){clearTimeout(tipTimer);if(!el||!el.isConnected||!(state==='bag'||state==='craft')||!el.matches(tipQ)){TIP.classList.remove('on');tipKey='';return}
  if(el.title){el.dataset.tip=el.title;el.removeAttribute('title')}const txt=(el.dataset.tip||'').replace(/^Make /,'');
  if(!txt||txt==='Empty'){TIP.classList.remove('on');tipKey='';return}
  tipKey=navKey(el);TIP.textContent=txt+survivalTip(el,txt);TIP.classList.add('on');const r=el.getBoundingClientRect(),w=TIP.offsetWidth;
  TIP.style.left=Math.max(4+w/2,Math.min(innerWidth-4-w/2,r.left+r.width/2))+'px';TIP.style.top=Math.max(TIP.offsetHeight+2,r.top-4)+'px'}
-/* after a redraw: the same slot again, if it's still there */
-function tipRefresh(){if(!tipKey)return;const el=[...document.querySelectorAll(tipQ)].find(e=>navKey(e)===tipKey);slotTip(el||null)}
-addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!(state==='bag'||state==='craft'))return;const el=e.target.closest&&e.target.closest('.hs');if(el&&el.matches(tipQ))slotTip(el);else if(!(e.target.closest&&e.target.closest('#slotTip')))slotTip(null)});
-addEventListener('pointerdown',e=>{if(!(state==='bag'||state==='craft'))return;const el=e.target.closest&&e.target.closest('.hs');if(el&&el.matches(tipQ)){tipKey=navKey(el);requestAnimationFrame(tipRefresh)}},true);
+/* after a redraw: the same slot again, if it's still there. A tapped slot only keeps its name while it's selected, so
+   nothing else looks selected. At a station a tap uses the item straight away: its name shows for a moment */
+function tipRefresh(){if(!tipKey)return;
+ const el=[...document.querySelectorAll(tipQ)].find(e=>navKey(e)===tipKey);
+ const passing=tipTouch&&el&&el.matches('[data-iv],[data-ingredient]')&&!el.matches('.pk');
+ if(passing&&(state==='bag'||el.dataset.ingredient!=null)){slotTip(null);return}
+ slotTip(el||null);
+ if(passing)tipTimer=setTimeout(()=>slotTip(null),1200)}
+addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||!(state==='bag'||state==='craft'))return;const el=e.target.closest&&e.target.closest('.hs');tipTouch=false;if(el&&el.matches(tipQ))slotTip(el);else if(!(e.target.closest&&e.target.closest('#slotTip')))slotTip(null)});
+addEventListener('pointerdown',e=>{if(!(state==='bag'||state==='craft'))return;const el=e.target.closest&&e.target.closest('.hs');if(el&&el.matches(tipQ)){tipTouch=e.pointerType!=='mouse';tipKey=navKey(el);requestAnimationFrame(tipRefresh)}},true);
 /* the inventory: the cursor starts on the first basket slot (a basket open) or the first bag slot (nothing to do until
    the panel shows: before that only the hotbar is on screen) */
 function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L=[...document.querySelectorAll(BAGQ)].filter(e=>e.offsetParent);if(!L.length){navPaint(null);return null}

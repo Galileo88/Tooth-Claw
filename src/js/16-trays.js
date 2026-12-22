@@ -67,6 +67,11 @@ function freeStack(w,i,id){
   if(SC.pos[first]===id)held-=scAt(first);
   for(let a=0;a<j;a++)if(a!==first&&SC.pos[a]===id)held-=scAt(a)}
  return Math.max(0,n-Math.max(0,held))}
+// Items waiting in the tray remember their slot, so follow a stack that moves.
+const packIndex=s=>s.w==='hb'?s.v:P.slots.length+s.v;
+function moveTraySource(from,to){
+ const a=packIndex(from),b=packIndex(to);
+ for(const e of ingredients)if(e?.source===a)e.source=b}
 function trayCounts(){
  const c={};for(const e of ingredients)if(e){
   c[e.k]=(c[e.k]||0)+e.n;
@@ -150,7 +155,7 @@ function putTray(k,i,source={},amount){
  const n=Math.min(amount??stackAmount(stack,source.mode),stack,STACK-(same?old.n:0));
  if(!(n>0)){toast('No more room or materials');return}
  const e=same?old:{k:key,n:0};e.n+=n;if(k==='alog')e.anc=(e.anc||0)+n;
- if(source.w&&!same)e.source=source.w==='hb'?source.v:P.slots.length+source.v;
+ if(source.w&&!same)e.source=packIndex(source);
  ingredients[i]=e;
  finishPlacement(k,source,i);
  return n}
