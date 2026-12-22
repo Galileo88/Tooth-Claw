@@ -281,7 +281,8 @@ function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.
   const M=w.mem||{LE:Pu,TE:Tu,sag:()=>[0,0,0],th:u=>(.45-.3*u)*k,ex:.15*k,pat:true};
   const n=16;for(let j=0;j<n;j++){const u0=j/n,u1=(j+1)/n,um=(u0+u1)/2,P0=M.LE(u0),P1=M.LE(u1),T0=M.TE(u0),T1=M.TE(u1),
    L=lrp(P0,P1,.5),Tm=lrp(T0,T1,.5),c=sub(Tm,L),cd=nrm(c),sp=sub(lrp(P1,T1,.5),lrp(P0,T0,.5)),x=nrm(sub(sp,scl(cd,dot3(sp,cd)))),U=scl(crs(cd,x),s);
-   E(add(lrp(L,Tm,.5),M.sag(um)),[len(sp)*1.2+.2*k,M.th(um),len(c)/2+M.ex],cols(x,crs(cd,x),cd),'qtzw',pid,M.pat?qtzSide(U):null)}}
+   E(add(lrp(L,Tm,.5),M.sag(um)),[len(sp)*1.2+.2*k,M.th(um),len(c)/2+M.ex],cols(x,crs(cd,x),cd),'qtzw',pid,M.pat?qtzSide(U):null);
+   if(M.pat)PR[PR.length-1].sheet=1}}
  if(post)post()}
 /* spinosaurus: the big river hunter. Long legs and an upright stance like the T-rex, but longer and slimmer; a tall
    sail rounded across the top, from the shoulders to the hips, ridged where each spine runs up it, dark at the base

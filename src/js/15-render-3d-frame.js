@@ -92,7 +92,11 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
   const Ax=PB?blendAxes(PA,PB,b,tt):PA.subarray(b+3,b+12);
   for(let j=0;j<3;j++){let ax=Ax[j*3],ay=Ax[j*3+1],az=Ax[j*3+2];const q=o+3+j*3;if(MROT){const M=MROT,a0=ax,a1=ay;ax=M[0]*a0+M[1]*a1+M[2]*az;ay=M[3]*a0+M[4]*a1+M[5]*az;az=M[6]*a0+M[7]*a1+M[8]*az}IB[q]=(ca*ax-sa*az)*SCL;IB[q+1]=ay*SCL;IB[q+2]=(sa*ax+ca*az)*SCL;if(rk){const r=rk(IB[q],IB[q+1],IB[q+2]);IB[q]=r[0];IB[q+1]=r[1];IB[q+2]=r[2]}}
   const pt=Da[b+13];IB[o+12]=MSWAP?MSWAP[Da[b+12]]:Da[b+12];IB[o+13]=id*16+(md.cg[pt]??pt);IB[o+14]=id*16+(md.sg[pt]??pt);IB[o+15]=Da[b+14]+f0;
-  IB[o+16]=sl[i*4];IB[o+17]=sl[i*4+1];IB[o+18]=sl[i*4+2];IB[o+19]=sl[i*4+3]}
+  IB[o+16]=sl[i*4];IB[o+17]=sl[i*4+1];IB[o+18]=sl[i*4+2];IB[o+19]=sl[i*4+3];
+  /* a strip of wing skin is a thin sheet, dark on top and pale below: give all of it the colour of the side facing the
+     camera (one dot of its paint), or the other side's rim pokes through where strips overlap, as pale specks */
+  if(Da[b+15]&&sl[i*4+2]){const top=IB[o+6]*M4V[2]+IB[o+7]*M4V[6]+IB[o+8]*M4V[10]>0;
+   IB[o+16]+=top?0:sl[i*4+2]>>1;IB[o+17]+=sl[i*4+3]>>1;IB[o+18]=IB[o+19]=1}}
  nI+=m;
  if(decs){const LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
  for(let di=0;di<A.dec.length;di++){const d=A.dec[di];if(d.mk)continue;const e=Bd&&Bd[di];
