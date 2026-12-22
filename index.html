@@ -15588,7 +15588,11 @@ const TABMK=(()=>{
   [[-3,18,3,18,3],[0,20.6,2.4],[0,15.4,0,5,1.35],[-2.4,4.6,2.2,4.6,.6],...stone],
   [[-2.8,6,-1.8,16,.75],...[[-6,14.4],[-4.6,19],[1,19.4],[2.8,15]].map(([x,y])=>[-1.8,16,x,y,.65]),[4,20,1.7],...zig(3.6,-2).map(m=>[m[0],m[1]-.4,m[2],m[3]-.4,.4]),[1.8,7.6,1.8,9.8,1]],
   [...boat(9,6,1.1),[-3,10.6,-3,14.6,.45],[0,10.6,0,14.6,.45],[3,10.6,3,14.6,.45],[-4.4,14.8,4.4,14.8,.4],[-3,16.4,.7],[0,16.4,.7],[3,16.4,.7],...zig(4.6)]];
- return[front,back]})();
+ // Smaller than the slab allows, so the drawing has the same clear margin as on the turning stone and in the journal
+ // (the pebbles hide the slab's foot). Lines stay about a pixel wide or they'd break up.
+ const K=.82,at=y=>14+(y-13.6)*K,fit=L=>L.map(m=>m.length>3?
+  [m[0]*K,at(m[1]),m[2]*K,at(m[3]),Math.max(.36,m[4]*K)]:[m[0]*K,at(m[1]),Math.max(.45,m[2]*K)]);
+ return[front.map(fit),back.map(fit)]})();
 const capD=(x,y,m)=>{if(m.length===3)return Math.hypot(x-m[0],y-m[1])-m[2];const[ax,ay,bx,by,w]=m,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy||1e-6,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2));return Math.hypot(x-ax-dx*t,y-ay-dy*t)-w};
 /* (the slab is made 1.5 times bigger after it's shaped, and the paint is laid on at that size) */
 const TABSZ=1.5,tabPat=ti=>p0=>{const pc=scl(p0,1/TABSZ),n=(hsh3(p0[0]*.9|0,p0[1]*.9|0,p0[2]*.9|0)-.5)*.22,z=pc[2],s=z<0?1:0;
