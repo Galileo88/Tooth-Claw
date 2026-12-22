@@ -1576,7 +1576,8 @@ function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.
   const M=w.mem||{LE:Pu,TE:Tu,sag:()=>[0,0,0],th:u=>(.45-.3*u)*k,ex:.15*k,pat:true};
   const n=16;for(let j=0;j<n;j++){const u0=j/n,u1=(j+1)/n,um=(u0+u1)/2,P0=M.LE(u0),P1=M.LE(u1),T0=M.TE(u0),T1=M.TE(u1),
    L=lrp(P0,P1,.5),Tm=lrp(T0,T1,.5),c=sub(Tm,L),cd=nrm(c),sp=sub(lrp(P1,T1,.5),lrp(P0,T0,.5)),x=nrm(sub(sp,scl(cd,dot3(sp,cd)))),U=scl(crs(cd,x),s);
-   E(add(lrp(L,Tm,.5),M.sag(um)),[len(sp)*1.2+.2*k,M.th(um),len(c)/2+M.ex],cols(x,crs(cd,x),cd),'qtzw',pid,M.pat?qtzSide(U):null)}}
+   E(add(lrp(L,Tm,.5),M.sag(um)),[len(sp)*1.2+.2*k,M.th(um),len(c)/2+M.ex],cols(x,crs(cd,x),cd),'qtzw',pid,M.pat?qtzSide(U):null);
+   if(M.pat)PR[PR.length-1].sheet=1}}
  if(post)post()}
 /* spinosaurus: the big river hunter. Long legs and an upright stance like the T-rex, but longer and slimmer; a tall
    sail rounded across the top, from the shoulders to the hips, ridged where each spine runs up it, dark at the base
@@ -7728,7 +7729,7 @@ function model(fns,o={}){const fr=[];let h=0,rad=0;const ex=[1e9,-1e9,1e9,-1e9];
  for(const fn of fns){PR=[];const dec=[];fn(dec);const pr=PR;PR=[];decN(pr,dec);const n=pr.length,D=new Float32Array(n*16),sig=sigOf(pr);
   for(let i=0;i<n;i++){const p=pr[i],R=p.R,r=p.r,b=i*16;D[b]=p.c[0];D[b+1]=p.c[1];D[b+2]=p.c[2];
    for(let j=0;j<3;j++)for(let k=0;k<3;k++)D[b+3+j*3+k]=R[k*3+j]*r[j];
-   D[b+12]=MI[p.m];D[b+13]=p.pt;D[b+14]=p.fac?1:0;
+   D[b+12]=MI[p.m];D[b+13]=p.pt;D[b+14]=p.fac?1:0;D[b+15]=p.sheet?1:0;
    if(!fr.length){h=Math.max(h,p.c[1]+Math.max(r[0],r[1],r[2]));rad=Math.max(rad,Math.hypot(p.c[0],p.c[2])+Math.max(r[0],r[2]));
     const e0=Math.abs(R[0])*r[0]+Math.abs(R[1])*r[1]+Math.abs(R[2])*r[2],e2=Math.abs(R[6])*r[0]+Math.abs(R[7])*r[1]+Math.abs(R[8])*r[2];
     ex[0]=Math.min(ex[0],p.c[0]-e0);ex[1]=Math.max(ex[1],p.c[0]+e0);ex[2]=Math.min(ex[2],p.c[2]-e2);ex[3]=Math.max(ex[3],p.c[2]+e2)}}
@@ -8381,7 +8382,11 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
   const Ax=PB?blendAxes(PA,PB,b,tt):PA.subarray(b+3,b+12);
   for(let j=0;j<3;j++){let ax=Ax[j*3],ay=Ax[j*3+1],az=Ax[j*3+2];const q=o+3+j*3;if(MROT){const M=MROT,a0=ax,a1=ay;ax=M[0]*a0+M[1]*a1+M[2]*az;ay=M[3]*a0+M[4]*a1+M[5]*az;az=M[6]*a0+M[7]*a1+M[8]*az}IB[q]=(ca*ax-sa*az)*SCL;IB[q+1]=ay*SCL;IB[q+2]=(sa*ax+ca*az)*SCL;if(rk){const r=rk(IB[q],IB[q+1],IB[q+2]);IB[q]=r[0];IB[q+1]=r[1];IB[q+2]=r[2]}}
   const pt=Da[b+13];IB[o+12]=MSWAP?MSWAP[Da[b+12]]:Da[b+12];IB[o+13]=id*16+(md.cg[pt]??pt);IB[o+14]=id*16+(md.sg[pt]??pt);IB[o+15]=Da[b+14]+f0;
-  IB[o+16]=sl[i*4];IB[o+17]=sl[i*4+1];IB[o+18]=sl[i*4+2];IB[o+19]=sl[i*4+3]}
+  IB[o+16]=sl[i*4];IB[o+17]=sl[i*4+1];IB[o+18]=sl[i*4+2];IB[o+19]=sl[i*4+3];
+  /* a strip of wing skin is a thin sheet, dark on top and pale below: give all of it the colour of the side facing the
+     camera (one dot of its paint), or the other side's rim pokes through where strips overlap, as pale specks */
+  if(Da[b+15]&&sl[i*4+2]){const top=IB[o+6]*M4V[2]+IB[o+7]*M4V[6]+IB[o+8]*M4V[10]>0;
+   IB[o+16]+=top?0:sl[i*4+2]>>1;IB[o+17]+=sl[i*4+3]>>1;IB[o+18]=IB[o+19]=1}}
  nI+=m;
  if(decs){const LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
  for(let di=0;di<A.dec.length;di++){const d=A.dec[di];if(d.mk)continue;const e=Bd&&Bd[di];
