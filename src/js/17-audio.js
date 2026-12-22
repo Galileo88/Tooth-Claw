@@ -29,8 +29,12 @@ const sUrl=n=>typeof n==='string'?n:'sfx/v/s'+String(n).padStart(3,'0')+'.mp4';
 function sPreload(){if(sLoad||!AC)return;sLoad=1;
  for(const clip of Object.values(stationClips))stationBuffer(NS(clip));
  const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
+ // Decode the everyday sounds (12 MB in all) as they arrive, so the first one isn't late.
+ // NPACKF holds every menu sound, and its 44 seconds take the longest.
+ const early=new Set([NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),U('whoosh'),U('pickup'),
+  ...UX.chop,...UX.mine,...UX.stone,...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw]);
  let i=0;const next=()=>{if(i>=all.length)return;const n=all[i++];if(SRAW[n]){next();return}
-  SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(next)};for(let k=0;k<4;k++)next()}
+  SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(()=>{if(early.has(n))sBuf(n);next()})};for(let k=0;k<4;k++)next()}
 function sBuf(n){const b=SBUF.get(n);if(b){if(b.then)return b;SBUF.delete(n);SBUF.set(n,b);return Promise.resolve(b)}
  const sp=typeof n==='string'&&n.startsWith('sfx/n/')&&SUBP[n.slice(6,-4)],pk=sp?sp.slice(1):typeof n==='string'?n.startsWith('sfx/n/')&&NPACK[n.slice(6,-4)]:VPACK[n];
  if(pk){const p=sBuf(sp?sp[0]:typeof n==='string'?NPACKF:VPACKF).then(B=>{if(!B){SBUF.delete(n);return null}const sr=B.sampleRate,a=Math.max(0,Math.round((pk[0]-.01)*sr)),e=Math.min(B.length,Math.round((pk[0]+pk[1]+.03)*sr)),

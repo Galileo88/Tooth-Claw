@@ -69,7 +69,7 @@ const startup=section('04-game-core','function boot()', '/* ----')+
  section('22-splash-loading','const BOOT=', 'return B})();')+'return B})();';
 for(const test of [false,true])for(const path of ['reload','early','audio','error']){
  const frames=[],timers=[],elements=new Map(),noop=()=>{};
- let clock=0,saves=0,builds=0,draws=0;const fades=[];
+ let clock=0,saves=0,builds=0,draws=0,warmed=0;const fades=[];
  function $(id){
   if(!elements.has(id)){
    const classes=new Set(id==='title'?['on']:[]);
@@ -82,7 +82,11 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
   navigator:{},localStorage:{getItem:()=>null},sessionStorage:{getItem:()=>null},
   AUTOSTART:true,AUTOTEST:test,PENDLOAD:null,ready:false,fresh:false,state:'title',
   MENU:'title',SHOWN:'title',MENUS:['newgame','title','pause','testItems'],MSTACK:[],
-  JOBS:[()=>{builds++;env.fresh=true}],LATE:[noop,noop],r3Resize:noop,logEv:noop,
+  JOBS:[()=>{builds++;env.fresh=true}],LATE:[noop,noop],
+  // Every menu is prepared behind the loader, and one that fails must not hold it up.
+  MENU_WARM:Array.from({length:7},(_,i)=>()=>{
+   warmed++;assert.notEqual($('boot').style.display,'none');
+   if(i===3)throw Error('Menu unavailable')}),r3Resize:noop,logEv:noop,
   menuFocus:noop,mFade:noop,uiClick:noop,slotTip:noop,fitGameHUD:noop,touchFirst:()=>false,
   inMode:'kb',WSIZE:'small',WSEED:0,LMV:4,seedText:()=> 'S-0-4',fadeTo:(...args)=>fades.push(args),P:{known:{},wake:5.5},NEWDEATH:'reload',NEWWS:{},WPRE:{peace:{}},WDEF:()=>({}),
   wsApply:noop,wsTake:noop,REC:[{id:'axe'}],cam:{},scrF:()=>[10,20],sndUnlock:noop,
@@ -118,7 +122,7 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
  assert.equal($('newgame').classList.contains('on'),false);
  assert.equal($('testItems').classList.contains('on'),test);
  assert.equal($('boot').style.display,'none');
- assert.equal(draws,path==='early'?12:5);
+ assert.equal(draws,path==='early'?12:9);assert.equal(warmed,7);
  assert.deepEqual(fades,test?[]:[[1,0],[0,3.2]]);
  assert.equal(saves,test?0:1);
 }

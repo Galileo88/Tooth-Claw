@@ -1028,13 +1028,14 @@ function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L
  let el=navCur('bag',L,()=>document.querySelector(BOX?'#mBox .hs':'#mBag .hs'));
  if(dx||dy){const b=navMove(L,el,dx,dy,true);if(b){el=b;uiSnd('click')}}
  navPaint(el);return el}
-function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];
+function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];pauseInfo();show('pause')}
+function pauseInfo(){
  $('pItems').hidden=!P.testWorld;
  for(const b of $('pause').querySelectorAll('#pSave,[data-go="coop"],[data-go="friends"]'))b.hidden=!!P.testWorld;
  /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
  const code=seedText(WSIZE,WSEED,LMV),copy=$('copyWorldSeed');
  copy.hidden=!code;copy.textContent=code+' \u29c9';copy.onclick=()=>clCopy(code,null,copy);
- $('pWhere').textContent=P.testWorld?'Test World (no saves)':`${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
+ $('pWhere').textContent=P.testWorld?'Test World (no saves)':`${Math.round(P.x)}, ${Math.round(P.y)}`}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */

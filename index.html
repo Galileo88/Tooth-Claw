@@ -10061,13 +10061,14 @@ function bagNav(dx,dy){if(!$('bag').classList.contains('on'))return null;const L
  let el=navCur('bag',L,()=>document.querySelector(BOX?'#mBox .hs':'#mBag .hs'));
  if(dx||dy){const b=navMove(L,el,dx,dy,true);if(b){el=b;uiSnd('click')}}
  navPaint(el);return el}
-function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];
+function pause(){if(state!=='play')return;logEv('paused');state='pause';MSTACK=[];pauseInfo();show('pause')}
+function pauseInfo(){
  $('pItems').hidden=!P.testWorld;
  for(const b of $('pause').querySelectorAll('#pSave,[data-go="coop"],[data-go="friends"]'))b.hidden=!!P.testWorld;
  /* where you are, small in the corner: a screenshot of it pins down a spot in this world for a bug report */
  const code=seedText(WSIZE,WSEED,LMV),copy=$('copyWorldSeed');
  copy.hidden=!code;copy.textContent=code+' \u29c9';copy.onclick=()=>clCopy(code,null,copy);
- $('pWhere').textContent=P.testWorld?'Test World (no saves)':`${Math.round(P.x)}, ${Math.round(P.y)}`;show('pause')}
+ $('pWhere').textContent=P.testWorld?'Test World (no saves)':`${Math.round(P.x)}, ${Math.round(P.y)}`}
 function resume(){if(state!=='pause')return;state='play';show(null)}
 /* the raft is an item: launch it onto the water, board it, land, then leave it moored or pack it up (Act) */
 /* the raft you can board: the nearest moored one (there can be several) */
@@ -10770,8 +10771,12 @@ const sUrl=n=>typeof n==='string'?n:'sfx/v/s'+String(n).padStart(3,'0')+'.mp4';
 function sPreload(){if(sLoad||!AC)return;sLoad=1;
  for(const clip of Object.values(stationClips))stationBuffer(NS(clip));
  const all=[NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw,...PICK.raptorGo,U('whoosh'),U('pickup'),...UX.chop,...UX.mine,...UX.stone,...UX.thunderNear,...UX.thunderFar];for(const g in SNDB)for(const s in SNDB[g])for(const n0 of SNDB[g][s]){const n=VPACK[n0]?VPACKF:n0;if(!all.includes(n))all.push(n)}
+ // Decode the everyday sounds (12 MB in all) as they arrive, so the first one isn't late.
+ // NPACKF holds every menu sound, and its 44 seconds take the longest.
+ const early=new Set([NPACKF,U('player_eating'),U('player_drinking'),U('fill'),U('hotbar'),U('whoosh'),U('pickup'),
+  ...UX.chop,...UX.mine,...UX.stone,...PICK.dbiteBig,...PICK.dbiteSmall,...PICK.paw]);
  let i=0;const next=()=>{if(i>=all.length)return;const n=all[i++];if(SRAW[n]){next();return}
-  SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(next)};for(let k=0;k<4;k++)next()}
+  SRAW[n]=fetch(sUrl(n)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);SRAW[n].then(()=>{if(early.has(n))sBuf(n);next()})};for(let k=0;k<4;k++)next()}
 function sBuf(n){const b=SBUF.get(n);if(b){if(b.then)return b;SBUF.delete(n);SBUF.set(n,b);return Promise.resolve(b)}
  const sp=typeof n==='string'&&n.startsWith('sfx/n/')&&SUBP[n.slice(6,-4)],pk=sp?sp.slice(1):typeof n==='string'?n.startsWith('sfx/n/')&&NPACK[n.slice(6,-4)]:VPACK[n];
  if(pk){const p=sBuf(sp?sp[0]:typeof n==='string'?NPACKF:VPACKF).then(B=>{if(!B){SBUF.delete(n);return null}const sr=B.sampleRate,a=Math.max(0,Math.round((pk[0]-.01)*sr)),e=Math.min(B.length,Math.round((pk[0]+pk[1]+.03)*sr)),
@@ -12234,12 +12239,16 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  // Keep the loader over the real spawn camera while the renderer uploads the
  // model atlas and prepares nearby trees. An existing load may still have its own timer.
  B.prepareSpawn=()=>{
-  B.warming={frames:0,release:!B.on};
+  B.warming={frames:0,menus:0,release:!B.on};
   if(!B.on){el.style.display='';el.classList.remove('out');B.on=true;setPhase('load');B.progress(1)}
  };
  B.spawnFrame=()=>{
   const w=B.warming;
   w.frames++;
+  // One menu a frame. A menu that fails here still opens normally later.
+  if(w.frames>1&&w.menus<MENU_WARM.length){
+   try{MENU_WARM[w.menus++]()}catch(e){logEv('menu warm-up failed '+e)}
+   return}
   if(!w.release||w.frames<5||(w.pending&&w.frames<12))return;
   B.warming=null;
   finish()
@@ -13891,7 +13900,24 @@ function jrMove(dx,dy){const L=jrList(),i=L.findIndex(e=>e.id===jrSel),g=$('jrGr
  const cols=Number(g.style.getPropertyValue('--jc'))||1,j=Math.max(0,Math.min(L.length-1,i+dx+dy*cols));if(j!==i){jrPick(L[j].id);const b=g.querySelector('.jg.on');if(b)b.scrollIntoView({block:'nearest'})}}
 function setMapTab(t){mapTab=t;if(t==='journal'){JNEW=0;mapDot()}const ov=$('mapov');ov.classList.toggle('jrn',t==='journal');for(const b of document.querySelectorAll('#mTabs .tab'))b.classList.toggle('on',b.dataset.mt===t);
  $('mClose').setAttribute('aria-label',t==='journal'?'Close journal':'Close map');
- if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;MBH=null;mapStats();drawBigMap()}}
+ if(t==='journal'){jrDirty=1;jrRender();if(window.wallReady)wallReady($('jrnl'));requestAnimationFrame(jrFit)}else{$('mapov').style.backgroundImage=`url(${jrHide()})`;mapStats();drawBigMap()}}
+/* The first opening of each menu draws its pictures and lays it out, which froze the game for a moment.
+   The loading screen does that here instead, one step a frame: laid out but unseen, and nothing in the game changes. */
+function laidOut(id,draw){
+ const el=$(id);if(el.classList.contains('on'))return;
+ el.classList.add('warm');
+ // Filled in, a menu can be taller than when empty: paint its stone at the real size.
+ try{draw();el.offsetHeight;if(window.wallReady)wallReady(el)}finally{el.classList.remove('warm')}}
+const MENU_WARM=[
+ ()=>{$('mapov').style.backgroundImage=`url(${jrHide()})`},
+ ()=>{mapHideImg();fogImg()},
+ ()=>laidOut('mapov',()=>{MZ.cx=P.x;MZ.cy=P.y;mapStats();drawBigMap()}),
+ ()=>laidOut('mapov',()=>{
+  const c=$('mapov').classList;c.add('jrn');jrDirty=1;
+  try{jrRender();if(window.wallReady)wallReady($('jrnl'))}finally{c.remove('jrn');jrDirty=1}}),
+ ()=>laidOut('bag',renderBag),
+ ()=>laidOut('craft',()=>{craftMode='bench';cSel=null;renderCraft();cSel=null}),
+ ()=>laidOut('pause',pauseInfo)];
 function mapTabStep(){nSnd('ui_switch_tabs',.4);setMapTab(mapTab==='map'?'journal':'map')}
 
 /* the map button, left of the clock: opens the map (and the journal); a dot on it while there's a journal entry you

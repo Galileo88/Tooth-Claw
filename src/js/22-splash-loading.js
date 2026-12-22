@@ -30,12 +30,16 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  // Keep the loader over the real spawn camera while the renderer uploads the
  // model atlas and prepares nearby trees. An existing load may still have its own timer.
  B.prepareSpawn=()=>{
-  B.warming={frames:0,release:!B.on};
+  B.warming={frames:0,menus:0,release:!B.on};
   if(!B.on){el.style.display='';el.classList.remove('out');B.on=true;setPhase('load');B.progress(1)}
  };
  B.spawnFrame=()=>{
   const w=B.warming;
   w.frames++;
+  // One menu a frame. A menu that fails here still opens normally later.
+  if(w.frames>1&&w.menus<MENU_WARM.length){
+   try{MENU_WARM[w.menus++]()}catch(e){logEv('menu warm-up failed '+e)}
+   return}
   if(!w.release||w.frames<5||(w.pending&&w.frames<12))return;
   B.warming=null;
   finish()
