@@ -381,7 +381,7 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
  else if(!d.sp.carn){if(by){for(const o of dinos)if(o.g===d.g&&live(o)&&near2(o,d)<12)setG(o,'fight',by,7)}else for(const o of dinos)if(o.g===d.g)o.mad=7}
  else if(by)defend(d,by);
  if(byP){d.prov=12;if(d.goal&&d.goal!=='flee')setG(d,null);
-  if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn)d.st=d.sp.fly?'climb':'chase'}
+  if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn){if(d.sp.fly||d.sp.aq||seesLvl(d,P))d.st=d.sp.fly?'climb':'chase';else setG(d,'flee',null,4)/* hit from another cliff level: it can't get at you, so it runs */}}
  if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
   if(by&&!byP){const c=mkCarc(d,by);if(d.sp.aq)d.flt=1;

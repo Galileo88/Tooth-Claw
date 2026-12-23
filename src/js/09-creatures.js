@@ -182,8 +182,8 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
    [P] and nothing changes. nearPD: distance to the nearest player (what keeps creatures, nests, carcasses, fish and
    birds in the world). Remote players' own effects (flash, shake, sounds on a hit) are for step 4 */
 let PL=[];
-function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;for(const p of PL){if(!p.alive)continue;const q=Math.hypot(p.x-d.x,p.y-d.y);if(q<bd){bd=q;b=p}}
- const f=d.fp;if(f&&f.alive&&PL.includes(f)&&Math.hypot(f.x-d.x,f.y-d.y)<bd*1.3+1)return f;return d.fp=b||PL[0]}
+function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;/* (one it can't notice, on another cliff level, counts as far off) */const far=p=>Math.hypot(p.x-d.x,p.y-d.y)+(d.tame||seesLvl(d,p)?0:1e3);for(const p of PL){if(!p.alive)continue;const q=far(p);if(q<bd){bd=q;b=p}}
+ const f=d.fp;if(f&&f.alive&&PL.includes(f)&&far(f)<bd*1.3+1)return f;return d.fp=b||PL[0]}
 function nearPD(x,y){if(PL.length<2)return Math.hypot(P.x-x,P.y-y);let m=1e9;for(const p of PL){const q=Math.hypot(p.x-x,p.y-y);if(q<m)m=q}return m}
 function withP(p,fn){const s=P;P=p;try{return fn()}finally{P=s}}
 /* bodies never share space: any two creatures closer than their sizes allow (land with land, swimmers with swimmers)
@@ -246,9 +246,9 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
- const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&uphill(d,P.x,P.y),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
- if(escaped&&d.st==='chase'&&s.carn){d.watchRamp=2;d.st='stand';d.siege=null;d.nt=0}
- if(d.watchRamp&&!escaped)d.watchRamp=0;
+ const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&!d.tame&&(uphill(d,P.x,P.y)||!seesLvl(d,P)),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
+ /* you're on another level: it forgets you there and then, even a bite it had started */
+ if(escaped){if(d.st==='chase'&&s.carn){d.st='wander';d.siege=null;d.nt=0;d.wt=0}if(d.wind>0&&!d.wt2&&!d.wo&&!d.wf){d.wind=0;d.wrun=0}}
  d.inW=groundRoute(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
  if(s.carn){const f=nearFire(d.x,d.y,3.3)||heldTorchNear(d.x,d.y,2.4);if(f){d.scared=1;d.fx=f.x;d.fy=f.y}}
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
@@ -266,7 +266,6 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
  else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=s.wsp*1.7;d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
- else if(d.watchRamp>0){d.watchRamp-=dt;tg=Math.atan2(dy,dx);d.st='stand'}
  else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;
  else if(d.ram)[mx,my,sp,tg]=pachyRam(d,dt,pl,dist);
@@ -370,6 +369,12 @@ function segX(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);i
 /* on different cliff levels (more than half a level apart): nothing on the ground can bite, stomp or hit across that.
    Fliers and sea creatures aren't held to it */
 function lvlGap(a,b){if((a.sp&&(a.sp.fly||a.sp.aq))||(b.sp&&(b.sp.fly||b.sp.aq))||!PHG)return false;return Math.abs(gz(a.x,a.y)-gz(b.x,b.y))>CTH*.5}
+/* whether a ground animal notices this player at all: only on its own level (Tavis: predators shouldn't even acknowledge
+   you on a cliff above them). One already on your heels keeps coming while you're both on the same ramp. How high the
+   player is counts a climbed vine and a lookout's top. Fliers and sea creatures aren't held to it */
+function seesLvl(d,p){if(!PHG||d.sp.fly||d.sp.aq)return true;if(p.perch)return false;
+ const a=cliffH(d.x,d.y),b=p.climb?p.climb.h:cliffH(p.x,p.y);
+ return Math.abs(a-b)<=CTH*.5||d.st==='chase'&&!p.climb&&followsRamp(d.x,d.y,a,p.x,p.y,b)}
 function wallBetween(d){return nearWalls(d.x,d.y,p=>segX(d.x,d.y,P.x,P.y,p.ax,p.ay,p.bx,p.by))}
 /* the wall section in the way to you that's nearest this creature (wallBetween gives the first it finds) */
 function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,d.y,P.x,P.y,p.ax,p.ay,p.bx,p.by)){const c=cpt(p,d.x,d.y),q=Math.hypot(c[0]-d.x,c[1]-d.y);if(q<bd){bd=q;b=p}}return false});return b}
@@ -489,7 +494,7 @@ function bullHit(d,W){if(P.iv>0||!P.alive)return;hitPlayer(d);if(!P.alive)return
  P.kbx=bx/bl*2.2;P.kby=by/bl*2.2;P.kbt=.3;P.stun=.8;shake=Math.max(shake,.55);nSnd('player_rammed',.7);ftext(P.x,P.y,'Gored','#ffe08a',24)}
 let pachySeen=0;
 function pachyRam(d,dt,pl,dist){const R0=d.ram,s=d.sp,T=R0.tg===P?P:R0.tg,ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||.001;R0.t-=dt;
- if(R0.tg!==P&&!live(T)){d.ram=null;return[0,0,0,null]}
+ if(R0.tg===P?!seesLvl(d,P):!live(T)){d.ram=null;return[0,0,0,null]}
  if(R0.st==='warn'){d.st='warn';if(R0.t<=0){if(pl&&dist<8&&land(P.x,P.y)){R0.st='charge';R0.t=2.6;R0.dx=ax/q;R0.dy=ay/q;if(!pachySeen&&dist<12){pachySeen=1;}}else{d.ram=null;d.tcd=3}}return[0,0,0,Math.atan2(ay,ax)]}
  /* charge (at you) or spar (at a rival): locked heading, turning a little toward the target */
  const k=Math.min(1,dt*(R0.st==='spar'?2.5:1.1));if(R0.dx==null){R0.dx=ax/q;R0.dy=ay/q}R0.dx+=(ax/q-R0.dx)*k;R0.dy+=(ay/q-R0.dy)*k;const l=Math.hypot(R0.dx,R0.dy)||1;R0.dx/=l;R0.dy/=l;

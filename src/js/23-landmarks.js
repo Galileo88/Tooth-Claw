@@ -7,6 +7,7 @@
    P.lmF: ids found; P.lmR: lookouts climbed; P.apexK: the apex quetzalcoatlus is dead */
 mat('obone',['#7a705a','#968a70','#b2a688','#cbc0a0','#e0d8bc'],'#332d20');
 mat('tar',['#060508','#0d0b10','#16131a','#231f2a','#3a3546'],'#000000');
+mat('tarhi',['#4a4458','#6b647c','#8b849c','#aaa4ba','#c6c1d2'],'#000000');/* the glint on a bubble of it */
 mat('guano',['#8e8a7e','#b0ac9e','#ccc8ba','#e4e2d8'],'#45433a');
 
 const LMT={
@@ -227,14 +228,29 @@ const LOOKX={};
 function lookMd(p){const st=p.ls|0,rk=p.rk|0;if(!st)return MD.lmlook?[MD.lmlook,rk]:null;
  const k=(rk===2?0:rk)*8+st;if(!LOOKX[k]&&MD.lmlook){logEv('baking lookout '+k);LOOKX[k]=model([()=>lookM(LOOKRK[rk],st)])}return LOOKX[k]?[LOOKX[k],0]:null}
 /* what the tar pit has taken, sticking up out of it (drawn at the surface of the pool, which is the carved water):
-   the top of a ribcage, a skull, a leg bone, a branch, all stained black to the waterline; bubbles swelling. f: which */
-function tarM(dec,f){const st=tarBone(2.4);
+   the top of a ribcage, a skull, a leg bone, a branch, all stained black to the waterline (its bubbles: tarBubs) */
+function tarM(dec){const st=tarBone(2.4);
  for(let i=0;i<5;i++)for(const s of[-1,1])rib([[-12+i*4.2,0,s*3],[-11+i*4.2,8-i*.7,s*7],[-10+i*4.2,6,s*11],[-9+i*4.2,0,s*12.5]],1,'obone',st);
  for(let i=0;i<4;i++)vert([-12+i*4.2,1.4,0],[1,0,0],1.3,1.6,.3);
  lmX(Rypr(.6,.25,1.2),[26,1.2,-20],()=>sauroSkull(dec,st),dec);
  seg([-34,0,22],[-20,6,30],1.6,'obone',6,st);ball([-20,6,30],2.3,'obone',6,st);
- seg([34,0,18],[20,12,28],1.4,'deadw',7,pc=>pc[1]<2.4?['tar',0]:[null,(vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)-.5)*.4]);seg([26,7.5,23],[24,14,18],.7,'deadw',7);
- for(let i=0;i<6;i++){const a=i*1.9+f*.8,r=12+((i*17+f*9)%34),s=1.2+((i+f)%3)*1.1;E([Math.cos(a)*r,.2,Math.sin(a)*r],[s,s*.55,s],ID,'tar',4,pc=>['tar',pc[1]>s*.35?.55:0])}}
+ seg([34,0,18],[20,12,28],1.4,'deadw',7,pc=>pc[1]<2.4?['tar',0]:[null,(vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)-.5)*.4]);seg([26,7.5,23],[24,14,18],.7,'deadw',7)}
+/* the tar's bubbles, each on its own clock: a dome slowly swells up out of the tar, trembles as its skin stretches, then
+   pops (a ring running out across the surface and a few drops flung up), and the next one comes up somewhere else. All
+   worked out from the time, so there's nothing to keep but which pops have been shown */
+const TARB=new Map(),TARPOP=.74,BUBR=5;
+/* dark and glossy, with a small glint up on the side the light comes from and a paler sheen low on the far side */
+const tarBubM=()=>E([0,0,0],[BUBR,BUBR*.9,BUBR],ID,'tar',4,pc=>{const l=Math.hypot(...pc)||1,g=(-.5*pc[0]+.8*pc[1]+.33*pc[2])/l,o=(.75*pc[0]+.35*pc[1]+.1*pc[2])/l;
+ return g>.955?['tarhi',.1]:['tar',o>.78?.62:g>.75?.3:.12]});
+function tarBubs(p){if(!MD.tarbub)return;let seen=TARB.get(p);if(!seen)TARB.set(p,seen=[]);const y0=-CLIFF*HU;
+ for(let i=0;i<8;i++){const q=now/(3.4+hsh3(i,1,3)*3.2)+hsh3(i,2,5),c=Math.floor(q),u=q-c,h=k=>hsh3(i*7+k,c%997,p.x|0),
+   a=h(1)*TAU,r=(p.br||2.4)*Math.sqrt(h(2)),x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+  if(!tarAt(x+.3,y)||!tarAt(x-.3,y)||!tarAt(x,y+.3)||!tarAt(x,y-.3))continue;
+  const s=2.6+h(3)*h(3)*4,X=x*TU,Z=y*TU;
+  if(u<TARPOP){const g=u/TARPOP,up=Math.sin(Math.min(1,g*1.1)*PI/2),w=g>.8?Math.sin(now*22)*.035*(g-.8)*5:0;
+   SCL=s/BUBR*(.45+.55*up)*(1+w);pushM(MD.tarbub,0,-1,0,[X,y0-s*.75*(1-up),Z],0);SCL=1;seen[i]=c-1;continue}
+  if(seen[i]===c-1&&state==='play')burst(x,y,'#4a4458',3+(s>3?2:0),1.5,.3);seen[i]=c;
+  const f=(u-TARPOP)/.14;if(f<1){const R=s*(.9+f*1.3);DSC.push(X,y0+.5,Z,R,.33,.31,.38,.95*(1-f*f),1,0,Math.max(0,1-1.5/R),-1)}}}
 /* the rookery: big untidy nests of sticks lined with dry grass on bare rock whitened by generations of droppings;
    blocky boulders the pterosaurs perch on, streaked white; fish bones about */
 function rookM(dec){const NP=ROOKN;
@@ -253,7 +269,7 @@ function rookM(dec){const NP=ROOKN;
 const ROOKN=[[-24,-12],[10,-26],[27,10],[-6,25]];
 LATE.push(()=>{MD.lmskel=model([d=>skelM(d)]);MD.lmtusk=model([0,1,2].map(v=>d=>tuskM(d,v)))},
  ()=>{MD.gcol=model([0,1,2].map(f=>()=>gcolM(f)))},
- ()=>{MD.lmlook=model(LOOKRK.map(m=>()=>lookM(m)));for(const p of props)if(p.k==='lmlook')lookMd(p);MD.lmtar=model([0,1,2,3].map(f=>d=>tarM(d,f)));MD.lmrook=model([d=>rookM(d)])});
+ ()=>{MD.lmlook=model(LOOKRK.map(m=>()=>lookM(m)));for(const p of props)if(p.k==='lmlook')lookMd(p);MD.lmtar=model([d=>tarM(d)]);MD.tarbub=model([tarBubM]);MD.lmrook=model([d=>rookM(d)])});
 
 /* ---------- the pools: carved into the land in genMap (before its shores are worked out), so each is shaped and shored
    like a lake. LMQ marks every tile of a pool and the ground round it (40 spring, 80 tar), for the ground shader
@@ -529,7 +545,7 @@ function lmDraw(p,W){switch(p.k){
  case'lmskel':if(MD.lmskel)pushM(MD.lmskel,0,-1,0,W,p.ang);break;
  case'lmtusk':if(MD.lmtusk)pushM(MD.lmtusk,p.v%3,-1,0,W,p.ang);break;
  case'lmlook':{const q=lookMd(p);if(q){pushM(q[0],q[1],-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),26)}}break;
- case'lmtar':if(MD.lmtar)pushM(MD.lmtar,Math.floor(now*1.3+p.x)%4,-1,0,W,p.ang);break;
+ case'lmtar':if(MD.lmtar)pushM(MD.lmtar,0,-1,0,W,p.ang);tarBubs(p);break;
  case'lmrook':if(MD.lmrook){pushM(MD.lmrook,0,-1,0,W,p.ang);if(MD.egg){const c=Math.cos(p.ang),s=Math.sin(p.ang);
   ROOKN.forEach(([x,z],i)=>{const n=Math.min(3,p.eg[i]|0);for(let e=0;e<n;e++){const a=e/3*TAU+i,u=x+Math.cos(a)*(n>1?4:0),v=z+Math.sin(a)*(n>1?4:0);
    SCL=1.3;pushM(MD.egg,0,-1,0,[W[0]+c*u-s*v,W[1]+3.4,W[2]+s*u+c*v],a);SCL=1}})}}break}}
@@ -594,7 +610,7 @@ function poolDino(d,dt){const o=d.pool;o.t+=dt;
    burst(d.x,d.y,o.p.t==='tar'?'#141016':'#c8f0ff',10,8,.5,1);vox(d,'H',40);return true}
   const sp=(d.sp.wsp||1.2)*.9;move(d,dx/q*sp*dt,dy/q*sp*dt);d.ang=Math.atan2(dy,dx);d.mv=true;return true}
  /* caught: it thrashes and calls, sinking; the tar takes a long while, the scalding spring a few seconds */
- const tar=o.p.t==='tar',T=tar?42:4.5;d.mv=false;d.sink=Math.min(tar?40:30,o.t/T*(tar?40:30));
+ const tar=o.p.t==='tar',T=tar?42:4.5,md=MD[d.mdk||d.k]||MD[d.k],D=tar?(md&&md.h||40)/HU*.92*(d.bsz||1)*(1-.32*Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2))+2:30;/* (its last bit goes under at the end, however tall: dinoM already stands it a little way in) */d.mv=false;d.sink=Math.min(D,o.t/T*D);
  if(R()<dt*(tar?.9:3))d.fl={e:0,x:R()-.5,y:R()-.5,k:.9};if(R()<dt*(tar?.25:.8))vox(d,o.t>T*.7?'D':'H',45);if(R()<dt*2)burst(d.x,d.y,tar?'#141016':'#e8fbff',3,5,.4,1);
  if(o.t>T){d.dead=true;anyDead=true}return true}
 

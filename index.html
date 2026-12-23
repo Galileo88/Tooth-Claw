@@ -5351,8 +5351,8 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
    [P] and nothing changes. nearPD: distance to the nearest player (what keeps creatures, nests, carcasses, fish and
    birds in the world). Remote players' own effects (flash, shake, sounds on a hit) are for step 4 */
 let PL=[];
-function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;for(const p of PL){if(!p.alive)continue;const q=Math.hypot(p.x-d.x,p.y-d.y);if(q<bd){bd=q;b=p}}
- const f=d.fp;if(f&&f.alive&&PL.includes(f)&&Math.hypot(f.x-d.x,f.y-d.y)<bd*1.3+1)return f;return d.fp=b||PL[0]}
+function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;/* (one it can't notice, on another cliff level, counts as far off) */const far=p=>Math.hypot(p.x-d.x,p.y-d.y)+(d.tame||seesLvl(d,p)?0:1e3);for(const p of PL){if(!p.alive)continue;const q=far(p);if(q<bd){bd=q;b=p}}
+ const f=d.fp;if(f&&f.alive&&PL.includes(f)&&far(f)<bd*1.3+1)return f;return d.fp=b||PL[0]}
 function nearPD(x,y){if(PL.length<2)return Math.hypot(P.x-x,P.y-y);let m=1e9;for(const p of PL){const q=Math.hypot(p.x-x,p.y-y);if(q<m)m=q}return m}
 function withP(p,fn){const s=P;P=p;try{return fn()}finally{P=s}}
 /* bodies never share space: any two creatures closer than their sizes allow (land with land, swimmers with swimmers)
@@ -5415,9 +5415,9 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
- const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&uphill(d,P.x,P.y),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
- if(escaped&&d.st==='chase'&&s.carn){d.watchRamp=2;d.st='stand';d.siege=null;d.nt=0}
- if(d.watchRamp&&!escaped)d.watchRamp=0;
+ const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&!d.tame&&(uphill(d,P.x,P.y)||!seesLvl(d,P)),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
+ /* you're on another level: it forgets you there and then, even a bite it had started */
+ if(escaped){if(d.st==='chase'&&s.carn){d.st='wander';d.siege=null;d.nt=0;d.wt=0}if(d.wind>0&&!d.wt2&&!d.wo&&!d.wf){d.wind=0;d.wrun=0}}
  d.inW=groundRoute(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
  if(s.carn){const f=nearFire(d.x,d.y,3.3)||heldTorchNear(d.x,d.y,2.4);if(f){d.scared=1;d.fx=f.x;d.fy=f.y}}
  d.bored=(d.bored||0)-dt;foodTick(d,dt,dx,dy,dist,pl);const G=d.goal,o=d.tgt;
@@ -5435,7 +5435,6 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
  else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=s.wsp*1.7;d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
- else if(d.watchRamp>0){d.watchRamp-=dt;tg=Math.atan2(dy,dx);d.st='stand'}
  else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;
  else if(d.ram)[mx,my,sp,tg]=pachyRam(d,dt,pl,dist);
@@ -5539,6 +5538,12 @@ function segX(ax,ay,bx,by,cx,cy,dx,dy){const r=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);i
 /* on different cliff levels (more than half a level apart): nothing on the ground can bite, stomp or hit across that.
    Fliers and sea creatures aren't held to it */
 function lvlGap(a,b){if((a.sp&&(a.sp.fly||a.sp.aq))||(b.sp&&(b.sp.fly||b.sp.aq))||!PHG)return false;return Math.abs(gz(a.x,a.y)-gz(b.x,b.y))>CTH*.5}
+/* whether a ground animal notices this player at all: only on its own level (Tavis: predators shouldn't even acknowledge
+   you on a cliff above them). One already on your heels keeps coming while you're both on the same ramp. How high the
+   player is counts a climbed vine and a lookout's top. Fliers and sea creatures aren't held to it */
+function seesLvl(d,p){if(!PHG||d.sp.fly||d.sp.aq)return true;if(p.perch)return false;
+ const a=cliffH(d.x,d.y),b=p.climb?p.climb.h:cliffH(p.x,p.y);
+ return Math.abs(a-b)<=CTH*.5||d.st==='chase'&&!p.climb&&followsRamp(d.x,d.y,a,p.x,p.y,b)}
 function wallBetween(d){return nearWalls(d.x,d.y,p=>segX(d.x,d.y,P.x,P.y,p.ax,p.ay,p.bx,p.by))}
 /* the wall section in the way to you that's nearest this creature (wallBetween gives the first it finds) */
 function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,d.y,P.x,P.y,p.ax,p.ay,p.bx,p.by)){const c=cpt(p,d.x,d.y),q=Math.hypot(c[0]-d.x,c[1]-d.y);if(q<bd){bd=q;b=p}}return false});return b}
@@ -5658,7 +5663,7 @@ function bullHit(d,W){if(P.iv>0||!P.alive)return;hitPlayer(d);if(!P.alive)return
  P.kbx=bx/bl*2.2;P.kby=by/bl*2.2;P.kbt=.3;P.stun=.8;shake=Math.max(shake,.55);nSnd('player_rammed',.7);ftext(P.x,P.y,'Gored','#ffe08a',24)}
 let pachySeen=0;
 function pachyRam(d,dt,pl,dist){const R0=d.ram,s=d.sp,T=R0.tg===P?P:R0.tg,ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||.001;R0.t-=dt;
- if(R0.tg!==P&&!live(T)){d.ram=null;return[0,0,0,null]}
+ if(R0.tg===P?!seesLvl(d,P):!live(T)){d.ram=null;return[0,0,0,null]}
  if(R0.st==='warn'){d.st='warn';if(R0.t<=0){if(pl&&dist<8&&land(P.x,P.y)){R0.st='charge';R0.t=2.6;R0.dx=ax/q;R0.dy=ay/q;if(!pachySeen&&dist<12){pachySeen=1;}}else{d.ram=null;d.tcd=3}}return[0,0,0,Math.atan2(ay,ax)]}
  /* charge (at you) or spar (at a rival): locked heading, turning a little toward the target */
  const k=Math.min(1,dt*(R0.st==='spar'?2.5:1.1));if(R0.dx==null){R0.dx=ax/q;R0.dy=ay/q}R0.dx+=(ax/q-R0.dx)*k;R0.dy+=(ay/q-R0.dy)*k;const l=Math.hypot(R0.dx,R0.dy)||1;R0.dx/=l;R0.dy/=l;
@@ -6483,7 +6488,7 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
  else if(!d.sp.carn){if(by){for(const o of dinos)if(o.g===d.g&&live(o)&&near2(o,d)<12)setG(o,'fight',by,7)}else for(const o of dinos)if(o.g===d.g)o.mad=7}
  else if(by)defend(d,by);
  if(byP){d.prov=12;if(d.goal&&d.goal!=='flee')setG(d,null);
-  if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn)d.st=d.sp.fly?'climb':'chase'}
+  if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn){if(d.sp.fly||d.sp.aq||seesLvl(d,P))d.st=d.sp.fly?'climb':'chase';else setG(d,'flee',null,4)/* hit from another cliff level: it can't get at you, so it runs */}}
  if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
   if(by&&!byP){const c=mkCarc(d,by);if(d.sp.aq)d.flt=1;
@@ -8059,7 +8064,7 @@ flat out mat3 vQ;flat out vec3 vC;flat out vec4 vM,vT,vWy;out vec2 vXY;
 void main(){vWy=vec4(iC.y,iA0.y,iA1.y,iA2.y);vec3 c=(uV*vec4(iC,1.)).xyz;mat3 Av=mat3(uV)*mat3(iA0,iA1,iA2);
  float hx=length(vec3(Av[0].x,Av[1].x,Av[2].x)),hy=length(vec3(Av[0].y,Av[1].y,Av[2].y));
  vXY=c.xy+aQ*vec2(hx+1.5,hy+1.5);vQ=inverse(Av);vC=c;vM=iM;vT=iT;gl_Position=uP*vec4(vXY,c.z,1.);}`;
-const FS_OBJ=`${GL_CAM}${GL_LAT}uniform sampler2D tAt,tSw;uniform float uSeaY,uFoamM,uBy,uNow,uShd;
+const FS_OBJ=`${GL_CAM}${GL_LAT}uniform sampler2D tAt,tSw;uniform float uSeaY,uFoamM,uTarM,uBy,uNow,uShd;
 flat in mat3 vQ;flat in vec3 vC;flat in vec4 vM,vT,vWy;in vec2 vXY;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 const float PI=3.14159265,TAU=6.2831853;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
@@ -8067,6 +8072,8 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
  float t=(-B+sqrt(D))/(2.*A);vec3 u=o+t*d;float z=vC.z+t;int fl=int(vM.w+.5);
  /* drawn from the sun for the shadow map: build previews cast nothing, nor does anything under the sea surface */
  if(uShd>.5){if(((fl>>3)&3)>=2)discard;if(((fl>>7)&1)==1&&vWy.x+dot(vWy.yzw,u)<uSeaY)discard;}
+ /* in a tar pit: nothing shows below the surface (tar isn't see-through) */
+ bool tar=((fl>>11)&1)==1;float tarH=vWy.x+dot(vWy.yzw,u)-uSeaY;if(tar&&tarH<0.)discard;
  vec3 n=normalize(transpose(vQ)*u);if((fl&1)==1)n=normalize(floor(n*1.7+.5)/1.7);
  float mat=vM.x,DI=0.;
  if(vT.z>0.){float ph=acos(clamp(u.x,-1.,1.)),th=atan(u.z,u.y);if(th<0.)th+=TAU;
@@ -8074,6 +8081,8 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
   int mo=int(a.r*255.+.5);if(mo>0)mat=float(mo-1);DI=(a.g*255.-128.)/100.;}
  /* an apex animal: every colour swapped through its row of the table */
  {int sw=(fl>>12)&15;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
+ /* and what is still out of it is black and sticky just above the surface */
+ if(tar){vec3 Wp=transpose(mat3(uV))*(vec3(vXY,z)-uV[3].xyz);if(tarH<1.6+1.2*sin(Wp.x*.9)*sin(Wp.z*.8+1.7)){mat=uTarM;DI=0.;}}
  /* in the sea: foam where the surface cuts the model, its edge lapping with world position and time; parts below the
     surface stay visible as a dim silhouette, drawn just in front of the water (keeping their own order) so a flipper
     dipping under doesn't blink in and out */
@@ -8388,6 +8397,9 @@ function pushM(md,fa,fb,t,W,ang,fl=0,decs=true){if(!md)return;const A=md.fr[fa];
 /* SCL: size of the thing being drawn, about its base (trees and palms vary in height). MROT: an extra turn of the model
    in its own frame before its heading, such as a flier banking into a turn and pitching (null for none) */
 let SCL=1,MROT=null;
+/* how the part of a thing below the surface is drawn: 128 seen dimly through water, with foam round it; 2048 in a tar
+   pit, not at all */
+const wetFl=(x,y)=>tarAt(x,y)?2048:128;
 /* LEGS: when set ([frame A data, frame B data or null, t]), the legs (parts 5 and 6) are posed from these frames instead,
    so a creature biting on the run keeps its stride while the rest of it strikes */
 let LEGS=null;
@@ -8434,7 +8446,7 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
   if(HS&&d.pt===HS[3]){x+=HS[0];y+=HS[1];z+=HS[2]}
   DO.push({x,y,z,c3,bias,vis,fac,eye:d.eye,s:d.p[2]})}
  eyePairs(DO,W);
- for(const o of DO)if(o.vis)DB.push(W[0]+o.x,W[1]+o.y,W[2]+o.z,o.c3[0],o.c3[1],o.c3[2],o.bias,1)}}
+ for(const o of DO)if(o.vis&&!(fl&2048&&W[1]+o.y<-CLIFF*HU))DB.push(W[0]+o.x,W[1]+o.y,W[2]+o.z,o.c3[0],o.c3[1],o.c3[2],o.bias,1)}}
 /* a pair of eyes is placed as a pair, like a hand-drawn
    sprite: their midpoint is rounded to a pixel (so they move with the head as one), both sit on the same pixel row,
    and the gap between them is a fixed 3, 2 or 0 pixels by how much of the face is towards you (0: just the nearer eye,
@@ -8536,7 +8548,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
  if(P.riding&&P.alive&&mset('raft')){const RMD=P.rideGC&&MD.gcanoe||mset('raft');/* the Great Canoe or the raft (dg288) */const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;/* rowing, the raft moves with you, so it goes in your layer; walking about on the deck it stays put, so it goes with the world on its pixel grid (in your layer it shimmered as you moved, dg211) */if(rem||!P.row){const tp=R3.toP;R3.toP=0;pushM(RMD,0,-1,0,snapW(wpt(rx,ry,gz(rx,ry))),ra,128);R3.toP=tp}else pushM(RMD,0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
- else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
+ else if(P.alive&&!land(P.x,P.y)&&!tarAt(P.x,P.y))wakeSrc(P,'swim',P.ang);
  if(P.riding&&P.alive){W=[W0[0],W0[1]+(P.rideGC?8.6:4)*HU,W0[2]]}/* on the canoe's deck (dg289) */
  const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
@@ -8559,7 +8571,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  /* in the air: legs tucked mid-stride going up, reaching down coming in */
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
- if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=128;if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
+ if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
  MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
@@ -8600,9 +8612,9 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
-  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq?128:wet?wetFl(d.x,d.y):0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
  if(L0)dbgList(d,L0);
- if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
+ if((d.sp.aq||wet&&!tarAt(d.x,d.y))&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
  if(!d.sp.aq&&!wet){if(d.sp.fly&&d.alt>=.5&&!d.dying)shadowWing(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?Math.max(24,44-d.alt/7):Math.max(8,15-d.alt/10),d.ang,d.k==='quetz'?.3:.26);
   else shadow(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?d.sp.sh:d.sp.fly?Math.max(2,6-d.alt/14):d.sp.sh*(d.dying?1.2:1))}}
@@ -8821,7 +8833,7 @@ function render3D(dt){rdt=dt;
  gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.g.f);gl.viewport(0,0,pbW,pbH);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
- const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
+ const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);if(pr.u.uTarM)gl.uniform1f(pr.u.uTarM,MI.tar);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2]);gl.clearBufferfv(gl.COLOR,2,[0,0,0,0]);/* the ground writes the sea's surface marks too (dg225) */
  {const pr=PG.ground;cam(pr);bindT(pr,'tTT',0,TX.tt);bindT(pr,'tSD',1,TX.sd);bindT(pr,'tNT',2,TX.nt);bindT(pr,'tVN',3,TX.vn);bindT(pr,'tGP',4,TX.gp);bindT(pr,'tFL',8,flowTex());bindT(pr,'tCH',5,TX.ch||(TX.ch=mkTex(1,1,gl.R16F,gl.RED,gl.FLOAT,new Float32Array(1),1)));
   gl.uniform1f(pr.u.uNow,now);gl.uniform1i(pr.u.uN,N);gl.uniform1f(pr.u.uWet,state==='title'?0:WX.wet);gl.uniform1f(pr.u.uLift,GLIFT);gl.uniform1f(pr.u.uRain,state==='title'||WX.cold?0:WX.rain);gl.uniform1f(pr.u.uWind,state==='title'?0:WX.wind);gl.uniform2f(pr.u.uWd,Math.cos(WX.wd),Math.sin(WX.wd));gl.uniform3fv(pr.u.uR,R3.r);gl.uniform3fv(pr.u.uU,R3.u);gl.uniform1f(pr.u.uAA,R3.aa||0);gl.uniform1f(pr.u.uSW,R3.sw??.45);
@@ -10993,7 +11005,7 @@ function muThreat(){let w=0,c=0,cb=0;const nt=dark()>.5?1.4:1;
  /* Following pets use chase to catch up. */
  for(const d of dinos){if(!live(d)||d.tame||d.baby)continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>34)continue;
   if((d.st==='chase'&&d.sp.hp>=10&&q<30)||(d.st==='charge'&&q<16&&(d.bw||(d.ram&&d.ram.tg===P)))){c=1;if(MUBIG[d.k])cb=1}
-  else if(PCHASE[d.k]&&(d.st==='stalk'&&d.tgt===P||!d.sp.fly&&q<(d.sp.aggro||8)*nt*1.8))w=1}
+  else if(PCHASE[d.k]&&seesLvl(d,P)&&(d.st==='stalk'&&d.tgt===P||!d.sp.fly&&q<(d.sp.aggro||8)*nt*1.8))w=1}
  return{w,c,cb}}
 function muDuck(){let m=0;for(const p of MP)if(p.k)m=Math.max(m,p.v);return m}
 function muTick(dt){if(!AC)return;try{if(!MP.length)MP.push(muPlayer(),muPlayer());
@@ -12375,6 +12387,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
    P.lmF: ids found; P.lmR: lookouts climbed; P.apexK: the apex quetzalcoatlus is dead */
 mat('obone',['#7a705a','#968a70','#b2a688','#cbc0a0','#e0d8bc'],'#332d20');
 mat('tar',['#060508','#0d0b10','#16131a','#231f2a','#3a3546'],'#000000');
+mat('tarhi',['#4a4458','#6b647c','#8b849c','#aaa4ba','#c6c1d2'],'#000000');/* the glint on a bubble of it */
 mat('guano',['#8e8a7e','#b0ac9e','#ccc8ba','#e4e2d8'],'#45433a');
 
 const LMT={
@@ -12595,14 +12608,29 @@ const LOOKX={};
 function lookMd(p){const st=p.ls|0,rk=p.rk|0;if(!st)return MD.lmlook?[MD.lmlook,rk]:null;
  const k=(rk===2?0:rk)*8+st;if(!LOOKX[k]&&MD.lmlook){logEv('baking lookout '+k);LOOKX[k]=model([()=>lookM(LOOKRK[rk],st)])}return LOOKX[k]?[LOOKX[k],0]:null}
 /* what the tar pit has taken, sticking up out of it (drawn at the surface of the pool, which is the carved water):
-   the top of a ribcage, a skull, a leg bone, a branch, all stained black to the waterline; bubbles swelling. f: which */
-function tarM(dec,f){const st=tarBone(2.4);
+   the top of a ribcage, a skull, a leg bone, a branch, all stained black to the waterline (its bubbles: tarBubs) */
+function tarM(dec){const st=tarBone(2.4);
  for(let i=0;i<5;i++)for(const s of[-1,1])rib([[-12+i*4.2,0,s*3],[-11+i*4.2,8-i*.7,s*7],[-10+i*4.2,6,s*11],[-9+i*4.2,0,s*12.5]],1,'obone',st);
  for(let i=0;i<4;i++)vert([-12+i*4.2,1.4,0],[1,0,0],1.3,1.6,.3);
  lmX(Rypr(.6,.25,1.2),[26,1.2,-20],()=>sauroSkull(dec,st),dec);
  seg([-34,0,22],[-20,6,30],1.6,'obone',6,st);ball([-20,6,30],2.3,'obone',6,st);
- seg([34,0,18],[20,12,28],1.4,'deadw',7,pc=>pc[1]<2.4?['tar',0]:[null,(vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)-.5)*.4]);seg([26,7.5,23],[24,14,18],.7,'deadw',7);
- for(let i=0;i<6;i++){const a=i*1.9+f*.8,r=12+((i*17+f*9)%34),s=1.2+((i+f)%3)*1.1;E([Math.cos(a)*r,.2,Math.sin(a)*r],[s,s*.55,s],ID,'tar',4,pc=>['tar',pc[1]>s*.35?.55:0])}}
+ seg([34,0,18],[20,12,28],1.4,'deadw',7,pc=>pc[1]<2.4?['tar',0]:[null,(vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)-.5)*.4]);seg([26,7.5,23],[24,14,18],.7,'deadw',7)}
+/* the tar's bubbles, each on its own clock: a dome slowly swells up out of the tar, trembles as its skin stretches, then
+   pops (a ring running out across the surface and a few drops flung up), and the next one comes up somewhere else. All
+   worked out from the time, so there's nothing to keep but which pops have been shown */
+const TARB=new Map(),TARPOP=.74,BUBR=5;
+/* dark and glossy, with a small glint up on the side the light comes from and a paler sheen low on the far side */
+const tarBubM=()=>E([0,0,0],[BUBR,BUBR*.9,BUBR],ID,'tar',4,pc=>{const l=Math.hypot(...pc)||1,g=(-.5*pc[0]+.8*pc[1]+.33*pc[2])/l,o=(.75*pc[0]+.35*pc[1]+.1*pc[2])/l;
+ return g>.955?['tarhi',.1]:['tar',o>.78?.62:g>.75?.3:.12]});
+function tarBubs(p){if(!MD.tarbub)return;let seen=TARB.get(p);if(!seen)TARB.set(p,seen=[]);const y0=-CLIFF*HU;
+ for(let i=0;i<8;i++){const q=now/(3.4+hsh3(i,1,3)*3.2)+hsh3(i,2,5),c=Math.floor(q),u=q-c,h=k=>hsh3(i*7+k,c%997,p.x|0),
+   a=h(1)*TAU,r=(p.br||2.4)*Math.sqrt(h(2)),x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;
+  if(!tarAt(x+.3,y)||!tarAt(x-.3,y)||!tarAt(x,y+.3)||!tarAt(x,y-.3))continue;
+  const s=2.6+h(3)*h(3)*4,X=x*TU,Z=y*TU;
+  if(u<TARPOP){const g=u/TARPOP,up=Math.sin(Math.min(1,g*1.1)*PI/2),w=g>.8?Math.sin(now*22)*.035*(g-.8)*5:0;
+   SCL=s/BUBR*(.45+.55*up)*(1+w);pushM(MD.tarbub,0,-1,0,[X,y0-s*.75*(1-up),Z],0);SCL=1;seen[i]=c-1;continue}
+  if(seen[i]===c-1&&state==='play')burst(x,y,'#4a4458',3+(s>3?2:0),1.5,.3);seen[i]=c;
+  const f=(u-TARPOP)/.14;if(f<1){const R=s*(.9+f*1.3);DSC.push(X,y0+.5,Z,R,.33,.31,.38,.95*(1-f*f),1,0,Math.max(0,1-1.5/R),-1)}}}
 /* the rookery: big untidy nests of sticks lined with dry grass on bare rock whitened by generations of droppings;
    blocky boulders the pterosaurs perch on, streaked white; fish bones about */
 function rookM(dec){const NP=ROOKN;
@@ -12621,7 +12649,7 @@ function rookM(dec){const NP=ROOKN;
 const ROOKN=[[-24,-12],[10,-26],[27,10],[-6,25]];
 LATE.push(()=>{MD.lmskel=model([d=>skelM(d)]);MD.lmtusk=model([0,1,2].map(v=>d=>tuskM(d,v)))},
  ()=>{MD.gcol=model([0,1,2].map(f=>()=>gcolM(f)))},
- ()=>{MD.lmlook=model(LOOKRK.map(m=>()=>lookM(m)));for(const p of props)if(p.k==='lmlook')lookMd(p);MD.lmtar=model([0,1,2,3].map(f=>d=>tarM(d,f)));MD.lmrook=model([d=>rookM(d)])});
+ ()=>{MD.lmlook=model(LOOKRK.map(m=>()=>lookM(m)));for(const p of props)if(p.k==='lmlook')lookMd(p);MD.lmtar=model([d=>tarM(d)]);MD.tarbub=model([tarBubM]);MD.lmrook=model([d=>rookM(d)])});
 
 /* ---------- the pools: carved into the land in genMap (before its shores are worked out), so each is shaped and shored
    like a lake. LMQ marks every tile of a pool and the ground round it (40 spring, 80 tar), for the ground shader
@@ -12897,7 +12925,7 @@ function lmDraw(p,W){switch(p.k){
  case'lmskel':if(MD.lmskel)pushM(MD.lmskel,0,-1,0,W,p.ang);break;
  case'lmtusk':if(MD.lmtusk)pushM(MD.lmtusk,p.v%3,-1,0,W,p.ang);break;
  case'lmlook':{const q=lookMd(p);if(q){pushM(q[0],q[1],-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),26)}}break;
- case'lmtar':if(MD.lmtar)pushM(MD.lmtar,Math.floor(now*1.3+p.x)%4,-1,0,W,p.ang);break;
+ case'lmtar':if(MD.lmtar)pushM(MD.lmtar,0,-1,0,W,p.ang);tarBubs(p);break;
  case'lmrook':if(MD.lmrook){pushM(MD.lmrook,0,-1,0,W,p.ang);if(MD.egg){const c=Math.cos(p.ang),s=Math.sin(p.ang);
   ROOKN.forEach(([x,z],i)=>{const n=Math.min(3,p.eg[i]|0);for(let e=0;e<n;e++){const a=e/3*TAU+i,u=x+Math.cos(a)*(n>1?4:0),v=z+Math.sin(a)*(n>1?4:0);
    SCL=1.3;pushM(MD.egg,0,-1,0,[W[0]+c*u-s*v,W[1]+3.4,W[2]+s*u+c*v],a);SCL=1}})}}break}}
@@ -12962,7 +12990,7 @@ function poolDino(d,dt){const o=d.pool;o.t+=dt;
    burst(d.x,d.y,o.p.t==='tar'?'#141016':'#c8f0ff',10,8,.5,1);vox(d,'H',40);return true}
   const sp=(d.sp.wsp||1.2)*.9;move(d,dx/q*sp*dt,dy/q*sp*dt);d.ang=Math.atan2(dy,dx);d.mv=true;return true}
  /* caught: it thrashes and calls, sinking; the tar takes a long while, the scalding spring a few seconds */
- const tar=o.p.t==='tar',T=tar?42:4.5;d.mv=false;d.sink=Math.min(tar?40:30,o.t/T*(tar?40:30));
+ const tar=o.p.t==='tar',T=tar?42:4.5,md=MD[d.mdk||d.k]||MD[d.k],D=tar?(md&&md.h||40)/HU*.92*(d.bsz||1)*(1-.32*Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2))+2:30;/* (its last bit goes under at the end, however tall: dinoM already stands it a little way in) */d.mv=false;d.sink=Math.min(D,o.t/T*D);
  if(R()<dt*(tar?.9:3))d.fl={e:0,x:R()-.5,y:R()-.5,k:.9};if(R()<dt*(tar?.25:.8))vox(d,o.t>T*.7?'D':'H',45);if(R()<dt*2)burst(d.x,d.y,tar?'#141016':'#e8fbff',3,5,.4,1);
  if(o.t>T){d.dead=true;anyDead=true}return true}
 
