@@ -5289,7 +5289,7 @@ function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,
 const PARA_FOOD=[['berry',3],['grain',2]],PARA_FEED=.5*CYCLE,PARA_HOME=6;
 /* the player (here in the world) a pet belongs to */
 const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;
-const paraOf=pid=>dinos.find(d=>d.own===pid&&d.k==='para'&&live(d))||null;
+const paraOf=pid=>(dinos||[]).find(d=>d.own===pid&&d.k==='para'&&live(d))||null;
 /* room for one more: they have none, and none of their eggs is warming */
 const paraRoom=pid=>!paraOf(pid)&&!NBOXES.some(b=>b.inc&&b.ik==='para'&&b.own===pid);
 /* its size and numbers for its age: tougher than a wild one */
