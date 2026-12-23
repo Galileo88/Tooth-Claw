@@ -6615,7 +6615,7 @@ function eatItem(k){const I=P.inv;if(!(I[k]>0))return;if(P.swim){toast("Can't ea
 /* the Use button works whatever is in front of you (pick up, skin, cut grass, drink, open...) whatever you hold, and
    with nothing in front it uses what you hold (eat, swing, place, shoot). Two exceptions: a weapon in hand with an animal
    in reach fights, and by water the waterskin fills (and the spear fishes, when fish are in reach) instead of drinking */
-const fightNow=()=>{const id=held();if(!(TOOLS[id]&&P[id]))return false;const rr=fam(id)==='bow'?6:(TW[id]||TW.fist)[1]+.3;
+const fightNow=()=>{const h=held(),id=h==='farrow'?toolFor(h):h;/* (fire arrows count as the bow that shoots them) */if(!(TOOLS[id]&&P[id]))return false;const rr=fam(id)==='bow'?6:(TW[id]||TW.fist)[1]+.3;
  for(const d of dinos){if(!live(d)||(d.sp.fly&&d.alt>14))continue;if(Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r<rr)return true}return false};
 /* food in hand: the Use button eats it, whatever is in front of you (boarding or landing a raft aside) */
 const foodHeld=()=>!!FOODS[held()];
@@ -6802,14 +6802,19 @@ let arrows=[];const ARROW_SPD=13,ARROW_RNG=10,ARROW_DMG=6,ARROW_DMG_B=10,ARROW_D
 /* fire arrows (b 3): shot by holding them (a bow in hand uses the others, so none is wasted by accident). The hit is a
    flint arrow's, then the creature burns: BURN_DMG a second for BURN_T seconds, and a hunter runs from whoever lit it
    and loses interest for a while. Water puts it out. They burn up, so there's none to pick up again */
-const BURN_T=5,BURN_DMG=2,arrowDmg=a=>[ARROW_DMG,ARROW_DMG_B,ARROW_DMG_I,ARROW_DMG][a.b|0]*BOW_POWER[a.bb?'bbow':'bow'];
+const BURN_T=5,BURN_DMG=2,/* BURN_T: whole seconds, a blow at the end of each */arrowDmg=a=>[ARROW_DMG,ARROW_DMG_B,ARROW_DMG_I,ARROW_DMG][a.b|0]*BOW_POWER[a.bb?'bbow':'bow'];
 const wetAt=d=>!d.sp.fly&&!land(d.x,d.y);
 /* by: the co-op friend's link when one of theirs did it (the host runs every creature) */
-function ignite(d,by){if(!live(d)||d.tame||d.sp.aq||wetAt(d))return;d.burn=BURN_T;d.burnK=0;d.burnBy=by||null;
+function ignite(d,by){if(!live(d)||d.tame||d.sp.aq||wetAt(d))return;/* burnN: blows still to come, burnK: seconds to the next. burn, the time left, is always worked out from those two, so
+    the last blow can't be missed however the frames fall. Lit again, the blow already on its way still comes on time */
+ if(!(d.burn>0&&d.burnN>0))d.burnK=1;d.burnN=BURN_T;d.burn=d.burnK+BURN_T-1;d.burnBy=by||null;
  if(d.sp.carn&&!d.sp.fly){d.scared=BURN_T;d.fx=P.x;d.fy=P.y;d.prov=d.guard=d.wind=0;d.bored=BURN_T+6;d.st='wander';if(d.goal)setG(d,null)}}
 function setAlight(d){if(d.mir){if(live(d)&&!d.tame&&!d.sp.aq&&NET.hc){d.burn=BURN_T;NET.hc.send({t:'ig',event:netId(),i:d.nid})}}else ignite(d)}
 function burnTick(d,dt){if(!live(d)||wetAt(d)){if(live(d))puff(d.x,d.y,'smoke',d.sp.hz*.5);d.burn=0;return}
- d.burn-=dt;d.burnK+=dt;if(d.burnK<1)return;d.burnK-=1;
+ if(!(d.burnN>0)){d.burnN=Math.ceil(d.burn);d.burnK=d.burn-d.burnN+1}/* (taken over from a co-op host who left: only burn was sent) */
+ d.burnK-=dt;while(d.burn>0&&d.burnN>0&&d.burnK<=1e-6){d.burnN--;d.burnK+=1;burnHit(d)}
+ d.burn=d.burn>0&&d.burnN>0?d.burnK+d.burnN-1:0}
+function burnHit(d){
  if(d.hp>BURN_DMG){d.hp-=BURN_DMG;d.hurt=.08;ftext(d.x,d.y,'-'+BURN_DMG,'#ffb04a',(d.sp.fly?d.alt+4:d.sp.hz)+6);return}
  /* its last: the kill is whoever lit it's */
  const w=d.burnBy,hit=()=>damageDino(d,BURN_DMG,P.x,P.y,true);d.burn=0;

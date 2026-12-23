@@ -35,12 +35,21 @@ require('./game-fixture.cjs')(`
  P.sel=1;updInv();make('raptor');shoot();assert.equal(P.inv.farrow,3);assert.equal(P.inv.arrow,3);fly();assert.ok(!dinos[0].burn);
  P.inv.arrow=0;const said=[];const t0=toast;toast=m=>said.push(m);shoot();assert.equal(P.inv.farrow,3);assert.match(said.pop(),/Hold your fire arrows/);
  P.bow=0;P.slots[2]='farrow';P.sel=2;shoot();assert.match(said.pop(),/need a bow/);toast=t0;P.bow=1;
+ // With a hunter in range they come before whatever you're standing by, as the bow does; not without a bow.
+ {const k=make('raptor',P.x+4);P.inv.farrow=4;P.slots=['hand','bow','farrow',null,null,null,null,null];P.sel=1;updInv();assert.ok(fightNow());P.sel=2;updInv();assert.equal(held(),'farrow');assert.ok(fightNow());
+  k.x=P.x+9;assert.ok(!fightNow());k.x=P.x+4;P.bow=0;assert.ok(!fightNow());P.bow=1}
  // It runs from you, burns for its time, and loses interest afterwards.
  d=make('rex');ignite(d);const q0=Math.hypot(d.x-P.x,d.y-P.y),hp=d.hp;
  for(let t=0;t<BURN_T+1;t+=.05){now+=.05;if(d.burn>0)burnTick(d,.05);updDino(d,.05);assert.notEqual(d.st,'chase')}
  assert.equal(hp-d.hp,BURN_T*BURN_DMG);assert.ok(!(d.burn>0));assert.ok(Math.hypot(d.x-P.x,d.y-P.y)>q0+2,'it got away from you');assert.ok(d.bored>0);
+ // All of it lands whatever the frame rate, called just as world() does (only while it burns).
+ for(const dt of [1/240,1/144,1/120,1/60,1/50,1/30,.05,.1,.4,1.5]){const e=make('rex'),h=e.hp;ignite(e);let t=0;for(;e.burn>0&&t<9;t+=dt)burnTick(e,dt);
+  assert.equal(h-e.hp,BURN_T*BURN_DMG,'full burn at 1/'+(1/dt).toFixed(1));assert.ok(t>=BURN_T-.01&&t<BURN_T+dt+.05,'for its time '+t)}
  // A second one starts the clock again instead of adding up. Water puts it out; pets and sea creatures don't catch.
- ignite(d);burnTick(d,.5);ignite(d);assert.equal(d.burn,BURN_T);
+ ignite(d);burnTick(d,.75);ignite(d);assert.equal(d.burnN,BURN_T);assert.ok(d.burn>4.2&&d.burn<=BURN_T);
+ {const h=d.hp;for(let i=0;i<8;i++){burnTick(d,.75);ignite(d)}assert.equal(h-d.hp,6*BURN_DMG,'shot again and again, it still burns every second')}
+ // Taken over from a host who left, only the time left is known.
+ {const e=make('rex'),h=e.hp;e.burn=2.4;for(let t=0;e.burn>0&&t<9;t+=.05)burnTick(e,.05);assert.equal(h-e.hp,3*BURN_DMG);d=make('rex')}
  const wet=(()=>{for(let i=0;i<N*N;i++)if(!T[i]){const x=i%N+.5,y=(i/N|0)+.5;if(!land(x,y))return[x,y]}})();
  [d.x,d.y]=wet;burnTick(d,.05);assert.equal(d.burn,0);ignite(d);assert.equal(d.burn,0,'nor does it light in the water');
  d=make('compy');d.tame=1;ignite(d);assert.ok(!d.burn);d=make('krono');ignite(d);assert.ok(!d.burn);
