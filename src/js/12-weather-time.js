@@ -11,7 +11,7 @@ function wxPlan(){WX.pd=dayN;WX.pk=WX.lk=null;const lo=dayN===1?clk+60:0,when=d=
  if(R()<.18){const r=R();WX.pk=r<.4?'shower':r<.75?'windy':'storm';[WX.p0,WX.p1]=when(120+R()*180)}
  if(R()<.12){WX.lk='light';[WX.l0,WX.l1]=when(180+R()*180)}}
 function updWeather(dt){
- if(WX.pd!==dayN)wxPlan();WX.kind=WX.pk&&clk>=WX.p0&&clk<WX.p1?WX.pk:WX.lk&&clk>=WX.l0&&clk<WX.l1?'light':'clear';
+ if(WX.pd!==dayN)wxPlan();WX.kind=WX.pk&&clk>=WX.p0&&clk<WX.p1?WX.pk:WX.lk&&clk>=WX.l0&&clk<WX.l1?'light':'clear';if(eruNear())WX.kind='clear';/* dust, not rain, while the volcano is at it */
  const K=WXK[WX.kind],ease=(v,tg,r)=>v+Math.max(-r*dt,Math.min(r*dt,tg-v));
  WX.rain=ease(WX.rain,K.rain,1/30);WX.storm=ease(WX.storm,K.storm,1/35);WX.wind=ease(WX.wind,K.wind,1/25);
  WX.wd+=(vnP(now*.02,3.7,64)-.5)*dt*.12;WX.gust=.5+.5*Math.sin(now*.9)*Math.sin(now*.37+1.3);
@@ -23,7 +23,7 @@ function updWeather(dt){
   WX.fl=1;WX.flS=R()*9;const pts=[];let ox=(R()-.5)*30;for(let k=0;k<=12;k++){const u=k/12;pts.push([ox*(1-u)+(k&&k<12?(R()-.5)*7:0),u])}
   WX.bolt={x,y,t:.32,pts,br:3+(R()*6|0)};thunderS(r)}}
 /* how grey the sky is */
-const overcast=()=>Math.min(1,WX.rain*.85+WX.storm*.15);
+const overcast=()=>Math.min(1,Math.max(eruSky(),WX.rain*.85+WX.storm*.15));/* (or full of dust: 32) */
 /* ---------- time & world ---------- */
 /* a day is 24 minutes: 10 of day, 2 of sunset, 10 of night, 2 of sunrise. The clock (clk, seconds since the day began)
    is mapped onto the 0..1 phase everything else reads: day .0-.6, dusk .6-.72, night .72-.94, dawn .94-1 */
@@ -114,7 +114,7 @@ function world(dt){
     above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so
     none sit on the lava) */
  if(VOLC&&P&&Math.hypot(VOLC.x-P.x,VOLC.y-P.y)<70){const V=VOLC,wv=.25+(WX.wind||0)*.6,wx=Math.cos(WX.wd||0)*wv,wy=Math.sin(WX.wd||0)*wv;
-  let k=dt*11;while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
+  let k=dt*11*(eruOn()?.15:1+.6*eruSky());while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
     parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
  furnaceSmoke(dt);
@@ -166,8 +166,8 @@ function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trap
 /* a shared world doesn't stop for its host: paused or on the death screen, its time, weather and the island's own
    timers (racks, traps, crops, drying, catches, nest boxes, holes) go on (only sleeping skips ahead; with everyone gone it
    stops, saved as it was) */
-function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
-function update(dt){const pt=time;if(state==='ending')endTick(dt);updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
+function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);eruTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
+function update(dt){const pt=time;if(state==='ending')endTick(dt);updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);eruTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);rideTick(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}
 function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(R()-.5)*.6,y:y+(R()-.5)*.6,z:24+R()*16,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:3,g:10,l:1.6+R(),col:R()<.5?'#4f9a44':'#8ccf62',s:1,lf:R()*9,pt:1})}
@@ -294,7 +294,7 @@ function mtrHit(m){const s=m.imp,x=s.x,y=s.y,dd=Math.hypot(x-P.x,y-P.y);
    later that night or at dawn */
 function mtrSleep(){MSH.night=dayN;if(!MSH.on)return;MSH.imp=[];MSH.sk=[];METS=METS.filter(m=>!m.big);logEv('meteor shower skipped by sleep')}
 function meteorTick(dt){if(state!=='play'||!P)return;
- if(dark()>.6&&MSH.night!==dayN&&mtrHost()){MSH.night=dayN;if(dayN>=3&&R()<.1)mtrStart()}
+ if(dark()>.6&&MSH.night!==dayN&&mtrHost()&&!eruNear()){MSH.night=dayN;if(dayN>=3&&R()<.1)mtrStart()}
  if(MSH.on){MSH.t+=dt;while(MSH.imp.length&&MSH.imp[0].t<=MSH.t){const e=MSH.imp.shift(),A=MSH.areas[e.ai];const s=A&&mtrSpot(A);if(s)mtrLand(s)}while(MSH.sk.length&&MSH.sk[0]<=MSH.t){MSH.sk.shift();mtrStreak()}if(!MSH.imp.length&&!MSH.sk.length&&!METS.some(m=>m.big))MSH.on=0}
  for(const m of METS){const ox=m.x,oy=m.y,oz=m.za;m.x+=m.vx*dt;m.y+=m.vy*dt;m.za+=m.vz*dt;if(m.big){if(m.za<m.tz)m.za=m.tz}else m.l-=dt;
   /* the trail: points every pixel or so back along this step (MTP: newest white, then yellow, orange, red as they fade);

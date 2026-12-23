@@ -569,6 +569,9 @@ const boneIc=f=>()=>{const b0=PR.length;f();for(let i=b0;i<PR.length;i++)if(PR[i
 function brothBowl(liq,chunk,dec){E([0,2.4,0],[5.4,2.6,5.4],ID,'wood',1);E([0,1.1,0],[3.2,1.1,3.2],ID,'wood',1);
  E([0,4.75,0],[4.6,.35,4.6],ID,liq,2);E([1.3,5.1,.9],[1.4,.7,1.1],Ry(.6),chunk,3);for(const[x,z]of[[-1.8,1.2],[-.6,-2],[2.2,-1.4],[-2.4,-.6]])dec.push({p:[x,5.2,z],c:'#4e8a2a',b:1})}
 /* a meteorite: a pitted, lumpy chunk of dark iron with rusty patches (k sizes it: small on the ground, big as an icon) */
+/* a rock thrown out by the volcano: a rough black lump, still glowing in its cracks */
+function erockM(){const pt=pc=>[vn3(pc[0]*.62+3,pc[1]*.62,pc[2]*.62)>.6?'lavaM':null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.3];
+ E([0,0,0],[4.6,4,4.2],Ry(.4),'volcR',1,pt);E([2.4,1.2,1],[2.6,2.4,2.4],Rz(.6),'volcR',1,pt);E([-2,-1,-1.6],[2.8,2.4,2.4],Ry(1.1),'volcR',1,pt)}
 function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'mrust':null,(hsh3(pc[0]*1.7|0,pc[1]*1.7|0,pc[2]*1.7|0)-.5)*.32];
  E([0,1.8*k,0],[2.8*k,1.9*k,2.4*k],Ry(.4),'miron',1,pt);E([1.4*k,1.3*k,.9*k],[1.6*k,1.4*k,1.5*k],Ry(-.5),'miron',2,pt);E([-1.3*k,1.1*k,-.8*k],[1.4*k,1.1*k,1.3*k],Ry(1.1),'miron',3,pt)}
 /* a small meteor crater: a ragged rim of thrown-up earth, scorched dark on top */

@@ -105,6 +105,7 @@ function setupTestWorld(){
  DEATH='things';
  wsTake({...WDEF(),...WPRE.peace,dif:'peace',lmq:1,inf:1,pvp:0,day:'long'});
  P.testWorld=true;P.wake=0;
+ {const s=eruView();if(s){START=s.slice();P.x=s[0];P.y=s[1];P.ang=Math.atan2(VOLC.y-s[1],VOLC.x-s[0])}}/* on the volcano's island, looking at it */
  for(const r of REC)P.known[r.id]=1}
 function testGroups(){
  const ids=[...new Set([...HB_ALL,...MATS])].filter(k=>k!=='map');
@@ -116,7 +117,7 @@ function testGroups(){
  return groups}
 function renderTestItems(){
  $('testNote').textContent='Temporary world. Tap an item to add it to your bag. No saves.';
- $('testGrid').innerHTML=Object.entries(testGroups()).map(([name,ids])=>
+ $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+Object.entries(testGroups()).map(([name,ids])=>
   '<h3>'+name+'</h3><div class="testGroup">'+ids.map(k=>
    '<button class="mb" data-test-item="'+k+'">'+hsIcon(k)+hbName(k)+'</button>').join('')+'</div>').join('')}
 function takeTestItem(k){
@@ -133,6 +134,7 @@ function takeTestItem(k){
  $('testNote').textContent='Added '+n+' '+hbName(k)+' to '+(P.slots.includes(k)?'hotbar':'bag')+'.'}
 $('ngTest').addEventListener('click',()=>ngGo(true));
 $('testGrid').addEventListener('click',e=>{
+ if(e.target.closest('[data-test-erupt]')){if(eruTest())resume();return}
  const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
 $('testPlay').addEventListener('click',resume);
 function ngSync(){ngSeedSync();if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);

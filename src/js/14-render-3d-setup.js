@@ -319,6 +319,15 @@ const float B4c[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.062
 vec3 vor(vec2 p){vec2 i=floor(p),f=p-i;float d1=9.,d2=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=ivec2(i)+ivec2(x,y);vec2 r=vec2(x,y)+vec2(h3(ivec3(q,11)),h3(ivec3(q,12)))*.85+.075-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=h3(ivec3(q,13));}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),id);}
 void main(){if(uShd>.5){o0=vec4(0.,0.,0.,vD);return;}
  float DI=vM.y>999.?.25+(vM.y-1000.)*.09:(fract(vM.y*.6180339)-.5)*.1;/* 1000+: glows (the volcano's lava) */float mt=vM.x;
+ /* a running stream (32-eruption): crust and glow worked out for each pixel from slow drifting noise. vM.y: how much of
+    it is crust (100 = 1); uVo.x: the time */
+ if(int(mt+.5)==${MI.lavaF}){vec2 g=vW.xz/${TU.toFixed(4)};float t=uVo.x*.05,wx=vnc(g*.9+vec2(41.,7.+t*.3))-.5,h=vnc(g*1.9+vec2(3.+wx*1.6,t))*.55+vnc(g*5.2+vec2(9.-t*1.7,wx*2.))*.3+vnc(g*11.+vec2(t*2.,5.))*.15,b=h-vM.y*.01;DI=0.;
+  mt=b>.17?${MI.lavaH}.:b>.075?${MI.lavaG}.:b>.0?${MI.lavaF}.:${MI.lavaC}.;if(b>.27)DI=.12;
+  /* the crust: uneven rounded plates, bent out of any pattern; the cracks between them glow, red then dull, and go black
+     as it cools */
+  if(b<=0.){vec2 w=g*1.35+(vec2(vnc(g*.8+vec2(11.,3.)),vnc(g*.8+vec2(27.,61.)))-.5)*2.2;vec3 v=vor(w);float cr=v.y-v.x+(vnc(g*6.)-.5)*.09,ht=1.16-vM.y*.01+(vnc(g*.6+vec2(5.,17.))-.5)*.5,wd=.035+.075*clamp(ht,0.,1.);
+   DI=(vnc(g*2.6+vec2(31.,8.))-.5)*.34+(vnc(g*9.+vec2(2.,77.))-.5)*.2+(v.z-.5)*.08-.04;
+   if(cr<wd){if(ht>.62&&cr<wd*.55)mt=${MI.lavaG}.;else if(ht>.26)mt=${MI.lavaF}.;else DI=-.32;if(ht>.26)DI=0.;}}}
  /* the volcano's rock: no shade of its own per block (it tipped some blocks a whole tone step darker than their
     neighbours): blocks facing the same way take the same tone */
  if(uVo.w>.5&&vM.y<999.)DI=-.14;/* and a step darker overall, to sit with the lava field */
