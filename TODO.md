@@ -1,0 +1,12 @@
+# To do
+
+Ideas picked for Terrasaura, smallest first.
+
+- [ ] **Compys that help you.** Tame compys do more than follow you.
+  - Chirp and look toward a predator before you see it.
+  - Now and then dig up something small, like an egg, a bone or berries.
+- [ ] **Raise and ride a parasaurolophus.** Hatch one, feed it until it's grown, then ride it.
+  - Fast on land, but it can't fight, so predators stay scary.
+  - Affects movement, the camera, saving and multiplayer.
+- [ ] **A volcano that wakes up.** An eruption with falling burning rocks and a lava flow from the volcano.
+  - Plan it first: the warning signs, where the lava runs, what it does to camps and animals, how it cools, and what's left behind.
