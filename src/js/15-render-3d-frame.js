@@ -71,6 +71,9 @@ function pushM(md,fa,fb,t,W,ang,fl=0,decs=true){if(!md)return;const A=md.fr[fa];
 /* SCL: size of the thing being drawn, about its base (trees and palms vary in height). MROT: an extra turn of the model
    in its own frame before its heading, such as a flier banking into a turn and pitching (null for none) */
 let SCL=1,MROT=null;
+/* how the part of a thing below the surface is drawn: 128 seen dimly through water, with foam round it; 2048 in a tar
+   pit, not at all */
+const wetFl=(x,y)=>tarAt(x,y)?2048:128;
 /* LEGS: when set ([frame A data, frame B data or null, t]), the legs (parts 5 and 6) are posed from these frames instead,
    so a creature biting on the run keeps its stride while the rest of it strikes */
 let LEGS=null;
@@ -117,7 +120,7 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
   if(HS&&d.pt===HS[3]){x+=HS[0];y+=HS[1];z+=HS[2]}
   DO.push({x,y,z,c3,bias,vis,fac,eye:d.eye,s:d.p[2]})}
  eyePairs(DO,W);
- for(const o of DO)if(o.vis)DB.push(W[0]+o.x,W[1]+o.y,W[2]+o.z,o.c3[0],o.c3[1],o.c3[2],o.bias,1)}}
+ for(const o of DO)if(o.vis&&!(fl&2048&&W[1]+o.y<-CLIFF*HU))DB.push(W[0]+o.x,W[1]+o.y,W[2]+o.z,o.c3[0],o.c3[1],o.c3[2],o.bias,1)}}
 /* a pair of eyes is placed as a pair, like a hand-drawn
    sprite: their midpoint is rounded to a pixel (so they move with the head as one), both sit on the same pixel row,
    and the gap between them is a fixed 3, 2 or 0 pixels by how much of the face is towards you (0: just the nearer eye,
@@ -219,7 +222,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
  if(P.riding&&P.alive&&mset('raft')){const RMD=P.rideGC&&MD.gcanoe||mset('raft');/* the Great Canoe or the raft (dg288) */const rx=P.rx??P.x,ry=P.ry??P.y,ra=P.ra??P.ang;/* rowing, the raft moves with you, so it goes in your layer; walking about on the deck it stays put, so it goes with the world on its pixel grid (in your layer it shimmered as you moved, dg211) */if(rem||!P.row){const tp=R3.toP;R3.toP=0;pushM(RMD,0,-1,0,snapW(wpt(rx,ry,gz(rx,ry))),ra,128);R3.toP=tp}else pushM(RMD,0,-1,0,wpt(rx,ry,gz(rx,ry)),ra,128);if(P.row!==0||Math.hypot(P.rvx||0,P.rvy||0)>.3){RWO.x=rx;RWO.y=ry;wakeSrc(RWO,'raft',ra)}}
- else if(P.alive&&!land(P.x,P.y))wakeSrc(P,'swim',P.ang);
+ else if(P.alive&&!land(P.x,P.y)&&!tarAt(P.x,P.y))wakeSrc(P,'swim',P.ang);
  if(P.riding&&P.alive){W=[W0[0],W0[1]+(P.rideGC?8.6:4)*HU,W0[2]]}/* on the canoe's deck (dg289) */
  const swimD=!P.riding&&P.swim;if(!P.riding&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
@@ -242,7 +245,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  /* in the air: legs tucked mid-stride going up, reaching down coming in */
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
- if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=128;if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
+ if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
  MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
@@ -283,9 +286,9 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
-  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq||wet?128:0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+  else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq?128:wet?wetFl(d.x,d.y):0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
  if(L0)dbgList(d,L0);
- if((d.sp.aq||wet)&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
+ if((d.sp.aq||wet&&!tarAt(d.x,d.y))&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
  if(!d.sp.aq&&!wet){if(d.sp.fly&&d.alt>=.5&&!d.dying)shadowWing(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?Math.max(24,44-d.alt/7):Math.max(8,15-d.alt/10),d.ang,d.k==='quetz'?.3:.26);
   else shadow(d.x,d.y,gz(d.x,d.y),d.k==='quetz'?d.sp.sh:d.sp.fly?Math.max(2,6-d.alt/14):d.sp.sh*(d.dying?1.2:1))}}
@@ -504,7 +507,7 @@ function render3D(dt){rdt=dt;
  gl.bindFramebuffer(gl.FRAMEBUFFER,FBO.g.f);gl.viewport(0,0,pbW,pbH);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  gl.clearBufferfv(gl.COLOR,0,[0,0,0,1e6]);gl.clearBufferfv(gl.COLOR,1,[0,0,0,0]);gl.clear(gl.DEPTH_BUFFER_BIT);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
- const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
+ const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);if(pr.u.uTarM)gl.uniform1f(pr.u.uTarM,MI.tar);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2]);gl.clearBufferfv(gl.COLOR,2,[0,0,0,0]);/* the ground writes the sea's surface marks too (dg225) */
  {const pr=PG.ground;cam(pr);bindT(pr,'tTT',0,TX.tt);bindT(pr,'tSD',1,TX.sd);bindT(pr,'tNT',2,TX.nt);bindT(pr,'tVN',3,TX.vn);bindT(pr,'tGP',4,TX.gp);bindT(pr,'tFL',8,flowTex());bindT(pr,'tCH',5,TX.ch||(TX.ch=mkTex(1,1,gl.R16F,gl.RED,gl.FLOAT,new Float32Array(1),1)));
   gl.uniform1f(pr.u.uNow,now);gl.uniform1i(pr.u.uN,N);gl.uniform1f(pr.u.uWet,state==='title'?0:WX.wet);gl.uniform1f(pr.u.uLift,GLIFT);gl.uniform1f(pr.u.uRain,state==='title'||WX.cold?0:WX.rain);gl.uniform1f(pr.u.uWind,state==='title'?0:WX.wind);gl.uniform2f(pr.u.uWd,Math.cos(WX.wd),Math.sin(WX.wd));gl.uniform3fv(pr.u.uR,R3.r);gl.uniform3fv(pr.u.uU,R3.u);gl.uniform1f(pr.u.uAA,R3.aa||0);gl.uniform1f(pr.u.uSW,R3.sw??.45);

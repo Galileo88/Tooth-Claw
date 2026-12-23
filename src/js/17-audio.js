@@ -202,7 +202,7 @@ function muThreat(){let w=0,c=0,cb=0;const nt=dark()>.5?1.4:1;
  /* Following pets use chase to catch up. */
  for(const d of dinos){if(!live(d)||d.tame||d.baby)continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>34)continue;
   if((d.st==='chase'&&d.sp.hp>=10&&q<30)||(d.st==='charge'&&q<16&&(d.bw||(d.ram&&d.ram.tg===P)))){c=1;if(MUBIG[d.k])cb=1}
-  else if(PCHASE[d.k]&&(d.st==='stalk'&&d.tgt===P||!d.sp.fly&&q<(d.sp.aggro||8)*nt*1.8))w=1}
+  else if(PCHASE[d.k]&&seesLvl(d,P)&&(d.st==='stalk'&&d.tgt===P||!d.sp.fly&&q<(d.sp.aggro||8)*nt*1.8))w=1}
  return{w,c,cb}}
 function muDuck(){let m=0;for(const p of MP)if(p.k)m=Math.max(m,p.v);return m}
 function muTick(dt){if(!AC)return;try{if(!MP.length)MP.push(muPlayer(),muPlayer());

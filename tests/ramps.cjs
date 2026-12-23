@@ -66,7 +66,7 @@ require('./game-fixture.cjs')(`
   [chaser.x,chaser.y]=at(3.6);
   dinos=[chaser];
   updDino(chaser,.05);
-  assert.equal(chaser.st,'stand');
+  assert.equal(chaser.st,'wander','forgets you at once');
   for(let i=0;i<50;i++)updDino(chaser,.05);
   assert.equal(chaser.st,'wander');
   assert.ok(!canTake(chaser,{...animal('trike'),x:P.x,y:P.y}));

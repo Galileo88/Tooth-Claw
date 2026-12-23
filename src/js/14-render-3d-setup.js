@@ -348,7 +348,7 @@ flat out mat3 vQ;flat out vec3 vC;flat out vec4 vM,vT,vWy;out vec2 vXY;
 void main(){vWy=vec4(iC.y,iA0.y,iA1.y,iA2.y);vec3 c=(uV*vec4(iC,1.)).xyz;mat3 Av=mat3(uV)*mat3(iA0,iA1,iA2);
  float hx=length(vec3(Av[0].x,Av[1].x,Av[2].x)),hy=length(vec3(Av[0].y,Av[1].y,Av[2].y));
  vXY=c.xy+aQ*vec2(hx+1.5,hy+1.5);vQ=inverse(Av);vC=c;vM=iM;vT=iT;gl_Position=uP*vec4(vXY,c.z,1.);}`;
-const FS_OBJ=`${GL_CAM}${GL_LAT}uniform sampler2D tAt,tSw;uniform float uSeaY,uFoamM,uBy,uNow,uShd;
+const FS_OBJ=`${GL_CAM}${GL_LAT}uniform sampler2D tAt,tSw;uniform float uSeaY,uFoamM,uTarM,uBy,uNow,uShd;
 flat in mat3 vQ;flat in vec3 vC;flat in vec4 vM,vT,vWy;in vec2 vXY;layout(location=0) out vec4 o0;layout(location=1) out vec4 o1;
 const float PI=3.14159265,TAU=6.2831853;
 const float B4[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.0625,.5625,.9375,.4375,.8125,.3125);
@@ -356,6 +356,8 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
  float t=(-B+sqrt(D))/(2.*A);vec3 u=o+t*d;float z=vC.z+t;int fl=int(vM.w+.5);
  /* drawn from the sun for the shadow map: build previews cast nothing, nor does anything under the sea surface */
  if(uShd>.5){if(((fl>>3)&3)>=2)discard;if(((fl>>7)&1)==1&&vWy.x+dot(vWy.yzw,u)<uSeaY)discard;}
+ /* in a tar pit: nothing shows below the surface (tar isn't see-through) */
+ bool tar=((fl>>11)&1)==1;float tarH=vWy.x+dot(vWy.yzw,u)-uSeaY;if(tar&&tarH<0.)discard;
  vec3 n=normalize(transpose(vQ)*u);if((fl&1)==1)n=normalize(floor(n*1.7+.5)/1.7);
  float mat=vM.x,DI=0.;
  if(vT.z>0.){float ph=acos(clamp(u.x,-1.,1.)),th=atan(u.z,u.y);if(th<0.)th+=TAU;
@@ -363,6 +365,8 @@ void main(){vec3 o=vQ*vec3(vXY-vC.xy,0.),d=vQ[2];float A=dot(d,d),B=2.*dot(o,d),
   int mo=int(a.r*255.+.5);if(mo>0)mat=float(mo-1);DI=(a.g*255.-128.)/100.;}
  /* an apex animal: every colour swapped through its row of the table */
  {int sw=(fl>>12)&15;if(sw>0){vec4 r=texelFetch(tSw,ivec2(int(mat+.5),sw-1),0);mat=floor(r.r*255.+.5)+256.*floor(r.g*255.+.5);}}
+ /* and what is still out of it is black and sticky just above the surface */
+ if(tar){vec3 Wp=transpose(mat3(uV))*(vec3(vXY,z)-uV[3].xyz);if(tarH<1.6+1.2*sin(Wp.x*.9)*sin(Wp.z*.8+1.7)){mat=uTarM;DI=0.;}}
  /* in the sea: foam where the surface cuts the model, its edge lapping with world position and time; parts below the
     surface stay visible as a dim silhouette, drawn just in front of the water (keeping their own order) so a flipper
     dipping under doesn't blink in and out */
