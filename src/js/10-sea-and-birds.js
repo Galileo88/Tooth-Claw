@@ -362,7 +362,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
  /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
  if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
  else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
-function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
+function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by||d.own&&paraHome(d)))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
  /* a hit flinch for every creature: it rocks away from the blow, head snapping back most, for about a quarter
     second (drawn in 15). Harder for a hit that's big next to its health; the biggest animals barely move for a small
     one. Your own heavy hits also freeze the action for a moment (HITSTOP) so they land */
@@ -382,7 +382,7 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
  else if(by)defend(d,by);
  if(byP){d.prov=12;if(d.goal&&d.goal!=='flee')setG(d,null);
   if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn){if(d.sp.fly||d.sp.aq||seesLvl(d,P))d.st=d.sp.fly?'climb':'chase';else setG(d,'flee',null,4)/* hit from another cliff level: it can't get at you, so it runs */}}
- if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
+ if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){ownTell(d,`${d.nm} has died`);logEv('tame '+d.k+' died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
   if(by&&!byP){const c=mkCarc(d,by);if(d.sp.aq)d.flt=1;
    for(const o of dinos){if(!live(o)||o===d)continue;const q=near2(o,d);

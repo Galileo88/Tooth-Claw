@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=9;
+const NET_PROTOCOL=10;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -105,6 +105,7 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
+ if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed},w.pid);return}/* a name, an order or a meal for a pet */
  if(m.t==='ig'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)withP(w.rp,()=>ignite(d,w));return}/* their fire arrow set it alight */
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
@@ -112,7 +113,7 @@ function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns
  if(NET.bd&&NET.bd[w.pid]){const b=NET.bd[w.pid];delete NET.bd[w.pid];netBandTidy();netBandSend({k:'leave',who:w.pid,band:b})}coopSync()}
 /* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
    from the host as they move) */
-function netGuestSave(rp){const s=svMake();s.hnm=clName();s.dinos=[];s.nests=[];s.carcs=[];s.drops=[];s.fog=rp.sv?.explored||null;s.death='things';delete s.mp;
+function netGuestSave(rp){const s=svMake();s.hnm=clName();s.dinos=[];delete s.dev;s.nests=[];s.carcs=[];s.drops=[];s.fog=rp.sv?.explored||null;s.death='things';delete s.mp;
  s.P=rp.sv?Object.assign({},rp.sv,{x:rp.x,y:rp.y}):{x:rp.x,y:rp.y,map:1,jrV:2,inv:{}};delete s.P.explored;return s}
 /* the world goes as small text pieces (a large island is a few hundred KB): one big message can stall on a slow link
    with no sign of life; pieces let the friend's screen count up, and their join only gives up when nothing arrives */
@@ -171,6 +172,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='pvph'&&NET.role==='guest'){
   if(firstPacket(NET,m.event)&&netTakeHit(m.dmg,m.fx,m.fy,m.from)&&m.event)NET.hc.send({t:'pvpAck',event:m.event})}
  else if(m.t==='pvpWear'&&NET.role==='guest'&&firstPacket(NET,m.event))wear(m.tool);
+ else if(m.t==='tell')toast(String(m.s).slice(0,120));/* news of their own pet */
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
  else if(m.t==='dim'&&NET.role==='guest'){if(P.slp>=SLEEP_LIE)netDim()}/* (up again already: the host sees it and calls it off) */
@@ -203,7 +205,7 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==
 
 /* ---------- the world, sent and received ---------- */
 /* what a guest needs to draw a creature as the host sees it */
-const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','g','dep','pch','nk'];
+const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','fed','g','dep','pch','nk'];
 const NSMOOTH=['wp','it','alt','eatPh','dep','nk'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
@@ -226,7 +228,7 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
  const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
  for(const pid in NET.others)if(!ps.has(pid))delete NET.others[pid]}
 /* on a guest, in place of the creatures' own updates: ease each one toward where the host last had it */
-const NSTILL=new Set(['hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
+const NSTILL=new Set(['hx','hy','fed','hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
 function netMirrorTick(dt){const k=Math.min(1,dt*12),tn=performance.now();
  for(const d of NET.mir.values()){if(d.tx==null)continue;d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k;let da=d.ta-d.ang;da=Math.atan2(Math.sin(da),Math.cos(da));d.ang+=da*k;
   if(d._nr){const e=Math.min(.12,(tn-d._nat)/1000);for(const f in d._nr){const r=d._nr[f];if(!r)continue;const b=d._nb[f];let v=b+r*e;if(b>=0&&v<0)v=0;d[f]=v}}}}
@@ -239,11 +241,11 @@ function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
   if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;netBackupTick();
   const locks=stationLocks(),all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID})):netPState(p));
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
-   for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
+   for(const e of dinos)if(!e.dead&&(e.own===w.pid||Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48))d.push(/* (their own pet wherever it is, for their map) */netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
    w.send({t:'snap',locks,hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),ns:netNestsNear(rx,ry),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
-  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const r of RACKS)if(tanCount(r))netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
+  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const r of RACKS)if(tanCount(r))netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f);for(const p of NBOXES)if(p.inc)netDirty(p)}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   netGTake();
@@ -483,7 +485,7 @@ function netSpend(w,m){
   o.got=2;return {[o.k||'raw']:1}}
  if(op==='egg'){
   const n=nests.find(n=>n._n===r);if(!near(n)||!(n.eggs>0))return;
-  n.eggs--;nestAlarm(n);return {[n.k==='compy'?'cmpegg':'egg']:1}}
+  const ek=eggOf(n,s.inv,w.pid);n.eggs--;nestAlarm(n);return {[ek]:1}}
  if(['meat','bone','hide'].includes(op)){
   const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'?SCRAP:1)))return;
   const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op;

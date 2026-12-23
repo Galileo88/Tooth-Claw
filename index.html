@@ -3370,7 +3370,7 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
@@ -3422,7 +3422,7 @@ const REC=[
  {id:'seat',g:'build',st:'bench',n:'Sitting log',d:'A log to sit on round the fire. Sit to get your stamina back twice as fast; move to get up. Hold to pick it up.',c:{log:2}},
  {id:'fwp',g:'build',st:'bench',n:'Firewood pile',d:'A rack for stacking up to 20 logs. A lit campfire close by feeds itself from the pile when it burns low. Hold to pick it up.',c:{log:6,cord:2}},
  {id:'cairn',g:'build',st:'bench',n:'Cairn',d:'A stack of stones to mark a place. Give it a name and it shows on your map. Tap it to rename it; hold to pick it up.',c:{stone:8}},
- {id:'nbox',g:'build',st:'bench',n:'Nest box',d:'A box of dry grass for a compy egg. Put a wild compy egg in it and it hatches into a tame compy of your own (up to 3). Hold to pick it up.',c:{wood:8,fiber:10,cord:2}},
+ {id:'nbox',g:'build',st:'bench',n:'Nest box',d:'A box of dry grass for an egg. A wild compy egg hatches into a tame compy (up to 3), a parasaur egg into one of your own to raise (one each). Hold to pick it up.',c:{wood:8,fiber:10,cord:2}},
  {id:'trap',g:'build',n:'Fish trap',d:'A woven cone of sticks. Set it in shallow water at the shore and it catches 1 to 5 fish a day. Hold to pick it up.',c:{wood:8,fiber:6,cord:2}},
  /* campfire food goes on the fire and cooks one piece at a time: COOKT seconds each (60 s is an in-game hour) */
  {id:'meat',g:'supplies',st:'fire',n:'Cooked meat',d:'Raw meat roasted over the fire. Far better for you than raw.',c:{raw:1}},
@@ -3530,6 +3530,7 @@ const JOBS=[
    /* firewood pile kit: cut log ends stacked between two stakes */
    ['skull',["................", "................", "..ooooo.........", ".oWWbbbooo......", "oWbbbbbbbbooo...", "obbommobbbbbdoo.", "obommmmobbbbbddo", "obbommobbbbdddmo", "ohbbbbbbbddddddo", ".ohbbddddddddho.", "..omtmtmtmtmto..", "..ohdddddddho...", "...ohhhhhhoo....", "....oooooo......", "................", "................"],{o:"#282018",W:"#f6f2e4",b:"#ded6c0",m:"#3a2c20",d:"#b8ae94",h:"#8a8068",t:"#fcf8ec"}],
    ['cmpegg',["................", "................", "................", "......oooo......", ".....oHlllo.....", ".....oHHllo.....", "....oHHmlldo....", "....oHmllldo....", "...ollllldmso...", "...ollllmddso...", "....olmldddo....", "....odddddso....", "....oddddmso....", ".....osssso.....", "......oooo......", "................"],{o:"#2a1e14",H:"#faf4de",l:"#e8debe",m:"#7a5430",d:"#ccbe96",s:"#a4946c"}],
+   ['paraegg',["................", "................", ".....ooooo......", "....oHHllloo....", "...oHHlmmlldo...", "...oHlllmlldo...", "..oHllllllmldo..", "..olmmlllmmldo..", "..ollmmllllddso.", "..olllllmlldmso.", "..odlllmmldddso.", "...odlllldmdso..", "...osddddddsso..", "....osssdssoo...", "......ooooo.....", "................"],{o:"#20281a",H:"#e6ecc8",l:"#bcc894",m:"#56683a",d:"#96a270",s:"#6c7850"}],
    ['kcairn',[".......ooo......", "......oHlo......", ".....ooooo......", "....ommHHlo.....", "....olllldo.....", ".....oooooo.....", "....ommmHHloo...", "...oHHHHHlldo...", "....ollllddoo...", "....oooooooo....", "..oommmmHHlloo..", ".oHHmmmHHHllldo.", ".oHHHHHHHlllddo.", ".olllllllldddso.", "..oodddddddsoo..", "....oooooooo...."],{o:"#221e1a",H:"#ccc6b8",l:"#a49e92",m:"#ece8dc",d:"#7c776d",s:"#5a564e"}],
    ['kfwp',["................", "P..............p", "P..............p", "P..............p", "P.bb..bb..bb..bb", "PbrRbbrRbbrRbbrR", "PbRcbbRcbbRcbbRc", "P.bb..bb..bb..bb", "P...bb..bb..bb.p", "P..brRbbrRbbrRbp", "P..bRcbbRcbbRcbp", "P...bb..bb..bb.p", "P.bb..bb..bb..bb", "PbrRbbrRbbrRbbrR", "PbRcbbRcbbRcbbRc", "P.bb..bb..bb..bb"],{o:"#2a160c","p":"#6a4426","P":"#8a5c34","b":"#5a3a20","r":"#e8c890","R":"#c8a060","c":"#9a6a3a","d":"#6e4626"}]]){
    const cc=mkC(16,16),x=cc.getContext('2d');G.forEach((r,y)=>[...r].forEach((c,i)=>{if(C[c]){x.fillStyle=C[c];x.fillRect(i,y,1,1)}}));ICO[k]={u:cc.toDataURL(),w:16,h:16}}
@@ -5242,7 +5243,7 @@ function addBaby(m,age){const a=R()*TAU,off=m.r+.6;let x=m.x+Math.cos(a)*off,y=m
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,baby:true,age,mom:m};
  babySet(b);if(spireGap(b,fpOf(b),x,y,b.ang)<0){b.x=b.tx=m.x;b.y=b.ty=m.y;b.ang=m.ang}
  b.hp=b.sp.hp;dinos.push(b);return b}
-function babyTick(d,dt){d.age+=dt/GROW;if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;if(d.age>=1)return growUp(d);babySet(d)}
+function babyTick(d,dt){if(d.tame)return;/* (yours grows as it's fed: petTick) */d.age+=dt/GROW;if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;if(d.age>=1)return growUp(d);babySet(d)}
  /* a baby never fights: anything that would make it turn on something makes it run instead */
  if(d.mad>0){d.mad=0;if(d.goal!=='flee')setG(d,'flee',null,2.5)}if(d.goal==='fight'||d.goal==='bunch')setG(d,'flee',d.tgt,2.5);d.prov=0;d.ram=null;
  if(!live(d.mom)){d.mom=null;for(const o of dinos)if(o!==d&&o.g===d.g&&live(o)&&!o.baby){d.mom=o;break}}}
@@ -5256,12 +5257,73 @@ let nests=[];
    wild ones and they heal; nothing of yours hurts them; they never wander off the map; and one that dies is gone for
    good. Each has a name and either follows you or stays home at its nest box ---------- */
 const TAME_MAX=3,TAME_HP=14,HATCH_T=.5*CYCLE;
-const tames=()=>dinos.filter(d=>d.tame&&!d.dead&&!d.dying);
+const pets=()=>dinos.filter(d=>d.tame&&!d.dead&&!d.dying),tames=()=>pets().filter(d=>d.k==='compy');
 const tameSp=()=>Object.assign({},SP.compy,{hp:TAME_HP,dmg:3,aggro:0});
 function tameName(){const used=new Set(tames().map(d=>d.nm));let i=1;while(used.has('Compy '+i))i++;return'Compy '+i}
 function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,hp:o.hp??TAME_HP,g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:o.a??R()*TAU,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,tame:1,nm:o.nm||tameName(),mode:o.mode||'stay',hx:o.hx??x,hy:o.hy??y};
  dinos.push(e);return e}
+/* ---------- your own parasaurolophus: hatched from a wild one's egg in your nest box. One each: it belongs to whoever
+   put the egg in (d.own, their player id), and follows only them; while they're away it stays home. It grows only while
+   it's fed (d.fed, the seconds its last meals still last; one lasts a day), over GROW all told: unfed it stops growing,
+   nothing worse. At home by its nest box nothing can hurt it; out with you, hunters can take it, for good ---------- */
+const PARA_FOOD=[['berry',3],['grain',2]],PARA_FEED=.5*CYCLE,PARA_HOME=6;
+/* the player (here in the world) a pet belongs to */
+const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;
+const paraOf=pid=>dinos.find(d=>d.own===pid&&d.k==='para'&&live(d))||null;
+/* room for one more: they have none, and none of their eggs is warming */
+const paraRoom=pid=>!paraOf(pid)&&!NBOXES.some(b=>b.inc&&b.ik==='para'&&b.own===pid);
+/* its size and numbers for its age: tougher than a wild one */
+function paraSet(d){const f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);else{d.r=SP.para.r;d.bsz=1;d.mdk=null}
+ d.sp=Object.assign({},d.baby?d.sp:SP.para,{hp:Math.round(12+28*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
+function addPara(x,y,own,o={}){const d=addTame(x,y,{nm:'Parasaur',...o});Object.assign(d,{k:'para',own,sp:SP.para,baby:true,age:0,fed:PARA_FEED});paraSet(d);d.hp=d.sp.hp;return d}
+const paraHungry=d=>d.k==='para'&&d.baby&&d.fed<PARA_FEED;
+/* what you have that it eats: [item, how many] */
+const paraFood=()=>PARA_FOOD.find(([k,n])=>P.inv[k]>=n)||null;
+/* safe at home: beside its nest box, told to stay (or its owner's away) */
+function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&near2(b,d)<PARA_HOME}
+/* tell its owner, wherever they're playing from */
+function ownTell(d,s){const p=d.own?ownerP(d):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
+/* growing, a step at a time (or all at once, for a night slept through) */
+function petTick(dt){for(const d of dinos)if(d.own&&d.baby&&live(d)){const f0=d.fed||0;d.fed=Math.max(0,f0-dt);d.age+=Math.min(dt,f0)/GROW;
+  if(f0>=PARA_FEED/2&&d.fed<PARA_FEED/2)ownTell(d,`${d.nm} is hungry. Feed it berries or grain to keep it growing`);
+  if(d.age>=1){d.age=1;d.baby=false;paraSet(d);ownTell(d,`${d.nm} is fully grown!`)}
+  else if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;paraSet(d)}}}
+/* what its owner asks of a pet (or anyone, of a compy): a name, follow or stay, a meal. The host does it (27 'pet') */
+function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
+ if(typeof o.nm==='string'&&o.nm.trim())d.nm=o.nm.trim().slice(0,18);
+ if(o.md){const h=o.md==='stay'?petHome(d):null;d.mode=h?'stay':'follow';if(h){d.box=h;d.hx=h.x;d.hy=h.y}}
+ if(o.feed&&paraHungry(d))d.fed=(d.fed||0)+CYCLE}
+function petAsk(d,o){petDo(d,o,NPID);if(d.mir&&NET.hc)NET.hc.send({t:'pet',event:netId(),i:d.nid,...o})}
+/* where it would stay: its nest box, or if that's gone another one close by */
+function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd){bd=q;b=p}}return b}
+/* tapped: hungry and you have something it eats, it eats; otherwise its name and orders */
+function petTap(d){if(d.own&&d.own!==NPID){faceTo(d);toast(`${d.nm} belongs to ${netName(d.own)}`);return}
+ const f=paraHungry(d)&&paraFood();if(!f){nameCompy(d);return}
+ faceTo(d);grab(()=>{if(!live(d)||!paraHungry(d)||!(P.inv[f[0]]>=f[1]))return;P.inv[f[0]]-=f[1];hbSync();updInv();petAsk(d,{feed:1});voxCd(d,'B',1,18);ftext(d.x,d.y,'Fed','#fff3c8',d.sp.hz);nSnd('move_items_inventory',.4)},d)}
+const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':'staying home')+(paraHungry(d)?', hungry':'');
+/* how it's getting on, for the naming panel */
+function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*GROW/CYCLE;
+ return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+(d.fed>0?paraHungry(d)?'. Hungry.':'. Well fed.':' once you feed it. It eats berries or grain.')}
+/* following: at your side, on the far side of you from any hunter; at home: grazing round its box */
+function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.hp=Math.min(s.hp,d.hp+dt/8);d.goal=d.tgt=null;
+ if((d.wcT=(d.wcT||0)-dt)<=0){d.wcT=.5;let b=null,bq=10;for(const o of dinos){if(!PCHASE[o.k]||!live(o)||o.tame||o.baby||o.sp.fly||o.sp.aq||o.goal==='feed'||lvlGap(o,d))continue;const q=near2(o,d);if(q<bq){bq=q;b=o}}
+  if(b&&!d.wrO&&!paraHome(d))voxCd(d,'A',14,34);d.wrO=b}
+ const box=tameBox(d),go=d.mode==='follow'&&me&&me.alive,home=box||{x:d.hx,y:d.hy},lost=!(d.drF>=frameNo-2);
+ if(d.mode==='stay'&&!box&&me)d.mode='follow';let ax,ay,run,near;
+ if(go){if(dist>30&&lost){const a=P.ang+PI+(R()-.5);for(const r of[3,2.4,3.8]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,Math.max(.3,d.r))&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
+  const h=d.wrO,R0=1.3+d.r;let a=P.ang+PI*.75;if(h&&live(h))a=Math.atan2(P.y-h.y,P.x-h.x);ax=P.x+Math.cos(a)*R0;ay=P.y+Math.sin(a)*R0;run=dist>4||!!h;near=.6}
+ else{const hq=near2(home,d);if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
+  if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
+  if(hq>PARA_HOME&&near2({x:d.tx,y:d.ty},home)>PARA_HOME){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>PARA_HOME+2;near=hq>PARA_HOME?1.2:.4}
+ const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
+ if(q<near){d.st='wander';return[0,0,0,go&&dist<6&&P.mv?Math.atan2(dy,dx):null]}
+ d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
+/* which egg a nest gives you: a parasaurolophus's own egg while you could raise it, otherwise one for the pot */
+const eggOf=(n,inv,pid)=>n.k==='compy'?'cmpegg':n.k==='para'&&!(inv.paraegg>0)&&paraRoom(pid)?'paraegg':'egg';
+/* the egg you'd put in a nest box: the one in your hand, or one you have room for */
+function nboxEgg(){const h=P.slots[P.sel],has=k=>P.inv[k]>0;if((h==='paraegg'||h==='cmpegg')&&has(h))return h;
+ return has('paraegg')&&paraRoom(NPID)?'paraegg':has('cmpegg')?'cmpegg':has('paraegg')?'paraegg':null}
 /* its home: the nest box it hatched in (or was last sent to) */
 function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
 /* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box. Ground hunters don't care */
@@ -5351,10 +5413,15 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
-/* the nest box: a compy egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another) */
-function nboxTick(dt){for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
+/* the nest box: an egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another). The host's job:
+   a friend's game waits to be told */
+function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
+  if(p.ik==='para'){const own=p.own||NPID;if(paraOf(own)){p.it=0;continue}
+   p.inc=0;p.it=0;delete p.ik;delete p.own;netDirty(p);const a=R()*TAU,d=addPara(p.x+Math.cos(a)*.7,p.y+Math.sin(a)*.7,own,{hx:p.x,hy:p.y});d.box=p;
+   burst(p.x,p.y,'#d8c89a',12,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);voxCd(d,'B',1,20);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
+   ownTell(d,'A parasaurolophus hatched in your nest box! Go and tap it to give it a name');continue}
   if(tames().length>=TAME_MAX){p.it=0;if(!p.fullT||now-p.fullT>60){p.fullT=now;if(Math.hypot(p.x-P.x,p.y-P.y)<14)toast('Your nest box egg is ready, but you already have '+TAME_MAX+' compys')}continue}
-  p.inc=0;p.it=0;const a=R()*TAU,d=addTame(p.x+Math.cos(a)*.6,p.y+Math.sin(a)*.6,{hx:p.x,hy:p.y});d.box=p;
+  p.inc=0;p.it=0;netDirty(p);const a=R()*TAU,d=addTame(p.x+Math.cos(a)*.6,p.y+Math.sin(a)*.6,{hx:p.x,hy:p.y});d.box=p;
   burst(p.x,p.y,'#f4ecd2',10,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
   toast(`A compy hatched in your nest box! Go and tap it to give it a name`);feat('hatchling')}}
 const nestOf=g=>{for(const n of nests)if(n.g===g&&n.eggs>0&&!n.gone)return n;return null};
@@ -5408,7 +5475,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
-function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
+function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,paraegg:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:(world?.seed??newSeed());LMV=sv?(sv.lmv|0):(world?.layout??WORLD_LAYOUT);reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
@@ -5439,7 +5506,7 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
    [P] and nothing changes. nearPD: distance to the nearest player (what keeps creatures, nests, carcasses, fish and
    birds in the world). Remote players' own effects (flash, shake, sounds on a hit) are for step 4 */
 let PL=[];
-function focusP(d){if(PL.length<2)return PL[0]||P;let b=null,bd=1e9;/* (one it can't notice, on another cliff level, counts as far off) */const far=p=>Math.hypot(p.x-d.x,p.y-d.y)+(d.tame||seesLvl(d,p)?0:1e3);for(const p of PL){if(!p.alive)continue;const q=far(p);if(q<bd){bd=q;b=p}}
+function focusP(d){if(PL.length<2)return PL[0]||P;if(d.own){const o=ownerP(d);if(o)return d.fp=o}let b=null,bd=1e9;/* (one it can't notice, on another cliff level, counts as far off) */const far=p=>Math.hypot(p.x-d.x,p.y-d.y)+(d.tame||seesLvl(d,p)?0:1e3);for(const p of PL){if(!p.alive)continue;const q=far(p);if(q<bd){bd=q;b=p}}
  const f=d.fp;if(f&&f.alive&&PL.includes(f)&&far(f)<bd*1.3+1)return f;return d.fp=b||PL[0]}
 function nearPD(x,y){if(PL.length<2)return Math.hypot(P.x-x,P.y-y);let m=1e9;for(const p of PL){const q=Math.hypot(p.x-x,p.y-y);if(q<m)m=q}return m}
 function withP(p,fn){const s=P;P=p;try{return fn()}finally{P=s}}
@@ -5519,7 +5586,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
   else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(hasProp(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
    else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
    else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
- else if(d.tame)[mx,my,sp,tg]=tameMove(d,dt,pl,dist,dx,dy);
+ else if(d.tame)[mx,my,sp,tg]=(d.k==='para'?paraMove:tameMove)(d,dt,pl,dist,dx,dy);
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
  else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=d.burn>0?s.spd*.9:s.wsp*1.7;/* (on fire: it runs) */d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
@@ -5769,7 +5836,7 @@ function packSize(d,R){let n=0;for(const o of dinos)if(o.k===d.k&&o.g===d.g&&liv
 function herdNear(o,R){for(const q of dinos)if(q!==o&&q.k===o.k&&live(q)&&near2(q,o)<R)return true;return false}
 /* could d bring o down? raptors count their pack before taking on a triceratops, and only a lone one;
    a saber-tooth only takes a mammoth that has wandered from its herd */
-function canTake(d,o){if(!live(o)||lvlGap(d,o)||uphill(d,o.x,o.y)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k])))return false;
+function canTake(d,o){if(!live(o)||lvlGap(d,o)||uphill(d,o.x,o.y)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k]))||o.own&&paraHome(o))return false;
  /* a baby with its herd close by is guarded; one that has strayed is fair game */
  if(o.baby)return!herdNear(o,d.k==='rex'?2.5:4.5);
  if(d.k==='compy')return o.k==='santuccimeryx'&&packSize(d,6)>=2;
@@ -6557,7 +6624,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
  /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
  if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
  else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
-function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
+function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* nothing of yours hurts your own compys */if(d.tame&&(byP||!by||d.own&&paraHome(d)))return;if(byP)muHit(d);d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
  /* a hit flinch for every creature: it rocks away from the blow, head snapping back most, for about a quarter
     second (drawn in 15). Harder for a hit that's big next to its health; the biggest animals barely move for a small
     one. Your own heavy hits also freeze the action for a moment (HITSTOP) so they land */
@@ -6577,7 +6644,7 @@ function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy
  else if(by)defend(d,by);
  if(byP){d.prov=12;if(d.goal&&d.goal!=='flee')setG(d,null);
   if(d.k==='compy'){for(const o of dinos)if(o.k==='compy'&&o.g===d.g&&live(o))setG(o,'flee',null,3)}else if(d.sp.carn){if(d.sp.fly||d.sp.aq||seesLvl(d,P))d.st=d.sp.fly?'climb':'chase';else setG(d,'flee',null,4)/* hit from another cliff level: it can't get at you, so it runs */}}
- if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){toast(`${d.nm} has died`);logEv('tame compy died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
+ if(d.hp<=0){if(byP&&typeof featKill==='function')featKill(d);if(byP)jrKill(d);apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){ownTell(d,`${d.nm} has died`);logEv('tame '+d.k+' died: '+d.nm)}if(d.sp.fly){if(byP)P.kills++;return}burst(d.x,d.y,d.sp.aq?'#e6fbff':'#c8303a',10,d.sp.hz*.5);for(let i=0;i<5;i++)d.sp.aq?wake(d):puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');
   /* killed by another creature: the body stays as a carcass; the killer (and its pack) eat, the rest of a herd scatters */
   if(by&&!byP){const c=mkCarc(d,by);if(d.sp.aq)d.flt=1;
    for(const o of dinos){if(!live(o)||o===d)continue;const q=near2(o,d);
@@ -6630,7 +6697,7 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
  TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* what's in your hand when slot item id is selected: fire arrows are held with the bow that shoots them */
 const isTorch=id=>id==='torch'||id==='ttorch',
@@ -6765,7 +6832,7 @@ function iTarget(){if(!P.alive||placing)return null;
  /* a sea creature's body floating alongside, to skin and butcher: from the raft, swimming, or from the shore (dg204, dg206) */
  {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
- {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:bn.k==='compy'?'Take compy egg':'Take egg'}}
+ {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:{cmpegg:'Take compy egg',paraegg:'Take parasaur egg',egg:'Take egg'}[eggOf(bn,P.inv,NPID)]}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
  const ti=Math.floor(P.x),tj=Math.floor(P.y);let lt=null,ld=.95;
  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L)if((p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='arrow'||p.k==='mtr'||(p.k==='coco'&&now-p.t0>COCO_FALL))&&!p.taken){const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<ld){ld=d;lt=p}}}
@@ -6779,10 +6846,10 @@ function iTarget(){if(!P.alive||placing)return null;
  {let bh=null,bd=.7;for(const p of near(P.x,P.y).p)if(p.k==='hole'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.3-P.r;if(q<bd){bd=q;bh=p}}
   if(bh){const sd=bh.sand?'coco':'tseed',has=P.inv[sd]>0;return{k:'hole',p:bh,label:has?(bh.sand?'Plant coconut':'Plant tree seed'):(bh.sand?'Hole: needs a coconut':'Hole: needs a tree seed')}}}
  /* your compys: tap one to name it, or tell it to follow you or stay home */
- {let bt=null,bd=.75;for(const d of dinos)if(d.tame&&live(d)){const q=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(q<bd){bd=q;bt=d}}if(bt)return{k:'pet',d:bt,label:bt.nm,hint:bt.mode==='follow'?'following you':'staying home'}}
+ {let bt=null,bd=.75;for(const d of dinos)if(d.tame&&live(d)){const q=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(q<bd){bd=q;bt=d}}if(bt){const f=(!bt.own||bt.own===NPID)&&paraHungry(bt)&&paraFood();return{k:'pet',d:bt,label:f?'Feed '+bt.nm:bt.nm,hint:f?`${f[1]} ${NAMES[f[0]].toLowerCase()}`:petHint(bt)}}}
  /* the nest box: take the eggs your compys laid, put a compy egg in to hatch, or see how it's coming along */
  {let bn=null,bd=.8;for(const p of near(P.x,P.y).p)if(p.k==='nbox'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.45-P.r;if(q<bd){bd=q;bn=p}}
-  if(bn)return{k:'nbox',p:bn,label:bn.eggs>0?`Take eggs (${bn.eggs})`:bn.inc?'Compy egg warming':P.inv.cmpegg>0?'Put in compy egg':'Nest box: empty',hint:'hold: pick up'}}
+  if(bn)return{k:'nbox',p:bn,label:bn.eggs>0?`Take eggs (${bn.eggs})`:bn.inc?(bn.ik==='para'?'Parasaur egg warming':'Compy egg warming'):nboxEgg()?(nboxEgg()==='paraegg'?'Put in parasaur egg':'Put in compy egg'):'Nest box: empty',hint:'hold: pick up'}}
  {let bc=null,bd=.75;for(const p of near(P.x,P.y).p)if(p.k==='cairn'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.42-P.r;if(q<bd){bd=q;bc=p}}if(bc)return{k:'cairn',p:bc,label:'Rename '+(bc.nm||'cairn'),hint:'hold: pick up'}}
  {let bs=null,bd=.7;for(const p of near(P.x,P.y).p)if(p.k==='seat'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.35-P.r;if(q<bd){bd=q;bs=p}}if(bs)return{k:'seat',p:bs,label:'Sit',hint:'hold: pick up'}}
  {let bw=null,bd=.8;for(const p of near(P.x,P.y).p)if(p.k==='fwp'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.4-P.r;if(q<bd){bd=q;bw=p}}
@@ -7221,7 +7288,7 @@ function sleepReady(dt){
  return false}
 function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
  if(p){if(!p.tent)DID().leanSleep=1;lieIn(p)}
- const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);dryTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
+ const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);dryTick(gone);nboxTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
  P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
 /* the deck: about 1.5 tiles along the logs and 1.3 across; you keep a step in from the edge */
@@ -8815,7 +8882,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'imnd':if(MD.imnd){scorch(p.x,p.y,.55);pushM(MD.imnd,Math.max(0,Math.min(2,3-(p.hp|0))),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
  case'nbox':if(MD.nbox){const a=p.ang||0;pushM(MD.nbox,0,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);
   if(MD.egg){const c=Math.cos(a),s=Math.sin(a),at=(u,v,y)=>[W[0]+u*c-v*s,W[1]+y,W[2]+u*s+v*c];
-   if(p.inc){SCL=.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
+   if(p.inc){SCL=p.ik==='para'?1.05:.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
  case'tablet':{if(!tabOn(p))break;pushM(MD.tablets[p.ti],0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
@@ -9430,10 +9497,11 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
 /* your compys on the map: a little compy each, with its name. The name is left
    off when it's right beside you, and moves down a line rather than sit on another's */
 const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###...','...#.#...','..##.##..'];
-function petMarks(g,at,F){const L=tames();if(!L.length)return;
+const PARAPX=['.....#.....','......##...','#......###.','.#...##.##.','..#####....','..#####....','..#..#.....','..#..#.....'];
+function petMarks(g,at,F){const L=pets();if(!L.length)return;
  const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
  for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
-  for(const[c,m]of[['#10261c',u],['#9fd8ff',0]]){g.fillStyle=c;PETPX.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
+  for(const[c,m]of[['#10261c',u],[d.k==='para'?'#ffd98a':'#9fd8ff',0]]){g.fillStyle=c;(d.k==='para'?PARAPX:PETPX).forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
   if(!d.nm||Math.hypot(d.x-P.x,d.y-P.y)<8)continue;
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
   const tx=x0+11*u,w=g.measureText(d.nm).width;let ty=Math.round(Y);
@@ -10077,7 +10145,7 @@ function kitContents(p){
  function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
  put('fish',p.fish);
  if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
- if(p.k==='nbox'){put('cmpegg',p.inc?1:0);put('egg',p.eggs)}
+ if(p.k==='nbox'){put(p.ik==='para'?'paraegg':'cmpegg',p.inc?1:0);put('egg',p.eggs)}
  return items}
 function kitFits(items){
  let free=P.slots.filter(x=>!x).length+P.bag.filter(x=>!x).length;
@@ -10185,20 +10253,21 @@ function nameCairn(p,first){openName(p,'cairn',first)}
 function nameCompy(d){openName(d,'pet')}
 /* the naming panel: a cairn's name; or a compy's name, and whether it follows you or stays home */
 function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
- $('nmLbl').textContent=kind==='pet'?'Your compy':'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
+ $('nmLbl').textContent=kind==='pet'?p.k==='para'?'Your parasaurolophus':'Your compy':'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
  nSnd('ui_select',.4);setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
- if(ok){if(NM.kind==='pet'){p.nm=v||p.nm;const was=p.mode;p.mode=NM.mode;if(p.mode==='stay'&&!tameBox(p))p.mode='follow';toast(p.mode==='follow'?`${p.nm} will follow you`:`${p.nm} will stay at home`)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`)}nSnd('ui_select',.4)}
+ if(ok){if(NM.kind==='pet'){petAsk(p,{nm:v||p.nm,md:NM.mode});toast(p.mode==='follow'?`${p.nm} will follow you`:`${p.nm} will stay at home`)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`)}nSnd('ui_select',.4)}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
-function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!tameBox(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
- $('nmHome').textContent=hb?'':'Its nest box is gone: it can only follow you'}
+function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!petHome(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
+ $('nmHome').textContent=(NM.p.k==='para'?paraState(NM.p)+' ':'')+(hb?'':'Its nest box is gone: it can only follow you')}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
  if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
- if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24));toast(p.it<=0?`The egg is ready, but you already have ${TAME_MAX} compys`:`The compy egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
- if(invN('cmpegg')>0){P.inv.cmpegg--;p.inc=1;p.it=HATCH_T;hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast('The compy egg is in the nest box. It will hatch in about half a day');return}
- toast('Bring a compy egg from a wild compy nest to hatch here')}
+ if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24)),pa=p.ik==='para';toast(p.it<=0?pa?'The egg is ready, but its owner already has a parasaurolophus':`The egg is ready, but you already have ${TAME_MAX} compys`:`The ${pa?'parasaur':'compy'} egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
+ const eg=nboxEgg();if(eg==='paraegg'&&!paraRoom(NPID)){toast('You already have a parasaurolophus');return}
+ if(eg){P.inv[eg]--;p.inc=1;p.it=HATCH_T;if(eg==='paraegg'){p.ik='para';p.own=NPID}else{delete p.ik;delete p.own}netDirty(p);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast(`The ${eg==='paraegg'?'parasaur':'compy'} egg is in the nest box. It will hatch in about half a day`);return}
+ toast('Bring a compy or parasaur egg from a wild nest to hatch here')}
 /* tap/click on a hotbar slot, a backpack item, or the backpack itself */
 /* pick up from any slot (backpack or hotbar), then put down on any slot: the two items swap places */
 const ivGet=(w,i)=>w==='box'?(BOX?getBox(BOX)[i]:null):(w==='hb'?P.slots:P.bag)[i];
@@ -10308,12 +10377,12 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='furnace'||t.k==='rack'||t.k==='lean'||t.k==='trap'||t.k==='dry'||t.k==='rain'||t.k==='seat'||t.k==='cairn'||t.k==='nbox'||t.k==='fwp'||t.k==='bench'||t.k==='fire'){if(!BH)BH={p:t.p,k:t.k,t:0,done:0};return}
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
- if(t.k==='pet'){nameCompy(t.d);return}
+ if(t.k==='pet'){petTap(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
- if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}if(netClaim('egg',n))return;n.eggs--;give(ek,1);nestAlarm(n)},n);return}
+ if(t.k==='nest'){const n=t.n,ek=eggOf(n,P.inv,NPID);grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}if(netClaim('egg',n))return;n.eggs--;give(ek,1);nestAlarm(n)},n);return}
  if(t.k==='grass'){const d=t.d;grab(()=>{if(grassCut(d))return;if(room('fiber')<1){packFull();return}d.cutT=now;give('fiber',1);if(d.k==='tall')jrSee('p:tall');gatherSnd({k:'bush'});burst(d.x,d.y,'#8a9a3a',5,4)},d);return}
  if(t.k==='carc'){const c=t.c,job=carcJob(c);
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
@@ -11865,7 +11934,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='options'&&OPT_TAB==='ctl'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
  else if(state==='ending')endPad(pr,nav);
  else if(state==='tablet'){if(TB){TB.stx=rx||lx;TB.sty=ry||ly}if(pr(0)||pr(2))tabTurn();else if(pr(1)||pr(9))tabClose()}
- else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
+ else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||petHome(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
   if(pr(0)){const el=craftNav(0,0);if(isTrayControl(el))beginResult(el,'pad');else useCraftFocus()}else if(pr(2)||pr(3)){const el=craftNav(0,0);if(el)quantityPress(el,pr(3)?'one':'all')}else if(pr(1)&&ivPick){ivPick=null;updInv()}else if(pr(1)||pr(9))closeCraft()}
@@ -12242,7 +12311,7 @@ function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new 
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
 function svDinos(){const L=dinos.filter(d=>!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
- const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy)}
+ const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy);if(d.own){o.own=d.own;o.fed=svNum(d.fed||0)}}
   if(d.baby){o.b=1;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
   return o});return{out,ix}}
@@ -12264,7 +12333,8 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.il)e.isl=1;
  if(o.ap){e.apex=1;e.bsz=o.bz||1.2;if(o.k==='quetz'){e.hx=o.hx;e.hy=o.hy}}
  if(o.bu&&o.k==='aurochs'&&!o.b){bullSet(e);e.hp=o.hp}
- if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
+ if(o.t&&o.k==='para'){Object.assign(e,{tame:1,own:o.own,fed:o.fed||0,nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy});paraSet(e);e.hp=o.hp}
+ else if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
 function svPlayer(){const o=svPick(P,SV_PP);
@@ -12272,7 +12342,7 @@ function svPlayer(){const o=svPick(P,SV_PP);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
- return{v:SV_V,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
+ return{v:SV_V,dev:NPID,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
   P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
@@ -12330,7 +12400,10 @@ function migrateHides(sv){
  for(const c of sv.carcs||[]){
   if(c.fur)c.hide=(c.hide||0)+c.fur;
   delete c.fur;delete c.furSkin}}
-function svApply(sv){migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
+/* your own world opened on another device: what was yours there is yours here (not in a world others play in too) */
+function svMyPets(sv){if(!sv.dev||sv.dev===NPID||sv.wcid||Object.keys(sv.mp||{}).length)return;
+ for(const o of[...(sv.dinos||[]),...(sv.props?.add||[])])if(o.own===sv.dev)o.own=NPID}
+function svApply(sv){svMyPets(sv);migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
  for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
  for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
@@ -13604,7 +13677,7 @@ const JRE=[];
  ['pachyrhino','Pachyrhinosaurus','A plant eater with a thick, bumpy nose. It lives in the cold and charges if it gets scared.'],
  ['stego','Stegosaurus','A slow plant eater with plates on its back. It swings its spiky tail if you get too close.'],
  ['pachy','Pachycephalosaurus','A plant eater with a hard, round head. It head-butts anything that bothers it.'],
- ['para','Parasaurolophus','A gentle plant eater with a long crest on its head. It honks and runs away when scared.'],
+ ['para','Parasaurolophus','A gentle plant eater with a long crest on its head. It honks and runs away when scared. Hatch an egg in a nest box to raise your own.'],
  ['bronto','Brachiosaurus','The biggest animal on the islands. It is gentle, but it stomps if you make it angry.'],
  ['mammoth','Woolly mammoth','A huge, hairy elephant that lives in the snow. It is calm unless you corner it.'],
  ['aurochs','Aurochs','Wild cows. The bulls charge to keep the herd safe.'],
@@ -13638,7 +13711,7 @@ const JRE=[];
  ['lily','Lily pads','Flat leaves that float on lakes and ponds.',null,''],['fern','Ferns','Leafy plants that grow under the trees.',null,''],
  ['flower','Wildflowers','Pretty flowers on the plains.',null,'']].forEach(([k,n,d,pk,gv])=>JRE.push({id:'p:'+k,g:'plant',k,n,d,gives:gv,src:pk?{md:pk[0]}:k==='wheat'?{ico:'grain'}:{spr:k}}));
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
- ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['fish','Catch it with a spear or a fish trap.'],
+ ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['paraegg','Put it in a nest box and raise the parasaurolophus that hatches.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
  ['grain','Cut from wheat.'],['cake','Bake two grain and one raw meat on a fire. Restores hunger and stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
  ['fbroth','Fish and water cooked together. It warms you up.'],['water','Get it from lakes, streams or a rain catcher. Carry it in a waterskin.'],
@@ -13684,7 +13757,7 @@ const JRE=[];
  ['gate','A gate in your wall. It opens for you, not for animals.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Load ore and logs, then smelt one or all. Two ore make an ingot. Ancient logs fuel two ingots.'],['rack','Turn hides into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
- ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy egg in it and it hatches into a pet compy. It warns you about hunters and digs up small finds.'],
+ ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy or parasaur egg in it and it hatches into a pet. Compys warn you about hunters and dig up small finds.'],
  ['trap','Set it in shallow water and it catches fish for you.'],['raft','Paddle across the sea to the other islands. Watch out for kronosaurus!'],
  ['gcanoe','A great canoe for the open sea. Launch it from a beach, load it with food and water, then sail.']]
  .forEach(([k,d])=>{const r=REC.find(r=>r.id===k);JRE.push({id:'b:'+k,g:'build',k,n:r?r.n:k,d,src:{ico:'k'+k}})});
@@ -13878,6 +13951,8 @@ const JPIC=(()=>{const T={};
  D('m_bmeal',({c,l,e,cut})=>{c([[22,88],[30,80],[38,77],[44,70],[52,66],[58,60],[66,55],[73,57],[80,61],[88,66],[96,71],[104,77],[112,82],[116,88]]);
   cut(()=>{for(let k=0;k<16;k++)e(36+((k*37)%64),72+((k*13)%14),1.5,1.3)});for(const[x,y]of[[18,84],[26,92],[110,92],[118,80],[104,70],[34,70]])e(x,y,1.8,1.6);
   l([[86,42],[102,34]],3.6);e(85,39,3.2,3.2);e(85,46,3,3);e(103,31,3.2,3.2);e(104,37,3,3)});
+ D('f_paraegg',({c,e,l,cut})=>{c([[70,12],[90,26],[98,52],[88,72],[70,78],[52,72],[42,52],[50,26]]);cut(()=>{for(const[x,y,a,b]of[[62,26,6,3.4],[78,34,4.6,3],[54,44,4,5.4],[70,50,7,4],[86,54,3.6,5],[60,64,5.4,3],[78,68,5,2.8],[72,20,2.4,1.8]])e(x,y,a,b)});
+  for(const[a,b,cc,d]of[[22,78,112,84],[28,86,108,76],[34,74,96,90],[20,84,66,92],[74,92,120,80]])l([[a,b],[(a+cc)/2,(b+d)/2+6],[cc,d]],2.6)});
  D('f_cmpegg',({c,l,e,cut})=>{c([[69,20],[82,32],[84,54],[76,70],[62,70],[54,54],[56,32]]);cut(()=>{for(const[x,y,r]of[[64,32,2.6],[74,38,2],[62,46,2.2],[76,52,2.8],[66,58,2],[72,64,1.8],[70,28,1.6],[60,56,1.6]])e(x,y,r,r*.8)});
   for(const[a,b,cc,d]of[[30,72,108,78],[34,80,104,70],[40,68,100,84],[28,78,70,86],[70,86,110,74]])l([[a,b],[(a+cc)/2,(b+d)/2+6],[cc,d]],2.6)});
  D('m_bone',({t,e})=>{t(40,66,98,40,9,8);e(36,62,7,7);e(41,72,7,7);e(98,34,7,7);e(103,44,7,7)});
@@ -14235,7 +14310,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=9;
+const NET_PROTOCOL=10;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -14326,6 +14401,7 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
+ if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed},w.pid);return}/* a name, an order or a meal for a pet */
  if(m.t==='ig'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)withP(w.rp,()=>ignite(d,w));return}/* their fire arrow set it alight */
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
@@ -14333,7 +14409,7 @@ function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns
  if(NET.bd&&NET.bd[w.pid]){const b=NET.bd[w.pid];delete NET.bd[w.pid];netBandTidy();netBandSend({k:'leave',who:w.pid,band:b})}coopSync()}
 /* the world for a guest: this world's save, with their own player standing beside you and no creatures (those come
    from the host as they move) */
-function netGuestSave(rp){const s=svMake();s.hnm=clName();s.dinos=[];s.nests=[];s.carcs=[];s.drops=[];s.fog=rp.sv?.explored||null;s.death='things';delete s.mp;
+function netGuestSave(rp){const s=svMake();s.hnm=clName();s.dinos=[];delete s.dev;s.nests=[];s.carcs=[];s.drops=[];s.fog=rp.sv?.explored||null;s.death='things';delete s.mp;
  s.P=rp.sv?Object.assign({},rp.sv,{x:rp.x,y:rp.y}):{x:rp.x,y:rp.y,map:1,jrV:2,inv:{}};delete s.P.explored;return s}
 /* the world goes as small text pieces (a large island is a few hundred KB): one big message can stall on a slow link
    with no sign of life; pieces let the friend's screen count up, and their join only gives up when nothing arrives */
@@ -14392,6 +14468,7 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='pvph'&&NET.role==='guest'){
   if(firstPacket(NET,m.event)&&netTakeHit(m.dmg,m.fx,m.fy,m.from)&&m.event)NET.hc.send({t:'pvpAck',event:m.event})}
  else if(m.t==='pvpWear'&&NET.role==='guest'&&firstPacket(NET,m.event))wear(m.tool);
+ else if(m.t==='tell')toast(String(m.s).slice(0,120));/* news of their own pet */
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
  else if(m.t==='dim'&&NET.role==='guest'){if(P.slp>=SLEEP_LIE)netDim()}/* (up again already: the host sees it and calls it off) */
@@ -14424,7 +14501,7 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==
 
 /* ---------- the world, sent and received ---------- */
 /* what a guest needs to draw a creature as the host sees it */
-const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','g','dep','pch','nk'];
+const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','fed','g','dep','pch','nk'];
 const NSMOOTH=['wp','it','alt','eatPh','dep','nk'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
@@ -14447,7 +14524,7 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
  const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
  for(const pid in NET.others)if(!ps.has(pid))delete NET.others[pid]}
 /* on a guest, in place of the creatures' own updates: ease each one toward where the host last had it */
-const NSTILL=new Set(['hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
+const NSTILL=new Set(['hx','hy','fed','hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
 function netMirrorTick(dt){const k=Math.min(1,dt*12),tn=performance.now();
  for(const d of NET.mir.values()){if(d.tx==null)continue;d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k;let da=d.ta-d.ang;da=Math.atan2(Math.sin(da),Math.cos(da));d.ang+=da*k;
   if(d._nr){const e=Math.min(.12,(tn-d._nat)/1000);for(const f in d._nr){const r=d._nr[f];if(!r)continue;const b=d._nb[f];let v=b+r*e;if(b>=0&&v<0)v=0;d[f]=v}}}}
@@ -14460,11 +14537,11 @@ function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
   if((NET.snapT+=dt)>=.1&&NET.conns.length){NET.snapT=0;netBackupTick();
   const locks=stationLocks(),all=PL.map(p=>p===P?netPState(Object.assign(P,{pid:NPID})):netPState(p));
   for(const w of NET.conns){if(!w.rp||(w.busy&&w.busy()))continue;const rx=w.rp.x,ry=w.rp.y,d=[];
-   for(const e of dinos)if(!e.dead&&Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48)d.push(netDSnap(e));
+   for(const e of dinos)if(!e.dead&&(e.own===w.pid||Math.abs(e.x-rx)<48&&Math.abs(e.y-ry)<48))d.push(/* (their own pet wherever it is, for their map) */netDSnap(e));
    const ev=[];for(const e of NET.sq)if(netSndNear(e,rx,ry))ev.push(e);for(const[o,e]of NET.srel)if(o!==w.pid&&netSndNear(e,rx,ry))ev.push(e);
    w.send({t:'snap',locks,hp:NPID,sc:NET.conns.filter(c=>c.rp&&!c.dropped).map(c=>c.pid),ts:Math.round(t),rt:w.rtt,clk:Math.round(clk*1000)/1000,day:dayN,ws:WSET,wx:svPick(WX,SV_WX),d,pl:all.filter(s=>s.pid!==w.pid),ns:netNestsNear(rx,ry),dr:netDropsNear(rx,ry),cc:netCarcsNear(rx,ry),ev:ev.length?ev:undefined})}}
   if(NET.snapT===0||!NET.conns.length){NET.sq.length=0;NET.srel.length=0}
-  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const r of RACKS)if(tanCount(r))netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f)}
+  if((NET.fireT=(NET.fireT||0)+dt)>=5){NET.fireT=0;for(const f of fires)if(f.fuel>0)netDirty(f);for(const r of DRYS)if(r.hang?.length)netDirty(r);for(const r of RACKS)if(tanCount(r))netDirty(r);for(const f of FURNACES)if(f.smeltT>0)netDirty(f);for(const p of NBOXES)if(p.inc)netDirty(p)}
   if((NET.wT+=dt)>=.25){NET.wT=0;netWScan();const m=netWFlush();if(m)for(const w of NET.conns)if(w.rp)w.send(m)}}
  else if(NET.role==='guest'){if(t-NET.hseen>10000){netLost('Lost touch with the host.');return}
   netGTake();
@@ -14704,7 +14781,7 @@ function netSpend(w,m){
   o.got=2;return {[o.k||'raw']:1}}
  if(op==='egg'){
   const n=nests.find(n=>n._n===r);if(!near(n)||!(n.eggs>0))return;
-  n.eggs--;nestAlarm(n);return {[n.k==='compy'?'cmpegg':'egg']:1}}
+  const ek=eggOf(n,s.inv,w.pid);n.eggs--;nestAlarm(n);return {[ek]:1}}
  if(['meat','bone','hide'].includes(op)){
   const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'?SCRAP:1)))return;
   const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op;

@@ -199,10 +199,11 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
 /* your compys on the map: a little compy each, with its name. The name is left
    off when it's right beside you, and moves down a line rather than sit on another's */
 const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###...','...#.#...','..##.##..'];
-function petMarks(g,at,F){const L=tames();if(!L.length)return;
+const PARAPX=['.....#.....','......##...','#......###.','.#...##.##.','..#####....','..#####....','..#..#.....','..#..#.....'];
+function petMarks(g,at,F){const L=pets();if(!L.length)return;
  const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
  for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
-  for(const[c,m]of[['#10261c',u],['#9fd8ff',0]]){g.fillStyle=c;PETPX.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
+  for(const[c,m]of[['#10261c',u],[d.k==='para'?'#ffd98a':'#9fd8ff',0]]){g.fillStyle=c;(d.k==='para'?PARAPX:PETPX).forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
   if(!d.nm||Math.hypot(d.x-P.x,d.y-P.y)<8)continue;
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
   const tx=x0+11*u,w=g.measureText(d.nm).width;let ty=Math.round(Y);
@@ -846,7 +847,7 @@ function kitContents(p){
  function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
  put('fish',p.fish);
  if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
- if(p.k==='nbox'){put('cmpegg',p.inc?1:0);put('egg',p.eggs)}
+ if(p.k==='nbox'){put(p.ik==='para'?'paraegg':'cmpegg',p.inc?1:0);put('egg',p.eggs)}
  return items}
 function kitFits(items){
  let free=P.slots.filter(x=>!x).length+P.bag.filter(x=>!x).length;
@@ -954,20 +955,21 @@ function nameCairn(p,first){openName(p,'cairn',first)}
 function nameCompy(d){openName(d,'pet')}
 /* the naming panel: a cairn's name; or a compy's name, and whether it follows you or stays home */
 function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
- $('nmLbl').textContent=kind==='pet'?'Your compy':'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
+ $('nmLbl').textContent=kind==='pet'?p.k==='para'?'Your parasaurolophus':'Your compy':'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
  nSnd('ui_select',.4);setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
- if(ok){if(NM.kind==='pet'){p.nm=v||p.nm;const was=p.mode;p.mode=NM.mode;if(p.mode==='stay'&&!tameBox(p))p.mode='follow';toast(p.mode==='follow'?`${p.nm} will follow you`:`${p.nm} will stay at home`)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`)}nSnd('ui_select',.4)}
+ if(ok){if(NM.kind==='pet'){petAsk(p,{nm:v||p.nm,md:NM.mode});toast(p.mode==='follow'?`${p.nm} will follow you`:`${p.nm} will stay at home`)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`)}nSnd('ui_select',.4)}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
-function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!tameBox(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
- $('nmHome').textContent=hb?'':'Its nest box is gone: it can only follow you'}
+function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!petHome(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
+ $('nmHome').textContent=(NM.p.k==='para'?paraState(NM.p)+' ':'')+(hb?'':'Its nest box is gone: it can only follow you')}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
  if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
- if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24));toast(p.it<=0?`The egg is ready, but you already have ${TAME_MAX} compys`:`The compy egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
- if(invN('cmpegg')>0){P.inv.cmpegg--;p.inc=1;p.it=HATCH_T;hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast('The compy egg is in the nest box. It will hatch in about half a day');return}
- toast('Bring a compy egg from a wild compy nest to hatch here')}
+ if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24)),pa=p.ik==='para';toast(p.it<=0?pa?'The egg is ready, but its owner already has a parasaurolophus':`The egg is ready, but you already have ${TAME_MAX} compys`:`The ${pa?'parasaur':'compy'} egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
+ const eg=nboxEgg();if(eg==='paraegg'&&!paraRoom(NPID)){toast('You already have a parasaurolophus');return}
+ if(eg){P.inv[eg]--;p.inc=1;p.it=HATCH_T;if(eg==='paraegg'){p.ik='para';p.own=NPID}else{delete p.ik;delete p.own}netDirty(p);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast(`The ${eg==='paraegg'?'parasaur':'compy'} egg is in the nest box. It will hatch in about half a day`);return}
+ toast('Bring a compy or parasaur egg from a wild nest to hatch here')}
 /* tap/click on a hotbar slot, a backpack item, or the backpack itself */
 /* pick up from any slot (backpack or hotbar), then put down on any slot: the two items swap places */
 const ivGet=(w,i)=>w==='box'?(BOX?getBox(BOX)[i]:null):(w==='hb'?P.slots:P.bag)[i];
@@ -1077,12 +1079,12 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='furnace'||t.k==='rack'||t.k==='lean'||t.k==='trap'||t.k==='dry'||t.k==='rain'||t.k==='seat'||t.k==='cairn'||t.k==='nbox'||t.k==='fwp'||t.k==='bench'||t.k==='fire'){if(!BH)BH={p:t.p,k:t.k,t:0,done:0};return}
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
- if(t.k==='pet'){nameCompy(t.d);return}
+ if(t.k==='pet'){petTap(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
- if(t.k==='nest'){const n=t.n,ek=n.k==='compy'?'cmpegg':'egg';grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}if(netClaim('egg',n))return;n.eggs--;give(ek,1);nestAlarm(n)},n);return}
+ if(t.k==='nest'){const n=t.n,ek=eggOf(n,P.inv,NPID);grab(()=>{if(n.eggs<=0)return;if(room(ek)<1){packFull();return}if(netClaim('egg',n))return;n.eggs--;give(ek,1);nestAlarm(n)},n);return}
  if(t.k==='grass'){const d=t.d;grab(()=>{if(grassCut(d))return;if(room('fiber')<1){packFull();return}d.cutT=now;give('fiber',1);if(d.k==='tall')jrSee('p:tall');gatherSnd({k:'bush'});burst(d.x,d.y,'#8a9a3a',5,4)},d);return}
  if(t.k==='carc'){const c=t.c,job=carcJob(c);
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
