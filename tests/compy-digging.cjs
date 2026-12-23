@@ -45,6 +45,8 @@ require('./game-fixture.cjs')(`
  // So with a wall ahead it keeps to one way round, frame after frame, while you walk and it's drawn.
  {c=fresh();c.x=S[0]-3.8;c.y=S[1]+.2;for(let v=-1;v<=1;v++)addProp({k:'rock',amt:3,x:Math.floor(S[0])-3+.5,y:Math.floor(S[1])+v+.5,d:2,hp:200,v:0,sh:0,rg:0});DT1=.05;const L=[];
   for(let i=0;i<10;i++){now+=.05;tameDig(c,.05,3.5);digTilt(c,.05);L.push(dodge(c,1,0))}assert.ok(L.every(Boolean),'keeps turning '+L.map(g=>g?1:0));const a=L.map(g=>Math.atan2(g[1],g[0]));assert.ok(a.every(v=>Math.abs(v-a[0])<.05&&Math.abs(v)>.2),'one way round '+a.map(v=>v.toFixed(2)));pg.fill(null)}
+ // Left far behind, a compy turns up beside you (this used to stop the game), but never vanishes while it's on screen.
+ {c=fresh();c.x=S[0]+40;P.ang=0;frameNo=100;c.drF=99;tameMove(c,.05,true,40,-40,0);assert.equal(c.x,S[0]+40,'on screen');for(const f of [undefined,50]){c.x=S[0]+40;c.y=S[1];c.drF=f;tameMove(c,.05,true,40,-40,0);assert.ok(near2(c,P)<3.5,'caught up')}}
  vox=v0;console.log('PASS compy digging: timing, sharing, places, what stops it, finds, pickup and saving');
 }
 `);

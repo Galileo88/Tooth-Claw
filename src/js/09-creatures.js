@@ -159,7 +159,7 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt
  let ax,ay,run=0;
  if(d.mode==='follow'){
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
-  if(dist>30&&!inV(d.x,d.y,4)){const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
+  if(dist>30&&!(d.drF>=frameNo-2)){/* (drF: the last frame it was drawn in) */const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
  else{if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
