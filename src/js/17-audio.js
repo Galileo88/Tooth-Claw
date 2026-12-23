@@ -165,15 +165,17 @@ function ambTick(dt){if(!AC)return;try{
        a T-rex, spino or krono)
      3 combat: hit by, or hitting, anything raptor-sized or bigger (Primal Instinct / Tooth and Claw)
      4 major combat: the fight is with a T-rex, spino, krono or brachiosaur (Clash of the Titans)
-   Going up crossfades at once. It never steps down while danger lasts; once it's all clear (12-15 s, per level)
-   the music fades out over 8 s and exploration music comes back after 25-50 s.
+   Going up crossfades at once. It never steps down while danger lasts. Danger means something chasing or fighting you:
+   a hunter that's only nearby doesn't keep pursuit or combat music going. Once it's over (MUHOLD: 4 s after a chase,
+   so losing you round a tree doesn't cut it, 6 s after a blow) the music fades out over MUFADE, and if it starts again
+   during the fade the same track swells back. Exploration music comes back after 25-50 s.
    Main menu: Untouched Earth, looped, from the first tap (browsers allow no sound before one).
    Quieter in the pause menu; fades out on death. Two audio elements so tracks can crossfade, both into the Music
    channel; ambience dips a little while music plays. ---------- */
 const MUSX={day:['AncientWilderness','UntouchedEarth','LandOfGiants'],morn:['FernValleyMorning'],night:['PrimordialNight','MoonlitForest'],forest:['DeepForest']};
 const MUSD={1:['SomethingIsWatching'],2:['PredatorsPursuit','RunOrDie'],2.5:['RelentlessHunter'],3:['PrimalInstinct','ToothAndClaw'],4:['ClashOfTheTitans']};
 const MUSL={'-1':.35,0:.35,1:.36,2:.4,3:.42,4:.45,5:.5};const MUE='EndOfTheWorld';/* the ending's score (31-story; level 5) */      /* level of each danger level (×Music channel) */
-const MUHOLD=[0,12,15,12,15],MUGAP=[45,105],MUT='UntouchedEarth';
+const MUHOLD=[0,12,4,6,6],MUFADE=[8,8,4,4,4],MUGAP=[45,105],MUT='UntouchedEarth';
 const MUBIG={rex:1,spino:1,krono:1,bronto:1};
 const MP=[];let muCur=-1,muWait=6,muLast='',muT=0,muW=0,muWcd=0;
 const MUL=[0,-1e9,-1e9,-1e9,-1e9],MUC={t:-1e9,big:-1e9,bc:-1e9};
@@ -217,8 +219,10 @@ function muTick(dt){if(!AC)return;try{if(!MP.length)MP.push(muPlayer(),muPlayer(
    muW=th.w?muW+.25:0;if(muW>=1.5&&now>muWcd)MUL[1]=now;
    MUL[3]=MUC.t;MUL[4]=MUC.big}
   let tg=0;for(let l=4;l>0;l--)if(now-MUL[l]<MUHOLD[l]){tg=l;break}
-  if(tg>0){if(!playing||cl<tg)muStart(muPickD(tg),tg,playing?1:1.5,playing?1.2:1)}
-  else if(playing&&cl>0){muStop(8);muWait=25+Math.random()*25;if(cl===1)muWcd=now+30}
+  if(tg===1&&cl>1)tg=0;/* got away: a hunter still about doesn't count */
+  if(tg>0){if(!playing&&cur&&cur.k&&cur.v>0&&cur.lvl>=tg){cur.tv=1;cur.rate=1}/* still fading out: the same one again */
+   else if(!playing||cl<tg)muStart(muPickD(tg),tg,playing?1:1.5,playing?1.2:1)}
+  else if(playing&&cl>0){muStop(MUFADE[cl]);muWait=25+Math.random()*25;muWcd=now+30;MUL[1]=-1e9}
   else if(!playing&&(muWait-=dt)<=0)muStart(muPick(),0,3,3)}
  for(const p of MP){if(!p.k)continue;
   p.v=p.tv>p.v?Math.min(p.tv,p.v+dt*p.rate):Math.max(p.tv,p.v-dt*p.rate);
