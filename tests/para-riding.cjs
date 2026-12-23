@@ -28,6 +28,19 @@ require('./game-fixture.cjs')(`
  // Not into deep water, nor by jumping, climbing, fighting or building.
  {const d=fresh();mountUp(d);let deep=null,edge=null;for(let y=6;y<N-6&&!deep;y+=3)for(let x=6;x<N-6;x+=3)if(!land(x,y)&&!fordAt(x,y)&&-SDw(x,y)>3){deep=[x,y];break}assert.ok(deep);assert.ok(!pOk(...deep)&&!pStand(...deep));P.mnt=0;assert.ok(pOk(...deep),'you can swim there');P.mnt=1;assert.ok(pStand(...S));
   jumpQ=true;tick(1);assert.ok(!(P.jz>0));for(const k of ['spear','bow','axe']){P[k]=1;P.slots[1]=k;P.sel=1;P.cd=0;P.atk=0;P.mntM=-9;said.length=0;act();assert.ok(!(P.atk>0),k);assert.ok(heard('Get off first'))}startPlace('fire');assert.ok(!placing);P.sel=0;P.slots[1]=null;P.spear=P.bow=P.axe=0}
+ // Use, as a key, a click or a thumb sends it (actQ, then held down): food, a poultice and water go before getting off.
+ {const d=fresh();mountUp(d);tick(10);const use=(k,mv)=>{P.slots[1]=k;P.sel=1;P.cd=P.eat=P.atk=P.grab=0;P.holdLock=0;now+=1;if(mv)tick(4,1,0);P.cd=0;actQ=true;if(mv)tick(1,1,0);else tick(1)};
+  for(const mv of [false,true]){const w=mv?' riding':' standing';
+   P.inv.berry=3;use('berry',mv);assert.ok(P.eat>0&&P.eatK==='berry'&&P.mnt===1,'eats'+w);for(let i=0;i<60;i++)eatTick(.05);assert.equal(P.inv.berry,2,'eaten'+w);
+   P.inv.heal=1;P.hp=40;use('heal',mv);assert.ok(P.eat>0&&P.eatK==='heal'&&P.mnt===1,'heals'+w);for(let i=0;i<60;i++)eatTick(.05);assert.ok(P.hp>=80&&P.inv.heal===0,'healed'+w);
+   P.flask=1;P.flaskW=2;use('flask',mv);assert.deepEqual([P.flaskW,P.mnt],[1,1],'drinks'+w)}
+  // The button and the prompt say so.
+  P.inv.berry=1;P.slots[1]='berry';P.sel=1;tick(4);assert.equal(P.iT.k,'dismount');assert.ok(heldOverride(P.iT));P.slots[1]='flask';assert.ok(heldOverride(P.iT));P.flaskW=0;assert.ok(!heldOverride(P.iT));
+  // Held down past the last berry, you stay on till you press again; then, with nothing to use, you get off.
+  P.inv.berry=1;P.slots[1]='berry';P.cd=P.eat=0;P.holdLock=0;actQ=actHeld=true;tick(80);assert.equal(P.inv.berry,0);assert.equal(P.mnt,1,'still on');actHeld=false;tick(2);assert.equal(P.holdLock,0);
+  for(const k of ['flask','spear','berry',null]){if(!P.mnt){P.holdLock=0;P.cd=0;P.kbt=P.stun=0;mountUp(d);tick(10)}assert.equal(P.mnt,1);P.spear=1;P.flaskW=0;P.inv.berry=0;P.slots[1]=k;hbSync();use(P.slots[1]);assert.equal(P.mnt,0,'gets off with '+k)}
+  // Moving with nothing to use, it does nothing; with the map in your hand, it opens.
+  P.holdLock=0;P.cd=0;mountUp(d);tick(10);use(null,true);assert.equal(P.mnt,1);{const o0=state;P.map=1;use('map',true);assert.equal(state,'map');closeMap();state=o0}P.slots[1]=null;P.sel=0;P.spear=0;P.eat=0;P.mnt=0;P.hp=100}
  // It takes the bites. A small one hurts it, a hard one or one too many throws you, and it bolts from what bit.
  {const foe=(k)=>({k,sp:SP[k],x:P.x+1,y:P.y,r:SP[k].r,ang:0,dino:1,hp:9});let d=fresh();mountUp(d);tick(1);P.iv=0;const r=foe('raptor');hitPlayer(r);assert.deepEqual([P.mnt,P.hp,d.hp],[1,100,30]);P.iv=0;hitPlayer(r);assert.equal(P.mnt,1);P.iv=0;hitPlayer(r);assert.equal(P.mnt,0,'badly hurt');assert.ok(P.hp<100&&P.hp>88);assert.ok(P.stun>0&&d.bolt>0&&!canRide(d));
   d=fresh();mountUp(d);tick(1);P.iv=0;const x=foe('rex');hitPlayer(x);assert.equal(P.mnt,0);assert.ok(d.hp>=4&&live(d),'never killed under you');const q0=Math.hypot(d.x-x.x,d.y-x.y);d.bck=9;tick(60);assert.ok(Math.hypot(d.x-x.x,d.y-x.y)>q0+4,'bolts '+Math.hypot(d.x-x.x,d.y-x.y));tick(60);assert.ok(!(d.bolt>0));
