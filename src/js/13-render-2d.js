@@ -40,7 +40,7 @@ function drawPtero(d,X,Y){const s=SPR.ptero;let f;
  const dir=dirV(d.ang),Ya=Y-Math.round(d.alt);spr(s,dir,f,X,Ya,d.hurt>0);d.dr=frameNo;d.df=f;d.dd=dir;d.X=X;d.Y=Ya}
 /* the getting-up timeline: [share of RISE_T, pose]; a pose listed twice is held */
 const RISE_T=3.4,RK=[[0,0],[.16,1],[.34,2],[.56,2],[.76,3],[.9,4]],ATT=[0,.08,.18,.3,.42,.58,.74,.88],DTT=[0,.1,.22,.4,.52,.62],pick=(T,u)=>{let i=0;while(i+1<T.length&&u>=T[i+1])i++;return i};
-function drawPlayer(X,Y){let s=SPR['p'+(P.tool||'fist')],f;if(P.riding&&P.alive&&SPR.raft){const v=vw(P.rx??P.x,P.ry??P.y),u=vw(P.x,P.y);spr(SPR.raft,dirV(P.ra??P.ang),0,X+Math.round((v[0]-v[1]-u[0]+u[1])*16),Y+Math.round((v[0]+v[1]-u[0]-u[1])*8));Y-=4}
+function drawPlayer(X,Y){if(P.mnt&&P.alive)Y-=16;let s=SPR['p'+(P.tool||'fist')],f;if(P.riding&&P.alive&&SPR.raft){const v=vw(P.rx??P.x,P.ry??P.y),u=vw(P.x,P.y);spr(SPR.raft,dirV(P.ra??P.ang),0,X+Math.round((v[0]-v[1]-u[0]+u[1])*16),Y+Math.round((v[0]+v[1]-u[0]-u[1])*8));Y-=4}
  /* on the raft: paddle while moving, kneel still otherwise; attacks still use the weapon frames */
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&SPR.prow){s=SPR.prow;f=P.mv?Math.floor(P.wp*6)%6:0}
  else if(!P.alive)f=PO.die+pick(DTT,P.dying);else if(P.atk>0)f=PO.act+pick(ATT,1-P.atk/.3);else if(P.hurt>0&&P.hurt<=.22)f=PO.hurt+(P.hurt<.09?1:0);else if(P.mv)f=PO[P.gait]+Math.floor(P.wp*8)%8;else f=PO.idle+Math.floor(P.it*2.6)%8;

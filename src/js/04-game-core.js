@@ -140,8 +140,8 @@ const SP={
  saber:{hp:24,spd:4,wsp:1.2,dmg:14,aggro:7.5,reach:.8,r:.4,meat:2,wind:.3,cool:1,carn:1,cyc:.32,rcyc:.97,sh:9,kb:.25,hz:18,tr:8,bio:[9,10]}};
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
-const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',thrown:'Thrown from your parasaurolophus.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
+const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',saddle:'Saddle',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
@@ -210,6 +210,7 @@ const REC=[
  {id:'heal',g:'supplies',st:'fire',n:'Berry poultice',d:'+50 health when used from your hotbar.',c:{berry:6,fiber:3}},
  {id:'skull',g:'supplies',n:'Skull helmet',bone:1,d:'A big skull worn as a helmet. Creature attacks do 15% less damage, on top of any armour. Worn on the head.',c:{shaped:3,leather:2,cord:2},once:1},
  {id:'pouch',g:'supplies',n:'Leather pouch',d:'A leather pouch worn on the belt. Adds a row of 4 slots to your inventory.',c:{leather:5,cord:3},once:1},
+ {id:'saddle',g:'supplies',st:'bench',n:'Saddle',d:'A leather saddle for a fully grown parasaurolophus of your own. Put it on once and ride: it runs faster, and for longer, than you can.',c:{leather:5,cord:4,wood:2}},
  {id:'larmor',g:'supplies',n:'Leather armour',d:'A stitched leather jerkin with shoulder pads, bracers and shin wraps. Creature attacks do a quarter less damage. Worn on the body.',c:{leather:6,cord:3},once:1},
  {id:'iarmor',g:'supplies',n:'Iron armour',iron:1,d:'Leather armour under a breastplate of meteorite iron. Creature attacks do only about a third of their damage. Worn on the body.',c:{ingot:8,leather:6,cord:3},once:1},
  {id:'ihelm',g:'supplies',n:'Iron helmet',iron:1,d:'A cap of meteorite iron. Creature attacks do 25% less damage, on top of any armour. Worn on the head.',c:{ingot:4,leather:2},once:1},
@@ -232,7 +233,7 @@ for(const k in SZ){const z=SZ[k],S=SP[k];for(const f of['r','sh','hz','reach','c
 /* ---------- sprite baking (spread over frames so the title stays live) ---------- */
 const JOBS=[
  ()=>{r3Init()},
- ()=>{MD.pfist=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'fist',d)))},
+ ()=>{MD.pfist=model(PFR.map(([a,f,n])=>d=>humanM(a,f,n,'fist',d)))},
  ()=>{MD.paxe=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'axe',d)))},
  ()=>{MD.pspear=model(PFS.map(([a,f,n])=>d=>humanM(a,f,n,'spear',d)))},
  ()=>{MD.ppick=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,'pick',d)))},
@@ -257,6 +258,8 @@ const JOBS=[
  /* babies and youngsters (see BABY) */
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['trike'+t]=model(FR.map(([a,f,n])=>d=>bigM((a,f,n,d)=>trikeM(a,f,n,d,J),SZ.trike)(a,f,n,d)),{blur:J>.7?1:2,sg:{2:1,3:1},cg:{2:1}})},
+ /* yours, saddled */
+ ()=>{MD.para_s=model(FR.map(([a,f,n])=>d=>paraM(a,f,n,d,0,1)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['para'+t]=model(FR.map(([a,f,n])=>d=>paraM(a,f,n,d,J)),{blur:J>.7?1:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['stego'+t]=model(FR.map(([a,f,n])=>d=>stegoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1}})},
   ()=>{SPR.spino=MD.spino=model(FRC.map(([a,f,n])=>d=>eatBend((a,f,n,d)=>spinoM(a,f,n,d))(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},
@@ -326,13 +329,13 @@ function armBuild(first){const g=gearK();if(!g||typeof PF==='undefined')return;
  const ks=PTOOLS.map(t=>'p'+t+g);if(first&&ks.includes(first+g))ks.unshift(first+g);
  for(const k of ks)if(!MD[k]&&!armQ.includes(k))armQ.push(k);
  if(armOn||!armQ.length)return;armOn=1;
- const step=()=>{const k=armQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H[23]?)?(?:S([12]))?$/.exec(k);logEv('baking '+k);MD[k]=model(PF.map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]?+(m[4][1]||1):0,+(m[5]||0))))}
+ const step=()=>{const k=armQ.shift();if(k&&!MD[k]){const m=/^p([a-z]+)(?:A(\d))?(C?)(H[23]?)?(?:S([12]))?$/.exec(k);logEv('baking '+k);MD[k]=model(framesFor(m[1]).map(([a,f,n])=>d=>humanM(a,f,n,m[1],d,+(m[2]||0),m[3]?1:0,m[4]?+(m[4][1]||1):0,+(m[5]||0))))}
   if(armQ.length)setTimeout(step,80);else armOn=0};setTimeout(step,0)}
 const LATE=[
  ()=>{MD.mtr=model([()=>meteorM(.85)]);MD.crat=model([()=>craterM()])},
  /* food held while eating: the inventory models (jerky gets its own, dried fish shares the cooked fish's) */
  /* what a tame compy can dig up, lying on the ground (09 tameDig) */
- ()=>{MD.find={};for(const k of ['berry','coco','egg','bone','stone'])if(ICONM[k])MD.find[k]=model([d=>ICONM[k](d)]);MD.find.miron=MD.mtr||model([()=>meteorM(.85)]);
+ ()=>{MD.find={};for(const k of ['berry','coco','egg','bone','stone','saddle'])if(ICONM[k])MD.find[k]=model([d=>ICONM[k](d)]);MD.find.miron=MD.mtr||model([()=>meteorM(.85)]);
   for(const[k,c]of[['bseed','berry'],['wseed','fibI'],['tseed','woodL']])MD.find[k]=model([()=>{for(const[x,z,i]of[[-2.2,.6,1],[1.6,1.8,2],[.6,-2,3],[2.8,-.8,4]])E([x,1.3,z],[1.7,1.2,1.2],Ry(i*1.3),c,i)}])},
  ()=>{MD.food={};for(const k of Object.keys(FOODS).concat(['heal'])){const fn=k==='jerky'?()=>{for(let i=0;i<3;i++)E([-3+i*3,2,(i-1)*.6],[2.2,1,1.5],Rz((i-1)*.3),'jerky',1+i)}:ICONM[k==='dfish'?'cfish':k];if(fn)MD.food[k]=model([d=>fn(d)])}},
  ()=>{MD.farm=model([0,1,2,3,4,5].map(st=>()=>farmM(st)))},

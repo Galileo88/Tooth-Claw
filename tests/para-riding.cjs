@@ -1,0 +1,52 @@
+/* Run with node tests/para-riding.cjs. Riding your parasaurolophus: the saddle, getting on and off, speed and stamina,
+   where it goes, what you can't do up there, being thrown, saving and co-op. */
+require('./game-fixture.cjs')(`
+{
+ state='play';P.alive=true;P.wake=0;parts=[];texts=[];drops=[];carcs=[];nests=[];pg.fill(null);walls=[];fires=[];dinos=[];NBOXES.length=0;THERM.length=0;svBase();
+ clk=phaseClk(.45);time=clkPhase(clk);WSET.dmg='normal';now=1000;MUC.t=-1e9;PL=[P];for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};for(const k of ['para','compy','raptor'])SPR[k]??={};
+ const said=[];toast=s=>said.push(s);vox=()=>1;sfx=sfxAt=()=>0;const heard=s=>said.splice(0).some(q=>q.includes(s));
+ let S=null;for(let y=10;y<N-10&&!S;y++)out:for(let x=10;x<N-20;x++){for(let u=-6;u<=16;u++)for(let v=-5;v<=5;v++)if(!walk(x+u,y+v)||lmq(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;S=[x+.5,y+.5];break}
+ assert.ok(S,'open ground');
+ P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);P.sel=0;P.hp=100;P.sta=100;[P.x,P.y]=S;MEP=P;
+ /* a frame of the player, holding a way to go (as the world has it) */
+ const tick=(n,dx=0,dy=0,run=false)=>{for(let i=0;i<n;i++){now+=.05;joy.on=!!(dx||dy);const v=w=>w;if(joy.on){let b=null,bd=-9;for(let a=0;a<64;a++){const x=Math.cos(a*TAU/64),y=Math.sin(a*TAU/64),q=v2w(x/16+y/8,y/8-x/16),l=Math.hypot(...q),k=(q[0]*dx+q[1]*dy)/l;if(k>bd){bd=k;b=[x,y]}}[joy.x,joy.y]=b}runOn=run;updPlayer(.05);rideTick(.05);for(const d of dinos)updDino(d,.05)}joy.on=false};
+ const fresh=(o={})=>{dinos=[];drops=[];[P.x,P.y]=S;P.mnt=0;P.mst=100;P.mex=false;P.hp=100;P.stun=P.kbt=P.iv=P.cd=P.atk=P.grab=P.hurt=0;P.holdLock=0;P.alive=true;P.sta=100;const d=addPara(S[0]+1,S[1],NPID,{nm:'Fern',mode:'follow'});d.baby=false;d.age=1;d.sad=1;Object.assign(d,o);paraSet(d);d.hp=d.sp.hp;return d};
+ // The saddle: learned once you have a grown one, made at the bench, put on for good.
+ {const rec=REC.find(r=>r.id==='saddle');assert.ok(rec&&rec.st==='bench'&&ICONM.saddle);let d=fresh({sad:0,baby:true,age:.5});assert.ok(!UNL.saddle());assert.ok(!wantsSaddle(d));d=fresh({sad:0});assert.ok(UNL.saddle());assert.ok(!canRide(d)&&petHint(d).includes('needs a saddle'));
+  P.inv.saddle=0;P.iT=null;assert.equal(iTarget().label,'Fern');P.inv.saddle=1;assert.equal(iTarget().label,'Saddle Fern');petTap(d);P.grabFn();P.grab=0;assert.deepEqual([d.sad,P.inv.saddle,d.mdk],[1,0,'para_s']);assert.ok(canRide(d));assert.equal(iTarget().label,'Ride Fern');
+  const e=svDino(JSON.parse(JSON.stringify(svDinos().out.find(o=>o.k==='para'))));assert.deepEqual([e.sad,e.mdk],[1,'para_s'],'saved');assert.equal(svPlayer().mnt,undefined)}
+ // The journal learns the saddle once you have one.
+ P.jr=[];P.inv.saddle=1;for(let i=0;i<3;i++)jrTick(.3);assert.ok(jrHas('g:saddle'));assert.ok(jrPage(JRI['g:saddle']).includes('Your parasaurolophus'));P.inv.saddle=0;
+ // A tap gets on, holding asks for its orders. On, it's where you are; off, you stand clear of it.
+ {const d=fresh();tick(1);interact();assert.ok(BH&&BH.k==='pet');basketHold(.05);assert.equal(P.mnt,1);assert.equal(BH,null);tick(1);assert.ok(near2(d,P)<1e-6);assert.equal(iTarget().k,'dismount');
+  P.cd=0;P.holdLock=0;interact();assert.equal(P.mnt,0);assert.ok(near2(d,P)>.7&&near2(d,P)<1.6);assert.ok(pStand(P.x,P.y));
+  P.holdLock=0;tick(1);P.x=d.x-.9;P.y=d.y;tick(1);P.cd=0;actHeld=true;interact();for(let i=0;i<40&&BH;i++)basketHold(.05);actHeld=false;assert.equal(P.mnt,0);assert.equal(state,'name');nameDone(0)}
+ // Faster than you, and for longer; yours rests meanwhile. Then it needs a breather.
+ {const speed=(run,secs)=>{const x=P.x;tick(secs*20,1,0,run);return(P.x-x)/secs};let d=fresh();P.x=S[0]-5;const foot=speed(true,1.5);d=fresh();P.x=d.x=S[0]-5;P.y=d.y=S[1];mountUp(d);assert.equal(P.mnt,1);tick(8,1,0,true);const ride=speed(true,1.5);
+  assert.ok(foot>3.9&&foot<4.4,'on foot '+foot);assert.ok(ride>4.8&&ride<5.2,'riding '+ride);assert.ok(ride>Math.max(...['raptor','rex','terrorbird','saber','spino','imperobator'].map(k=>SP[k].spd)));
+  assert.ok(d.run&&d.mv&&d.wp>0);P.sta=20;let t=0;P.mst=100;for(;t<90&&!P.mex;t+=.05){now+=.05;mountSta(.05,true,true)}assert.ok(Math.abs(t-MOUNT_STA)<1,'lasts '+t);tick(20);assert.ok(P.sta>25,'yours rests');P.mst=0;P.mex=true;tick(10,1,0,true);assert.ok(!P.run,'worn out');for(let i=0;i<120;i++)mountSta(.05,false,false);assert.ok(!P.mex)}
+ // Not into deep water, nor by jumping, climbing, fighting or building.
+ {const d=fresh();mountUp(d);let deep=null,edge=null;for(let y=6;y<N-6&&!deep;y+=3)for(let x=6;x<N-6;x+=3)if(!land(x,y)&&!fordAt(x,y)&&-SDw(x,y)>3){deep=[x,y];break}assert.ok(deep);assert.ok(!pOk(...deep)&&!pStand(...deep));P.mnt=0;assert.ok(pOk(...deep),'you can swim there');P.mnt=1;assert.ok(pStand(...S));
+  jumpQ=true;tick(1);assert.ok(!(P.jz>0));for(const k of ['spear','bow','axe']){P[k]=1;P.slots[1]=k;P.sel=1;P.cd=0;P.atk=0;P.mntM=-9;said.length=0;act();assert.ok(!(P.atk>0),k);assert.ok(heard('Get off first'))}startPlace('fire');assert.ok(!placing);P.sel=0;P.slots[1]=null;P.spear=P.bow=P.axe=0}
+ // It takes the bites. A small one hurts it, a hard one or one too many throws you, and it bolts from what bit.
+ {const foe=(k)=>({k,sp:SP[k],x:P.x+1,y:P.y,r:SP[k].r,ang:0,dino:1,hp:9});let d=fresh();mountUp(d);tick(1);P.iv=0;const r=foe('raptor');hitPlayer(r);assert.deepEqual([P.mnt,P.hp,d.hp],[1,100,30]);P.iv=0;hitPlayer(r);assert.equal(P.mnt,1);P.iv=0;hitPlayer(r);assert.equal(P.mnt,0,'badly hurt');assert.ok(P.hp<100&&P.hp>88);assert.ok(P.stun>0&&d.bolt>0&&!canRide(d));
+  d=fresh();mountUp(d);tick(1);P.iv=0;const x=foe('rex');hitPlayer(x);assert.equal(P.mnt,0);assert.ok(d.hp>=4&&live(d),'never killed under you');const q0=Math.hypot(d.x-x.x,d.y-x.y);d.bck=9;tick(60);assert.ok(Math.hypot(d.x-x.x,d.y-x.y)>q0+4,'bolts '+Math.hypot(d.x-x.x,d.y-x.y));tick(60);assert.ok(!(d.bolt>0));
+  /* ridden, hunters go for you, not for it; and nothing gets at it another way */
+  d=fresh();const rex=svDino({k:'raptor',x:S[0]+3,y:S[1],a:0,hp:20,g:9,hun:1});assert.ok(canTake(rex,d));mountUp(d);assert.ok(!canTake(rex,d));const h=d.hp;damageDino(d,9,0,0,false,rex);assert.equal(d.hp,h)}
+ // It dies: its saddle is left. You die in the saddle: you're off. It's gone from under you: you're on foot.
+ {let d=fresh();d.hp=1;damageDino(d,9,0,0,false,{k:'raptor',sp:SP.raptor,x:0,y:0});assert.ok(d.dying>0);assert.deepEqual(drops.map(o=>o.k),['saddle']);assert.ok(MD.find===undefined||MD.find.saddle);
+  d=fresh();mountUp(d);dinos=[];tick(30);assert.equal(P.mnt,0)}
+ // Where you sit follows its back, higher at a run, lower wading.
+ {const d=fresh();d.mv=false;const a=seatOf(d)[0];d.mv=d.run=true;let hi=0;for(let i=0;i<20;i++){d.wp=i/20;hi=Math.max(hi,seatOf(d)[0])}assert.ok(hi>a+1&&a===SEAT_UP);assert.equal(PO.ride,PF.length);assert.equal(framesFor('fist').length,PF.length+8);assert.equal(framesFor('axe'),PF)}
+ // Co-op: a friend's goes with them. The host leaves it to them, takes their word on a bite, and tells no one else to.
+ {const mine=fresh(),F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0]+6,y:S[1]+1}),w={rp:F,pid:'pF',send(){}};NET.role='host';NET.conns=[w];PL=[P,F];
+  const f=addPara(S[0]+6,S[1],'pF',{nm:'Fig',mode:'follow'});f.baby=false;f.age=1;paraSet(f);f.hp=40;f.nid=5;let n=0;const say=(o,i=5)=>netHostMsg(w,{t:'pet',event:'r'+n++,i,...o});
+  say({sad:1});assert.equal(f.mdk,'para_s');assert.ok(!ridden(f));netApplyP(F,{...netPState(F),mnt:1,mv:true,run:true,x:S[0]+8});F._x=F.x;F._y=F.y;F._ang=1;assert.equal(ridden(f),F);assert.equal(ridden(mine),null);
+  withP(F,()=>assert.equal(ridden(f),F));withP(F,()=>assert.equal(ridden(mine),null,'not mine because it is their turn'));rideTick(.05);assert.ok(Math.hypot(f.x-F.x,f.y-F.y)<1e-6);assert.equal(f.ang,1);
+  const x=f.x;updDino(f,.05);assert.equal(f.x,x);say({hurt:10,fx:0,fy:0});assert.equal(f.hp,30);mine.nid=6;say({hurt:10},6);assert.equal(mine.hp,40,'not theirs');say({hurt:1e9});assert.equal(f.hp,4);
+  netApplyP(F,{...netPState(F),mnt:0});say({bolt:1,fx:F.x-2,fy:F.y});assert.ok(!ridden(f)&&f.bolt>0);
+  /* on their own screen the host's older idea of where it is doesn't tug it about */
+  assert.ok(RIDEK.has('wp')&&netDSnap(f).sad===1);NET.role=null;NET.conns=[];PL=[P]}
+ console.log('PASS riding: saddle, on and off, speed, stamina, limits, thrown, saving and co-op');
+}
+`);

@@ -560,7 +560,7 @@ let lmT=0,lmCT=0;const ROOKT=new Map(),LURE=new Map();
 /* you in a pool (called from the player's update while in water): in the tar you're held fast, struggling, and it pulls
    you under bit by bit; in the spring the warm shallows soak the cold out of you, but the deep water over the vent
    scalds */
-function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding){P.inTar=0;P.soak=0;P.tarT=0;return}
+function poolPlayer(dt,wet,dep,moving){P.tarW=0;if(!wet||!P.alive||P.riding||P.mnt){P.inTar=0;P.soak=0;P.tarT=0;return}
  if(tarAt(P.x,P.y)){P.tarW=1;P.tarT=(P.tarT||0)+dt;P.sta=Math.max(0,P.sta-dt*(moving?14:5));if(!P.inTar){P.inTar=1;ftext(P.x,P.y-.3,'Stuck in the tar!','#d8c8a8',30)}
   if(P.tarT>4)hurtP(dt*(P.sta>0?3:9),'tar');if(R()<dt*3)puff(P.x,P.y,'dust');return}
  P.inTar=0;P.tarT=0;

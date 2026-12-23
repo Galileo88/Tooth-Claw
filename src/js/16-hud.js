@@ -160,7 +160,7 @@ function drawVitals(){
  const low=P.alive&&P.hp<25&&Math.floor(now*4)%2===0;
  barRow($('cvHp'),'Health',cold?icons.frost:icons.heart,P.hp,cap,cold?'#9fd8f2':'#e8473b',
   t<hudC.flashEnd?'#fffbe5':low?'#ff5a4a':'#1b1611',false);
- barRow($('cvSta'),'Stamina',P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn);
+ barRow($('cvSta'),'Stamina',(P.mnt?P.mex:P.ex)?icons.tired:icons.bolt,P.mnt?P.mst:P.sta,P.mnt?100:cap,(P.mnt?P.mex:P.ex)?'#7f8a5a':P.mnt?'#ffd98a':'#b7e35a','#1b1611',runOn);
  drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
@@ -268,7 +268,7 @@ const UNL={
  mallet:(s,d)=>d.bench,sickle:(s,d)=>d.berries>=5,hoe:s=>s.bseed||s.wseed,
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
- larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
+ saddle:()=>{const d=paraOf(NPID);return!!d&&!d.baby},larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg,cairn:(s,d)=>d.map2,
@@ -318,6 +318,7 @@ const RECIPE_HINTS={
  "skull": "Harvest bone from a creature with at least 50 base HP",
  "barmor": "Make leather armour and process bone",
  "pouch": "Fill your pack and produce leather",
+ "saddle": "Raise a parasaurolophus of your own until it is fully grown",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
  "hcap":"Collect hide","hmoc":"Collect hide","lmoc":"Produce leather on a tanning rack",
@@ -644,7 +645,7 @@ function craftRecipe(id,count,placed){const r=REC.find(q=>q.id===id);if(!r||!rec
 let placing=null;
 /* items with a facing: it starts the way you face, then stays put, turned an eighth at a time with R / Y */
 const ROTS={furnace:1,lean:1,tent:1,basket:1,rack:1,trap:1,seat:1,cairn:1,nbox:1,fwp:1,dry:1,rain:1,bench:1},canRot=id=>WALL[id]||ROTS[id];
-function startPlace(id){logEv('placing '+id);placing={id,rot:ROTS[id]?((Math.round((P.ang+PI)/(PI/4))%8)+8)%8:0};setPlaceUI(true)}
+function startPlace(id){if(P.mnt){toast('Get off first');return}logEv('placing '+id);placing={id,rot:ROTS[id]?((Math.round((P.ang+PI)/(PI/4))%8)+8)%8:0};setPlaceUI(true)}
 function endPlace(){placing=null;setPlaceUI(false)}
 function setPlaceUI(on){document.body.classList.toggle('placing',on);const sp=on&&placing&&canRot(placing.id);$('bAct').textContent=on?'Place':'Use';hudC.rc=null;$('bEat').textContent='Rotate';$('bEat').style.display=sp?'':'none';$('bCraft').textContent='Cancel';$('bCraft').setAttribute('aria-label','Cancel');$('bEat').dataset.pad='(Y)';$('bCraft').dataset.pad=on?'(B)':'(Y)';
  const kh=$('keys');setPlaceUI.h=setPlaceUI.h||kh.innerHTML;kh.innerHTML=on?`<span class="kb">F, Space or click place${sp?' · R rotate':''} · Esc cancel</span><span class="gp">X or A place${sp?' · Y rotate':''} · B cancel</span>`:setPlaceUI.h}
@@ -739,7 +740,7 @@ const HOLD_T=1,HOLD_SHOW=.4;let BH=null,RH=null,mouseL=false;
 function pickupProgress(){
  const h=BH||RH;
  if(!h||h.done||h.t<=HOLD_SHOW||state!=='play'||!holdDown())return 0;
- if(BH?P.iT?.p!==BH.p:P.iT?.k!=='raftctx')return 0;
+ if(BH?(BH.k==='pet'?P.iT?.d:P.iT?.p)!==BH.p:P.iT?.k!=='raftctx')return 0;
  return Math.min(1,(h.t-HOLD_SHOW)/(HOLD_T-HOLD_SHOW))}
 /* a moored raft: tap Use / F / X to board it, hold it to pack the raft up (phones have only the one button) */
 function raftHold(dt){if(!RH)return;const ok=state==='play'&&P.alive&&!placing&&raftCtx()==='Board';
@@ -747,8 +748,12 @@ function raftHold(dt){if(!RH)return;const ok=state==='play'&&P.alive&&!placing&&
  if(!holdDown()){if(!RH.done)raftAct();RH=null;return}
  if(RH.done)return;RH.t+=dt;if(RH.t>=HOLD_T){RH.done=1;packRaft();P.cd=.3;P.holdLock=1}}
 const holdDown=()=>!!(keys.KeyF||GP.act||actHeld||mouseL);
+/* your saddled parasaurolophus: a tap gets on, holding asks for its orders */
+function petHold(dt){const d=BH.p;if(state!=='play'||!P.alive||placing||P.mnt||!P.iT||P.iT.d!==d||!canRide(d)){BH=null;return}
+ if(!holdDown()){if(!BH.done)mountUp(d);BH=null;return}
+ if(BH.done)return;BH.t+=dt;if(BH.t>=HOLD_T){BH.done=1;P.holdLock=1;BH=null;nameCompy(d)}}
 /* basket, tanning rack and lean-to: a tap uses it, holding the button picks it up (like packing up the raft) */
-function basketHold(dt){if(!BH)return;const p=BH.p,k=BH.k||'basket',by=state==='play'&&P.alive&&!placing&&hasProp(p)&&P.iT&&P.iT.k===k&&P.iT.p===p;
+function basketHold(dt){if(!BH)return;if(BH.k==='pet'){petHold(dt);return}const p=BH.p,k=BH.k||'basket',by=state==='play'&&P.alive&&!placing&&hasProp(p)&&P.iT&&P.iT.k===k&&P.iT.p===p;
  if(!by||stationBlocked(p)){BH=null;return}
  if(!holdDown()){if(!BH.done){if(k==='basket'){faceTo(p);lidOpen(p)}else if(k==='rack'||k==='dry'||k==='furnace')stationTap(p);else if(k==='trap')trapTap(p);else if(k==='seat')sitDown(p);else if(k==='cairn')nameCairn(p);else if(k==='nbox')nboxTap(p);else if(k==='fwp')fwpTap(p);else if(k==='rain')rainTap(p);else if(k==='bench')openCraft('bench',p);else if(k==='fire')fireTap(p);else useLean(p)}BH=null;return}
  if(BH.done)return;BH.t+=dt;if(BH.t>=HOLD_T){BH.done=1;P.holdLock=1;if(k==='basket')takeBasket(p);else takeKit(p,k)}}
@@ -1079,7 +1084,8 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='furnace'||t.k==='rack'||t.k==='lean'||t.k==='trap'||t.k==='dry'||t.k==='rain'||t.k==='seat'||t.k==='cairn'||t.k==='nbox'||t.k==='fwp'||t.k==='bench'||t.k==='fire'){if(!BH)BH={p:t.p,k:t.k,t:0,done:0};return}
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
- if(t.k==='pet'){petTap(t.d);return}
+ if(t.k==='dismount'){if(!P.holdLock)dismount();return}
+ if(t.k==='pet'){if(canRide(t.d)){if(!BH)BH={p:t.d,k:'pet',t:0,done:0};return}petTap(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}

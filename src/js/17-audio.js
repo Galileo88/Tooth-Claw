@@ -416,7 +416,7 @@ function stompSnd(d,x,y){if(!AC||muted||!P)return;const B=SNDB.ft_flat;if(!B)ret
    Foliage and water takes start at their loudest part (at), so the sound lands on the step. */
 /* a spear jab into the water: the swimming splash, a little higher */
 function fishSplash(){if(!AC||muted||!SNDB.ft_flat)return;sPlay(sPick('pjab',SNDB.ft_flat.water),.42*vjit(),0,1.2*pjit('pjab',.12),0,1.1,null,AC.currentTime+.09)}
-function pStep(){if(!AC||muted||state!=='play'||P.riding)return;
+function pStep(){if(!AC||muted||state!=='play'||P.riding||P.mnt)return;
  /* in tar: one of Tavis's sucking tar steps per stride, never the same one twice running, in place of the wading splash */
  if(P.tarW){sPlay(sPick('ptar',TSTEPS),TSTEPV*vjit(.1),0,pjit('ptar',.06),0,.9);return}const now0=AC.currentTime,j=k=>pjit(k,.14);
  if(P.swim){if(Math.floor(P.wp*2)%2||!SNDB.ft_flat)return;sPlay(sPick('pswim',SNDB.ft_flat.water),(P.run?.3:.22)*vjit(),0,1.25*j('pswim'),0,1.1,null,now0+.05);return}
