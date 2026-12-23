@@ -44,6 +44,14 @@ for(const test of [true,false])for(const blocked of ['none','session','history',
  assert.equal(env.history.state.keep,1);
  assert.equal(vm.runInContext(init+';AUTOSTART',page()),false);
 }
+// The page behind everything shows as a line at the bottom of an iPhone, so it stays black in every style sheet.
+{
+ const css=__dirname+'/../src/css/';let black=0;
+ for(const f of fs.readdirSync(css))for(const [,sel,body] of fs.readFileSync(css+f,'utf8').replace(/\/\*[^]*?\*\//g,'').matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+  if(!sel.split(',').some(s=>/^(html|body|:root)$/.test(s.trim())))continue;
+  for(const [,v] of body.matchAll(/(?:^|;)\s*background(?:-color)?:([^;]+)/g)){assert.equal(v.trim(),'#000',f+' colours the page');black++}}
+ assert.equal(black,1);
+}
 console.log('PASS Start and Test World buttons, same world, reload, blocked storage and single use');
 {
  const timers=[],B={on:true,progress(){}},performance={now:()=>0},el={style:{},classList:{add(){}}};
