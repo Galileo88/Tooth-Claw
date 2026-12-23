@@ -254,6 +254,10 @@ function burnM(d,h){const n=d.r>.7?4:d.r>.4?3:2,c=Math.cos(d.ang),s=Math.sin(d.a
  for(let i=0;i<n;i++){const u=(i-(n-1)/2)/n*2*Math.min(1.1,d.r*1.1);flameAt(wpt(d.x+c*u,d.y+s*u,top+(i%2)*2),d.r>.7&&i%2?0:d.r>.4?1:2,i+(d.ph||0),(d.r+.3)*TU)}
  if(R()<rdt*14)parts.push({x:d.x+(R()-.5)*d.r,y:d.y+(R()-.5)*d.r,z:(d.sp.fly?d.alt:(d.sp.hz||16)*.7),vx:0,vy:0,vz:12+R()*10,g:-5,l:.4+R()*.4,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
 /* what else gives light at night: burning creatures and fire arrows in flight (up: how far above the ground, r: reach) */
+/* the ! over a tame compy that has seen a hunter (09 tameWatch): it pops up, then holds. If the compy is off the screen it
+   waits at the edge on that side, so you know with the sound off too. Drawn over the night. at: tile to screen pixels */
+function warnMarks(at){if(state==='title')return;for(const d of dinos){if(!(d.wrn>0)||!d.tame||!live(d))continue;const[X0,Y0]=at(d),im=textSpr('!','#ffd24a'),e=WARN_T-d.wrn,s=e<.08?1:e<.18?3:2,w=im.width*s,h=im.height*s,
+  off=X0<2||X0>pbW-2||Y0<4||Y0>pbH+8,X=off?Math.max(w+3,Math.min(pbW-w-3,X0)):X0,Y=off?Math.max(pbH*.24+h,Math.min(pbH*.72,Y0)):Math.max(h+2,Y0-(d.sp.hz||9)-7);px.globalAlpha=Math.min(1,d.wrn/.3);px.drawImage(im,Math.round(X-w/2),Math.round(Y-h),w,h)}px.globalAlpha=1}
 function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});return L}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
@@ -621,6 +625,7 @@ function render3D(dt){rdt=dt;
   if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
+ warnMarks(d=>prj(d.x,d.y,gz(d.x,d.y)));
  // Small pixel check above nearby stations with output to collect.
  for(const p of finished){
   const [u,v]=prj(p.x,p.y,gz(p.x,p.y)),x=Math.round(u)-4,y=Math.round(v)-(p.k==='fire'?20:29);
@@ -680,6 +685,7 @@ function render(dt){rdt=dt;
   for(const v of vents.slice(0,12))L.push({x:v.X-bx,y:v.Y-by-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1});
   lighting(dk,L,bx,by);
   if(dk>.4)for(const d of dinos){if(!d.sp.carn||d.dr!==frameNo||d.dying)continue;const ey=SPR[d.k].eyes[d.dd][d.df];px.fillStyle=`rgba(255,228,90,${Math.min(1,(dk-.4)*1.8)})`;for(const[a,b]of ey)px.fillRect(d.X-bx+a,d.Y-by+b,1,1)}}
+ warnMarks(d=>{const[X,Y]=scr(d);return[X-bx,Y-by]});
  c.imageSmoothingEnabled=false;c.drawImage(pb,-Math.round((vx-bx)*S),-Math.round((vy-by)*S),pbW*S,pbH*S);
  drawMini()}
 /* under cloud the world goes darker, greyer and a little cooler: done in the final GL passes (uWx), where the

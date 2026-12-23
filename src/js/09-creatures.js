@@ -82,8 +82,36 @@ function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for
 const PET_SAFE=5;
 function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
  return!!box&&near(box)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
+/* ---------- a tame compy warns you of hunters ----------
+   One that comes within WARN_R tiles (a raptor notices you at 8, 11 at night) makes it stop, face the hunter and chirp
+   twice, with a ! over its head (warnMarks) for WARN_T seconds; any others near it look the same way. Following you, it
+   minds your level: a hunter on another cliff level ignores you, so it does too. At home it minds the camp's. Once per
+   hunter or pack, and again only when that one starts after you, or comes back after WARN_GAP seconds away. Not for one
+   you're already fighting or face to face with, nor one it can't get to you from (over the sea). The host decides; friends
+   see the ! (wrn, sent with the creature) and hear the chirps like any creature's */
+const WARN_R=16,WARN_T=2.4,WARN_GAP=30,WARN_HEAR=34;
+/* the ground a hunter could come over to reach x,y, within R tiles: walls don't count (it goes for them), sea and cliffs do */
+function comesFrom(x,y,R){const W=2*R+1,ti=Math.floor(x),tj=Math.floor(y),seen=new Uint8Array(W*W),ix=(i,j)=>(j-tj+R)*W+(i-ti+R),Q=[[ti,tj]];seen[ix(ti,tj)]=1;
+ while(Q.length){const[i,j]=Q.pop();for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v;if(Math.abs(a-ti)>R||Math.abs(b-tj)>R||seen[ix(a,b)]||!walk(a+.5,b+.5))continue;seen[ix(a,b)]=1;Q.push([a,b])}}
+ return(px,py)=>{const i=Math.floor(px),j=Math.floor(py);return Math.abs(i-ti)<=R&&Math.abs(j-tj)<=R&&!!seen[ix(i,j)]}}
+function tameWatch(d,dt){if(d.wrn>0)d.wrn=Math.max(0,d.wrn-dt);if(d.lkT>0)d.lkT-=dt;if(d.wr2>0&&(d.wr2-=dt)<=0)vox(d,'C',WARN_HEAR,{pitch:1.3,max:.5,vol:1.3});
+ if((d.wcT=(d.wcT??R()*.4)-dt)>0)return;d.wcT=.4;
+ if(WPEACE()||state!=='play'||!P.alive||P.slp>0&&P.slp<SLEEP_LIE||near2(P,d)>WARN_HEAR)return;
+ let b=null,bq=WARN_R,way=null;for(const o of dinos){if(!PCHASE[o.k]||!live(o)||o.baby||o.tame||o.sp.fly||o.sp.aq)continue;const q=near2(o,d);if(q>WARN_R+4)continue;
+  /* still about since the last warning: that one stands, till it's been gone a while or it comes for you */
+  const hunt=o.st==='chase',told=now-(o.wrT??-1e9)<WARN_GAP&&!(hunt&&!o.wrC&&now-o.wrL>10);if(told){o.wrT=now;if(!hunt)o.wrC=0;continue}
+  if(q>=bq||near2(o,P)<4||now-MUC.t<6)continue;
+  if(!(d.mode==='follow'?seesLvl(o,P):!lvlGap(o,d)))continue;
+  if(tames().some(t=>t!==d&&near2(t,o)<q&&near2(t,P)<WARN_HEAR))continue;/* the nearest one tells you */
+  way??=comesFrom(d.x,d.y,WARN_R+1);if(!way(o.x,o.y))continue;b=o;bq=q}
+ if(!b)return;
+ for(const o of dinos)if(o.g===b.g||o===b){o.wrT=o.wrL=now;o.wrC=b.st==='chase'?1:0}
+ d.wrn=WARN_T;d.wr2=.42;d.wrO=b;vox(d,'C',WARN_HEAR,{pitch:1.2,max:.5,vol:1.3});
+ for(const t of tames())if(t!==d&&near2(t,d)<9){t.lkT=WARN_T;t.wrO=b}}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
-function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);
+function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);tameWatch(d,dt);
+ /* stock-still, facing the hunter (unless you're leaving it behind) */
+ if((d.wrn>0||d.lkT>0)&&d.wrO&&live(d.wrO)&&(d.mode!=='follow'||dist<5.5)){d.st='stand';return[0,0,0,Math.atan2(d.wrO.y-d.y,d.wrO.x-d.x)]}
  const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
  let ax,ay,run=0;
  if(d.mode==='follow'){
