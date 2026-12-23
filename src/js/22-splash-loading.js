@@ -21,8 +21,13 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* (a reload to join a friend's world of another size counts too: no logo, no 'press to start') */
  const intoGame=AUTOSTART||PENDLOAD!=null||(()=>{try{return sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null}catch(e){return false}})();
  let seen=false;try{seen=localStorage.getItem('tcLogoSeen')==='1'}catch(e){}
- const B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null};
- const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
+ /* The bar's shares follow the time each part takes: the world, then its models (most of it), then the first frames of
+    the game. A visit to the title needs only the world. */
+ const WORLD=.2,SPAWN=.93,B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null,downAt:-1e9,world:intoGame?.2:1};
+ const modelBar=()=>WORLD+(SPAWN-WORLD)*Math.min(1,lateI/LATE.length);
+ /* one wait can hand over to the next with no gap: it stays one wait, with the same tip, and the bar carries on */
+ const carriesOn=()=>performance.now()-B.downAt<1000;
+ const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();if(!carriesOn())tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
  B.progress=p=>{B.prog=Math.max(B.prog,Math.min(1,p));bar.style.width=(B.prog*100).toFixed(1)+'%'};
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;
@@ -31,7 +36,8 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  // model atlas and prepares nearby trees. An existing load may still have its own timer.
  B.prepareSpawn=()=>{
   B.warming={frames:0,menus:0,release:!B.on};
-  if(!B.on){el.style.display='';el.classList.remove('out');B.on=true;setPhase('load');B.progress(1)}
+  if(!B.on){el.style.display='';el.classList.remove('out');if(!carriesOn())B.prog=0;B.on=true;setPhase('load')}
+  B.progress(SPAWN)
  };
  B.spawnFrame=()=>{
   const w=B.warming;
@@ -39,7 +45,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
   // One menu a frame. A menu that fails here still opens normally later.
   if(w.frames>1&&w.menus<MENU_WARM.length){
    try{MENU_WARM[w.menus++]()}catch(e){logEv('menu warm-up failed '+e)}
-   return}
+   B.progress(SPAWN+(1-SPAWN)*w.menus/MENU_WARM.length);return}
   if(!w.release||w.frames<5||(w.pending&&w.frames<12))return;
   B.warming=null;
   finish()
@@ -47,13 +53,14 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  function finish(){
   if(!B.on)return;
   if(B.warming){B.warming.release=true;return}
-  B.on=false;setPhase('done');
+  B.on=false;B.downAt=performance.now();setPhase('done');
   const fn=B.after;B.after=null;
   try{
    if(AUTOSTART){AUTOSTART=false;start(AUTOTEST)}
    else if(fn)fn()
   }finally{
    if(!B.on){
+    B.progress(1);
     if(state==='play'&&P.wake>0){fadeTo(1,0);fadeTo(0,3.2)}
     el.classList.add('out');
     setTimeout(()=>{if(!B.on)el.style.display='none'},650)}}
@@ -82,18 +89,18 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* pad buttons: a browser doesn't count them as a press that allows sound, so the logo may play silent after one */
  let padHeld=true;(function padPoll(){if(!B.on)return;let any=false;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.buttons.some(b=>b.pressed))any=true}catch(e){}
   if(any&&!padHeld)onPress();padHeld=any;requestAnimationFrame(padPoll)})();
- /* the loading bar fills with the world build (85%) and then the models baked after it, and goes as soon as both are
+ /* the loading bar fills with the world build and then the models baked after it, and goes as soon as both are
     done (and it has been up a moment, so it never just flashes) */
- (function loadTick(){if(!B.on)return;B.progress(ready?.85+.15*Math.min(1,lateI/LATE.length):B.prog);
+ (function loadTick(){if(!B.on)return;if(!B.warming)B.progress(ready&&intoGame?modelBar():B.prog);
   if(B.phase==='load'&&!B.hold&&upReady()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
  /* a game started from the menus while the models are still baking: the bar until they're done, then the game */
  B.afterModels=fn=>{if(allBuilt()||B.on){fn();return}el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.after=fn;B.minT=500;setPhase('load');
-  const w=()=>{if(!B.on)return;B.progress(.5+.5*Math.min(1,lateI/LATE.length));if(allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(w)};requestAnimationFrame(w)};
+  const w=()=>{if(!B.on)return;B.progress(.8*Math.min(1,lateI/LATE.length));if(allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(w)};requestAnimationFrame(w)};
  /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
- B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
+ B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;if(!carriesOn())B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    /* the screen always comes down, even if building throws (the error is still reported) */
-   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready)B.progress(.85+.15*Math.min(1,lateI/LATE.length));requestAnimationFrame(wait)}};wait()}))};
+   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(ready?modelBar():.4);const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready&&!B.warming)B.progress(modelBar());requestAnimationFrame(wait)}};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
  if(intoGame){B.minT=1200;setPhase('load')}else{setPhase('logo');whenLand(()=>{B.logoGo=1;playLogo()})}
  return B})();

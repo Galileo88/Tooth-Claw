@@ -46,9 +46,9 @@ for(const test of [true,false])for(const blocked of ['none','session','history',
 }
 console.log('PASS Start and Test World buttons, same world, reload, blocked storage and single use');
 {
- const timers=[],B={on:true},el={style:{},classList:{add(){}}};
+ const timers=[],B={on:true,progress(){}},performance={now:()=>0},el={style:{},classList:{add(){}}};
  const finish=vm.runInNewContext(section('22-splash-loading','function finish()', '/* after the splash press')+';finish',
-  {B,el,AUTOSTART:false,state:'title',MENU:'newgame',setPhase(){},setTimeout:fn=>timers.push(fn)});
+  {B,el,performance,AUTOSTART:false,state:'title',MENU:'newgame',setPhase(){},setTimeout:fn=>timers.push(fn)});
  finish();
  B.on=true;
  timers.shift()();
@@ -102,6 +102,8 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
  }else if(path==='reload'){
   vm.runInContext("BOOT.runAfter(()=>{throw Error('unrelated loader callback')})",page);
  }
+ // One wait to the player: the bar never runs back or fills early, and the tip stays the same.
+ let bar=0,tip='';const covered=()=>$('boot').style.display!=='none'&&vm.runInContext('BOOT.on',page);
  for(let tick=0;tick<40;tick++){
   clock+=100;
   const loader=vm.runInContext('BOOT',page);
@@ -110,7 +112,13 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
    loader.warming.pending=path==='early';
    draws++;loader.spawnFrame()
   }
-  for(const fn of [...timers.splice(0),...frames.splice(0)])fn()}
+  for(const fn of [...timers.splice(0),...frames.splice(0)])fn();
+  if(covered()&&$('bootTip').textContent){
+   const at=parseFloat($('bootBar').style.width)||0;
+   assert.ok(at>=bar,path+': bar went back from '+bar+' to '+at);bar=at;
+   if(at===100)assert.equal(warmed,7,'full only when everything is ready');
+   tip=tip||$('bootTip').textContent;assert.equal($('bootTip').textContent,tip,'tip changed while waiting')}}
+ if(path!=='error')assert.equal($('bootBar').style.width,'100.0%');
  assert.equal(builds,1);
  if(path==='error'){
   assert.equal(env.MENU,'newgame');

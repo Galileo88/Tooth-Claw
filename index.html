@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Terrasaura</title><meta name="claude:search" content="A 3D pixel-art dinosaur survival game. Explore an island of beaches, jungles, swamps, badlands and snowfields, hunt or hide from roaming dinosaurs and herds, and survive by eating, drinking and fighting. Blocky voxel-style graphics with real creature roars and area ambience; similar to survival sandbox games.">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><meta name="theme-color" content="#120a06">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png"><meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Terrasaura">
 <style>
 /* VOICE: tense but playful jungle adventure, like a lost 16-bit cartridge
@@ -31,18 +31,22 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 .nmtag{position:absolute;left:0;top:0;white-space:nowrap;font:400 15px/1 'Tooth and Claw Carved',sans-serif;color:#f3ead2;text-shadow:-1px -1px 0 #1b1611,1px -1px 0 #1b1611,-1px 1px 0 #1b1611,1px 1px 0 #1b1611,0 2px 0 #1b1611;will-change:transform}
 
 /* the splash, studio logo and loading screen (js/22-splash-loading.js): black over everything from the first paint */
-#boot{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
+/* (the page behind it is black too, and the shadow covers a part pixel at the edge, so nothing shows round it) */
+html{background:#000}
+#boot{position:fixed;inset:0;z-index:2147483000;background:#000;box-shadow:0 0 0 8px #000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
 #boot.out{opacity:0;pointer-events:none}
 #boot>*{display:none}
 #boot[data-phase=press] #bootArt,#boot[data-phase=press] #bootMark,#boot[data-phase=press] #bootPress,#boot[data-phase=press] #bootCopy,#boot[data-phase=logo] #logoVid,#boot[data-phase=load] #bootLoadArt,#boot[data-phase=load] #bootLoad{display:block}
 /* the splash art (img/splash_terrasaura.webp, 1024x512) fills the screen, cropped at the edges if the screen's shape differs
    (whole on a portrait screen), and "Press any button" sits on it, in the dark ground under the tagline */
-#bootArt,#bootLoadArt{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 2));aspect-ratio:2/1;transform:translate(-50%,-50%);animation:bootIn .8s ease both}
-@media(orientation:portrait){#bootArt,#bootLoadArt{width:100vw}#bootPress{--artH:50vw}}
+/* 8px bigger than the screen, so rounding never leaves a gap; and the picture a touch bigger than its frame, because
+   the splash file has a pale line 2 pixels thick round its edge */
+#bootArt,#bootLoadArt{position:absolute;left:50%;top:50%;width:calc(max(100vw,100vh * 2) + 8px);aspect-ratio:2/1;overflow:hidden;transform:translate(-50%,-50%);animation:bootIn .8s ease both}
+@media(orientation:portrait){#bootArt,#bootLoadArt{width:calc(100vw + 8px)}#bootPress{--artH:50vw}}
 @keyframes bootIn{from{opacity:0}}
 /* the studio mark sits in the screen's own bottom-left corner, so trimming the art's edges never cuts it */
 #bootMark{position:absolute;left:max(2.4vmin,env(safe-area-inset-left,0px));bottom:max(2.4vmin,env(safe-area-inset-bottom,0px));width:calc(min(100vw,100vh * 2) * .2);min-width:120px;height:auto;animation:bootIn .8s ease both;pointer-events:none}
-#bootArt img,#bootLoadArt img{display:block;width:100%;height:100%;image-rendering:auto}
+#bootArt img,#bootLoadArt img{display:block;width:100%;height:100%;image-rendering:auto;transform:scale(1.012)}
 /* the copyright line, small and quiet in the bottom-right corner, opposite the studio mark */
 #bootCopy{position:absolute;right:max(2.4vmin,env(safe-area-inset-right,0px));bottom:max(2.4vmin,env(safe-area-inset-bottom,0px));font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(10px,1.05vw,15px);letter-spacing:.04em;color:#9a8f86;opacity:.85;text-shadow:0 1px 0 #000;animation:bootIn .8s ease both;pointer-events:none;user-select:none}
 /* "Press any button": in the dark ground 83% down the art (the art is centred, as tall as max(50vw,100vh)), but
@@ -3569,7 +3573,7 @@ const LATE=[
  ()=>{MD.talu=['cliffK','cliffB','cliffK','cliffS'].map(m=>[0,1,2,3,4,5].map(v=>model([()=>taluM(v,m)])))}];
 const big=(f,k)=>dec=>{f(dec);for(const p of PR){p.c=scl(p.c,k);p.r=scl(p.r,k)}for(const d of dec){d.p=scl(d.p,k);if(d.b)d.b*=k}};
 function boot(){let i=0;const step=()=>{const t0=performance.now();while(i<JOBS.length&&performance.now()-t0<30)JOBS[i++]();
- if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*.85);setTimeout(step,0);return}
+ if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*BOOT.world);setTimeout(step,0);return}
  b.textContent='New Game';b.disabled=false;ready=true;
  setTimeout(late,BOOT.on?0:120);
  // A requested new world is already built. The loader enters it once the
@@ -12250,8 +12254,13 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* (a reload to join a friend's world of another size counts too: no logo, no 'press to start') */
  const intoGame=AUTOSTART||PENDLOAD!=null||(()=>{try{return sessionStorage.getItem('tcJoin')!=null||sessionStorage.getItem('tcCloud')!=null}catch(e){return false}})();
  let seen=false;try{seen=localStorage.getItem('tcLogoSeen')==='1'}catch(e){}
- const B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null};
- const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
+ /* The bar's shares follow the time each part takes: the world, then its models (most of it), then the first frames of
+    the game. A visit to the title needs only the world. */
+ const WORLD=.2,SPAWN=.93,B={on:true,phase:'',prog:0,shownAt:0,minT:0,after:null,downAt:-1e9,world:intoGame?.2:1};
+ const modelBar=()=>WORLD+(SPAWN-WORLD)*Math.min(1,lateI/LATE.length);
+ /* one wait can hand over to the next with no gap: it stays one wait, with the same tip, and the bar carries on */
+ const carriesOn=()=>performance.now()-B.downAt<1000;
+ const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();if(!carriesOn())tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
  B.progress=p=>{B.prog=Math.max(B.prog,Math.min(1,p));bar.style.width=(B.prog*100).toFixed(1)+'%'};
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;
@@ -12260,7 +12269,8 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  // model atlas and prepares nearby trees. An existing load may still have its own timer.
  B.prepareSpawn=()=>{
   B.warming={frames:0,menus:0,release:!B.on};
-  if(!B.on){el.style.display='';el.classList.remove('out');B.on=true;setPhase('load');B.progress(1)}
+  if(!B.on){el.style.display='';el.classList.remove('out');if(!carriesOn())B.prog=0;B.on=true;setPhase('load')}
+  B.progress(SPAWN)
  };
  B.spawnFrame=()=>{
   const w=B.warming;
@@ -12268,7 +12278,7 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
   // One menu a frame. A menu that fails here still opens normally later.
   if(w.frames>1&&w.menus<MENU_WARM.length){
    try{MENU_WARM[w.menus++]()}catch(e){logEv('menu warm-up failed '+e)}
-   return}
+   B.progress(SPAWN+(1-SPAWN)*w.menus/MENU_WARM.length);return}
   if(!w.release||w.frames<5||(w.pending&&w.frames<12))return;
   B.warming=null;
   finish()
@@ -12276,13 +12286,14 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  function finish(){
   if(!B.on)return;
   if(B.warming){B.warming.release=true;return}
-  B.on=false;setPhase('done');
+  B.on=false;B.downAt=performance.now();setPhase('done');
   const fn=B.after;B.after=null;
   try{
    if(AUTOSTART){AUTOSTART=false;start(AUTOTEST)}
    else if(fn)fn()
   }finally{
    if(!B.on){
+    B.progress(1);
     if(state==='play'&&P.wake>0){fadeTo(1,0);fadeTo(0,3.2)}
     el.classList.add('out');
     setTimeout(()=>{if(!B.on)el.style.display='none'},650)}}
@@ -12311,18 +12322,18 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  /* pad buttons: a browser doesn't count them as a press that allows sound, so the logo may play silent after one */
  let padHeld=true;(function padPoll(){if(!B.on)return;let any=false;try{for(const p of navigator.getGamepads?navigator.getGamepads():[])if(p&&p.buttons.some(b=>b.pressed))any=true}catch(e){}
   if(any&&!padHeld)onPress();padHeld=any;requestAnimationFrame(padPoll)})();
- /* the loading bar fills with the world build (85%) and then the models baked after it, and goes as soon as both are
+ /* the loading bar fills with the world build and then the models baked after it, and goes as soon as both are
     done (and it has been up a moment, so it never just flashes) */
- (function loadTick(){if(!B.on)return;B.progress(ready?.85+.15*Math.min(1,lateI/LATE.length):B.prog);
+ (function loadTick(){if(!B.on)return;if(!B.warming)B.progress(ready&&intoGame?modelBar():B.prog);
   if(B.phase==='load'&&!B.hold&&upReady()&&performance.now()-B.shownAt>=B.minT)finish();requestAnimationFrame(loadTick)})();
  /* a game started from the menus while the models are still baking: the bar until they're done, then the game */
  B.afterModels=fn=>{if(allBuilt()||B.on){fn();return}el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.after=fn;B.minT=500;setPhase('load');
-  const w=()=>{if(!B.on)return;B.progress(.5+.5*Math.min(1,lateI/LATE.length));if(allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(w)};requestAnimationFrame(w)};
+  const w=()=>{if(!B.on)return;B.progress(.8*Math.min(1,lateI/LATE.length));if(allBuilt()&&performance.now()-B.shownAt>=B.minT)finish();else requestAnimationFrame(w)};requestAnimationFrame(w)};
  /* starting a game whose world still has to be made (from the menu or after dying): the bar, while newGame runs */
- B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
+ B.loadThen=fn=>{el.style.display='';el.classList.remove('out');B.on=true;if(!carriesOn())B.prog=0;B.progress(.4);B.minT=900;setPhase('load');
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
    /* the screen always comes down, even if building throws (the error is still reported) */
-   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(1);B.shownAt-=0;const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready)B.progress(.85+.15*Math.min(1,lateI/LATE.length));requestAnimationFrame(wait)}};wait()}))};
+   try{fn()}catch(e){B.err=e;setTimeout(()=>{throw e})}B.progress(ready?modelBar():.4);const wait=()=>{if(performance.now()-B.shownAt>=B.minT&&allBuilt())finish();else{if(ready&&!B.warming)B.progress(modelBar());requestAnimationFrame(wait)}};wait()}))};
  press.textContent=MOBILE?'Tap to start':'Press any button';
  if(intoGame){B.minT=1200;setPhase('load')}else{setPhase('logo');whenLand(()=>{B.logoGo=1;playLogo()})}
  return B})();

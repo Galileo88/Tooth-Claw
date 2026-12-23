@@ -361,7 +361,7 @@ const LATE=[
  ()=>{MD.talu=['cliffK','cliffB','cliffK','cliffS'].map(m=>[0,1,2,3,4,5].map(v=>model([()=>taluM(v,m)])))}];
 const big=(f,k)=>dec=>{f(dec);for(const p of PR){p.c=scl(p.c,k);p.r=scl(p.r,k)}for(const d of dec){d.p=scl(d.p,k);if(d.b)d.b*=k}};
 function boot(){let i=0;const step=()=>{const t0=performance.now();while(i<JOBS.length&&performance.now()-t0<30)JOBS[i++]();
- if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*.85);setTimeout(step,0);return}
+ if(i===JOBS.length)r3Resize();const b=$('start');if(i<JOBS.length){b.textContent=`Building islands ${Math.round(i/JOBS.length*100)}%`;BOOT.progress(i/JOBS.length*BOOT.world);setTimeout(step,0);return}
  b.textContent='New Game';b.disabled=false;ready=true;
  setTimeout(late,BOOT.on?0:120);
  // A requested new world is already built. The loader enters it once the

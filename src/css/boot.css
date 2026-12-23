@@ -1,17 +1,21 @@
 
 /* the splash, studio logo and loading screen (js/22-splash-loading.js): black over everything from the first paint */
-#boot{position:fixed;inset:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
+/* (the page behind it is black too, and the shadow covers a part pixel at the edge, so nothing shows round it) */
+html{background:#000}
+#boot{position:fixed;inset:0;z-index:2147483000;background:#000;box-shadow:0 0 0 8px #000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
 #boot.out{opacity:0;pointer-events:none}
 #boot>*{display:none}
 #boot[data-phase=press] #bootArt,#boot[data-phase=press] #bootMark,#boot[data-phase=press] #bootPress,#boot[data-phase=press] #bootCopy,#boot[data-phase=logo] #logoVid,#boot[data-phase=load] #bootLoadArt,#boot[data-phase=load] #bootLoad{display:block}
 /* the splash art (img/splash_terrasaura.webp, 1024x512) fills the screen, cropped at the edges if the screen's shape differs
    (whole on a portrait screen), and "Press any button" sits on it, in the dark ground under the tagline */
-#bootArt,#bootLoadArt{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh * 2));aspect-ratio:2/1;transform:translate(-50%,-50%);animation:bootIn .8s ease both}
-@media(orientation:portrait){#bootArt,#bootLoadArt{width:100vw}#bootPress{--artH:50vw}}
+/* 8px bigger than the screen, so rounding never leaves a gap; and the picture a touch bigger than its frame, because
+   the splash file has a pale line 2 pixels thick round its edge */
+#bootArt,#bootLoadArt{position:absolute;left:50%;top:50%;width:calc(max(100vw,100vh * 2) + 8px);aspect-ratio:2/1;overflow:hidden;transform:translate(-50%,-50%);animation:bootIn .8s ease both}
+@media(orientation:portrait){#bootArt,#bootLoadArt{width:calc(100vw + 8px)}#bootPress{--artH:50vw}}
 @keyframes bootIn{from{opacity:0}}
 /* the studio mark sits in the screen's own bottom-left corner, so trimming the art's edges never cuts it */
 #bootMark{position:absolute;left:max(2.4vmin,env(safe-area-inset-left,0px));bottom:max(2.4vmin,env(safe-area-inset-bottom,0px));width:calc(min(100vw,100vh * 2) * .2);min-width:120px;height:auto;animation:bootIn .8s ease both;pointer-events:none}
-#bootArt img,#bootLoadArt img{display:block;width:100%;height:100%;image-rendering:auto}
+#bootArt img,#bootLoadArt img{display:block;width:100%;height:100%;image-rendering:auto;transform:scale(1.012)}
 /* the copyright line, small and quiet in the bottom-right corner, opposite the studio mark */
 #bootCopy{position:absolute;right:max(2.4vmin,env(safe-area-inset-right,0px));bottom:max(2.4vmin,env(safe-area-inset-bottom,0px));font-family:'Tooth and Claw Carved',sans-serif;font-size:clamp(10px,1.05vw,15px);letter-spacing:.04em;color:#9a8f86;opacity:.85;text-shadow:0 1px 0 #000;animation:bootIn .8s ease both;pointer-events:none;user-select:none}
 /* "Press any button": in the dark ground 83% down the art (the art is centred, as tall as max(50vw,100vh)), but
