@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=6;
+const NET_PROTOCOL=7;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -105,8 +105,7 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='unsleep'){w.cancelSleep=true;w.rp.slp=0;w.send({t:'unsleep'});return}
- if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(w.cancelSleep){if(!m.s.slp)w.cancelSleep=false;w.rp.slp=0}if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
+ if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast(`${w.rp&&w.rp.pnm||'A friend'} left your world`);
  if(NET.bd&&NET.bd[w.pid]){const b=NET.bd[w.pid];delete NET.bd[w.pid];netBandTidy();netBandSend({k:'leave',who:w.pid,band:b})}coopSync()}
@@ -173,7 +172,8 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='pvpWear'&&NET.role==='guest'&&firstPacket(NET,m.event))wear(m.tool);
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
- else if(m.t==='unsleep'&&NET.cancelSleep===2)NET.cancelSleep=3;
+ else if(m.t==='dim'&&NET.role==='guest'){if(P.slp>=SLEEP_LIE)netDim()}/* (up again already: the host sees it and calls it off) */
+ else if(m.t==='undim')NET.dim=0;
  else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow=m}
  else if(m.t==='hurt'&&NET.role==='guest'){if(P.alive)hurtP(m.a,m.c)}
  else if((m.t==='strike'||m.t==='kill')&&!firstPacket(NET,m.event))return;
@@ -250,7 +250,7 @@ function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
   NET.mapT+=dt;if((NET.meT+=dt)>=5){NET.meT=0;const map=NET.mapT>=30;if(map)NET.mapT=0;NET.hc.send({t:'me',s:netMe(map)})}
   if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
   NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null,ev:NET.sq.length?NET.sq.splice(0):undefined})}}
- if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick();netTribeHud()}}
+ if((NET.role==='host'||NET.role==='guest')&&(state==='play'||NET.dim)){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepTold();netSleepCheck();netSpireTick();netTribeHud()}}
  if((NET.fgT=(NET.fgT||0)+dt)>=.5&&FOG.seen&&(NET.role==='host'||NET.role==='guest')){NET.fgT=0;for(const p of bandMates())netFogAt(p.x,p.y)}
  netPing()
  /* other players drawn where they are, eased between updates */
@@ -289,7 +289,7 @@ function netId(){return netPrefix+(NET.uc=(NET.uc||0)+1)}
 for(const k of['_nf','_hold'])SV_PT.add(k);
 const NDEL=new WeakSet();/* things taken off the island (kept out of the things themselves) */
 const NWR=16,netRef=p=>p._i!=null?p._i:p._n,netFpS=p=>svFp(svPick(p,SV_PT)).join(',');
-function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=NET.cancelSleep=0;NET.claim=null;NET.station=NET.opening=NET.occupied=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
+function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=NET.dim=NET.dimAt=NET.slN=0;NET.claim=null;NET.station=NET.opening=NET.occupied=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
  NET.wq={c:new Map(),g:new Set(),a:new Map()};NET.wT=0;NET.dgone=new Set();NET.sq=[];NET.srel=[];NET.meT=0;netWScan()}
 /* the island's own add/remove, watched (a move is a remove then an add: it goes as a change) */
 {const a0=addProp,d0=delProp;
@@ -684,8 +684,8 @@ function netBandBind(){const q=id=>$(id);if(q('coName')){q('coName').onchange=e=
    At no health in a shared world you go down for DOWN_T s (lying, creatures lose interest: P.alive false, P.dn > 0).
    A tribemate standing by you for REV_T s gets you up; any blow from a rival finishes you; if nobody comes, you die as
    in "drop bag" (the bundle, lootable by anyone, where you fell; you wake at your shelter). While hosting, the world
-   uses "drop bag" (its own choice is kept in its saves). Sleep: you stay asleep until every living player is asleep,
-   then the night passes for all (the host's wakeUp moves the clock); any key or tap gets you up. On a lookout's cap you
+   uses "drop bag" (its own choice is kept in its saves). Sleep: you lie there, awake, until every living player is lying down,
+   then the screens fade together and the night passes for all (the host moves the clock); till then moving gets you up. On a lookout's cap you
    see the players not in your tribe within its view: a message and a red mark on the map for a minute */
 const DOWN_T=30,REV_T=3;
 {const die0=die;die=function(cause){
@@ -696,27 +696,34 @@ const DOWN_T=30,REV_T=3;
  /* down: only bleeding out or a rival's blow ends it (netRealDie); anything else that would kill you waits */
  if(P.dn>0){if(!NET.realDie)return;P.dn=0;P.alive=true}return die0(cause)}}
 function netRealDie(cause){NET.realDie=1;try{P.dn=0;P.alive=true;die(cause)}finally{NET.realDie=0}}
-/* each frame of your own player, before its usual update: downed, or asleep waiting for the others */
+/* each frame of your own player, before its usual update: downed, or lying down waiting for the others */
 function netPlayerPre(dt){
  if(P.dn>0){P.dn-=dt;P.mv=false;P.dying+=dt;P.it+=dt;
   if((NET.dnTo-=dt)<=0&&P.dn>2){NET.dnTo=5;if(P.dn<DOWN_T-1)toast(`Down: ${Math.ceil(P.dn)} s left for a tribemate to reach you`)}
   if(P.dn<=0)netRealDie(P.dnc||'Bled out.');return true}
- if(P.slp>0&&(NET.role==='host'||NET.role==='guest')){P.mv=false;P.it+=dt;const black=sleepReady(dt);
-  if(NET.wakeNow&&black){const {gone,restored}=NET.wakeNow;
+ if(P.slp>0){P.mv=false;P.it+=dt;
+  // Lying awake with the world showing: the fade waits for the host to see everyone down.
+  if(P.slp>=SLEEP_LIE){if(NET.wakeNow)netDim();else if(lying(dt))lieAwake(dt);return true}
+  // The host is gone, or someone got up as it started: back to lying there.
+  if(!NET.dim||(NET.role!=='host'&&NET.role!=='guest')||performance.now()-NET.dim>(NET.role==='host'?1e9:25000)){
+   NET.dim=0;P.slp=SLEEP_LIE;fadeTo(0,.4);return true}
+  if(sleepReady(dt)&&NET.wakeNow){const {gone,restored}=NET.wakeNow;
    for(const id of restored||[])restoreLoose(netLookup(id));
-   NET.cancelSleep=0;NET.wakeNow=0;NET.zz=0;P.slp=0;wakeUp(gone);return true}
-  if(!NET.zz){NET.zz=performance.now();NET.zzN=-1}
-  // Stay black until the host resolves a cancellation racing the morning packet.
-  if(NET.cancelSleep===1&&NET.role==='guest'&&black&&NET.hc){NET.cancelSleep=2;NET.hc.send({t:'unsleep'})}
-  if(NET.cancelSleep&&NET.cancelSleep!==2&&!NET.wakeNow){NET.cancelSleep=0;NET.zz=0;P.slp=0;fadeTo(0,.4);toast('You got up');return true}
-  const L=[P,...netOthers()].filter(p=>p.alive),n=L.filter(p=>p.slp>0).length;
-  if(n!==NET.zzN){NET.zzN=n;toast(`Asleep: the night passes when everyone is sleeping (${n} of ${L.length}). Press a key or tap to get up`)}
+   NET.dim=NET.wakeNow=0;P.slp=0;wakeUp(gone)}
   return true}
- NET.zz=0;return false}
-for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(!NET.cancelSleep&&NET.zz&&P&&P.slp>0&&performance.now()-NET.zz>1500)NET.cancelSleep=1},true);
-/* the host: everyone living asleep -> morning for all */
-function netSleepCheck(){if(NET.role!=='host'||!(P.slp>0)||!P.alive)return;const L=[P,...PL.slice(1)].filter(p=>p.alive);if(!L.every(p=>p.slp===SLEEP_BLACK)||NET.cancelSleep)return;
- if(NET.wakeNow)return;const gone=Math.max(0,phaseClk(.962)-clk);const restored=gone>0?replenishLoose():[];NET.wakeNow={gone};for(const w of NET.conns)if(w.rp)w.send({t:'wake',gone,restored})}
+ NET.wakeNow=0;if(NET.role==='guest')NET.dim=0;return false}
+function netDim(){NET.dim=performance.now();sleepFade()}
+/* the host: once everyone living is lying down the screens fade together, and once every screen is black it's morning.
+   Until the fade starts anyone can get up; if someone did just then, or a screen never gets there, all of them come back */
+function netSleepCheck(){if(NET.role!=='host'||NET.wakeNow)return;
+ const L=[P,...PL.slice(1)].filter(p=>p.alive),t=performance.now(),tell=m=>{for(const w of NET.conns)if(w.rp)w.send(m)};
+ if(!NET.dim){if(P.alive&&t>=(NET.dimAt||0)&&L.every(p=>p.slp===SLEEP_LIE)){tell({t:'dim'});netDim()}return}
+ if(!P.alive||L.some(p=>!(p.slp>0))||t-NET.dim>20000){NET.dim=0;NET.dimAt=t+4000;tell({t:'undim'});return}
+ if(!L.every(p=>p.slp===SLEEP_BLACK))return;
+ const gone=Math.max(0,phaseClk(.962)-clk);const restored=gone>0?replenishLoose():[];NET.wakeNow={gone};tell({t:'wake',gone,restored})}
+/* everyone hears how many are down, so the others know they're being waited for */
+function netSleepTold(){const L=[P,...netOthers()].filter(p=>p.alive),n=L.filter(p=>p.slp>0).length;
+ if(n===NET.slN)return;NET.slN=n;if(n&&n<L.length&&!NET.dim)toast(`${n} of ${L.length} sleeping`)}
 /* reviving: stand by a downed tribemate */
 function netReviveTick(dt){if(!P.alive||P.dn>0){NET.rvT={};return}NET.rvT=NET.rvT||{};
  for(const p of bandMates()){const k=p.pid;if(!(p.dn>0)||Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)>1.7){delete NET.rvT[k];continue}

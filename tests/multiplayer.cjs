@@ -140,13 +140,57 @@ require('./game-fixture.cjs')(`
  const loose=props.find(q=>q.k==='stick'&&!looseBlocked(q)&&netLookup(netRef(q))===q);
  assert.ok(loose);loose.taken=1;trackLoose(loose);
  for(const delay of [false,true]){
-  P.fullness=80;P.hydration=80;P.slp=.5;clk=phaseClk(.75);
+  P.fullness=80;P.hydration=80;P.slp=.5;NET.dim=performance.now();clk=phaseClk(.75);
   netGuestMsg({t:'wake',gone:phaseClk(.962)-clk,restored:[netRef(loose)]});
   if(delay)netSnap({clk:phaseClk(.962),day:2,ws:{...WDEF(),needs:1},d:[],pl:[],wx:{}});
   netPlayerPre(.02);assert.ok(P.slp>0);assert.ok(loose.taken);P.slp=SLEEP_BLACK;netPlayerPre(.02);assert.ok(!loose.taken);loose.taken=1;trackLoose(loose);sleep.push([P.fullness,P.hydration])}
  assert.deepEqual(sleep[0],sleep[1]);assert.ok(P.fullness<80&&P.hydration<80);
- NET.role='host';NET.claim=null;P.slp=.5;a.rp.slp=b.rp.slp=.5;
- clk=phaseClk(.75);netSleepCheck();assert.ok(!NET.wakeNow);
+ // Sleep: everyone lies there awake until the last one is down, then the screens fade together.
+ NET.role='host';NET.claim=null;NET.dim=NET.dimAt=NET.wakeNow=0;P.wake=0;P.hurt=P.atk=P.eat=P.grab=0;P.alive=true;
+ clk=phaseClk(.75);time=clkPhase(clk);let faded=0,told=[];
+ const keptFade=fadeTo,keptToast=toast;fadeTo=o=>{faded=o};toast=m=>told.push(m);
+ const kinds=w=>w.out.map(m=>m.t).filter(t=>/^(un)?dim$|^wake$/.test(t)),clear=()=>{a.out=[];b.out=[]};
+ const lie=()=>{P.slp=SLEEP_LIE+LAYD_T;P.hurt=0;SLEEP_FREE=0;NET.dimAt=0;for(let i=0;i<50;i++)netPlayerPre(.02)};
+ a.rp.slp=b.rp.slp=0;a.rp.alive=b.rp.alive=true;clear();lie();
+ assert.equal(P.slp,SLEEP_LIE);assert.equal(faded,0,'the world still shows');assert.ok(!P.iT,'no button to get up');
+ netSleepTold();netSleepCheck();assert.equal(told.pop(),'1 of 3 sleeping');assert.deepEqual(kinds(a),[]);
+ // Moving gets you up; so do a blow and the dawn. Whatever you lay down with has to be let go first.
+ actQ=useQ=jumpQ=true;netPlayerPre(.02);assert.equal(P.slp,SLEEP_LIE,'only moving gets you up');
+ assert.ok(!actQ&&!useQ&&!jumpQ);keys.KeyW=1;netPlayerPre(.02);assert.equal(P.slp,0);assert.ok(P.wake>0);keys.KeyW=0;P.wake=0;
+ P.slp=SLEEP_LIE;SLEEP_FREE=0;keys.KeyW=1;netPlayerPre(.02);assert.equal(P.slp,SLEEP_LIE);
+ keys.KeyW=0;netPlayerPre(.02);keys.KeyW=1;netPlayerPre(.02);assert.equal(P.slp,0);keys.KeyW=0;P.wake=0;
+ lie();P.hurt=.3;netPlayerPre(.02);assert.equal(P.slp,0);assert.equal(P.wake,0);P.hurt=0;
+ lie();time=.95;netPlayerPre(.02);assert.equal(P.slp,0,'up at first light');time=clkPhase(clk);P.wake=0;
+ // The last one lies down: one signal to all. Someone up again just then calls it off for everyone.
+ lie();a.rp.slp=b.rp.slp=SLEEP_LIE;clear();netSleepCheck();
+ assert.deepEqual([kinds(a),kinds(b)],[['dim'],['dim']]);assert.equal(faded,1);assert.ok(P.slp<SLEEP_LIE);
+ keys.KeyW=1;netPlayerPre(.02);assert.ok(P.slp>0,'too late to get up');keys.KeyW=0;
+ a.rp.slp=0;netSleepCheck();assert.deepEqual(kinds(b),['dim','undim']);
+ netPlayerPre(.02);assert.equal(P.slp,SLEEP_LIE);assert.equal(faded,0);assert.ok(!NET.wakeNow);
+ // Asleep, nothing can hurt you; lying there awake it still can.
+ const biter={k:'compy',sp:{dmg:5},r:.3,x:P.x+.4,y:P.y,sz:1};WSET.dmg='normal';
+ assert.ok(!WPEACE());
+ NET.dimAt=0;a.rp.slp=SLEEP_LIE;lie();P.iv=0;P.hp=100;netSleepCheck();assert.ok(P.slp<SLEEP_LIE);
+ for(let i=0;i<30;i++){hitPlayer(biter);netTakeHit(20,P.x+1,P.y,'x');netPlayerPre(.1)}
+ assert.equal(P.hp,100,'safe while asleep');assert.ok(P.slp>0&&!(P.hurt>0));NET.dim=0;netPlayerPre(.02);
+ lie();P.iv=0;hitPlayer(biter);assert.ok(P.hp<100);netPlayerPre(.02);assert.equal(P.slp,0,'not while you wait');
+ P.hp=100;P.hurt=0;lie();
+ // A friend who is down for the count isn't waited for; a screen that never goes black isn't either.
+ clear();NET.dimAt=0;a.rp.slp=SLEEP_LIE;b.rp.alive=false;b.rp.slp=0;netSleepCheck();assert.deepEqual(kinds(a),['dim']);
+ NET.dim-=21000;netSleepCheck();assert.deepEqual(kinds(a),['dim','undim']);netPlayerPre(.02);netSleepCheck();
+ assert.deepEqual(kinds(a),['dim','undim'],'a pause before trying again');b.rp.alive=true;
+ // The guest's side: fades when told, comes back when told or if the host goes, and ignores it once up.
+ NET.role='guest';lie();faded=0;netGuestMsg({t:'dim'});assert.equal(faded,1);assert.ok(P.slp<SLEEP_LIE);
+ netGuestMsg({t:'undim'});netPlayerPre(.02);assert.equal(P.slp,SLEEP_LIE);assert.equal(faded,0);
+ netGuestMsg({t:'dim'});NET.role='migrating';netPlayerPre(.02);assert.equal(P.slp,SLEEP_LIE);NET.role='guest';
+ P.slp=0;netGuestMsg({t:'dim'});assert.equal(P.slp,0);assert.ok(!NET.dim);
+ // Alone there is nobody to wait for: the fade follows straight on from lying down.
+ NET.role=null;P.slp=SLEEP_LIE+LAYD_T;faded=0;for(let i=0;i<40&&P.slp>=SLEEP_LIE;i++)updPlayer(.02);
+ assert.equal(faded,1);assert.ok(P.slp>0&&P.slp<SLEEP_LIE);
+ assert.ok(P.iv>0,'safe alone too');P.iv=0;
+ fadeTo=keptFade;toast=keptToast;NET.role='host';NET.dimAt=0;clear();
+ P.slp=.5;a.rp.slp=b.rp.slp=.5;NET.dim=performance.now();
+ netSleepCheck();assert.ok(!NET.wakeNow);
  P.slp=a.rp.slp=SLEEP_BLACK;netSleepCheck();assert.ok(!NET.wakeNow);
  assert.ok(loose.taken);b.rp.slp=SLEEP_BLACK;
  const originalRS=RS;RS=()=>.1;netSleepCheck();RS=originalRS;

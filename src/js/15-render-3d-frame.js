@@ -225,6 +225,8 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
+ /* asleep: the getting-up frames backwards as you lie down, then flat */
+ else if(P.slp>0&&P.alive){const u=Math.min(4,Math.max(0,(P.slp-SLEEP_LIE)/LAYD_T*4)),k=Math.floor(u);fa=PO.rise+k;if(k<4){fb=fa+1;t=u-k}}
  else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
   fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
  else if(!P.alive){const k=pick(DTT,P.dying);fa=PO.die+k;if(k<DTT.length-1){fb=fa+1;t=Math.min(1,(P.dying-DTT[k])/(DTT[k+1]-DTT[k]))}}
