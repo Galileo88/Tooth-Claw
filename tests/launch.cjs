@@ -51,6 +51,10 @@ for(const test of [true,false])for(const blocked of ['none','session','history',
   if(!sel.split(',').some(s=>/^(html|body|:root)$/.test(s.trim())))continue;
   for(const [,v] of body.matchAll(/(?:^|;)\s*background(?:-color)?:([^;]+)/g)){assert.equal(v.trim(),'#000',f+' colours the page');black++}}
  assert.equal(black,1);
+ // The world is drawn behind the loading screen, so it stays hidden until that lifts, and it has to come after it.
+ assert.ok(fs.readFileSync(css+'boot.css','utf8').includes('#boot:not(.out)~*:not(#rot){visibility:hidden!important}'));
+ const page=fs.readFileSync(__dirname+'/../src/index.html','utf8');
+ for(const id of ['gl','cv','hud','hotbar'])assert.ok(page.indexOf('id="boot"')<page.indexOf('id="'+id+'"'),id+' is not behind the loading screen');
 }
 console.log('PASS Start and Test World buttons, same world, reload, blocked storage and single use');
 {
