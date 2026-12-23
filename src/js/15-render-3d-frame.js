@@ -260,7 +260,7 @@ function burnM(d,h){const n=d.r>.7?4:d.r>.4?3:2,c=Math.cos(d.ang),s=Math.sin(d.a
    waits at the edge on that side, so you know with the sound off too. Drawn over the night. at: tile to screen pixels */
 function warnMarks(at){if(state==='title')return;for(const d of dinos){if(!(d.wrn>0)||!d.tame||!live(d))continue;const[X0,Y0]=at(d),im=textSpr('!','#ffd24a'),e=WARN_T-d.wrn,s=e<.08?1:e<.18?3:2,w=im.width*s,h=im.height*s,
   off=X0<2||X0>pbW-2||Y0<4||Y0>pbH+8,X=off?Math.max(w+3,Math.min(pbW-w-3,X0)):X0,Y=off?Math.max(pbH*.24+h,Math.min(pbH*.72,Y0)):Math.max(h+2,Y0-(d.sp.hz||9)-7);px.globalAlpha=Math.min(1,d.wrn/.3);px.drawImage(im,Math.round(X-w/2),Math.round(Y-h),w,h)}px.globalAlpha=1}
-function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});return L}
+function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});eruLights(L);return L}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
  W=(R3.toP?v=>v:snapW)(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;
@@ -400,7 +400,7 @@ function ghostM1(){const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),
 /* cloud shadows (see cloudAt in FS_COMP): cover by the weather, easing over about a minute as it changes; they drift
    with the wind, faster when it blows */
 const CLD={x:0,y:0,c:.4,v:0},CLDK={clear:.4,light:.52,windy:.45,shower:.62,storm:.72};
-function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:CLDK[WX.kind]??.4;CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
+function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:Math.max(CLDK[WX.kind]??.4,.74*eruSky());CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
  /* seen from above: the clouds come in as you climb toward a level-2 cliff top (up its ramp or a vine), from a
     little above the first level to full strength at the top, and thin out the same way going down */
  let up=0;if(state==='play'&&P&&P.alive&&!P.riding&&CLS.length){const h=P.climb?P.climb.h:gz(P.x,P.y),u=Math.max(0,Math.min(1,(h-1.1*CTH)/(.85*CTH)));up=u*u*(3-2*u)}
@@ -472,6 +472,7 @@ function render3D(dt){rdt=dt;
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
  for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
+ if(state!=='title'){eruMesh();eruDraw()}
  if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang);if(a.b===3)flameAt(wpt(a.x+Math.cos(a.ang)*.3,a.y+Math.sin(a.ang)*.3,gz(a.x,a.y)+(a.z||AZ0)-2),2,a.d,4)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
  /* fish below the surface, whole: dark shapes through the water, no foam */
@@ -576,6 +577,7 @@ function render3D(dt){rdt=dt;
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
  {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
    if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
+   else if(p.pf==='ash'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5));PI2.push(X-36,Y-36,72,72,dd,254+8*((p.pv|0)*7+k),tp,36,0,0,0,0)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
    else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1);if(p.gl!=null&&p.l>p.gl)GLW.push(X,Y,p.s,p.s,dd)/* lit by something glowing (a meteor's splash): shines through the night while it lasts */}}
@@ -585,7 +587,7 @@ function render3D(dt){rdt=dt;
   if(METS.length||MTP.length){const C=[[1,1,.92],[1,.9,.5],[1,.6,.22],[.85,.3,.12]],pt=(x,y,za,s,c,a)=>{const W=wpt(x,y,za),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ),h=s>>1;
     if(X<-8||Y<-8||X>pbW+8||Y>pbH+8)return;PI2.push(X-h,Y-h,s,s,dd,-1,0,0,c[0],c[1],c[2],a);GLW.push(X-h,Y-h,s,s,dd)};
    /* trail points: white when new, then yellow, orange, red as they fade */
-   for(const q of MTP){const u=q.l/q.L,c=C[u>.78?0:u>.5?1:u>.25?2:3];pt(q.x,q.y,q.za,q.sp?1:Math.max(1,Math.round(q.s*(.45+.55*u))),c,q.sp?.95:Math.min(1,.35+u))}
+   for(const q of MTP){const u=q.l/q.L,c=C[q.st?u>.85?1:u>.4?2:3:u>.78?0:u>.5?1:u>.25?2:3];if(q.st&&u>.3)/* a streak: a finer point just behind it */for(const b of[.018,.036])pt(q.x-q.vx*b,q.y-q.vy*b,q.za-q.vz*b,1,C[u>.6?2:3],.85);pt(q.x,q.y,q.za,q.sp?q.bs?Math.max(1,Math.round(q.bs*(.35+.65*u))):1:Math.max(1,Math.round(q.s*(.45+.55*u))),c,q.sp?.95:Math.min(1,.35+u))}
    /* heads: a white-hot core, bigger the lower a falling one comes */
    for(const m of METS){const lo=m.big?1-Math.max(0,Math.min(1,(m.za-m.tz)/m.z0)):0;pt(m.x,m.y,m.za,m.big?4+Math.round(2*lo):m.k>.7?3:2,C[1],1);pt(m.x,m.y,m.za,m.big?2+Math.round(2*lo):1,C[0],1)}}
   /* a hot crater: embers glowing in its floor, flickering, fewer and redder as it cools */
@@ -593,7 +595,8 @@ function render3D(dt){rdt=dt;
     const fl=.5+.5*Math.sin(now*(3+ph*.4)+ph);if(fl<.25)continue;const W=wpt(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,gz(c.x,c.y)+.5),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ);
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
-  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(2286,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));TX.pa=mkTex(2286,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(state!=='title'&&P&&(ASHP.length||eruDust()>.01))eruAsh(rdt,PI2,MZ);
+  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(3294,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));for(let v=0;v<2;v++)plumeFrames(v+1,['#141213','#211e1f','#322e2e','#464140','#5c5654']).forEach((im,i)=>g.drawImage(im,2286+(v*7+i)*72,0));TX.pa=mkTex(3294,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
   if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
@@ -610,7 +613,7 @@ function render3D(dt){rdt=dt;
  wallBars(p=>{const[X,Y]=prj(p.x,p.y,gz(p.x,p.y));return[X,Y-(WBH[p.k]||24)]});
  for(const t of texts){const[X,Y]=prj(t.x,t.y,gz(t.x,t.y)).map(Math.round),im=textSpr(t.txt,t.col);/* fades out over its last moments instead of blinking */px.globalAlpha=Math.min(1,t.l/.35);px.drawImage(im,X-(im.width>>1),Math.round(Y-t.z))}px.globalAlpha=1;
  const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
- if(state!=='title')drawWeather(rdt);
+ if(state!=='title')drawWeather(rdt);if(state!=='title'&&P)eruGlow();
  const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
   /* co-op: the other players' torches light the night as yours does */
   if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&isTorch(p.tool)){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
@@ -695,7 +698,7 @@ function render(dt){rdt=dt;
 /* under cloud the world goes darker, greyer and a little cooler: done in the final GL passes (uWx), where the
    colour drains a little and the whole picture is multiplied down. Light rain is a touch dimmer, a shower clearly
    darker, a thunderstorm properly gloomy. The rain and snow themselves are 3D (wxParts) */
-const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,ov*.35]};
+const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,Math.max(ov*.35*(1-eruSky()),Math.min(1,WX.rain*.85+WX.storm*.15)*.35,eruSky()*.16)]};
 function drawWeather(dt){}
 /* every frame, whatever the screen: weather beds, area ambience, music */
 function sndTick(dt){rainTick();fireTick();loopTick();ambTick(dt);muTick(dt);flapTick();pWaterTick()}

@@ -10,5 +10,7 @@ Ideas picked for Terrasaura, smallest first.
   - [x] Ride it once it's grown, with a saddle. Faster and longer than you can sprint. No bow, no fighting; a hard hit throws you off.
   - Fast on land, but it can't fight, so predators stay scary.
   - Affects movement, the camera, saving and multiplayer.
-- [ ] **A volcano that wakes up.** An eruption with falling burning rocks and a lava flow from the volcano.
-  - Plan it first: the warning signs, where the lava runs, what it does to camps and animals, how it cools, and what's left behind.
+- [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
+  - The day before is grey, with light dust falling. The eruption shakes the whole map for 4 minutes, and burning rocks fall wherever you are.
+  - Lava runs down the volcano and over the land around it. It burns anything in its way, pets too, and cools to black rock in about a day.
+  - Dust falls for half a day after.

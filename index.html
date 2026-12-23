@@ -1188,7 +1188,7 @@ mat('cliffR',['#261e19','#382d25','#4a3d32','#5e4e40','#72604f','#867360','#9a86
 /* the cliffs' dark stone and moss, with softer outlines than the boulders' */
 mat('cliffB',['#121214','#1c1c20','#28282e','#36363e','#46464e','#58585e'],'#24242a');mat('vineL',['#0b2608','#113c0c','#185012','#1f5c18','#276a1e'],'#010203');mat('vineT',['#103a0b','#1b5413','#29701c','#3a8a24','#52a02e'],'#010203');mat('vineS',['#071a05','#0b2a08','#0f3e0a'],'#010203');mat('mossC',['#22381e','#33522a','#4a7034','#64903e'],'#24321e');
 mat('cliffG',['#26282b','#35383c','#45494e','#575b60','#6a6f74','#7e8388','#92979c'],'#0e0f11');
-mat('lavaM',['#8a2a0c','#d0501a','#ff8a2a','#ffc860'],'#3a1006');mat('volcR',['#121214','#1c1c20','#28282e','#36363e','#46464e','#58585e'],'#060607');/* the volcano's basalt: the volcanic cliffs' rock, its outline darker than its darkest shade */mat('volcG',['#1c1a19','#22201f','#2a2726','#33302e','#3c3836'],'#010203');mat('volcL',['#8a2a0c','#d0501a','#ff8a2a','#ffc860'],'#010203');mat('volcG0',['#111010','#181716','#22201f'],'#010203');mat('volcG1',['#151413','#1e1c1b','#2a2726'],'#010203');mat('volcG2',['#1a1817','#252321','#33302e'],'#010203');mat('volcG3',['#1e1c1b','#2b2827','#3c3836'],'#010203');/* the volcanic field's four ground shades (its camo): sunlit they are exactly the ground's, on the shaded side and in shadow they step darker */mat('volcC1',['#d84a14'],'#010203');mat('volcC2',['#ffb040'],'#010203');mat('volcS1',['#55504c'],'#010203');mat('volcS2',['#ff6a20'],'#010203');/* the volcanic field's flat crack and speck colours (one shade each, unlit like the ground's) *//* the volcanic field's ground and its glowing cracks, on the volcano's foot: no outline (#010203), so it meets the ground seamlessly */
+mat('lavaM',['#8a2a0c','#d0501a','#ff8a2a','#ffc860'],'#3a1006');mat('lavaF',['#5c1405','#6e1906','#7f1f07'],'#200803');mat('lavaG',['#a8300a','#c23c0b','#d64a0d'],'#200803');mat('lavaH',['#f06a14','#ff8a22','#ffb03c'],'#200803');mat('lavaC',['#0b0a0b','#151214','#201c1e','#2d2829','#3b3535'],'#050405');/* a running stream's glow, and the crust on it (32) */mat('volcR',['#121214','#1c1c20','#28282e','#36363e','#46464e','#58585e'],'#060607');/* the volcano's basalt: the volcanic cliffs' rock, its outline darker than its darkest shade */mat('volcG',['#1c1a19','#22201f','#2a2726','#33302e','#3c3836'],'#010203');mat('volcL',['#8a2a0c','#d0501a','#ff8a2a','#ffc860'],'#010203');mat('volcG0',['#111010','#181716','#22201f'],'#010203');mat('volcG1',['#151413','#1e1c1b','#2a2726'],'#010203');mat('volcG2',['#1a1817','#252321','#33302e'],'#010203');mat('volcG3',['#1e1c1b','#2b2827','#3c3836'],'#010203');/* the volcanic field's four ground shades (its camo): sunlit they are exactly the ground's, on the shaded side and in shadow they step darker */mat('volcC1',['#d84a14'],'#010203');mat('volcC2',['#ffb040'],'#010203');mat('volcS1',['#55504c'],'#010203');mat('volcS2',['#ff6a20'],'#010203');/* the volcanic field's flat crack and speck colours (one shade each, unlit like the ground's) *//* the volcanic field's ground and its glowing cracks, on the volcano's foot: no outline (#010203), so it meets the ground seamlessly */
 mat('foam',['#7cc4d4','#b2e6ef','#e8fbff'],'#c4ecf4');
 mat('cbark',['#2a241e','#3e352c','#55493c','#6c5e4c','#837160'],'#14100c');
 mat('cyl',['#1a2414','#24321a','#2f4220','#3c5228','#4c6432','#5e763c'],'#0c1208');
@@ -2968,6 +2968,9 @@ const boneIc=f=>()=>{const b0=PR.length;f();for(let i=b0;i<PR.length;i++)if(PR[i
 function brothBowl(liq,chunk,dec){E([0,2.4,0],[5.4,2.6,5.4],ID,'wood',1);E([0,1.1,0],[3.2,1.1,3.2],ID,'wood',1);
  E([0,4.75,0],[4.6,.35,4.6],ID,liq,2);E([1.3,5.1,.9],[1.4,.7,1.1],Ry(.6),chunk,3);for(const[x,z]of[[-1.8,1.2],[-.6,-2],[2.2,-1.4],[-2.4,-.6]])dec.push({p:[x,5.2,z],c:'#4e8a2a',b:1})}
 /* a meteorite: a pitted, lumpy chunk of dark iron with rusty patches (k sizes it: small on the ground, big as an icon) */
+/* a rock thrown out by the volcano: a rough black lump, still glowing in its cracks */
+function erockM(){const pt=pc=>[vn3(pc[0]*.62+3,pc[1]*.62,pc[2]*.62)>.6?'lavaM':null,(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.3];
+ E([0,0,0],[4.6,4,4.2],Ry(.4),'volcR',1,pt);E([2.4,1.2,1],[2.6,2.4,2.4],Rz(.6),'volcR',1,pt);E([-2,-1,-1.6],[2.8,2.4,2.4],Ry(1.1),'volcR',1,pt)}
 function meteorM(k=1){const pt=pc=>[hsh3(pc[0]*.9|0,pc[1]*.9|0,pc[2]*.9|0)>.74?'mrust':null,(hsh3(pc[0]*1.7|0,pc[1]*1.7|0,pc[2]*1.7|0)-.5)*.32];
  E([0,1.8*k,0],[2.8*k,1.9*k,2.4*k],Ry(.4),'miron',1,pt);E([1.4*k,1.3*k,.9*k],[1.6*k,1.4*k,1.5*k],Ry(-.5),'miron',2,pt);E([-1.3*k,1.1*k,-.8*k],[1.4*k,1.1*k,1.3*k],Ry(1.1),'miron',3,pt)}
 /* a small meteor crater: a ragged rim of thrown-up earth, scorched dark on top */
@@ -3383,7 +3386,7 @@ const SP={
  saber:{hp:24,spd:4,wsp:1.2,dmg:14,aggro:7.5,reach:.8,r:.4,meat:2,wind:.3,cool:1,carn:1,cyc:.32,rcyc:.97,sh:9,kb:.25,hz:18,tr:8,bio:[9,10]}};
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
-const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',thrown:'Thrown from your parasaurolophus.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
+const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',thrown:'Thrown from your parasaurolophus.',rock:'Hit by a falling rock.',lava:'Walked into lava.',efire:'Burned in a fire.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
 const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',saddle:'Saddle',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
@@ -3590,6 +3593,7 @@ const LATE=[
  ()=>{MD.cairn=model([()=>cairnM(1.7)])},
  ()=>{MD.hole=model([()=>holeM(0),()=>holeM(1)])},
  ()=>{MD.nbox=model([()=>nboxM()])},
+ ()=>{MD.erock=model([()=>erockM()])},
  ()=>{MD.fwp=model([0,1,2,3,4].map(st=>()=>fwpM(st)))},
  ()=>{MD.trap=model([0,1].map(st=>()=>trapM(st)))},
  ()=>{MD.rack=model([0,1,2].map(st=>()=>rackM(st)))},
@@ -4430,7 +4434,7 @@ function volcMesh(){const V=VOLC;if(V&&V.gb){gl.deleteBuffer(V.gb);gl.deleteVert
  // Bind both samplers before the first cliff draw in each pass.
 function bindCliffTextures(){
  bindT(PG.cf,'tVN',6,TX.vn);bindT(PG.cf,'tNT',7,TX.nt);gl.uniform1i(PG.cf.u.uN,N)}
-function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0)}
+function volcDraw(){const V=VOLC;if(!V||!V.gv)return;const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,V.x*TU,V.y*TU,V.H*HU,1);gl.bindVertexArray(V.gv);gl.drawArrays(gl.TRIANGLES,0,V.gn);if(u)gl.uniform4f(u,0,0,1,0);eruLavaDraw()}
 /* ---------- ground: drawn per pixel on demand, in 256px chunks around the camera ---------- */
 const Q32=a=>a.map(x=>C32(x)),PAL={
  1:[Q32(['#c8a66a','#d6b678','#e3c78c','#eed7a0']),C32('#b39058'),C32('#fff2dc')],
@@ -5547,7 +5551,7 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
  if(LMV<3){vineTops();lmReach(LMS.filter(l=>l.t==='rook'&&l.isl===4),true)}
  /* Verify every layout version in place, with the real cliff-edge movement rules enabled. */
  lmVerifyRoutes();
- FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();digReset();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
+ FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();digReset();eruReset();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
  spawnGroup('compy',2);spawnGroup('compy',3);spawnGroup('compy',2);spawnGroup('compy',2);spawnGroup('trike',2);spawnGroup('trike',1);spawnGroup('trike',2);spawnGroup('para',4);spawnGroup('para',3);spawnGroup('pachy',2);spawnGroup('pachy',1);spawnGroup('stego',2);/* no spinosaurus at the start: it arrives on day 3 (BACK) */
@@ -7607,7 +7611,7 @@ function wxPlan(){WX.pd=dayN;WX.pk=WX.lk=null;const lo=dayN===1?clk+60:0,when=d=
  if(R()<.18){const r=R();WX.pk=r<.4?'shower':r<.75?'windy':'storm';[WX.p0,WX.p1]=when(120+R()*180)}
  if(R()<.12){WX.lk='light';[WX.l0,WX.l1]=when(180+R()*180)}}
 function updWeather(dt){
- if(WX.pd!==dayN)wxPlan();WX.kind=WX.pk&&clk>=WX.p0&&clk<WX.p1?WX.pk:WX.lk&&clk>=WX.l0&&clk<WX.l1?'light':'clear';
+ if(WX.pd!==dayN)wxPlan();WX.kind=WX.pk&&clk>=WX.p0&&clk<WX.p1?WX.pk:WX.lk&&clk>=WX.l0&&clk<WX.l1?'light':'clear';if(eruNear())WX.kind='clear';/* dust, not rain, while the volcano is at it */
  const K=WXK[WX.kind],ease=(v,tg,r)=>v+Math.max(-r*dt,Math.min(r*dt,tg-v));
  WX.rain=ease(WX.rain,K.rain,1/30);WX.storm=ease(WX.storm,K.storm,1/35);WX.wind=ease(WX.wind,K.wind,1/25);
  WX.wd+=(vnP(now*.02,3.7,64)-.5)*dt*.12;WX.gust=.5+.5*Math.sin(now*.9)*Math.sin(now*.37+1.3);
@@ -7619,7 +7623,7 @@ function updWeather(dt){
   WX.fl=1;WX.flS=R()*9;const pts=[];let ox=(R()-.5)*30;for(let k=0;k<=12;k++){const u=k/12;pts.push([ox*(1-u)+(k&&k<12?(R()-.5)*7:0),u])}
   WX.bolt={x,y,t:.32,pts,br:3+(R()*6|0)};thunderS(r)}}
 /* how grey the sky is */
-const overcast=()=>Math.min(1,WX.rain*.85+WX.storm*.15);
+const overcast=()=>Math.min(1,Math.max(eruSky(),WX.rain*.85+WX.storm*.15));/* (or full of dust: 32) */
 /* ---------- time & world ---------- */
 /* a day is 24 minutes: 10 of day, 2 of sunset, 10 of night, 2 of sunrise. The clock (clk, seconds since the day began)
    is mapped onto the 0..1 phase everything else reads: day .0-.6, dusk .6-.72, night .72-.94, dawn .94-1 */
@@ -7710,7 +7714,7 @@ function world(dt){
     above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so
     none sit on the lava) */
  if(VOLC&&P&&Math.hypot(VOLC.x-P.x,VOLC.y-P.y)<70){const V=VOLC,wv=.25+(WX.wind||0)*.6,wx=Math.cos(WX.wd||0)*wv,wy=Math.sin(WX.wd||0)*wv;
-  let k=dt*11;while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
+  let k=dt*11*(eruOn()?.15:1+.6*eruSky());while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
     parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
  furnaceSmoke(dt);
@@ -7762,8 +7766,8 @@ function trapTick(dt){for(const t of TRAPS){t.tt=(t.tt||0)+dt;if(!t.pl)t.pl=trap
 /* a shared world doesn't stop for its host: paused or on the death screen, its time, weather and the island's own
    timers (racks, traps, crops, drying, catches, nest boxes, holes) go on (only sleeping skips ahead; with everyone gone it
    stops, saved as it was) */
-function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
-function update(dt){const pt=time;if(state==='ending')endTick(dt);updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
+function worldTime(dt){updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);eruTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk)}
+function update(dt){const pt=time;if(state==='ending')endTick(dt);updWeather(dt);flyTick(dt);meteorTick(dt);rackTick(dt);trapTick(dt);farmTick(dt);dryTick(dt);catchTick(dt);nboxTick(dt);holeTick(dt);eruTick(dt);lmTick(dt);featTick(dt);featCard(dt);jrTick(dt);lidTick(dt);clk+=dt;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);fogTick();
  const px0=P.x,py0=P.y;updPlayer(dt);rideTick(dt);if(dt>0){P.vx=(P.x-px0)/dt;P.vy=(P.y-py0)/dt}}
 function burst(x,y,col,n,z,sp=1,top=0){for(let i=0;i<n;i++)parts.push({x,y,z,vx:(R()-.5)*2*sp,vy:(R()-.5)*2*sp,vz:12+R()*28,g:75,l:.35+R()*.4,col,s:R()<.3?2:1,pt:1,top})}
 function leaves(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(R()-.5)*.6,y:y+(R()-.5)*.6,z:24+R()*16,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:3,g:10,l:1.6+R(),col:R()<.5?'#4f9a44':'#8ccf62',s:1,lf:R()*9,pt:1})}
@@ -7890,7 +7894,7 @@ function mtrHit(m){const s=m.imp,x=s.x,y=s.y,dd=Math.hypot(x-P.x,y-P.y);
    later that night or at dawn */
 function mtrSleep(){MSH.night=dayN;if(!MSH.on)return;MSH.imp=[];MSH.sk=[];METS=METS.filter(m=>!m.big);logEv('meteor shower skipped by sleep')}
 function meteorTick(dt){if(state!=='play'||!P)return;
- if(dark()>.6&&MSH.night!==dayN&&mtrHost()){MSH.night=dayN;if(dayN>=3&&R()<.1)mtrStart()}
+ if(dark()>.6&&MSH.night!==dayN&&mtrHost()&&!eruNear()){MSH.night=dayN;if(dayN>=3&&R()<.1)mtrStart()}
  if(MSH.on){MSH.t+=dt;while(MSH.imp.length&&MSH.imp[0].t<=MSH.t){const e=MSH.imp.shift(),A=MSH.areas[e.ai];const s=A&&mtrSpot(A);if(s)mtrLand(s)}while(MSH.sk.length&&MSH.sk[0]<=MSH.t){MSH.sk.shift();mtrStreak()}if(!MSH.imp.length&&!MSH.sk.length&&!METS.some(m=>m.big))MSH.on=0}
  for(const m of METS){const ox=m.x,oy=m.y,oz=m.za;m.x+=m.vx*dt;m.y+=m.vy*dt;m.za+=m.vz*dt;if(m.big){if(m.za<m.tz)m.za=m.tz}else m.l-=dt;
   /* the trail: points every pixel or so back along this step (MTP: newest white, then yellow, orange, red as they fade);
@@ -8298,6 +8302,15 @@ const float B4c[16]=float[16](0.,.5,.125,.625,.75,.25,.875,.375,.1875,.6875,.062
 vec3 vor(vec2 p){vec2 i=floor(p),f=p-i;float d1=9.,d2=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 q=ivec2(i)+ivec2(x,y);vec2 r=vec2(x,y)+vec2(h3(ivec3(q,11)),h3(ivec3(q,12)))*.85+.075-f;float d=dot(r,r);if(d<d1){d2=d1;d1=d;id=h3(ivec3(q,13));}else if(d<d2)d2=d;}return vec3(sqrt(d1),sqrt(d2),id);}
 void main(){if(uShd>.5){o0=vec4(0.,0.,0.,vD);return;}
  float DI=vM.y>999.?.25+(vM.y-1000.)*.09:(fract(vM.y*.6180339)-.5)*.1;/* 1000+: glows (the volcano's lava) */float mt=vM.x;
+ /* a running stream (32-eruption): crust and glow worked out for each pixel from slow drifting noise. vM.y: how much of
+    it is crust (100 = 1); uVo.x: the time */
+ if(int(mt+.5)==${MI.lavaF}){vec2 g=vW.xz/${TU.toFixed(4)};float t=uVo.x*.05,wx=vnc(g*.9+vec2(41.,7.+t*.3))-.5,h=vnc(g*1.9+vec2(3.+wx*1.6,t))*.55+vnc(g*5.2+vec2(9.-t*1.7,wx*2.))*.3+vnc(g*11.+vec2(t*2.,5.))*.15,b=h-vM.y*.01;DI=0.;
+  mt=b>.17?${MI.lavaH}.:b>.075?${MI.lavaG}.:b>.0?${MI.lavaF}.:${MI.lavaC}.;if(b>.27)DI=.12;
+  /* the crust: uneven rounded plates, bent out of any pattern; the cracks between them glow, red then dull, and go black
+     as it cools */
+  if(b<=0.){vec2 w=g*1.35+(vec2(vnc(g*.8+vec2(11.,3.)),vnc(g*.8+vec2(27.,61.)))-.5)*2.2;vec3 v=vor(w);float cr=v.y-v.x+(vnc(g*6.)-.5)*.09,ht=1.16-vM.y*.01+(vnc(g*.6+vec2(5.,17.))-.5)*.5,wd=.035+.075*clamp(ht,0.,1.);
+   DI=(vnc(g*2.6+vec2(31.,8.))-.5)*.34+(vnc(g*9.+vec2(2.,77.))-.5)*.2+(v.z-.5)*.08-.04;
+   if(cr<wd){if(ht>.62&&cr<wd*.55)mt=${MI.lavaG}.;else if(ht>.26)mt=${MI.lavaF}.;else DI=-.32;if(ht>.26)DI=0.;}}}
  /* the volcano's rock: no shade of its own per block (it tipped some blocks a whole tone step darker than their
     neighbours): blocks facing the same way take the same tone */
  if(uVo.w>.5&&vM.y<999.)DI=-.14;/* and a step darker overall, to sit with the lava field */
@@ -8849,7 +8862,7 @@ function burnM(d,h){const n=d.r>.7?4:d.r>.4?3:2,c=Math.cos(d.ang),s=Math.sin(d.a
    waits at the edge on that side, so you know with the sound off too. Drawn over the night. at: tile to screen pixels */
 function warnMarks(at){if(state==='title')return;for(const d of dinos){if(!(d.wrn>0)||!d.tame||!live(d))continue;const[X0,Y0]=at(d),im=textSpr('!','#ffd24a'),e=WARN_T-d.wrn,s=e<.08?1:e<.18?3:2,w=im.width*s,h=im.height*s,
   off=X0<2||X0>pbW-2||Y0<4||Y0>pbH+8,X=off?Math.max(w+3,Math.min(pbW-w-3,X0)):X0,Y=off?Math.max(pbH*.24+h,Math.min(pbH*.72,Y0)):Math.max(h+2,Y0-(d.sp.hz||9)-7);px.globalAlpha=Math.min(1,d.wrn/.3);px.drawImage(im,Math.round(X-w/2),Math.round(Y-h),w,h)}px.globalAlpha=1}
-function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});return L}
+function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});eruLights(L);return L}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
  W=(R3.toP?v=>v:snapW)(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;
@@ -8989,7 +9002,7 @@ function ghostM1(){const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),
 /* cloud shadows (see cloudAt in FS_COMP): cover by the weather, easing over about a minute as it changes; they drift
    with the wind, faster when it blows */
 const CLD={x:0,y:0,c:.4,v:0},CLDK={clear:.4,light:.52,windy:.45,shower:.62,storm:.72};
-function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:CLDK[WX.kind]??.4;CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
+function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:Math.max(CLDK[WX.kind]??.4,.74*eruSky());CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
  /* seen from above: the clouds come in as you climb toward a level-2 cliff top (up its ramp or a vine), from a
     little above the first level to full strength at the top, and thin out the same way going down */
  let up=0;if(state==='play'&&P&&P.alive&&!P.riding&&CLS.length){const h=P.climb?P.climb.h:gz(P.x,P.y),u=Math.max(0,Math.min(1,(h-1.1*CTH)/(.85*CTH)));up=u*u*(3-2*u)}
@@ -9061,6 +9074,7 @@ function render3D(dt){rdt=dt;
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
  for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
+ if(state!=='title'){eruMesh();eruDraw()}
  if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang);if(a.b===3)flameAt(wpt(a.x+Math.cos(a.ang)*.3,a.y+Math.sin(a.ang)*.3,gz(a.x,a.y)+(a.z||AZ0)-2),2,a.d,4)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
  /* fish below the surface, whole: dark shapes through the water, no foam */
@@ -9165,6 +9179,7 @@ function render3D(dt){rdt=dt;
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
  {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
    if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
+   else if(p.pf==='ash'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5));PI2.push(X-36,Y-36,72,72,dd,254+8*((p.pv|0)*7+k),tp,36,0,0,0,0)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
    else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1);if(p.gl!=null&&p.l>p.gl)GLW.push(X,Y,p.s,p.s,dd)/* lit by something glowing (a meteor's splash): shines through the night while it lasts */}}
@@ -9174,7 +9189,7 @@ function render3D(dt){rdt=dt;
   if(METS.length||MTP.length){const C=[[1,1,.92],[1,.9,.5],[1,.6,.22],[.85,.3,.12]],pt=(x,y,za,s,c,a)=>{const W=wpt(x,y,za),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ),h=s>>1;
     if(X<-8||Y<-8||X>pbW+8||Y>pbH+8)return;PI2.push(X-h,Y-h,s,s,dd,-1,0,0,c[0],c[1],c[2],a);GLW.push(X-h,Y-h,s,s,dd)};
    /* trail points: white when new, then yellow, orange, red as they fade */
-   for(const q of MTP){const u=q.l/q.L,c=C[u>.78?0:u>.5?1:u>.25?2:3];pt(q.x,q.y,q.za,q.sp?1:Math.max(1,Math.round(q.s*(.45+.55*u))),c,q.sp?.95:Math.min(1,.35+u))}
+   for(const q of MTP){const u=q.l/q.L,c=C[q.st?u>.85?1:u>.4?2:3:u>.78?0:u>.5?1:u>.25?2:3];if(q.st&&u>.3)/* a streak: a finer point just behind it */for(const b of[.018,.036])pt(q.x-q.vx*b,q.y-q.vy*b,q.za-q.vz*b,1,C[u>.6?2:3],.85);pt(q.x,q.y,q.za,q.sp?q.bs?Math.max(1,Math.round(q.bs*(.35+.65*u))):1:Math.max(1,Math.round(q.s*(.45+.55*u))),c,q.sp?.95:Math.min(1,.35+u))}
    /* heads: a white-hot core, bigger the lower a falling one comes */
    for(const m of METS){const lo=m.big?1-Math.max(0,Math.min(1,(m.za-m.tz)/m.z0)):0;pt(m.x,m.y,m.za,m.big?4+Math.round(2*lo):m.k>.7?3:2,C[1],1);pt(m.x,m.y,m.za,m.big?2+Math.round(2*lo):1,C[0],1)}}
   /* a hot crater: embers glowing in its floor, flickering, fewer and redder as it cools */
@@ -9182,7 +9197,8 @@ function render3D(dt){rdt=dt;
     const fl=.5+.5*Math.sin(now*(3+ph*.4)+ph);if(fl<.25)continue;const W=wpt(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,gz(c.x,c.y)+.5),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ);
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
-  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(2286,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));TX.pa=mkTex(2286,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(state!=='title'&&P&&(ASHP.length||eruDust()>.01))eruAsh(rdt,PI2,MZ);
+  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(3294,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));for(let v=0;v<2;v++)plumeFrames(v+1,['#141213','#211e1f','#322e2e','#464140','#5c5654']).forEach((im,i)=>g.drawImage(im,2286+(v*7+i)*72,0));TX.pa=mkTex(3294,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
   if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
@@ -9199,7 +9215,7 @@ function render3D(dt){rdt=dt;
  wallBars(p=>{const[X,Y]=prj(p.x,p.y,gz(p.x,p.y));return[X,Y-(WBH[p.k]||24)]});
  for(const t of texts){const[X,Y]=prj(t.x,t.y,gz(t.x,t.y)).map(Math.round),im=textSpr(t.txt,t.col);/* fades out over its last moments instead of blinking */px.globalAlpha=Math.min(1,t.l/.35);px.drawImage(im,X-(im.width>>1),Math.round(Y-t.z))}px.globalAlpha=1;
  const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
- if(state!=='title')drawWeather(rdt);
+ if(state!=='title')drawWeather(rdt);if(state!=='title'&&P)eruGlow();
  const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
   /* co-op: the other players' torches light the night as yours does */
   if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&isTorch(p.tool)){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
@@ -9284,7 +9300,7 @@ function render(dt){rdt=dt;
 /* under cloud the world goes darker, greyer and a little cooler: done in the final GL passes (uWx), where the
    colour drains a little and the whole picture is multiplied down. Light rain is a touch dimmer, a shower clearly
    darker, a thunderstorm properly gloomy. The rain and snow themselves are 3D (wxParts) */
-const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,ov*.35]};
+const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,Math.max(ov*.35*(1-eruSky()),Math.min(1,WX.rain*.85+WX.storm*.15)*.35,eruSky()*.16)]};
 function drawWeather(dt){}
 /* every frame, whatever the screen: weather beds, area ambience, music */
 function sndTick(dt){rainTick();fireTick();loopTick();ambTick(dt);muTick(dt);flapTick();pWaterTick()}
@@ -12415,7 +12431,7 @@ function svPlayer(){const o=svPick(P,SV_PP);
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
  return{v:SV_V,dev:NPID,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
-  P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),
+  P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),eru:{at:ERU.at,l0:ERU.l0,cp:ERU.cp,fl:ERU.fl},
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
   drops:drops.filter(o=>!o.got).map(o=>svPick(o)),carcs:carcs.filter(c=>!c.gone).map(c=>svPick(c,new Set(['by']))),fog:svFog()}}
 /* called by newGame once the island is rebuilt from the save's seed */
@@ -12504,7 +12520,7 @@ function svApply(sv){svMyPets(sv);migrateTools(sv);migrateHides(sv);DEATH=sv.dea
  const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
- digReset(sv.dig);drops=(sv.drops||[]).map(o=>Object.assign({},o));
+ digReset(sv.dig);eruReset(sv.eru);drops=(sv.drops||[]).map(o=>Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
  syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};
@@ -14383,7 +14399,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=11;
+const NET_PROTOCOL=12;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -14535,6 +14551,9 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='w'&&NET.role==='joining')(NET.joinChanges??=[]).push(m);
  else if(m.t==='w'&&NET.role==='guest')netWApply(m);
  else if(m.t==='msh'&&NET.role==='guest')mtrJoin(m);/* the host's meteor shower beginning */
+ else if(m.t==='eru'&&NET.role==='guest'){const c=ERU.cp;eruSet(m);ERU.cp=c;ERS.mk='';ERS.rc=[]}/* the volcano: when, and the lava's way */
+ else if(m.t==='ebl'&&NET.role==='guest')eruFall(m);/* one of its rocks on its way down */
+ else if(m.t==='efi'&&NET.role==='guest')ERS.fire.push({x:m.f[0],y:m.f[1],tr:m.f[2],l:ERU_FIRE*(m.f[2]?.6:.5),ph:R()*9,p:null});
  else if(m.t==='mtl'&&NET.role==='guest')mtrFall(m,1);/* one of its meteors starting to fall */
  else if(m.t==='band')netBandSet(m);
  else if(m.t==='boff')netOffered(m.from,m.nm);
@@ -16285,6 +16304,222 @@ function cineStep(d,dt){d.ct=END?END.t-d.t0:d.ct+dt;/* on the ending's clock, li
  if(u>L){d.dead=true;anyDead=true}}
 function cineTick(){if(!END)return;for(const c of CINE)if(!c.done&&END.t>=c[0]){c.done=1;cineAdd(c)}}
 function cineClear(){for(const d of dinos)if(d.cine){d.dead=true;anyDead=true}for(const c of CINE)c.done=0}
+/* ================= the volcano erupts =================
+   Now and then (first about day 10, then every 12 to 15 days) the volcano goes off, and the whole map knows it. All of it
+   hangs on one number, ERU.at (when it starts, in days), so sleeping, saving and co-op need no clocks of their own:
+     the day before   the sky greys over and a light dust falls everywhere
+     ERU_L seconds    it erupts: the ground shakes everywhere, fire and rock pour out of the crater, burning rocks come down
+                      round every player wherever they are (thicker near the volcano), lava runs down the mountain and out
+                      over the ground round it
+     half a day after the dust thins out and the sky clears; the lava glows for about a day, then it's black rock till the
+                      next time
+   A falling rock shows where it's coming down (a dark spot growing on the ground) for ERU_T seconds. It hurts whoever is
+   still there, wild animals too (never a pet), and may set a tree or the grass alight for a while; fire doesn't spread. Rocks
+   can hit a camp: one thing each, ERU_CAMP at most in one eruption; what was in it is left in a bundle. Beds are spared.
+   Lava doesn't care what's in its way: anything built there burns, with all that's in it, and pets can burn too. (The day
+   before is the time to pack up.) Only a bundle on the ground comes through it, to be picked up once it has cooled
+   The host decides (when, where each rock lands, the lava's way: ERU, sent as 'eru' and 'ebl'); every game draws it and
+   looks after its own player */
+const ERU={at:null,l0:null,fl:[],cp:0},ERU_L=240,ERU_T=2.4,ERU_R=.85,ERU_DMG=20,ERU_CAMP=2,ERU_FIRE=30;
+/* what's going on right now, in this game only: rocks coming down, fires, scorched spots, the camp hits still to come */
+const ERS={rk:[],fire:[],spot:[],hits:[],a:null,q:0,qk:0,qt:3,rt:{},wt:20,ft:0,nt:0,mt:-9,mk:'',rc:[]};
+const absD=()=>dayN+clk/CYCLE;
+/* seconds since it started (before: negative) */
+const eruA=()=>ERU.at==null?-1e9:(absD()-ERU.at)*CYCLE;
+const eruOn=()=>{const a=eruA();return a>=0&&a<ERU_L},eruNear=()=>{const a=eruA();return a>-CYCLE&&a<CYCLE*.5+ERU_L};
+/* how much dust is in the air, and how grey the sky is, 0-1 */
+function eruDust(a=eruA()){if(a<-CYCLE||state==='title')return 0;if(a<0)return .3*Math.min(1,(a+CYCLE)/90);if(a<ERU_L)return Math.min(1,.3+a/25);return Math.max(0,.9*(1-(a-ERU_L)/(CYCLE*.5)))}
+function eruSky(a=eruA()){if(a<-CYCLE||state==='title')return 0;if(a<0)return .8*Math.min(1,(a+CYCLE)/90);if(a<ERU_L)return .8+.2*Math.min(1,a/20);return Math.max(0,Math.min(1,1.25*(1-(a-ERU_L)/(CYCLE*.5))))}
+/* how far the lava has cooled: 0 while it runs, 1 black and cold about a day later */
+const eruCool=()=>ERU.l0==null?1:Math.max(0,Math.min(1,((absD()-ERU.l0)*CYCLE-ERU_L)/CYCLE));
+/* a day to start on: in the afternoon or the evening, so it's seen by day and glows into the night */
+const eruPlan=d=>Math.floor(d)+phaseClk(.36+R()*.26)/CYCLE;
+function eruSend(){mtrSend({t:'eru',at:ERU.at,l0:ERU.l0,fl:ERU.fl})}
+const eruSet=o=>{ERU.at=o&&typeof o.at==='number'?o.at:null;ERU.l0=o&&typeof o.l0==='number'?o.l0:null;ERU.fl=o&&Array.isArray(o.fl)?o.fl:[];ERU.cp=o&&o.cp?1:0};
+function eruReset(o){eruSet(o);Object.assign(ERS,{rk:[],fire:[],spot:[],hits:[],a:null,q:0,qk:0,qt:3,rt:{},wt:20,ft:0,nt:0,mk:'',rc:[]})}
+/* ---------- the camps ---------- */
+/* what a rock can break. Not campfires, farmland or beds */
+const ERB={basket:1,rack:1,dry:1,furnace:1,trap:1,rain:1,bench:1,seat:1,cairn:1,nbox:1,fwp:1};
+const eruBuilt=p=>!!(ERB[p.k]||WALL[p.k]),eruMade=p=>eruBuilt(p)||p.k==='lean'||p.k==='fire'||p.k==='farm'||p.k==='torch'||p.k==='bundle'||p.k==='raft';
+/* the things built, in camps (each within 12 tiles of its first), and which of them this eruption will hit, and when */
+function eruCamps(){const C=[];for(const p of props){if(p._i!=null||p.gone||!eruBuilt(p))continue;const c=C.find(c=>Math.hypot(c.x-p.x,c.y-p.y)<12);if(c)c.L.push(p);else C.push({x:p.x,y:p.y,L:[p]})}
+ const H=[];for(const c of C){const r=R();for(let n=r<.3?0:r<.8?1:ERU_CAMP;n>0&&c.L.length;n--)H.push({t:20+R()*(ERU_L-40),p:c.L.splice(Math.floor(R()*c.L.length),1)[0]})}
+ return H.sort((a,b)=>a.t-b.t)}
+/* everything in it, and half of what it was made of */
+function eruLeft(p){const b={},put=(k,n)=>{if(n>0)b['b_'+k]=(b['b_'+k]||0)+n},kit=p.tent?'ktent':'k'+p.k;
+ for(const[k,n]of Object.entries(kitContents(p)))if(k!==kit)put(k,n);
+ for(const[k,n]of Object.entries(stationInputs(p)||{}))put(k,n);
+ if(p.k==='dry')for(const[k,f]of Object.entries(dryField))put(k,p[f]|0);if(p.k==='rack')put('leather',p.lth|0);if(p.k==='furnace')put('ingot',p.ready|0);
+ if(p.k==='basket')for(const e of getBox(p)){if(!e)continue;
+  if(e.id==='flask'){b.t_flask=(b.t_flask||0)+(e.n||1);b.fw=(b.fw||0)+(e.u||0)}
+  else if(B_TOOLS.includes(e.id)){b['t_'+e.id]=(b['t_'+e.id]||0)+(e.n||1);if(e.u!=null)b['u_'+e.id]=Math.max(b['u_'+e.id]||0,e.u)}
+  else if(e.id==='raft'||e.id==='gcanoe')b['t_'+e.id]=(b['t_'+e.id]||0)+(e.n||1);
+  else if(e.id!=='map'){put(e.id,e.n||1);movePacked(e.id,e,b,e.n||1)}}
+ const rec=REC.find(r=>r.id===p.k);if(rec&&rec.c)for(const[k,n]of Object.entries(rec.c))if(k!=='water')put(k,Math.floor(n/2));
+ return b}
+function eruTell(p,s,far){for(const q of PL.length?PL:[P]){const m=Math.hypot(q.x-p.x,q.y-p.y)<26?s:far;if(!m)continue;if(!q.remote)toast(m);else NET.conns.find(w=>w.rp===q)?.send({t:'tell',s:m})}}
+function eruBreak(p){if(!p||p.gone||!hasProp(p)||NDEL.has(p)||stationOwner(p))return false;const nm=(REC.find(r=>r.id===p.k)?.n||'wall').toLowerCase(),far='A falling rock has hit one of your camps';
+ if(WALL[p.k]){svTouch(p);p.hp-=80;p.sh=.3;if(p.hp<=0){p.gone=1;NAV.t=0;eruTell(p,`A falling rock knocked down your ${nm}`,far)}else{netDirty(p);eruTell(p,`A falling rock hit your ${nm}`)}return true}
+ const b=eruLeft(p),x=p.x,y=p.y;if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();if(P.sit===p)P.sit=null;delProp(p);
+ if(Object.keys(b).length)addProp(Object.assign({k:'bundle',x,y,ang:R()*TAU,v:0,sh:0,rg:0},b));
+ eruTell({x,y},`A falling rock smashed your ${nm}! What was left is in a bundle`,far);return true}
+/* ---------- the lava's way ----------
+   Two or three streams from the rim, down the mountain and on over the flat ground round it, wandering, over anything built
+   there (landmarks are left alone); they end where they spread out, or at the sea. Each is a list of [x, y, half-width] */
+function eruFlows(){const V=VOLC,F=[];if(!V)return F;const made=(x,y,m)=>near2p(x,y,m).some(p=>p.k==='tablet'||p.k==='lmblk'),
+  free=(x,y)=>land(x,y)&&Math.abs(cliffH(x,y))<3&&!lmq(x,y)&&!made(x,y,2.6);
+ /* over the low parts of the rim only (it doesn't run uphill to get out), well apart */
+ const low=eruBrim(),from=[],want=2+(R()<.6?1:0);for(let i=0;i<want;i++){let best=null;
+  for(let t=0;t<60;t++){let a=R()*TAU;if(V.rimH(a)>low+4+t*.25||from.some(b=>Math.abs(angD(a,b))<(t<40?.95:.6)))continue;const a1=a,L=[],n0=R()*99,out=9+R()*9;let d=V.rim*.6,ok=true;
+   /* out of the lake, over the rim (widest where it pours over) and down the slope */
+   for(;;){const r=d<=V.rim?d:V.rim+(d-V.rim)*V.lobe(a),x=V.x+Math.cos(a)*r,y=V.y+Math.sin(a)*r;L.push([x,y,d<V.rim?.95+.3*((d/V.rim-.6)/.4):.78+.47*Math.max(0,1-(d-V.rim)/2.2)+.1*vn(n0+5,d*.9)]);if(d>=V.rb)break;d+=.45;a+=(vn(n0,d*.5)-.5)*.13}
+   /* and away over the ground */
+   let[x,y]=L[L.length-1],h=a,go=0;for(;go<out;go+=.45){let tn=null;for(const k of[0,.35,-.35,.7,-.7,1.1,-1.1]){const g=h+(vn(n0+7,go*.35)-.5)*.5+k,u=x+Math.cos(g)*.45,v=y+Math.sin(g)*.45;if(Math.hypot(u-V.x,v-V.y)<Math.hypot(x-V.x,y-V.y)+.04)continue;/* never back up it */if(free(u,v)&&free(u+Math.cos(g)*.8,v+Math.sin(g)*.8)||!land(u,v)){tn=[g,u,v];break}}
+    if(!tn)break;h=tn[0]*.6+h*.4;x=tn[1];y=tn[2];const e=go/out;L.push([x,y,.85+.3*Math.sin(e*2.6)+.25*vn(n0+3,go*.8)]);if(!land(x,y))break}
+   if(L.length>1&&L[0])ok=!L.some(q=>made(q[0],q[1],q[2]+.9));if(!ok)continue;if(!best||go>best.go+(best.t<20?2:0))best={L,go,a:a1,t};if(best&&t>24&&best.go>5)break}
+  if(best)from.push(best.a);if(best)F.push(best.L.map(q=>q.map(v=>Math.round(v*100)/100)))}
+ return F}
+/* things within m tiles of a point */
+function near2p(x,y,m){const L=[],r=Math.ceil(m);for(let j=Math.floor(y)-r;j<=Math.floor(y)+r;j++)for(let i=Math.floor(x)-r;i<=Math.floor(x)+r;i++){if(i<0||j<0||i>=N||j>=N)continue;const Q=pg[j*N+i];if(Q)for(const p of Q)if(Math.hypot(p.x-x,p.y-y)<m)L.push(p)}return L}
+/* how many points of stream i have run so far */
+function eruHead(i){const L=ERU.fl[i];if(!L||ERU.l0==null)return 0;const a=(absD()-ERU.l0)*CYCLE,u=Math.max(0,Math.min(1,(a-9-i*8)/(ERU_L*.8)));return Math.floor(L.length*(1-(1-u)*(1-u)))}
+/* the lake in the crater: it rises to the brim before anything runs over it, and sinks back once it's over. Its height
+   (px), or null while it's down where it always is */
+const eruBrim=()=>{const V=VOLC;if(V.top==null){let m=1e9;for(let i=0;i<48;i++)m=Math.min(m,V.rimH(i/48*TAU));V.top=m+1}return V.top};
+function eruPool(){if(ERU.l0==null||!VOLC)return null;const a=(absD()-ERU.l0)*CYCLE,f=Math.min(a/9,a>ERU_L?1-(a-ERU_L)/50:1);return f<=0||a<0?null:VOLC.lvH+(eruBrim()-VOLC.lvH)*sm(Math.min(1,f))}
+/* the hot lava at a point (its nearest place), or null */
+function eruLava(x,y,m=0){if(!ERU.fl.length||!VOLC||eruCool()>.8||Math.hypot(x-VOLC.x,y-VOLC.y)>VOLC.rb+24)return null;
+ for(let i=0;i<ERU.fl.length;i++){const L=ERU.fl[i],n=eruHead(i);for(let k=0;k<n;k++)if(Math.hypot(L[k][0]-x,L[k][1]-y)<L[k][2]*.92+m)return L[k]}return null}
+/* ---------- rocks coming down ---------- */
+/* where one lands near a player: often close to where they're standing, never on something built (camps have their own) */
+function eruSpot(q){for(let t=0;t<20;t++){const a=R()*TAU,d=R()<.35?R()*2.4:2+Math.sqrt(R())*13,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;if(x<3||y<3||x>N-3||y>N-3)continue;
+  if(land(x,y)&&!walk(x,y))continue;if(near2p(x,y,2).some(eruMade))continue;return[x,y]}return null}
+/* one sent down (host): x, y, what it hits, whether it starts a fire (and in which tree) */
+/* hurt by a rock or by lava: nobody's blow, so nothing turns on you for it. It runs from it; lava leaves no body */
+function eruHurt(d,n,x,y,lava){if(!live(d))return;const ax=d.x-x,ay=d.y-y,q=Math.hypot(ax,ay)||1;d.hp-=n;d.hurt=.12;d.scared=Math.max(d.scared||0,2.5);d.fx=x;d.fy=y;d.fl={e:0,k:Math.min(1,.75/Math.max(.3,d.r)),x:ax/q,y:ay/q};burst(d.x,d.y,lava?'#ff8a2a':'#c8303a',5,(d.sp.hz||10)*.6,1,1);
+ if(d.hp>0){voxCd(d,'H',.9,30);return}
+ apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){ownTell(d,`${d.nm} was killed by the ${lava?'lava':'eruption'}`);if(d.sad){d.sad=0;d.mdk=null}logEv('tame '+d.k+' died in the eruption: '+d.nm)}
+ if(lava)for(let i=0;i<5;i++)puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'smoke',5);else mkCarc(d,null)}
+/* the lava has reached something built: it goes up, with everything in it */
+function eruBurn(p){if(p.gone||!hasProp(p)||NDEL.has(p))return;const nm=(p.tent?'tent':(REC.find(r=>r.id===p.k)?.n||{farm:'farmland',lean:'lean-to',torch:'torch'}[p.k]||'wall')).toLowerCase(),x=p.x,y=p.y;
+ if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();if(P.sit===p)P.sit=null;if(NM&&NM.p===p)nameDone(0);
+ const f=[nr2(x),nr2(y),0];ERS.fire.push({x,y,tr:0,l:ERU_FIRE*.5,ph:R()*9,p:null});mtrSend({t:'efi',f});delProp(p);if(p.k!=='farm'&&p.k!=='torch')eruTell({x,y},`The lava burned your ${nm}`,'Lava has burned something at one of your camps')}
+function eruThrow(x,y,hit){const wet=!land(x,y),tr=wet||hit?null:near2p(x,y,1.3).find(p=>(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')&&p.hp>0&&p!==LIFEP),b=tile(Math.floor(x),Math.floor(y)),
+  f=tr?[tr.x,tr.y,1]:!wet&&!hit&&(b===2||b===3||b===5||b===15)&&R()<.3?[x,y,0]:null,m={t:'ebl',x:nr2(x),y:nr2(y),d:nr2(R()*TAU),s:nr2(.8+R()*.5),f:f&&f.map(nr2)};
+ mtrSend(m);eruFall(m);const k=ERS.rk[ERS.rk.length-1];k.host=1;k.hit=hit||null;k.tree=tr||null}
+function eruFall(m){ERS.rk.push({x:m.x,y:m.y,d:m.d,s:m.s||1,f:m.f||null,t:0,g:gz(m.x,m.y),w:!land(m.x,m.y),sp:R()*9})}
+/* where it is u of the way down (0-1): in from one side and from high above the screen, gathering speed */
+const eruPos=k=>{const u=Math.min(1,k.t/ERU_T),v=1-u*(.7+.3*u);return[k.x-Math.cos(k.d)*5.5*v,k.y-Math.sin(k.d)*5.5*v,k.g+340*v]};
+function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
+ if(k.w){for(let i=0;i<34;i++){const a=R()*TAU,v=R()*1.4;parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:60+R()*110,g:220,l:.7+R()*.5,col:R()<.6?'#f2fdff':'#b4e6f2',s:R()<.5?2:1,pt:1})}for(let i=0;i<5;i++)parts.push({x:x+(R()-.5),y:y+(R()-.5),z:4,vx:0,vy:0,vz:16+R()*10,g:0,l:1.6,L:2,pf:'steam',pt:1});if(dd<30)nSndAt('meteor_cool',x,y,25,.5)}
+ else{for(let i=0;i<18;i++){const a=i/18*TAU,v=2+R();parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:6+R()*10,g:40,l:.35+R()*.25,col:R()<.5?'#6a5f58':'#8f8378',s:R()<.4?2:1,pt:1})}
+  for(let i=0;i<14;i++){const a=R()*TAU,v=.6+R()*2;MTP.push({x,y,za:k.g+2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:40+R()*80,g:150,l:.35+R()*.4,L:.8,s:1,sp:1})}
+  for(let i=0;i<3;i++)puff(x+(R()-.5)*.7,y+(R()-.5)*.7,'smoke',3);ERS.spot.push({x,y,l:60})}
+ MSH.fl.push({x,y,l:.5,L:.5,r:130});if(dd<9)shake=Math.max(shake,.1+.3*(1-dd/9));if(dd<34)nSndAt('meteor_hit',x,y,34,.55);
+ if(k.f)ERS.fire.push({x:k.f[0],y:k.f[1],tr:k.f[2],l:ERU_FIRE,ph:R()*9,p:k.tree||null});
+ eruStrike(x,y);
+ if(!k.host)return;
+ for(const d of dinos)if(live(d)&&!d.tame&&!d.mir&&!d.sp.aq&&!d.sp.fly&&!d.apex&&Math.hypot(d.x-x,d.y-y)<ERU_R+d.r)eruHurt(d,ERU_DMG,x,y,0);
+ if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)drops.push({drop:1,k:'stone',x,y,b:R()*7})}
+/* it landed at x,y: are you still there? */
+function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
+ const n=ERU_DMG*DIFK[WSET.dmg]*helmetFactor(P.helm);flash=1;shake=Math.max(shake,.6);rumble(.9,.6,260);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);ftext(P.x,P.y,'Hit!','#ffb08a',26);
+ if(P.mnt)throwOff(x,y,0);P.iv=.8;P.hurt=.3;hurtP(n,'rock');return true}
+/* ---------- burning you: a fire's or the lava's touch, as a vent's ---------- */
+function eruTouch(){if(WPEACE()||!P.alive||state!=='play'||P.burnT>0||P.climb||P.fall||P.jz>0)return;let q=null,n=0,c='',w='';const l=eruLava(P.x,P.y);
+ if(l){q={x:l[0],y:l[1]};n=10;c='lava'}else for(const f of ERS.fire)if(Math.hypot(f.x-P.x,f.y-P.y)<(f.tr?.55:.45)+P.r){q=f;n=5;c='efire';break}
+ if(!q)return;let ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);if(d<.05){ax=-(P.fx||1);ay=-(P.fy||0);d=Math.hypot(ax,ay)||1}
+ P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);burst(P.x,P.y,'#ff8a2a',8,12,1,1);ftext(P.x,P.y,'Burned!','#ff9a5a');const k=c==='lava'?1.7:.9;P.kbx=ax/d*k;P.kby=ay/d*k;P.kbt=.22;
+ if(P.mnt){const m=paraOf(NPID);if(m)petAsk(m,{hurt:n})}else hurtP(n*DIFK[WSET.dmg],c)}
+/* ---------- sound and shaking ---------- */
+/* a long low rumble: distant thunder, slowed right down with only its depths left */
+function eruRumble(v){if(!AC||muted||!SVOL.fx)return;const k=sPick('uthf',UX.thunderFar);sBuf(k).then(buf=>{if(!buf||!AC||muted)return;try{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;s.playbackRate.value=.42+Math.random()*.12;f.type='lowpass';f.frequency.value=420;g.gain.value=v;s.connect(f);f.connect(g);g.connect(bus('amb'));s.start()}catch(e){}}).catch(()=>{})}
+/* near the volcano 1, far off down to .55: it's felt everywhere */
+const eruFelt=()=>!VOLC?.55:Math.max(.55,1-Math.max(0,Math.hypot(P.x-VOLC.x,P.y-VOLC.y)-VOLC.rb)/90);
+function eruQuake(k,s){ERS.q=s;ERS.qk=k;eruRumble(Math.min(1.5,.5+k*1.8));rumble(Math.min(1,k*1.6),k,s*700)}
+/* ---------- every frame ---------- */
+function eruBegin(){if(mtrHost()){ERU.l0=ERU.at;ERU.fl=eruFlows();ERS.rc=[];ERS.mk='';if(!ERU.cp){ERU.cp=1;ERS.hits=eruCamps()}eruSend()}}
+function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;const host=mtrHost();
+ if(host&&ERU.at==null){ERU.at=eruPlan(Math.max(9,dayN+2)+R()*3);eruSend()}
+ const a=eruA(),b=ERS.a;ERS.a=a;if(ERU.at==null)return;
+ /* over and cooled: the next one */
+ if(host&&a>CYCLE+ERU_L){ERU.at=eruPlan(ERU.at+12+R()*4);ERU.cp=0;ERS.a=null;eruSend();return}
+ const passed=t=>b!=null&&b<t&&a>=t,slept=b!=null&&a-b>30;
+ if(passed(-CYCLE)&&a<0)toast('The sky has gone grey, and dust is drifting down');
+ if(passed(0)||a>=0&&a<ERU_L&&host&&ERU.l0!==ERU.at){eruBegin();if(!slept){toast('The volcano is erupting! Watch out for falling rocks');eruQuake(eruFelt(),4)}}
+ if(host&&ERS.hits.length){/* slept through it: what would have hit the camps has */if(slept||a>=ERU_L){for(const h of ERS.hits)eruBreak(h.p);ERS.hits=[]}
+  else while(ERS.hits.length&&ERS.hits[0].t<=a){const h=ERS.hits.shift();if(hasProp(h.p)&&!h.p.gone)eruThrow(h.p.x,h.p.y,h.p)}}
+ if(slept&&b<ERU_L&&a>=ERU_L)toast('The volcano erupted while you slept');
+ if(a>=0&&a<ERU_L){
+  /* rocks, round everyone: thick near the volcano, steady everywhere else */
+  if(host&&a>6&&a<ERU_L-4)for(const q of PL.length?PL:[P]){if(!q.alive||q.slp>0)continue;const id=pidOf(q);if((ERS.rt[id]=(ERS.rt[id]??R()*2)-dt)>0)continue;const nr=Math.hypot(q.x-VOLC.x,q.y-VOLC.y)<VOLC.rb+34;ERS.rt[id]=nr?.6+R():1.7+R()*2.4;const s=eruSpot(q);if(s)eruThrow(s[0],s[1])}
+  if(P.alive&&(ERS.qt-=dt)<=0){ERS.qt=6+R()*8;eruQuake(eruFelt()*(.35+R()*.45),1.2+R()*1.6)}}
+ else if(a>-CYCLE&&a<0&&(ERS.wt-=dt)<=0){ERS.wt=70+R()*90;if(state==='play')eruRumble(.3+.25*R())}/* now and then, far off, the day before */
+ if(ERS.q>0){ERS.q-=dt;shake=Math.max(shake,ERS.qk*Math.min(1,ERS.q*1.5)*.6)}
+ /* the rocks on their way */
+ for(const k of ERS.rk){k.t+=dt;const[x,y,za]=eruPos(k);if(k.t<ERU_T){if(R()<dt*60)MTP.push({x,y,za,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:R()*14,g:0,l:.25+R()*.35,L:.7,s:1,bs:R()<.5?3:2,sp:1,st:1});if(R()<dt*22)parts.push({x,y,z:za-gz(x,y),vx:0,vy:0,vz:6,g:0,l:.9,L:.9,pf:'smoke',pt:1})}else{k.done=1;eruLand(k)}}
+ if(ERS.rk.some(k=>k.done))ERS.rk=ERS.rk.filter(k=>!k.done);
+ /* fires burn down; a tree that burnt is a stump till it grows back, three days or so on */
+ for(const f of ERS.fire){f.l-=dt;if(Math.hypot(f.x-P.x,f.y-P.y)<40){if(R()<dt*7)parts.push({x:f.x+(R()-.5)*.4,y:f.y+(R()-.5)*.4,z:f.tr?14+R()*16:6,vx:(R()-.5)*.25,vy:(R()-.5)*.25,vz:14+R()*14,g:-6,l:.7+R()*.7,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});if(R()<dt*3)puff(f.x,f.y,'smoke',f.tr?34:12)}
+  if(f.l<=0&&f.p&&host&&hasProp(f.p)&&f.p.hp>0){const p=f.p;svTouch(p);p.hp=0;p.rg=3*CYCLE*(.8+R()*.5);if(p.k==='palm')p.co=0;fell(p);netDirty(p)}}
+ if(ERS.fire.some(f=>f.l<=0))ERS.fire=ERS.fire.filter(f=>f.l>0);
+ for(const s of ERS.spot)s.l-=dt;if(ERS.spot.length)ERS.spot=ERS.spot.filter(s=>s.l>0);
+ /* the crater: fire and glowing rock thrown up, falling back down the slopes */
+ const vd=Math.hypot(VOLC.x-P.x,VOLC.y-P.y);if(a>=0&&a<ERU_L&&vd<70){const V=VOLC,k=Math.min(1,a/4)*Math.min(1,(ERU_L-a)/12)*(.6+.4*Math.sin(now*1.7)*Math.sin(now*.63+1));
+  /* ash, dark and fast, in place of its everyday smoke */
+  for(let n=dt*9*k;n>0;n--)if(R()<n){const c=R()*TAU,l=4.5+R()*3;parts.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),z:V.lvH+10,vx:Math.cos(c)*(.2+R()*.5)+Math.cos(WX.wd)*.4,vy:Math.sin(c)*(.2+R()*.5)+Math.sin(WX.wd)*.4,vz:85+R()*45,g:6,lf:R()*9,l,L:l,pf:'ash',pv:R()<.5?0:1,pt:1})}
+  MSH.fl.push({x:V.x,y:V.y,l:.12,L:.12,r:190+60*R()});
+  let n=dt*300*k;while(n>0){if(R()<n){const c=R()*TAU,v=.15+R()*R()*3.6;MTP.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),za:(eruPool()??V.lvH)+4,vx:Math.cos(c)*v,vy:Math.sin(c)*v,vz:120+R()*230,g:170,l:1.3+R()*1.5,L:2.8,s:1,bs:R()<.25?3:2,sp:1,st:1})}n--}}
+ /* lava: trees it reaches catch fire, anything built burns up, and so does any animal, pets too, that it catches (they run) */
+ if((ERS.ft-=dt)<=0){ERS.ft=.5;if(host&&ERU.fl.length&&eruCool()<.8){if(a>=0&&a<ERU_L)for(let i=0;i<ERU.fl.length;i++){const n=eruHead(i);for(let k=Math.max(0,n-3);k<n;k++){const q=ERU.fl[i][k];for(const p of near2p(q[0],q[1],q[2]+.5))if((p.k==='tree'&&p.ts!=='anc'||p.k==='palm')&&p.hp>0&&p!==LIFEP&&!ERS.fire.some(f=>f.p===p)){const f=[nr2(p.x),nr2(p.y),1];ERS.fire.push({x:p.x,y:p.y,tr:1,l:ERU_FIRE*.6,ph:R()*9,p});mtrSend({t:'efi',f})}}}
+   /* (at the front twice a second; all along it every five) */const all=!(ERS.nt=(ERS.nt+1)%10);for(let i=0;i<ERU.fl.length;i++){const n=eruHead(i);for(let k=all?0:Math.max(0,n-3);k<n;k++){const q=ERU.fl[i][k];for(const p of near2p(q[0],q[1],q[2]+.35))if(eruMade(p)&&p.k!=='bundle'&&p.k!=='raft')eruBurn(p)}}
+   for(const d of dinos)if(live(d)&&!d.mir&&!d.sp.fly&&!d.sp.aq&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<VOLC.rb+24){const q=eruLava(d.x,d.y,d.r+.5);if(q){d.scared=Math.max(d.scared||0,1.6);d.fx=q[0];d.fy=q[1];if(!ridden(d)&&eruLava(d.x,d.y)){eruHurt(d,6,q[0],q[1],1);const x=d.x-q[0],y=d.y-q[1],l=Math.hypot(x,y)||1;nudge(d,x/l*.35,y/l*.35)}}}}}
+ eruTouch()}
+/* ---------- drawing ---------- */
+/* dust: as the snow falls (15 wxParts), finer, greyer and slower */
+const ASHC=[[.62,.6,.58],[.36,.34,.33],[.8,.78,.75]],ASHP=[];
+function eruAsh(dt,PI2,MZ){const n=Math.round(eruDust()*620*pbW*pbH/(400*300)),nl=1-.45*dark(),wx=Math.cos(WX.wd)*(.5+WX.wind*2),wy=Math.sin(WX.wd)*(.5+WX.wind*2),mk0=t=>{const p=wxSpot(t);if(p){p.ph=R()*TAU;p.b=R()<.16;p.c=ASHC[Math.floor(R()*3)]}return p};
+ while(ASHP.length<n){const p=mk0(false);if(!p)break;ASHP.push(p)}if(ASHP.length>n)ASHP.length=n;
+ for(let i=0;i<ASHP.length;i++){const f=ASHP[i];f.h-=(13+12*f.v)*dt;f.x+=(wx*.5+Math.sin(now+f.ph)*.3)*dt;f.y+=(wy*.5+Math.cos(now*.8+f.ph)*.3)*dt;
+  if(f.h<=f.g){const p=mk0(true);if(p)ASHP[i]=p;continue}
+  if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=mk0(true);if(p)ASHP[i]=p;continue}}
+  const W=wpt(f.x,f.y,f.h),[X,Y]=prjW(W),s=f.b?2:1;PI2.push(Math.round(X),Math.round(Y),s,s,-(dot3(R3.b,W)+MZ),-1,0,0,f.c[0],f.c[1],f.c[2],.8*nl)}}
+/* the rocks, the dark spot each is coming down on, the fires, and the marks they leave */
+function eruDraw(){if(!ERS.rk.length&&!ERS.fire.length&&!ERS.spot.length)return;const see=(x,y)=>Math.hypot(x-R3.fx,y-R3.fy)<R3.vr+4;
+ for(const s of ERS.spot)if(see(s.x,s.y))scorch(s.x,s.y,Math.min(.8,s.l/20));
+ for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g),r=5+13*u;DSC.push(W[0],W[1]+.7,W[2],r*1.25,.03,.02,.02,.16+.2*u,1,0,0,1);DSC.push(W[0],W[1]+.74,W[2],r*.8,.03,.02,.02,.22+.36*u,1,0,0,1);
+  const[x,y,za]=eruPos(k);if(MD.erock){SCL=k.s;MROT=m3(Ry(k.sp+k.t*3),Rz(k.sp*2+k.t*5));pushM(MD.erock,0,-1,0,wpt(x,y,za+4),0);MROT=null;SCL=1}}
+ for(const f of ERS.fire)if(see(f.x,f.y)){const g=gz(f.x,f.y),k=f.l<4?2:f.l<9?1:0;if(f.tr){flameAt(wpt(f.x,f.y,g+20),k,f.ph,14);flameAt(wpt(f.x+.35,f.y-.2,g+11),Math.max(1,k),f.ph+2,14);flameAt(wpt(f.x-.3,f.y+.25,g+3),Math.max(1,k),f.ph+5,10)}else{flameAt(wpt(f.x,f.y,g+1),Math.max(1,k),f.ph);flameAt(wpt(f.x+.35,f.y+.2,g+1),2,f.ph+3)}}}
+/* what of it lights the night: fires, rocks as they near the ground, the running lava */
+function eruLights(L){for(const f of ERS.fire)L.push({x:f.x,y:f.y,up:f.tr?16:6,r:(f.tr?84:54)*Math.min(1,.3+f.l/8)});
+ for(const k of ERS.rk){const u=k.t/ERU_T;if(u>.35)L.push({x:k.x,y:k.y,up:0,r:26+64*u*u})}
+ const c=eruCool();if(ERU.fl.length&&c<.9&&VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb+22)for(let i=0;i<ERU.fl.length;i++){const n=eruHead(i);for(let k=0;k<n;k+=5){const q=ERU.fl[i][k];if(Math.hypot(q[0]-R3.fx,q[1]-R3.fy)<R3.vr+3)L.push({x:q[0],y:q[1],up:eruH(q[0],q[1])-gz(q[0],q[1])+3,r:(52+q[2]*22)*(1-c*.75)})}}}
+/* the ground or the mountain's side under a point, px */
+const eruH=(x,y)=>{const V=VOLC,g=gz(x,y);return Math.hypot(x-V.x,y-V.y)<V.rb*1.35?Math.max(g,volcXY(x,y)):g};
+/* the lava itself: a skin laid over the slope and the ground, thick in the middle, of glowing patches between dark crust;
+   built again as it runs on and as it cools (then all crust). Its pattern is painted by the cliffs' shader (FS_CF) */
+function eruMesh(){const V=VOLC;if(!V||!PG.cf||!gl)return;const c=eruCool(),hd=ERU.fl.map((_,i)=>eruHead(i)),run=hd.some((n,i)=>n<ERU.fl[i].length),pl=eruPool(),mk=hd.join()+'|'+Math.floor(c*24)+'|'+(pl==null?'':Math.round(pl));
+ if(mk===ERS.mk||now-ERS.mt<(run?.45:1)&&now>=ERS.mt)return;if(ERS.mk&&Math.hypot(V.x-P.x,V.y-P.y)>V.rb+60)return;ERS.mk=mk;ERS.mt=now;
+ if(V.eb){gl.deleteBuffer(V.eb);gl.deleteVertexArray(V.ev);V.eb=V.ev=null}V.en=0;const D=[],LV=MI.lavaF;
+ const tri=(a,b,d,m,q)=>{for(const p of[a,b,d])D.push(p[0],p[1],p[2],p[5],p[6],p[7],m,q,-1,-1)};
+ const US=[-1,-.72,-.4,0,.4,.72,1],HS=[-1.5,1.6,2.8,3.3,2.8,1.6,-1.5];
+ ERU.fl.forEach((L,fi)=>{const n=hd[fi];if(n<2)return;const RC=ERS.rc[fi]||(ERS.rc[fi]=[]),row=(k,f)=>{const ci=k*2+(f===.5?1:f===1?2:0),far=n-1-(k+f)>=2.5;if(far&&RC[ci])return RC[ci];/* only the tip is still changing: the rest is kept */const A=L[k],B=L[Math.min(n-1,k+1)],P0=L[Math.max(0,k-1)],x=A[0]+(B[0]-A[0])*f,y=A[1]+(B[1]-A[1])*f;let w=A[2]+(B[2]-A[2])*f;const e=n-1-(k+f);if(e<2.5)w*=Math.sqrt(Math.max(.08,e/2.5));/* a rounded tip */
+   const dx=B[0]-P0[0],dy=B[1]-P0[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;const Q=US.map((u,i)=>{const j=1+(.5*(vn(x*1.1+(u<0?7:31),y*1.1)-.5)+.34*(vn(x*3.3+(u<0?3:19),y*3.3)-.5))*Math.abs(u),X=x+nx*w*u*j,Y=y+ny*w*u*j;/* the slope there, rolling over toward the edges: smooth, so no facets show */const e2=.35,gx=(eruH(X+e2,Y)-eruH(X-e2,Y))*HU/(2*e2*TU),gy=(eruH(X,Y+e2)-eruH(X,Y-e2))*HU/(2*e2*TU),lx=-gx+nx*u*.55,ly=-gy+ny*u*.55,ln=Math.hypot(lx,1,ly);
+    /* standing out from the ground, square to it: on the mountain's side by more, clear of the rock's own lumps */
+    const sl=Math.hypot(gx,1,gy),st=Math.min(1,Math.hypot(gx,gy)*1.4),ed=i&&i<US.length-1,th=(ed?HS[i]*(.6+.8*vn(X*2.3,Y*2.3)):HS[i])*HU+st*(ed?.3:.05)*TU;
+    return[X*TU-gx/sl*th,eruH(X,Y)*HU+th/sl,Y*TU-gy/sl*th,X,Y,lx/ln,1/ln,ly/ln]});if(far)RC[ci]=Q;return Q};
+  let a=row(0,0);for(let k=0;k<n-1;k++)for(const f of[.5,1]){const b=row(k,f);for(let i=0;i<US.length-1;i++){/* how much of it is crust: more at the edges, none yet at the front, all of it once it's cold (the pattern itself: FS_CF) */
+     const fr=(n-1-k)/9,q=Math.round(Math.min(120,Math.max(8,(i===0||i===US.length-2?56:i===1||i===US.length-3?46:39)-(fr<1&&c<.02?18*(1-fr):0)+c*62)));tri(a[i],a[i+1],b[i+1],LV,q);tri(a[i],b[i+1],b[i],LV,q)}a=b}});
+ /* the risen lake, out to the crater's wall all round */
+ if(pl!=null){const NA=36,ed=[];for(let i=0;i<NA;i++){const a=i/NA*TAU;let d=V.rim*.6;while(d<V.rim*1.01&&volcH(d,a)<pl)d+=V.rim*.02;ed.push(d+V.rim*.02)}
+  const pt=(i,f)=>{const a=i/NA*TAU,d=ed[i%NA]*f;return[(V.x+Math.cos(a)*d)*TU,pl*HU,(V.y+Math.sin(a)*d)*TU,0,0,0,1,0]},FR=[0,.4,.75,1];
+  for(let i=0;i<NA;i++)for(let k=0;k<3;k++){const q=[10,16,30][k];tri(pt(i,FR[k]),pt(i+1,FR[k]),pt(i+1,FR[k+1]),LV,q);tri(pt(i,FR[k]),pt(i+1,FR[k+1]),pt(i,FR[k+1]),LV,q)}}
+ if(!D.length)return;const b=gl.createBuffer(),v=gl.createVertexArray();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(D),gl.STATIC_DRAW);
+ for(const[nm,sz,of]of[['aP',3,0],['aN',3,3],['aI',4,6]]){const l=PG.cf.a[nm];if(l==null||l<0)continue;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,sz,gl.FLOAT,false,40,of*4);gl.vertexAttribDivisor(l,0)}
+ gl.bindVertexArray(null);V.eb=b;V.ev=v;V.en=D.length/10}
+function eruLavaDraw(){const V=VOLC;if(V&&V.ev&&V.en){const u=PG.cf.u.uVo;if(u)gl.uniform4f(u,now%3000,0,1,0);gl.bindVertexArray(V.ev);gl.drawArrays(gl.TRIANGLES,0,V.en);if(u)gl.uniform4f(u,0,0,1,0)}}
+/* a red glow over everything while it goes on, flickering, stronger near it */
+function eruGlow(){if(!eruOn()||!VOLC)return;const a=eruA(),k=Math.min(1,a/6)*Math.min(1,(ERU_L-a)/15)*eruFelt()*(.75+.25*Math.sin(now*3.1)*Math.sin(now*1.3));px.fillStyle=`rgba(255,84,24,${(.05*k).toFixed(3)})`;px.fillRect(0,0,pbW,pbH)}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();
