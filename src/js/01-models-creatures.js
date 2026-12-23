@@ -811,7 +811,7 @@ function humanM(an,f,nf,wk0,dec,arm=0,coat=0,helm=0,shoes=0){const wk=fam(wk0);c
   aL=-g.arm*c;aR=g.arm*c;bL=g.elb+g.elbF*Math.max(0,aL)/g.arm;bR=g.elb+g.elbF*Math.max(0,aR)/g.arm;abL=abR=.1}
  else if(an==='idle'){br=Math.sin(q*TAU);const w=Math.sin(q*TAU-1.1);feet=[{x:1.1,y:0,p:0},{x:-.7,y:0,p:-.05}];fz=1.85;
   hz=.55*w;bob=-.25-.12*Math.abs(w);aL=.1+br*.05;aR=.1-br*.03;bL=.3+br*.06;bR=.32;abL=abR=.12+br*.04;hy=.22*Math.sin(q*TAU-2);hp=.12*br;ptw=.06*w;tw=-.04*w}
- else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
+ else if(an==='act'){const K=ATK[wk]||(['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch','ttorch'].includes(wk)?ATK.one:['hoe','shovel'].includes(wk)?ATK.two:ATK.fist),v=k=>K[k][f];
   feet=[{x:v('fx'),y:0,p:0},{x:v('bx'),y:0,p:-.25}];lean=v('lean');bob=-v('cr');tw=v('tw');ptw=-tw*.45;aR=v('aR');bR=v('bR');aL=v('aL');bL=v('bL');hp=v('hp');abL=K.abL?v('abL'):.18;abR=K.abR?v('abR'):wk==='pick'?.05:.1;ty=K.ty?v('ty'):0;grip=K.grip||0;
   if(wk==='spear')thr=1}
  else if(an==='actd'){const K=ATK.spearD,v=k=>K[k][f];/* the downward spear thrust (spear sets only, frames after PF) */
@@ -857,7 +857,7 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
  else{const D=DIE[Math.min(f,DIE.length-1)];feet=D.f.map(([x,y])=>({x,y,p:D.kneel?.9:0}));lean=D.lean;bob=D.bob;aL=D.aL;bL=D.bL;aR=D.aR;bR=D.bR;abL=abR=D.ab;hp=D.hp;fall=D.fall;flat=D.flat;kneel=D.kneel}
  if(wk==='spear'&&(g||an==='idle')){aR=.3+(g?-aL*.3:.02*br);bR=1.15}
  /* a torch is held out in front, steady, lighting the way: it doesn't swing with the stride (the left arm still does) */
- if(wk==='torch'&&(g||an==='idle')){aR=g?.78:.62+.02*br;bR=g?.72:.82;abR=.14}
+ if((wk==='torch'||wk==='ttorch')&&(g||an==='idle')){aR=g?.78:.62+.02*br;bR=g?.72:.82;abR=.14}
  const y0=bob,hip=10.5+y0,up=p=>{const c=Math.cos(lean),s=Math.sin(lean),dx=p[0],dy=p[1]-hip;return[dx*c+dy*s,hip-dx*s+dy*c,p[2]+hz*.6]},LR=Rz(-lean);
  for(const s of[-1,1]){const i=s<0?0:1,F=feet[i],H=[Math.sin(ptw)*1.75*s,10.4+y0,1.75*s*Math.cos(ptw)+hz],hl=F.p<0&&F.y===0?-F.p*1.9:0,
   kn=kneel||F.kn,A=kn?[F.x,F.y+1.2,fz*s*1.1]:[F.x,F.y+1.7+hl,fz*s],K=ik2(H,A,5.2,5,1),pid=s<0?5:6,BR=Rz(kn?1.3:F.p);
@@ -1039,6 +1039,8 @@ function tool(wk,hd,ang,thr){if(wk==='fist')return;const dir=[Math.sin(ang),-Mat
  /* stone sickle: a short grip and a curved flint blade */
  if(wk==='sickle'){const perp=[-dir[1],dir[0],0];seg(sub(hd,scl(dir,1.4)),add(hd,scl(dir,1.4)),.5,'wood',9);
   chain([add(hd,scl(dir,1.6)),add(add(hd,scl(dir,3.6)),scl(perp,1.2)),add(add(hd,scl(dir,4.6)),scl(perp,3.2)),add(add(hd,scl(dir,3.8)),scl(perp,4.8))],[.45,.5,.42,.2],'flint',9);return}
+ /* tar torch: the same stake, its head a fat black glob of tar and a bigger flame */
+ if(wk==='ttorch'){const sd=nrm([.25,1,0]);seg(sub(hd,scl(sd,2.2)),add(hd,scl(sd,6.4)),.55,'wood',9);E(add(hd,scl(sd,7.1)),[1.45,1.75,1.45],ID,'tar',9);E(add(hd,scl(sd,9.7)),[1.3,2.4,1.3],ID,'flame',9,null,1);return}
  if(wk==='torch'){const sd=nrm([.25,1,0]);seg(sub(hd,scl(sd,2.2)),add(hd,scl(sd,6.4)),.55,'wood',9);E(add(hd,scl(sd,7.2)),[1.05,1.35,1.05],ID,'fiber',9);E(add(hd,scl(sd,9.2)),[1,1.9,1],ID,'flame',9,null,1);return}
  if(wk==='bow'){const up=nrm([.12,1,0]),fw=[1,0,0],P0=sub(hd,scl(up,7)),P1=add(hd,scl(up,7));
   chain([P0,add(sub(hd,scl(up,3.8)),scl(fw,1.6)),add(hd,scl(fw,2.3)),add(add(hd,scl(up,3.8)),scl(fw,1.6)),P1],[.3,.45,.55,.45,.3],'wood',9);seg(sub(P0,scl(fw,.2)),sub(P1,scl(fw,.2)),.12,'cord',9);return}

@@ -264,7 +264,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
    else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
  else if(d.tame)[mx,my,sp,tg]=tameMove(d,dt,pl,dist,dx,dy);
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
- else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=s.wsp*1.7;d.st='wander'}
+ else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=d.burn>0?s.spd*.9:s.wsp*1.7;/* (on fire: it runs) */d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
  else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;
@@ -751,9 +751,9 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if((c.meat<.5&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if((c.meat<SCRAP&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.skinned=1}
-  if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
+  if(!c.bones&&(c.meat<SCRAP||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
   if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
  if(carcs.some(c=>c.fade>(c.aq?4.2:1.2)))carcs=carcs.filter(c=>!(c.fade>(c.aq?4.2:1.2)))}/* sea bones take 4 s to sink (carcM) */

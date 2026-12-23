@@ -1,7 +1,10 @@
 ------ 2D pixel sprites ---------- */
 function px2(w,h,fn){const c=mkC(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),D=new Uint32Array(im.data.buffer);fn(D,w,h);g.putImageData(im,0,0);return c}
+/* a flame, licking upward. Its base is round and ragged: the lowest FLB of it narrows and cools to red underneath, so it
+   never ends in a flat edge where nothing hides it (a torch, a creature on fire) */
+const FLB=.34;
 function flameFrames(sc){const out=[],W=Math.max(7,Math.round(15*sc))|1,H=Math.round(22*sc),cx=(W-1)/2;for(let f=0;f<8;f++)out.push(px2(W,H,D=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){
- const yy=(H-1-y)/(H-1),wd=W*.42*(1-yy*.8)+.6,sw=Math.sin(yy*4+f*.785)*yy*1.6*sc,dx=Math.abs(x-cx-sw)/wd,v=1.05-dx-yy*.78+(vn(x*.55/sc+f*5.1,y*.38/sc+f*1.25)-.5)*1.05;
+ const yy=(H-1-y)/(H-1),lo=Math.max(0,(FLB-yy)/FLB),wd=W*.42*(1-yy*.8)*Math.sqrt(1-lo*lo*.86)+.6,sw=Math.sin(yy*4+f*.785)*yy*1.6*sc,dx=Math.abs(x-cx-sw)/wd,v=1.05-dx-yy*.78-lo*lo*.98+(vn(x*.55/sc+f*5.1,y*.38/sc+f*1.25)-.5)*1.05;
  const c=v>.66?'#fff6c4':v>.47?'#ffd24a':v>.28?'#ff8f2a':v>.1?'#de4a1e':(v>.02&&yy<.45)?'#7a1e14':null;if(c)D[y*W+x]=C32(c)}}));return out}
 function glowSpr(rx){const ry=rx>>1,w=rx*2+1,h=ry*2+1;return px2(w,h,D=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const d=Math.hypot((x-rx)/(rx+.5),(y-ry)/(ry+.5));if(d>=1)continue;
  const v=Math.floor((1-d)*3.2+B4x[(x&3)+((y&3)<<2)]);if(v>0)D[y*w+x]=C32('#ffb050',[0,.14,.24,.34][Math.min(3,v)])}})}

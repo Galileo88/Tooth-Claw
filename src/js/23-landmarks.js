@@ -579,7 +579,7 @@ function lmTick(dt){if(state!=='play'||!P||!LMS.length)return;edgeTick(dt);story
   if(now>t){LURE.set(p,now+(p.t==='tar'?110+R()*140:240+R()*240));poolLure(p)}}
  for(const p of ROOKS)rookTick(p);
  /* (an apex that only wandered off and despawned is not dead: apexDied marks a real kill) */}
-function lmFound(L){if(lmGot(L.id))return;(P.lmF||(P.lmF=[])).push(L.id);fogReveal(L.x,L.y,12);logEv('found '+L.nm);
+function lmFound(L){if(lmGot(L.id))return;(P.lmF||(P.lmF=[])).push(L.id);fogReveal(L.x,L.y,12);logEv('found '+L.nm);discover();/* (a tar pit unlocks its recipes) */
  const c=$('lmCard');c.querySelector('.k').textContent=LMT[L.t].what+' on '+ISLN[L.isl];c.querySelector('h3').textContent=L.nm;c.classList.add('on');lmCT=4.5;
  nSnd('open_close_map',.45);if(typeof featCheck==='function')featCheck()}
 

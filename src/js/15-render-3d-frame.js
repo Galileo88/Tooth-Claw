@@ -247,6 +247,14 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
  MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
+/* a flame sprite at a world point, drawn in front of whatever it's on (near: world units toward the camera) */
+function flameAt(W,tier,ph,near=0){const fl=SPR.flame[tier][Math.floor(now*12+ph*7)%8],b=R3.b;BBB.push(W[0]+b[0]*near,W[1]+b[1]*near,W[2]+b[2]*near,...bbRect(fl))}
+/* a creature set alight by a fire arrow: flames along its back, more of them on a big one */
+function burnM(d,h){const n=d.r>.7?4:d.r>.4?3:2,c=Math.cos(d.ang),s=Math.sin(d.ang),top=h+(d.sp.fly?d.alt:(d.sp.hz||16)*(d.bsz||1)*.5);
+ for(let i=0;i<n;i++){const u=(i-(n-1)/2)/n*2*Math.min(1.1,d.r*1.1);flameAt(wpt(d.x+c*u,d.y+s*u,top+(i%2)*2),d.r>.7&&i%2?0:d.r>.4?1:2,i+(d.ph||0),(d.r+.3)*TU)}
+ if(R()<rdt*14)parts.push({x:d.x+(R()-.5)*d.r,y:d.y+(R()-.5)*d.r,z:(d.sp.fly?d.alt:(d.sp.hz||16)*.7),vx:0,vy:0,vz:12+R()*10,g:-5,l:.4+R()*.4,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
+/* what else gives light at night: burning creatures and fire arrows in flight (up: how far above the ground, r: reach) */
+function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});return L}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
  W=snapW(wpt(d.x+(fj?d.fl.x*fj:0),d.y+(fj?d.fl.y*fj:0),h+(d.sp.fly?d.alt+(d.qlift||0):0)-dep*(md.h?md.h/HU*.32:8)));let fa,fb=-1,t=0;
@@ -287,6 +295,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
   else if(fa>=FA.atk&&fa<FA.atk+4){fb=FA.dive+(fa-FA.atk)*2;t=d.nk}}/* striking with the neck still part-way out: the strike blends from the underwater pose, no jump (dg215) */const L0=traceAnimals()?[nI,nI2,nI3]:null;if(L0)d.dbgI0=oid+1;pushM(md,fa,fb,t,W,d.ang,(d.hurt>0?8:0)|(d.sp.aq?128:wet?wetFl(d.x,d.y):0)|apexF(d)|(d.fad>0&&d.sp.aq?Math.min(31,Math.round(d.fad*31))<<16:0)/* the ending's swimmers fading into the deep (dg300) */);if(L0)d.dbgI1=oid;SCL=1;MROT=null;LEGS=null;LEAN=null;
+ if(d.burn>0&&!d.dying)burnM(d,h);
  if(L0)dbgList(d,L0);
  if((d.sp.aq||wet&&!tarAt(d.x,d.y))&&!(d.dying>1.1)&&!(d.dep>.12))wakeSrc(d,d.sp.aq?d.k:'swim',d.ang);
  if(d.carry>0&&MD.compy&&!(d.carry<1&&Math.floor(d.carry*14)%2))pushM(MD.compy,FL.die+3,-1,0,snapW(wpt(d.x,d.y,h+d.alt-7)),d.ang+PI/2);
@@ -323,7 +332,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'raft':pushM(p.gc&&MD.gcanoe?MD.gcanoe:MD.raft,0,-1,0,W,p.ang||0,128);wakeSrc(p,'raft',p.ang||0);break;
  case'dlog':{if(p.taken)return;if(MD.dlog)pushM(MD.dlog,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8);break}
  case'arrow':{if(p.taken||!MD.arrowF)return;pushM(MD.arrowF,0,-1,0,[W[0],W[1]+.8,W[2]],p.ang||0);break}
- case'torch':{if(MD.torchP)pushM(MD.torchP,0,-1,0,W,0);if(p.fuel>0){const fl=SPR.flame[2][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+11,W[2],...r)}break}
+ case'torch':{if(MD.torchP)pushM(MD.torchP,p.tar?1:0,-1,0,W,0);if(p.fuel>0){const fl=SPR.flame[p.tar?1:2][Math.floor(now*12+p.ph)%8],r=bbRect(fl);BBB.push(W[0],W[1]+11,W[2],...r)}break}
  case'crat':{if(!MD.crat)return;scorch(p.x,p.y,1);pushM(MD.crat,0,-1,0,W,p.ang||0);break}
  case'mtr':{if(p.taken||!MD.mtr)return;pushM(MD.mtr,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),5);break}
  case'stick':case'stones':{if(p.taken)return;const st=MD[p.k];if(!st)return;pushM(st[p.v%3],0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),p.k==='stick'?6:4);break}
@@ -455,7 +464,7 @@ function render3D(dt){rdt=dt;
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
  for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
- if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang)}
+ if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang);if(a.b===3)flameAt(wpt(a.x+Math.cos(a.ang)*.3,a.y+Math.sin(a.ang)*.3,gz(a.x,a.y)+(a.z||AZ0)-2),2,a.d,4)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
  /* fish below the surface, whole: dark shapes through the water, no foam */
  if(MD.fish)for(const sc of schools)if(inV(sc.x,sc.y,40))for(const f of sc.f)pushM(MD.fish,(Math.floor(now*9+f.ph)%4+4)%4,-1,0,snapW(wpt(f.x,f.y,-CLIFF-2.6/HU)),f.a,128);
@@ -596,8 +605,9 @@ function render3D(dt){rdt=dt;
  if(state!=='title')drawWeather(rdt);
  const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
   /* co-op: the other players' torches light the night as yours does */
-  if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&p.tool==='torch'){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
-  for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
+  if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&isTorch(p.tool)){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
+  for(const o of burning()){const[X,Y]=prj(o.x,o.y,gz(o.x,o.y));L.push({x:X,y:Y-o.up,r:o.r+(Math.floor(now*11)%3)*3,w:1})}
+  for(const f of fires)if(f.fuel>0){const[X,Y]=prj(f.x,f.y,gz(f.x,f.y));L.push({x:X,y:Y-6,r:f.k==='torch'?(f.tar?74:58)+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
   /* meteors: the ground brightening under one as it comes down; the flash where it lands; a hot one glowing faintly */
   for(const f of FURNACES)if(f.smeltT>0){
    const a=f.ang||0,[x,y]=prjW([f.x*TU-7*Math.sin(a),gz(f.x,f.y)*HU+6,f.y*TU+7*Math.cos(a)]);
@@ -664,8 +674,9 @@ function render(dt){rdt=dt;
  for(const t of texts){const[X,Y]=scr(t),im=textSpr(t.txt,t.col);px.globalAlpha=Math.min(1,t.l/.35);px.drawImage(im,X-(im.width>>1),Math.round(Y-t.z))}px.globalAlpha=1;
  px.setTransform(1,0,0,1,0,0);
  const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
- const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=scr(P);if(heldTorchNear(P.x,P.y,1))L.push({x:X-bx,y:Y-by-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
-  for(const f of fires)if(f.fuel>0){const[X,Y]=scr(f);L.push({x:X-bx,y:Y-by-6,r:f.k==='torch'?58+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
+ const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=scr(P);if(heldTorchNear(P.x,P.y,1))L.push({x:X-bx,y:Y-by-14,r:(P.tool==='ttorch'?116:100)+(Math.floor(now*9)%3)*3,w:1})}
+  for(const o of burning()){const[X,Y]=scr(o);L.push({x:X-bx,y:Y-by-o.up,r:o.r+(Math.floor(now*11)%3)*3,w:1})}
+  for(const f of fires)if(f.fuel>0){const[X,Y]=scr(f);L.push({x:X-bx,y:Y-by-6,r:f.k==='torch'?(f.tar?74:58)+(Math.floor(now*9+f.ph)%3)*3:(92+(Math.floor(now*9+f.ph)%3)*3)*Math.min(1,.45+f.fuel/60),w:1})}
   for(const v of vents.slice(0,12))L.push({x:v.X-bx,y:v.Y-by-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1});
   lighting(dk,L,bx,by);
   if(dk>.4)for(const d of dinos){if(!d.sp.carn||d.dr!==frameNo||d.dying)continue;const ey=SPR[d.k].eyes[d.dd][d.df];px.fillStyle=`rgba(255,228,90,${Math.min(1,(dk-.4)*1.8)})`;for(const[a,b]of ey)px.fillRect(d.X-bx+a,d.Y-by+b,1,1)}}

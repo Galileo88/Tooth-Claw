@@ -452,7 +452,7 @@ function boneM(){chain([[-13,1.1,1.6],[-9,1.4,1],[-5,1.8,.4],[-1,2.2,0],[3,2.2,0
 /* an arrow (flying or lying): a shaft with a knapped stone point and grass fletching; a planted torch: a stake with its
    fibre-wrapped head (the flame is a sprite) */
 function arrowM(){seg([-6,0,0],[5,0,0],.32,'wood',1);chain([[5,0,0],[6.3,0,0],[7.6,0,0]],[.9,.55,.06],'stone',2);E([-5.2,0,0],[1.4,.95,.14],ID,'fiber',3);E([-5.2,0,0],[1.4,.14,.95],ID,'fiber',3)}
-function torchPM(){seg([0,0,0],[0,9.6,0],.7,'wood',1,barkPat);E([0,10.2,0],[1.25,1.5,1.25],ID,'fiber',2);ball([0,.25,0],1.1,'mud',3)}
+function torchPM(tar){seg([0,0,0],[0,9.6,0],.7,'wood',1,barkPat);if(tar){E([0,10.2,0],[1.65,1.9,1.65],ID,'tar',2);E([.9,8.5,.6],[.5,1.1,.5],ID,'tar',2)}else E([0,10.2,0],[1.25,1.5,1.25],ID,'fiber',2);ball([0,.25,0],1.1,'mud',3)}
 function meatM(raw){seg([-3.6,1,0],[3,1,0],.6,'bone',1);ball([3.5,1.3,.55],.95,'bone',1);ball([3.5,1.3,-.55],.95,'bone',1);E([-1.2,1.95,0],[3.1,2.25,2.25],ID,raw?'raw':'cook',2)}
 /* item icons */
 /* tanning rack: two posts and two cross poles lashed into a frame, leaning back a little; a hide laced into it
@@ -698,6 +698,8 @@ const ICONM={
  bow:()=>bowM(1.2),
  arrow:()=>{for(const[s2,pt]of[[1,1],[-1,2]]){const a=[-4.4*s2,-5,0],b=[3.4*s2,4,0],d=nrm(sub(b,a));seg(a,b,.48,'woodE',pt);
    chain([b,add(b,scl(d,1.4)),add(b,scl(d,2.8))],[1.1,.7,.08],'stone',3);const f=add(a,scl(d,.9));E(f,[.5,1.6,.16],Rz(Math.atan2(d[1],d[0])-PI/2+.5),'fiber',4);E(f,[.5,1.6,.16],Rz(Math.atan2(d[1],d[0])-PI/2-.5),'fiber',4)}},
+ ttorch:()=>{seg([-3,-5.6,0],[1.4,3.6,0],.6,'wood',1);E([1.7,4.1,0],[1.75,1.9,1.6],Rz(-.4),'tar',2);E([2.9,7.2,0],[1.65,2.7,1.5],Rz(-.35),'flame',3,null,1)},
+ farrow:()=>{ICONM.arrow();for(const s2 of[1,-1]){E([3.7*s2,4.4,.3],[1.2,1.2,1.1],ID,'tar',5);E([4.7*s2,6.3,.6],[1.35,2.1,1.2],Rz(-.35*s2),'flame',6,null,1)}},
  torch:()=>{seg([-3,-5.6,0],[1.4,3.6,0],.6,'wood',1);E([1.8,4.5,0],[1.15,1.4,1.15],Rz(-.4),'fiber',2);E([2.5,6.6,0],[1.25,2.1,1.25],Rz(-.35),'flame',3,null,1)},
  /* armour icons: a leather jerkin seen from the front, laced down the middle, with shoulder pads; the bone one adds
     bone slats across the chest and bone shoulder plates */
