@@ -23,6 +23,26 @@ require('./game-fixture.cjs')(`
  P.inv.ttorch=2;P.inv.torch=1;P.torchT=10;P.ttorchT=undefined;P.wake=0;P.slots=['hand','ttorch','farrow','torch',null,null,null,null];P.sel=1;updInv();assert.equal(P.tool,'ttorch');
  for(let i=0;i<20;i++)world(.05);assert.ok(Math.abs(P.ttorchT-449)<.2,'burns down on its own clock '+P.ttorchT);assert.equal(P.torchT,10);
  delProp(stake);pg.fill(null);/* nothing in the arrows' way */
+ // Planted and taken up again, a torch keeps the time it has left, in the hand and in the ground.
+ for(const id of ['torch','ttorch']){const T=torchT(id),F=TORCH_FUEL*(id==='ttorch'?3:1),tk=torchK(id),near1=(a,b,m)=>assert.ok(Math.abs(a-b)<.01,id+' '+m+' '+a+' '+b);
+  const held1=(n,left)=>{P.inv[id]=n;P[tk]=left*T;updInv()},stand=()=>fires.find(f=>f.k==='torch'),total=()=>P.inv[id]?(P.inv[id]-1)*T+P[tk]:0;
+  held1(1,.4);plantTorch(id);near1(stand().fuel,.4*F,'planted part burnt');assert.equal(P.inv[id],0);
+  stand().fuel/=2;gather(stand());assert.equal(P.inv[id],1);near1(P[tk],.2*T,'taken up');
+  // Over and over, none is gained.
+  for(let i=0;i<20;i++){plantTorch(id);gather(stand())}assert.equal(P.inv[id],1);near1(P[tk],.2*T,'twenty times');
+  // The rest of a stack stays whole; the part-burnt one comes back to it.
+  held1(3,.5);plantTorch(id);assert.equal(P.inv[id],2);near1(P[tk],T,'the next is a new one');gather(stand());assert.equal(P.inv[id],3);near1(P[tk],.5*T,'back in the stack');
+  // Two part-burnt ones: their time adds up.
+  held1(2,1);plantTorch(id);stand().fuel=.7*F;P[tk]=.6*T;gather(stand());assert.equal(P.inv[id],2);near1(total(),1.3*T,'1.3 torches');
+  held1(2,1);plantTorch(id);stand().fuel=.2*F;P[tk]=.3*T;const said=[],t0=toast;toast=m=>said.push(m);gather(stand());toast=t0;assert.equal(P.inv[id],1);near1(total(),.5*T,'half a torch');assert.equal(said.length,1);
+  // Burnt right out it's still just the stick.
+  held1(1,1);plantTorch(id);stand().fuel=0;const w0=P.inv.wood||0;gather(stand());assert.equal(P.inv.wood,w0+1);assert.equal(P.inv[id],0);
+  // Co-op: the host tells a friend how much was left, and both agree.
+  {const p=addProp({k:'torch',x:P.x+.5,y:P.y,v:0,ph:1,fuel:.25*F,sh:0,rg:0,_n:'h.t'+id,...(id==='ttorch'?{tar:1}:{})}),rp={...P,remote:1},gw={rp,pid:'gg',out:[],send(m){this.out.push(JSON.parse(JSON.stringify(m)))}};
+   held1(1,.5);NET.role='host';NET.conns=[gw];PL=[P,rp];netWReset();const s=netMe();netHostMsg(gw,{t:'claim',id:'c'+id,op:'kit',r:p._n,args:{},s});const a=gw.out.pop();NET.role=null;PL=[P];
+   assert.ok(!hasProp(p));assert.equal(a.items[id],0);near1(gw.rp.sv[tk],.75*T,'kept by the host');
+   NET.role='guest';NET.hc={send(){}};NET.claim={id:'c'+id,op:'kit',p,args:{}};netReceipt(a);NET.role=null;NET.claim=null;assert.equal(P.inv[id],1);near1(P[tk],.75*T,'and by the friend')}
+  P.inv[id]=0}
  // Creatures.
  const make=(k,x=P.x+3,y=P.y)=>{const d={k,dino:1,sp:SP[k],r:SP[k].r,hp:SP[k].hp,x,y,ang:0,st:'chase',hun:1,th:10,bck:9,wp:0,it:0,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,gt:0,guard:0,prov:0,calm:0,gu:0,side:1,g:1,wt:0,ph:0,dying:0,goal:null,tgt:null,ft:0,vx:0,vy:0,ne:0};dinos=[d];return d};
  // (well inland on level ground, so nothing runs into the sea or a cliff)
@@ -60,6 +80,6 @@ require('./game-fixture.cjs')(`
  NET.role='host';d=make('raptor');d.nid=7;d.hp=2;const w={out:[],rp:{...P,x:P.x+9,remote:1},send(m){this.out.push(m)}};
  withP(w.rp,()=>ignite(d,w));assert.equal(d.fx,w.rp.x);assert.ok(netDSnap(d).burn>0,'friends see the flames');
  for(let i=0;i<30&&!d.dying;i++)burnTick(d,.05);assert.ok(d.dying>0);assert.deepEqual(w.out.map(m=>m.t),['kill']);NET.role=null;
- console.log('PASS tar pit recipes, tar torch times and saving, fire arrows, burning, water, pets and co-op kills');
+ console.log('PASS tar pit recipes, torch times kept when planted and taken up, saving, fire arrows, burning, water, pets and co-op kills');
 }
 `);

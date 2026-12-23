@@ -320,9 +320,17 @@ function useFlask(){const w=freshNear();
 const TORCH_T=150,TORCH_FUEL=240,TAR_LAST=3;/* a tar torch lasts this many times as long */
 /* seconds a held torch of this kind burns, and where the one in your hand keeps its time */
 const torchT=id=>TORCH_T*(id==='ttorch'?TAR_LAST:1),torchK=id=>id==='ttorch'?'ttorchT':'torchT';
+/* the share of its time a torch has left goes with it, into the ground and back out: planted (torchLeft: the one in hand)
+   and taken up (standLeft). Torches stack and only one of a stack can be part burnt, so a part-burnt one taken up is
+   added to what you carry: its time goes on the one you've started, and past a whole torch that's one more. Returns
+   how many more that makes (0 or 1); q is the player, or a co-op guest's record on the host */
+const torchLeft=(q,id)=>Math.max(0,Math.min(1,(q[torchK(id)]??torchT(id))/torchT(id))),
+ standLeft=p=>Math.max(0,Math.min(1,p.fuel/(TORCH_FUEL*(p.tar?TAR_LAST:1))));
+function takeTorch(q,id,left){const n=q.inv[id]||0,all=(n>0?n-1+torchLeft(q,id):0)+left,m=Math.max(1,Math.ceil(all-1e-6));q[torchK(id)]=Math.min(1,all-m+1)*torchT(id);return m-n}
+const TORCH_ADDED='Its fire went into the torch you had';
 function plantTorch(id='torch'){if(!(P.inv[id]>0))return;const x=P.x+Math.cos(P.ang)*.6,y=P.y+Math.sin(P.ang)*.6;
  if(!canStand(x,y,.15)||props.some(p=>solidR(p)&&Math.hypot(p.x-x,p.y-y)<solidR(p)+.2)){toast('No room to plant it here');P.cd=.3;return}
- const tar=id==='ttorch';addProp({k:'torch',x,y,v:0,ph:R()*7,fuel:TORCH_FUEL*(tar?TAR_LAST:1),sh:0,rg:0,...(tar?{tar:1}:{})});P.inv[id]--;P[torchK(id)]=torchT(id);nSnd('plant_torch',.55);puff(x,y,'dust');P.cd=.4;NAV.t=0;updInv()}
+ const tar=id==='ttorch';addProp({k:'torch',x,y,v:0,ph:R()*7,fuel:TORCH_FUEL*(tar?TAR_LAST:1)*torchLeft(P,id),sh:0,rg:0,...(tar?{tar:1}:{})});P.inv[id]--;P[torchK(id)]=torchT(id);nSnd('plant_torch',.55);puff(x,y,'dust');P.cd=.4;NAV.t=0;updInv()}
 const heldTorchNear=(x,y,r)=>P&&P.alive&&isTorch(P.tool)&&P.inv[P.tool]>0&&Math.hypot(P.x-x,P.y-y)<r?{x:P.x,y:P.y,fuel:1}:null;
 /* the swoosh follows the swing itself: slash only arms it, and
    while the swing plays, swingTrail works out where the tool's head is in the swing pose (the same arm sums the player
@@ -393,7 +401,7 @@ function gather(p,chop,tool=P.tool){if(p.k==='bush'&&!hasProp(p))return;if(p.k==
  else if(p.k==='palm'){if(p.co>0&&!chop){p.co--;give('coco',1);jrSee('p:palm')}else{p.hp--;give('log',m);if(p.hp<=0){jrSee('p:palm');give('wood',1);p.rg=0;if(p.co>0){give('coco',p.co);p.co=0}fell(p)}}leaves(p.x,p.y,3)}
  else if(p.k==='rock'&&p.rs==='rockI')mineIron(p);
  else if(p.k==='rock'){const n=Math.min(p.amt,m);p.amt-=n;give('stone',n);jrSee('m:rock');burst(p.x,p.y,'#c4c8cc',7,6);if(p.amt<=0){p.rg=150;puff(p.x,p.y,'dust')}}
- else if(p.k==='torch'){delProp(p);give(torchPickup(p),1)}
+ else if(p.k==='torch'){const id=torchPickup(p),n=isTorch(id)?takeTorch(P,id,standLeft(p)):1;delProp(p);if(n)give(id,n);else{toast(TORCH_ADDED);updInv()}}
  else if(p.k==='bush'){
   const cut=tool==='sickle',berries=cut?p.be:Math.min(2,p.be),fiber=cut?(p.fib??3):berries?0:1;
   const cleared=p.be===berries&&(p.fib??3)===fiber;

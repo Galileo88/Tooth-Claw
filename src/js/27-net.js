@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=8;
+const NET_PROTOCOL=9;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -498,11 +498,12 @@ function netSpend(w,m){
  if(['clearStation','collectDry','tan','untan','hang','unhang','dry','loadForge','unloadForge','ingot','leather'].includes(op)){
   const delta=stationSpend(p,op,a,s.inv);if(delta)netDirty(p);return delta}
  if(op==='kit'){
-  delete m.station;delete m.fire;
+  delete m.station;delete m.fire;delete m.torch;
   if(!['furnace','torch','basket','dry','lean','rack','trap','seat','cairn','nbox','fwp','rain','bench','fire'].includes(p.k))return;
   if(p.k==='basket'&&getBox(p).some(Boolean))return;
   const items=kitContents(p);if(a.contents&&Object.keys(items).some(k=>items[k]>(a.contents[k]||0)))return;
   if(p.k==='fire')m.fire=fireRecord(p);
+  else if(p.k==='torch'&&p.fuel>0){const id=torchPickup(p);m.torch=standLeft(p);items[id]=takeTorch(s,id,m.torch)}
   else if(stationFields[p.k])m.station={id:'k'+p.k,record:stationRecord(p)};
   delProp(p);return items}
  if(p.k==='fire'){
@@ -542,7 +543,7 @@ function netHostClaim(w,m){
   netKeep(w,m.s)}
  // Reflect the station slots and the pack together, before the next world update.
  const snapshot=items&&['furnace','fire'].includes(w.station?.p.k)&&netRef(w.station.p)===m.r?netRec(w.station.p):undefined;
- w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,station:m.station,furnace:snapshot?.k==='furnace'?snapshot:undefined,hearth:snapshot?.k==='fire'?snapshot:undefined})}
+ w.lastClaim=m.id;w.send({t:'receipt',id:m.id,items:items||null,fire:m.fire,torch:m.torch,station:m.station,furnace:snapshot?.k==='furnace'?snapshot:undefined,hearth:snapshot?.k==='fire'?snapshot:undefined})}
 function netReceipt(m){
  const c=NET.claim;if(!c||c.id!==m.id)return;NET.claim=null;
  if(!m.items){if(c.op==='drop'){c.p._rm=1;c.p.got=2}else toast('Already taken or changed');return}
@@ -553,6 +554,7 @@ function netReceipt(m){
  if(op==='kit'){if(m.items.leather)DID().leather=1;if(P.sit===p)P.sit=null;if(hasProp(p))netWApply({g:[netRef(p)]})}
  if(m.station&&op==='kit')(P[packedKey[m.station.id]]??=[]).push(m.station.record);
  if(m.fire)(P.packedFires??=[]).push(m.fire);
+ if(m.torch)for(const k in m.items)if(isTorch(k)&&!(m.items[k]=takeTorch(P,k,m.torch)))toast(TORCH_ADDED);/* (worked out again from what you hold now) */
  for(const [k,n] of Object.entries(m.items))if(n){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
  if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
