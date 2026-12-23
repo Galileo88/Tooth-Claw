@@ -35,6 +35,10 @@ require('./game-fixture.cjs')(`
   // Two part-burnt ones: their time adds up.
   held1(2,1);plantTorch(id);stand().fuel=.7*F;P[tk]=.6*T;gather(stand());assert.equal(P.inv[id],2);near1(total(),1.3*T,'1.3 torches');
   held1(2,1);plantTorch(id);stand().fuel=.2*F;P[tk]=.3*T;const said=[],t0=toast;toast=m=>said.push(m);gather(stand());toast=t0;assert.equal(P.inv[id],1);near1(total(),.5*T,'half a torch');assert.equal(said.length,1);
+  // The bar under it: none on a new one, then the time left, redrawn as it burns.
+  held1(2,1);P.slots=['hand',id,null,null,null,null,null,null];P.bag.fill(null);P.sel=1;P.wake=0;updInv();assert.equal(P.tool,id);assert.equal(durBar(id),'');
+  world(.05);assert.match(durBar(id),/width:99%/);P[tk]=.5*T+.02;updInv();const bar=hudC.hb;world(.05);assert.notEqual(hudC.hb,bar,'redrawn');assert.match(durBar(id),/width:50%;background:#ffd25e/);
+  P[tk]=.004*T;assert.match(durBar(id),/width:1%;background:#ff5a46/);P.inv[id]=0;assert.equal(durBar(id),'');P.sel=0;updInv();
   // Burnt right out it's still just the stick.
   held1(1,1);plantTorch(id);stand().fuel=0;const w0=P.inv.wood||0;gather(stand());assert.equal(P.inv.wood,w0+1);assert.equal(P.inv[id],0);
   // Co-op: the host tells a friend how much was left, and both agree.

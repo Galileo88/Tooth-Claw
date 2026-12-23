@@ -6864,6 +6864,8 @@ const torchT=id=>TORCH_T*(id==='ttorch'?TAR_LAST:1),torchK=id=>id==='ttorch'?'tt
    how many more that makes (0 or 1); q is the player, or a co-op guest's record on the host */
 const torchLeft=(q,id)=>Math.max(0,Math.min(1,(q[torchK(id)]??torchT(id))/torchT(id))),
  standLeft=p=>Math.max(0,Math.min(1,p.fuel/(TORCH_FUEL*(p.tar?TAR_LAST:1))));
+/* in whole percents, as its bar shows it (rounded up, so only a new one is 100 and one still burning is never 0) */
+const torchPct=id=>{const f=torchLeft(P,id);return f>=1?100:Math.min(99,Math.max(1,Math.ceil(f*100)))};
 function takeTorch(q,id,left){const n=q.inv[id]||0,all=(n>0?n-1+torchLeft(q,id):0)+left,m=Math.max(1,Math.ceil(all-1e-6));q[torchK(id)]=Math.min(1,all-m+1)*torchT(id);return m-n}
 const TORCH_ADDED='Its fire went into the torch you had';
 function plantTorch(id='torch'){if(!(P.inv[id]>0))return;const x=P.x+Math.cos(P.ang)*.6,y=P.y+Math.sin(P.ang)*.6;
@@ -7513,7 +7515,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  else for(const d of dinos)if(!d.dead){if(d.cine){cineStep(d,dt);continue}/* the ending's passers-by (31) */if(d.burn>0)burnTick(d,dt);if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
  if(!netMirr()){separate();nestTick(dt)}
  if(!netMirr())carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
- if(P.alive&&isTorch(P.tool)&&P.inv[P.tool]>0){const id=P.tool,tk=torchK(id);P[tk]=(P[tk]??torchT(id))-dt;if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
+ if(P.alive&&isTorch(P.tool)&&P.inv[P.tool]>0){const id=P.tool,tk=torchK(id),was=torchPct(id);P[tk]=(P[tk]??torchT(id))-dt;if(torchPct(id)!==was)updInv();/* (its bar) */if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(P[tk]<=0){P.inv[id]--;P[tk]=torchT(id);toast(P.inv[id]>0?'Your torch burnt out: lit another':'Your torch burnt out');hudC.hb=null;updInv()}}
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
   if(P.alive&&state!=='title'&&!a.sp.aq){const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy),m=a.r+P.r;if(d<m&&d>1e-3)move(P,dx/d*(m-d),dy/d*(m-d))}}
@@ -9360,13 +9362,14 @@ function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.
 let tTimer=0;function toast(msg,duration=3200){const t=$('toast');t.classList.toggle('bagFull',msg==='Bag full');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),duration)}
 const hsIcon=id=>{if(!id||!ICO[id])return'';const I=ICO[id],m=Math.max(I.w,I.h),w=m>38?Math.floor(I.w*38/m):I.w*Math.max(1,Math.min(3,Math.floor(38/m)));return`<img src="${I.u}" style="width:${w}px" alt="">`};
 const durBar=id=>{if(id==='flask'&&P.flask){const f=Math.min(1,(P.flaskW||0)/FCAP());/* the drinks left in all your waterskins (dg305) */return`<span class="db"><i style="width:${f>0?Math.max(4,Math.round(f*100)):0}%;background:#5ab8ff"></i></span>`}
- if(!id||!DUR[id]||!(P[id]||owns(id)))return'';const f=durOf(id)/DUR[id];if(f>=1)return'';return`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.25?'#ffd25e':f>.1?'#ff9134':'#ff5a46'}"></i></span>`};
+ /* a torch: the time left in the one you've started, like a tool's wear */
+ const tq=isTorch(id);if(tq?!(P.inv[id]>0):!id||!DUR[id]||!(P[id]||owns(id)))return'';const f=tq?torchPct(id)/100:durOf(id)/DUR[id];if(f>=1)return'';return`<span class="db"><i style="width:${Math.max(1,Math.round(f*100))}%;background:${f>.5?'#6fe08e':f>.25?'#ffd25e':f>.1?'#ff9134':'#ff5a46'}"></i></span>`};
 const icImg=k=>`<span class="ico"><img src="${ICO[k].u}" style="width:${ICO[k].w*2}px" alt=""></span>`;
 function updInv(){if(!P)return;const I=P.inv;hbSync();discover();
  if(ivPick?.carry&&ivGet(ivPick.w,ivPick.v)!==(ivPick.food==='water'?'flask':ivPick.food))ivPick=null;
  // Only the material being picked gets a highlight while managing inventory.
  const equipped=state==='craft'||state==='bag'?-1:P.sel;
- const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+equipped+'|'+hp;
+ const hb=$('hotbar'),hp=typeof ivPick!=='undefined'&&ivPick&&ivPick.w==='hb'?ivPick.v:-1,sig=P.slots.map((id,i)=>id?id+':'+(DUR[id]?durOf(id):isTorch(id)?torchPct(id):id==='flask'?'w'+(P.flaskW|0):'')+':'+slotLbl('hb',i,id):'').join(',')+'|'+equipped+'|'+hp;
  if(hudC.hb!==sig){hudC.hb=sig;hb.innerHTML='<span class="hbx">LB</span>'+P.slots.map((id,i)=>`<button class="hs${i===equipped?' on':''}${id?'':' e'}${i===hp?' pk':''}" data-iv="hb" data-i="${i}" title="${hbName(id)}" aria-label="Slot ${i+1}: ${hbName(id)}${id&&!solo(id)?' '+slotN('hb',i):''}"><span class="k">${i+1}</span>${hsIcon(id)}${slotLbl('hb',i,id)?`<span class="n">${slotLbl('hb',i,id)}</span>`:''}${durBar(id)}</button>`).join('')+'<span class="hbx">RB</span>'}
  $('inv').innerHTML=['wood','log','stone','hide'].filter(k=>k!=='hide'||I.hide).map(k=>`<span class="chip${I[k]?'':' z'}" title="${NAMES[k]}">${icImg(k)}${I[k]}</span>`).join('')+(P.raft?`<span class="chip" title="Raft">${icImg('raft')}</span>`:'');
  if(state==='craft')renderCraft();return;

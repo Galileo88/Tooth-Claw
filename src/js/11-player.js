@@ -326,6 +326,8 @@ const torchT=id=>TORCH_T*(id==='ttorch'?TAR_LAST:1),torchK=id=>id==='ttorch'?'tt
    how many more that makes (0 or 1); q is the player, or a co-op guest's record on the host */
 const torchLeft=(q,id)=>Math.max(0,Math.min(1,(q[torchK(id)]??torchT(id))/torchT(id))),
  standLeft=p=>Math.max(0,Math.min(1,p.fuel/(TORCH_FUEL*(p.tar?TAR_LAST:1))));
+/* in whole percents, as its bar shows it (rounded up, so only a new one is 100 and one still burning is never 0) */
+const torchPct=id=>{const f=torchLeft(P,id);return f>=1?100:Math.min(99,Math.max(1,Math.ceil(f*100)))};
 function takeTorch(q,id,left){const n=q.inv[id]||0,all=(n>0?n-1+torchLeft(q,id):0)+left,m=Math.max(1,Math.ceil(all-1e-6));q[torchK(id)]=Math.min(1,all-m+1)*torchT(id);return m-n}
 const TORCH_ADDED='Its fire went into the torch you had';
 function plantTorch(id='torch'){if(!(P.inv[id]>0))return;const x=P.x+Math.cos(P.ang)*.6,y=P.y+Math.sin(P.ang)*.6;
