@@ -27,7 +27,8 @@ const BOOT=(()=>{const el=$('boot'),press=$('bootPress'),vid=$('logoVid'),load=$
  const modelBar=()=>WORLD+(SPAWN-WORLD)*Math.min(1,lateI/LATE.length);
  /* one wait can hand over to the next with no gap: it stays one wait, with the same tip, and the bar carries on */
  const carriesOn=()=>performance.now()-B.downAt<1000;
- const setPhase=ph=>{B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();if(!carriesOn())tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
+ const setPhase=ph=>{/* splash to loading: the splash fades to black round its logo (css .xf) */const xf=ph==='load'&&B.phase==='press';el.classList.toggle('xf',xf);if(xf)setTimeout(()=>el.classList.remove('xf'),900);
+  B.phase=ph;el.dataset.phase=ph;if(ph==='load'){B.shownAt=performance.now();if(!carriesOn())tip.textContent=TIPS[Math.floor(Math.random()*TIPS.length)]}};
  B.progress=p=>{B.prog=Math.max(B.prog,Math.min(1,p));bar.style.width=(B.prog*100).toFixed(1)+'%'};
  /* everything the first minutes of play need: the world and its models (baked one at a time after it) */
  const allBuilt=()=>ready&&lateI>=LATE.length;

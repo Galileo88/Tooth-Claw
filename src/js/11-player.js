@@ -698,7 +698,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* food doesn't cook by itself at a fire: cooking is a fire recipe in the craft menu */P.cf=null;P.cook=0;
  /* things left lying (meat off a kill you didn't take, ...) rot away after ten minutes when you're not about, and there are
     never more than DROP_MAX: they were kept for ever, a list every frame walks, growing the longer you played */
- for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){if(room(o.k||'raw')<1||netClaim('drop',o))continue;o.got=1;give(o.k||'raw',1);pickSnd();continue}
+ for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){if(room(o.k||'raw')<1||netClaim('drop',o))continue;o.got=1;give(o.k||'raw',1);pickSnd(o.k==='miron'||o.k==='stone'?'stone':undefined);if(o.k==='miron'&&!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}continue}
   o.age=(o.age||0)+dt;if(o.age>600&&q>15)o.got=2}
  if(drops.length>DROP_MAX){let n=drops.length-DROP_MAX;for(const o of drops){if(n<=0)break;if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)>15){o.got=2;n--}}}
  /* what interact would do here; the on-screen reminder only shows after a short pause */

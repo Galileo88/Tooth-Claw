@@ -254,6 +254,10 @@ function burnM(d,h){const n=d.r>.7?4:d.r>.4?3:2,c=Math.cos(d.ang),s=Math.sin(d.a
  for(let i=0;i<n;i++){const u=(i-(n-1)/2)/n*2*Math.min(1.1,d.r*1.1);flameAt(wpt(d.x+c*u,d.y+s*u,top+(i%2)*2),d.r>.7&&i%2?0:d.r>.4?1:2,i+(d.ph||0),(d.r+.3)*TU)}
  if(R()<rdt*14)parts.push({x:d.x+(R()-.5)*d.r,y:d.y+(R()-.5)*d.r,z:(d.sp.fly?d.alt:(d.sp.hz||16)*.7),vx:0,vy:0,vz:12+R()*10,g:-5,l:.4+R()*.4,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
 /* what else gives light at night: burning creatures and fire arrows in flight (up: how far above the ground, r: reach) */
+/* the ! over a tame compy that has seen a hunter (09 tameWatch): it pops up, then holds. If the compy is off the screen it
+   waits at the edge on that side, so you know with the sound off too. Drawn over the night. at: tile to screen pixels */
+function warnMarks(at){if(state==='title')return;for(const d of dinos){if(!(d.wrn>0)||!d.tame||!live(d))continue;const[X0,Y0]=at(d),im=textSpr('!','#ffd24a'),e=WARN_T-d.wrn,s=e<.08?1:e<.18?3:2,w=im.width*s,h=im.height*s,
+  off=X0<2||X0>pbW-2||Y0<4||Y0>pbH+8,X=off?Math.max(w+3,Math.min(pbW-w-3,X0)):X0,Y=off?Math.max(pbH*.24+h,Math.min(pbH*.72,Y0)):Math.max(h+2,Y0-(d.sp.hz||9)-7);px.globalAlpha=Math.min(1,d.wrn/.3);px.drawImage(im,Math.round(X-w/2),Math.round(Y-h),w,h)}px.globalAlpha=1}
 function burning(){const L=[];for(const a of arrows)if(a.b===3)L.push({x:a.x,y:a.y,up:12,r:34});for(const d of dinos)if(d.burn>0&&!d.dying&&(!d.sp.fly||d.alt<60))L.push({x:d.x,y:d.y,up:d.sp.fly?d.alt:(d.sp.hz||16)*.6,r:52+d.r*20});return L}
 function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp.aq&&!d.sp.fly&&!land(d.x,d.y),dep=wet?Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2):0,h=d.sp.aq?-CLIFF-(d.dep||0)*(SUBM[d.k]?SUBM[d.k].D:0)*(d.bsz||1):d.sp.fly?flyH(d,gz(d.x,d.y)):gz(d.x,d.y)-(d.sink||0),/* the hit flinch's jolt: the body is knocked back a touch (up to about a sixth of a tile for a small creature) */
  fj=d.fl&&d.fl.e<FLINCH_T?flinchAmt(d.fl.e)*d.fl.k*.16:0,
@@ -273,7 +277,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
   if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,d.run?F.run:0):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
-  else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
+  else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){/* (a tame compy digs nose down, dirt flying out behind) */if(d.tame&&md.fr.length>FL.eat){[fa,fb,t]=cyc(now*3,4,FL.eat);if(R()<rdt*26)parts.push({x:d.x+Math.cos(d.ang)*.12,y:d.y+Math.sin(d.ang)*.12,z:2,vx:-Math.cos(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vy:-Math.sin(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vz:16+R()*14,g:70,l:.45+R()*.25,col:DIRT(tile(Math.floor(d.x),Math.floor(d.y))),s:R()<.6?2:1,pt:1})}else[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
    wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: first eases from the pose it was in (walking or standing) into the start of the rear, then rears up through the wind-up, highest just before the feet come down */const p=1-d.wind/d.sp.wind;if(p<.25){fa=d.bLF??F.idle;fb=F.atk;t=sm(p/.25)}else{fa=F.atk;fb=F.atk+1;t=Math.min(1,(p-.25)/.6)}}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
   /* straight out of a bite into the run: ease from the end of the bite into the stride */
   else if(d.mv&&d.rec>0){[fa,fb,t]=cyc(d.wp*8,8,d.run?F.run:0);fb=F.atk+3;t=Math.min(1,d.rec/.2)}
@@ -290,7 +294,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
- SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
+ MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
@@ -473,7 +478,7 @@ function render3D(dt){rdt=dt;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
- for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)+1+Math.round(Math.max(0,Math.sin(now*4+o.b))*2)));pushM(o.k==='hide'?MD.furI:MD.meat,0,-1,0,W,o.b||0);shadow(o.x,o.y,gz(o.x,o.y),4)}
+ for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)+1+Math.round(Math.max(0,Math.sin(now*4+o.b))*2)));{const md=o.k==='hide'?MD.furI:MD.find?.[o.k]||MD.meat;SCL=MD.find?.[o.k]?.7:1;pushM(md,0,-1,0,W,o.b||0);SCL=1;/* the rare find glints */if(o.k==='miron'&&R()<rdt*5)parts.push({x:o.x+(R()-.5)*.3,y:o.y+(R()-.5)*.3,z:3+R()*3,vx:0,vy:0,vz:5,g:0,l:.4,col:R()<.5?'#ffffff':'#ffd9a0',s:1,pt:1})}shadow(o.x,o.y,gz(o.x,o.y),4)}
  const gh=ghostM();drawWakes();
  tallPush(dt);
  const vents=[];for(const d of nc.d){if(!inV(d.x,d.y,20)||grassCut(d))continue;const fr=d.fr;let im;
@@ -621,6 +626,7 @@ function render3D(dt){rdt=dt;
   if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
  if(state!=='title')drawBolt();
+ warnMarks(d=>prj(d.x,d.y,gz(d.x,d.y)));
  // Small pixel check above nearby stations with output to collect.
  for(const p of finished){
   const [u,v]=prj(p.x,p.y,gz(p.x,p.y)),x=Math.round(u)-4,y=Math.round(v)-(p.k==='fire'?20:29);
@@ -665,7 +671,7 @@ function render(dt){rdt=dt;
  for(const f of fires)if(f.fuel>0&&vis(f)){const[X,Y]=scr(f),g=SPR.glow;px.globalAlpha=.75+Math.sin(now*9+f.ph)*.15;px.drawImage(g,X-(g.width>>1),Y-(g.height>>1)-1);px.globalAlpha=1}
  for(const o of list){if(o.pt)continue;const[X,Y]=scr(o);if(o===P)shd(X,Y,P.alive?6:9);else if(o.dino)shd(X,Y,o.sp.fly?Math.max(2,6-o.alt/14):o.sp.sh*(o.dying?1.2:1));else if(o.drop)shd(X,Y,4);else if(WALL[o.k]){const w=wallShadow(((o.d||0)+rot*2)%8);px.drawImage(w,X-13,Y-8)}else if(!(o.k==='tree'&&o.hp<=0)&&o.k!=='raft')shd(X,Y,SHR[o.k]||6)}
  for(const o of sky){const[X,Y]=scr(o);shd(X,Y,Math.max(2,6-o.alt/14))}
- for(const o of list){if(o.pt){drawPart(o);continue}const[X,Y]=scr(o);if(o===P)drawPlayer(X,Y);else if(o.dino)o.sp.fly?drawPtero(o,X,Y):drawDino(o,X,Y);else if(o.drop)spr(o.k==='hide'?SPR.furI:SPR.meat,0,0,X,Y-1-Math.round(Math.max(0,Math.sin(now*4+o.b))*2));else drawProp(o,X,Y)}
+ for(const o of list){if(o.pt){drawPart(o);continue}const[X,Y]=scr(o);if(o===P)drawPlayer(X,Y);else if(o.dino)o.sp.fly?drawPtero(o,X,Y):drawDino(o,X,Y);else if(o.drop)spr(o.k==='hide'?SPR.furI:MD.find?.[o.k]||SPR.meat,0,0,X,Y-1-Math.round(Math.max(0,Math.sin(now*4+o.b))*2));else drawProp(o,X,Y)}
  if(state!=='title'&&P.alive&&covered(list)){const[X,Y]=scr(P);px.globalAlpha=.34;drawPlayer(X,Y);px.globalAlpha=1}
  drawGhost();
  sky.sort((a,b)=>dep(a)-dep(b));for(const o of sky){const[X,Y]=scr(o);drawPtero(o,X,Y)}
@@ -680,6 +686,7 @@ function render(dt){rdt=dt;
   for(const v of vents.slice(0,12))L.push({x:v.X-bx,y:v.Y-by-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1});
   lighting(dk,L,bx,by);
   if(dk>.4)for(const d of dinos){if(!d.sp.carn||d.dr!==frameNo||d.dying)continue;const ey=SPR[d.k].eyes[d.dd][d.df];px.fillStyle=`rgba(255,228,90,${Math.min(1,(dk-.4)*1.8)})`;for(const[a,b]of ey)px.fillRect(d.X-bx+a,d.Y-by+b,1,1)}}
+ warnMarks(d=>{const[X,Y]=scr(d);return[X-bx,Y-by]});
  c.imageSmoothingEnabled=false;c.drawImage(pb,-Math.round((vx-bx)*S),-Math.round((vy-by)*S),pbW*S,pbH*S);
  drawMini()}
 /* under cloud the world goes darker, greyer and a little cooler: done in the final GL passes (uWx), where the
