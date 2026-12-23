@@ -32,8 +32,10 @@ require('./game-fixture.cjs')(`
  c=fresh();h=make('raptor',S[0]+13,S[1]);run(.6);assert.equal(c.st,'stand');P.x-=8;run(.1);assert.notEqual(c.st,'stand');assert.ok(c.lastM[2]>0);
  // Up on a lookout or a vine: they ignore you, so it's quiet. At home it minds the camp instead, and calls if you're in earshot.
  c=fresh();make('raptor',S[0]+12,S[1]);P.perch={};assert.equal(run(2),0);P.perch=null;assert.equal(run(2),2);
- {c=fresh();const box=addProp({k:'nbox',x:S[0]+1,y:S[1],v:0,sh:0,rg:0});c.mode='stay';c.hx=box.x;c.hy=box.y;h=make('raptor',S[0]+13,S[1]);P.perch={};P.x=S[0]-20;assert.equal(run(2),2,'home guard');P.perch=null;
-  c=fresh();c.mode='stay';c.hx=box.x;c.hy=box.y;h=make('raptor',S[0]+13,S[1]);P.x=S[0]-WARN_HEAR-6;assert.equal(run(2),0,'too far to hear');P.x=S[0]-10;assert.equal(run(2),2,'told when you come back');delProp(box)}
+ {c=fresh();let way0;const box=addProp({k:'nbox',x:S[0]+1,y:S[1],v:0,sh:0,rg:0});c.mode='stay';c.hx=box.x;c.hy=box.y;h=make('raptor',S[0]+13,S[1]);P.perch={};P.x=S[0]-10;assert.equal(run(2),2,'home guard');P.perch=null;
+  c=fresh();c.mode='stay';c.hx=box.x;c.hy=box.y;h=make('raptor',S[0]+13,S[1]);P.x=S[0]-WARN_HOME-2;assert.equal(run(2),0,'you are not at camp');P.x=S[0]-10;assert.equal(run(2),2,'told when you come back');
+  // One left at home, nearer the hunter but no use to you, doesn't stop the one with you.
+  c=fresh();c.mode='stay';c.hx=box.x;c.hy=box.y;P.x=S[0]-WARN_HOME-4;h=make('raptor',S[0]-9,S[1]);const mine=addTame(P.x+1,P.y,{mode:'follow'});way0=comesFrom;comesFrom=()=>()=>true;assert.equal(run(2),2);assert.ok(calls.every(q=>q[0]===mine));comesFrom=way0;delProp(box)}
  // Over the water: it can't come for you. A wall doesn't count, it goes for those.
  {const far=comesFrom(S[0],S[1],WARN_R+1);assert.ok(far(S[0]+12,S[1]));let n=0;
   for(let j=20;j<N-20&&n<20;j+=3)for(let i=20;i<N-20&&n<20;i+=3){if(!walk(i,j))continue;for(let a=0;a<8;a++){const u=i+Math.cos(a*PI/4)*13,v=j+Math.sin(a*PI/4)*13;if(!walk(u,v)||comesFrom(i,j,WARN_R+1)(u,v))continue;n++;
