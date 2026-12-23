@@ -129,11 +129,13 @@ const digCalm=d=>state==='play'&&P.alive&&!P.swim&&!P.riding&&!P.climb&&!P.perch
 function digSpot(d){for(let t=0;t<14;t++){const a=R()*TAU,q=1.4+R()*2,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;
   if(!land(x,y)||!canStand(x,y,.3)||lvlGap(d,{x,y})||Math.hypot(x-P.x,y-P.y)<1.2||Math.hypot(x-P.x,y-P.y)>5||lmq(x,y)||!clearLine(d.x,d.y,x,y,d.r,false,d))continue;
   if(near(x,y).p.some(p=>Math.hypot(p.x-x,p.y-y)<(solidR(p)||.2)+.6||KIT['k'+p.k]||WALL[p.k]||p.k==='farm'))continue;return[x,y]}return null}
+/* how far a digging pet is tipped nose down (radians), rocking as it scratches: eases in and out */
+function digTilt(d,dt){if(!d.tame)return 0;const on=d.st==='dig'&&!d.vocOn;d.digA=Math.max(0,Math.min(1,(d.digA||0)+(on?dt*5:-dt*5)));return d.digA>.01?d.digA*(.42+Math.sin(now*17)*.09):0}
 /* one frame of it: null when there's no digging, else its move (as tameMove) */
 function tameDig(d,dt,dist){const G=d.dg;
- if(!G){if(d.mode!=='follow'||dist>6)return null;d.dgS=P.mv?0:(d.dgS||0)+dt;if(tames().some(t=>t.dg))return null;
+ if(!G){if(d.mode!=='follow'||dist>6)return null;d.digS=P.mv?0:(d.digS||0)+dt;/* (seconds you've stood still; dgA, dgS and dgT are dodge()'s) */if(tames().some(t=>t.dg))return null;
   /* the clock: once a frame, while you're out and about (a short stop counts, sitting at camp doesn't) */
-  if(DIGC.t<DIGC.n){if(DIGC.f!==now&&d.dgS<8&&digCalm(d)){DIGC.f=now;DIGC.t+=dt}return null}
+  if(DIGC.t<DIGC.n){if(DIGC.f!==now&&d.digS<8&&digCalm(d)){DIGC.f=now;DIGC.t+=dt}return null}
   if((d.dgW=(d.dgW||0)-dt)>0)return null;d.dgW=1;
   if(P.run&&P.mv||DIGC.x!=null&&Math.hypot(P.x-DIGC.x,P.y-DIGC.y)<DIG_FAR||!digCalm(d))return null;const s=digSpot(d);if(!s)return null;
   d.dg={st:'go',x:s[0],y:s[1],t:0};return null}

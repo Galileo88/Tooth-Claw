@@ -294,8 +294,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
- SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const dgT=d.tame&&d.st==='dig'&&!d.vocOn;d.dgA=Math.max(0,Math.min(1,(d.dgA||0)+(dgT?rdt*5:-rdt*5)));/* a pet digging tips nose down, rocking as it scratches */
- MROT=d.dgA>.01?Rz(-d.dgA*(.42+Math.sin(now*17)*.09)):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
+ MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}

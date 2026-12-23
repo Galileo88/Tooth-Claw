@@ -38,6 +38,13 @@ require('./game-fixture.cjs')(`
   for(const b of BARE)for(let i=0;i<300;i++)assert.ok(['bone','stone','egg','miron'].includes(digFind(b)));const g1=new Set();for(let i=0;i<500;i++)g1.add(digFind(1));assert.ok(g1.has('coco')&&!g1.has('berry'))}
  // Saved: the clock and what's lying there. Friends get it like anything on the ground.
  {c=fresh();DIGC.t=123.4;drops=[{drop:1,k:'miron',x:S[0],y:S[1],b:1}];const s=svMake();assert.equal(s.dig.t,123.4);digReset();digReset(s.dig);assert.equal(DIGC.t,123.4);digReset(undefined);assert.equal(DIGC.n,DIG_GAP);assert.equal(s.drops[0].k,'miron');assert.equal(netDropsNear(S[0],S[1])[0][1],'miron')}
+ // Steering round things is its own business: neither the still-timer nor the digging pose touches the detour (dgA, dgS, dgT).
+ {const nav=d=>[d.dgA,d.dgS,d.dgT].join();for(const mv of [true,false])for(const s of [1,-1]){c=fresh();c.dgA=2.4;c.dgS=s;c.dgT=.6;const n=nav(c);P.mv=mv;for(let i=0;i<20;i++){now+=.05;tameDig(c,.05,2);digTilt(c,.05)}assert.equal(nav(c),n,'tame '+mv+s)}
+  const w=make('raptor',S[0],S[1],{dgA:2.4,dgS:-1,dgT:.6}),n=nav(w);for(const st of ['wander','dig']){w.st=st;for(let i=0;i<20;i++)assert.equal(digTilt(w,.05),0)}assert.equal(nav(w),n,'wild');assert.ok(!('digA' in w));
+  c=fresh();c.st='dig';for(let i=0;i<20;i++)digTilt(c,.05);assert.ok(digTilt(c,.05)>.3);c.st='wander';for(let i=0;i<20;i++)digTilt(c,.05);assert.equal(digTilt(c,.05),0)}
+ // So with a wall ahead it keeps to one way round, frame after frame, while you walk and it's drawn.
+ {c=fresh();c.x=S[0]-3.8;c.y=S[1]+.2;for(let v=-1;v<=1;v++)addProp({k:'rock',amt:3,x:Math.floor(S[0])-3+.5,y:Math.floor(S[1])+v+.5,d:2,hp:200,v:0,sh:0,rg:0});DT1=.05;const L=[];
+  for(let i=0;i<10;i++){now+=.05;tameDig(c,.05,3.5);digTilt(c,.05);L.push(dodge(c,1,0))}assert.ok(L.every(Boolean),'keeps turning '+L.map(g=>g?1:0));const a=L.map(g=>Math.atan2(g[1],g[0]));assert.ok(a.every(v=>Math.abs(v-a[0])<.05&&Math.abs(v)>.2),'one way round '+a.map(v=>v.toFixed(2)));pg.fill(null)}
  vox=v0;console.log('PASS compy digging: timing, sharing, places, what stops it, finds, pickup and saving');
 }
 `);

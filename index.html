@@ -5315,11 +5315,13 @@ const digCalm=d=>state==='play'&&P.alive&&!P.swim&&!P.riding&&!P.climb&&!P.perch
 function digSpot(d){for(let t=0;t<14;t++){const a=R()*TAU,q=1.4+R()*2,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;
   if(!land(x,y)||!canStand(x,y,.3)||lvlGap(d,{x,y})||Math.hypot(x-P.x,y-P.y)<1.2||Math.hypot(x-P.x,y-P.y)>5||lmq(x,y)||!clearLine(d.x,d.y,x,y,d.r,false,d))continue;
   if(near(x,y).p.some(p=>Math.hypot(p.x-x,p.y-y)<(solidR(p)||.2)+.6||KIT['k'+p.k]||WALL[p.k]||p.k==='farm'))continue;return[x,y]}return null}
+/* how far a digging pet is tipped nose down (radians), rocking as it scratches: eases in and out */
+function digTilt(d,dt){if(!d.tame)return 0;const on=d.st==='dig'&&!d.vocOn;d.digA=Math.max(0,Math.min(1,(d.digA||0)+(on?dt*5:-dt*5)));return d.digA>.01?d.digA*(.42+Math.sin(now*17)*.09):0}
 /* one frame of it: null when there's no digging, else its move (as tameMove) */
 function tameDig(d,dt,dist){const G=d.dg;
- if(!G){if(d.mode!=='follow'||dist>6)return null;d.dgS=P.mv?0:(d.dgS||0)+dt;if(tames().some(t=>t.dg))return null;
+ if(!G){if(d.mode!=='follow'||dist>6)return null;d.digS=P.mv?0:(d.digS||0)+dt;/* (seconds you've stood still; dgA, dgS and dgT are dodge()'s) */if(tames().some(t=>t.dg))return null;
   /* the clock: once a frame, while you're out and about (a short stop counts, sitting at camp doesn't) */
-  if(DIGC.t<DIGC.n){if(DIGC.f!==now&&d.dgS<8&&digCalm(d)){DIGC.f=now;DIGC.t+=dt}return null}
+  if(DIGC.t<DIGC.n){if(DIGC.f!==now&&d.digS<8&&digCalm(d)){DIGC.f=now;DIGC.t+=dt}return null}
   if((d.dgW=(d.dgW||0)-dt)>0)return null;d.dgW=1;
   if(P.run&&P.mv||DIGC.x!=null&&Math.hypot(P.x-DIGC.x,P.y-DIGC.y)<DIG_FAR||!digCalm(d))return null;const s=digSpot(d);if(!s)return null;
   d.dg={st:'go',x:s[0],y:s[1],t:0};return null}
@@ -8752,8 +8754,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
- SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const dgT=d.tame&&d.st==='dig'&&!d.vocOn;d.dgA=Math.max(0,Math.min(1,(d.dgA||0)+(dgT?rdt*5:-rdt*5)));/* a pet digging tips nose down, rocking as it scratches */
- MROT=d.dgA>.01?Rz(-d.dgA*(.42+Math.sin(now*17)*.09)):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
+ MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
