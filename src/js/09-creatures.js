@@ -264,7 +264,7 @@ let DT1=0;function updDino(d,dt){if(d.pool){if(poolDino(d,dt))return}else if(d.s
    else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
  else if(d.tame)[mx,my,sp,tg]=tameMove(d,dt,pl,dist,dx,dy);
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
- else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=s.wsp*1.7;d.st='wander'}
+ else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=d.burn>0?s.spd*.9:s.wsp*1.7;/* (on fire: it runs) */d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
  else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;

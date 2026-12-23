@@ -92,7 +92,7 @@ function survivalTick(dt,biome,running){
   const source=nearFire(P.x,P.y,3.2),planted=source?.k==='torch';
   // A nearby torch must not mask a campfire later in the fire list.
   const fire=P.warmT>0||(planted?nearFire(P.x,P.y,3.2,true):source);
-  const torch=planted||(P.tool==='torch'&&P.inv.torch>0&&!P.swim);
+  const torch=planted||(isTorch(P.tool)&&P.inv[P.tool]>0&&!P.swim);
   const snow=biome>=9&&biome<=11;
   const coldRate=Math.max(0,100-outfitBonus('cold')-(torch?TORCH_PROTECTION:0))/100;
   if(!WSET.temp){

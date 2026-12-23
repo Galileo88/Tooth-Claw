@@ -252,6 +252,12 @@ function benchDetails(r,repair){
  else if(id==='torch'){
   stat('flame','Held',stationTime(TORCH_T));
   stat('flame','Planted',stationTime(TORCH_FUEL))}
+ else if(id==='ttorch'){
+  stat('flame','Held',stationTime(torchT(id)));
+  stat('flame','Planted',stationTime(TORCH_FUEL*TAR_LAST))}
+ else if(id==='farrow'){
+  stat('damage','Damage',ARROW_DMG);
+  stat('flame','Burning','+'+BURN_T*BURN_DMG)}
  else if(WHP[id]){
   stat('hp','HP',WHP[id]);
   if(id==='spike')stat('damage','Damage',SPIKE_DMG)}

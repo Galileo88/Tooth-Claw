@@ -14,8 +14,11 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','torch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
  TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
+/* what's in your hand when slot item id is selected: fire arrows are held with the bow that shoots them */
+const isTorch=id=>id==='torch'||id==='ttorch',
+ toolFor=id=>id&&TOOLS[id]||isTorch(id)?id:id==='farrow'&&(P.bbow||P.bow)?(P.bbow?'bbow':'bow'):'fist';
 /* one-of-a-kind items show no count; the raft stays yours (and in its slot) while it is out on the water */
 /* things you wear: crafted into the inventory, then put on in a worn slot. WEAR says which slot each goes in */
 const WEAR={hcap:'head',hmoc:'feet',lmoc:'feet',skull:'head',ihelm:'head',larmor:'body',barmor:'body',iarmor:'body',fcoat:'back',pouch:'belt'},WSLOT=['head','body','back','feet','belt'],WSNAME={head:'Head',body:'Body',back:'Back',feet:'Feet',belt:'Belt'};
@@ -52,7 +55,7 @@ function hbSync(){wornSync();const B=P.bag,A=P.slots;for(const k in NAMES)if(!(P
   /* an empty slot that's selected fills like any other, in order: you then simply hold what you picked up */
   const free=L=>L.indexOf(null);
   while(have<need){let e=free(a),L=a;if(e<0){e=free(b);L=b}if(e<0)break;L[e]=id;have++;if(L===A&&e===P.sel)hbFlash(hbName(id))}}
- scSync();const id=held();if(P.grab<=0&&P.atk<=0)P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';if(placing&&KIT[id]!==placing.id)endPlace()}
+ scSync();const id=held();if(P.grab<=0&&P.atk<=0)P.tool=toolFor(id);if(placing&&KIT[id]!==placing.id)endPlace()}
 /* The stone frame changes height with the layout. Use its top edge
    and the slot index, since the selected class may still be updating. */
 function positionHotbarName(){
@@ -62,7 +65,7 @@ function positionHotbarName(){
  e.style.left=Math.max(pad,Math.min(innerWidth-pad,r.left+r.width/2))+'px';
  e.style.top=bar.getBoundingClientRect().top-5+'px'}
 let hbT=0;function hbFlash(t){const e=$('hbName');e.textContent=t;e.classList.add('on');positionHotbarName();clearTimeout(hbT);hbT=setTimeout(()=>e.classList.remove('on'),1300)}
-function selectIdx(i){if(!P||(state!=='play'&&state!=='bag'))return;i=(i%8+8)%8;const ch=P.sel!==i;P.sel=i;const id=held();P.tool=id&&TOOLS[id]?id:id==='torch'?'torch':'fist';
+function selectIdx(i){if(!P||(state!=='play'&&state!=='bag'))return;i=(i%8+8)%8;const ch=P.sel!==i;P.sel=i;const id=held();P.tool=toolFor(id);
  if(KIT[id]){if(!placing||placing.id!==KIT[id])startPlace(KIT[id])}else if(placing)endPlace();if(ch){if(id)hbFlash(hbName(id));else $('hbName').classList.remove('on');uiSnd('hotbar')}updInv()}
 const selStep=d=>selectIdx(P.sel+d),selectId=id=>{const i=P.slots.indexOf(id);if(i>=0)selectIdx(i)};
 function setTool(t){if(t==='fist'){return}P.tool=t;const i=P.slots.indexOf(t);if(i>=0&&P.sel!==i){P.sel=i;hbFlash(hbName(t))}updInv()}
@@ -105,9 +108,9 @@ function act(){const id=held()||'fist';
  if(id==='heal'){startEat('heal');return}
  if(KIT[id]){if(!placing)startPlace(KIT[id]);return}
  if(id==='map'){openMap();return}
- if(fam(id)==='bow'&&P[id]){shoot();return}
+ if(fam(id)==='bow'&&P[id]||id==='farrow'){shoot();return}
  if(id==='flask'){useFlask();return}
- if(id==='torch'){plantTorch();return}
+ if(isTorch(id)){plantTorch(id);return}
  if(id==='hoe'&&P.hoe){tillAhead();return}
  if(id==='shovel'&&P.shovel){shovelAhead();return}
  if(id==='gcanoe'){const t=gcTarget();if(t&&t.k==='gcl')gcUse(t);else if(!t&&!tabNear())gcUse({k:'gcl'})/* says where to launch it */;return}
@@ -133,7 +136,7 @@ function act(){const id=held()||'fist';
    bush), and the bar stops refilling for a second after each. With too little left you still swing, at half speed */
 let DISC_T=0;const SWING_STA=4;function swingSta(w){if(WSET.needs&&P.ex&&!staInf()&&P.sta<SWING_STA)hurtP(1,'exhaustion');if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
-const torchPickup=p=>p.fuel>0?'torch':'wood';
+const torchPickup=p=>p.fuel>0?p.tar?'ttorch':'torch':'wood';
 const LBL={tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
 const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe')&&(p.k!=='rock'||fam(held())==='pick');
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
@@ -258,12 +261,29 @@ const GRAB_T=.5;function grab(fn,face){P.grab=GRAB_T;P.grabFn=fn;P.grabDone=0;if
    ARROW_DMG, and sometimes survives to be picked up again: where it lands, or where the animal was */
 const BOW_POWER={bow:1,bbow:1.5};
 let arrows=[];const ARROW_SPD=13,ARROW_RNG=10,ARROW_DMG=6,ARROW_DMG_B=10,ARROW_DMG_I=14,ARROW_ALT=40,AZ0=11*cp;/* AZ0: an arrow's usual height, in the same units as a flyer's alt *//* bone arrows hit harder and break less often */
-function shoot(){const bn=P.inv.iarrow>0?2:P.inv.barrow>0?1:0;if(!bn&&!(P.inv.arrow>0)){toast('No arrows: craft some from sticks, stone and fiber');P.cd=.4;return}
+/* fire arrows (b 3): shot by holding them (a bow in hand uses the others, so none is wasted by accident). The hit is a
+   flint arrow's, then the creature burns: BURN_DMG a second for BURN_T seconds, and a hunter runs from whoever lit it
+   and loses interest for a while. Water puts it out. They burn up, so there's none to pick up again */
+const BURN_T=5,BURN_DMG=2,arrowDmg=a=>[ARROW_DMG,ARROW_DMG_B,ARROW_DMG_I,ARROW_DMG][a.b|0]*BOW_POWER[a.bb?'bbow':'bow'];
+const wetAt=d=>!d.sp.fly&&!land(d.x,d.y);
+/* by: the co-op friend's link when one of theirs did it (the host runs every creature) */
+function ignite(d,by){if(!live(d)||d.tame||d.sp.aq||wetAt(d))return;d.burn=BURN_T;d.burnK=0;d.burnBy=by||null;
+ if(d.sp.carn&&!d.sp.fly){d.scared=BURN_T;d.fx=P.x;d.fy=P.y;d.prov=d.guard=d.wind=0;d.bored=BURN_T+6;d.st='wander';if(d.goal)setG(d,null)}}
+function setAlight(d){if(d.mir){if(live(d)&&!d.tame&&!d.sp.aq&&NET.hc){d.burn=BURN_T;NET.hc.send({t:'ig',event:netId(),i:d.nid})}}else ignite(d)}
+function burnTick(d,dt){if(!live(d)||wetAt(d)){if(live(d))puff(d.x,d.y,'smoke',d.sp.hz*.5);d.burn=0;return}
+ d.burn-=dt;d.burnK+=dt;if(d.burnK<1)return;d.burnK-=1;
+ if(d.hp>BURN_DMG){d.hp-=BURN_DMG;d.hurt=.08;ftext(d.x,d.y,'-'+BURN_DMG,'#ffb04a',(d.sp.fly?d.alt+4:d.sp.hz)+6);return}
+ /* its last: the kill is whoever lit it's */
+ const w=d.burnBy,hit=()=>damageDino(d,BURN_DMG,P.x,P.y,true);d.burn=0;
+ if(!w){hit();return}const was=NET.noFeat;NET.noFeat=1;try{withP(w.rp,hit)}finally{NET.noFeat=was}
+ if(!w.gone)w.send({t:'kill',event:netId(),i:d.nid})}
+function shoot(){const hf=held()==='farrow';if(hf&&!P.bow&&!P.bbow){toast('Fire arrows need a bow');P.cd=.4;return}
+ const bn=hf?3:P.inv.iarrow>0?2:P.inv.barrow>0?1:0;if(!bn&&P.inv.farrow>0&&!(P.inv.arrow>0)){toast('Hold your fire arrows to shoot them');P.cd=.4;return}if(!bn&&!(P.inv.arrow>0)){toast('No arrows: craft some from sticks, stone and fiber');P.cd=.4;return}
  /* aim help: the creature nearest where you face (within about 35 degrees and the arrow's reach), aimed where it will
     be when the arrow gets there. A flyer counts if it will be low enough by then (one diving at you). Never your compys */
  let tg=null,bs=1e9,tx=0,ty=0,tz=AZ0;for(const d of dinos){if(!live(d)||d.tame)continue;const L=arrowLead(d);if(!L)continue;const dx=L[0]-P.x,dy=L[1]-P.y,q=Math.hypot(dx,dy);if(q>ARROW_RNG+.5)continue;
   const da=Math.abs(((Math.atan2(dy,dx)-P.ang)%TAU+TAU+PI)%TAU-PI),da0=Math.abs(((Math.atan2(d.y-P.y,d.x-P.x)-P.ang)%TAU+TAU+PI)%TAU-PI);if(Math.min(da,da0)>.6)continue;const sc=q+Math.min(da,da0)*6;if(sc<bs){bs=sc;tg=d;tx=L[0];ty=L[1];tz=L[2]}}
- if(tg){P.ang=Math.atan2(ty-P.y,tx-P.x);faceTo({x:tx,y:ty})}if(bn===2)P.inv.iarrow--;else if(bn)P.inv.barrow--;else P.inv.arrow--;const bw=fam(held())==='bow'?held():P.bbow?'bbow':'bow';P.tool=bw;P.atk=.3;P.cd=.75;swingSnd('bow');
+ if(tg){P.ang=Math.atan2(ty-P.y,tx-P.x);faceTo({x:tx,y:ty})}if(bn===3)P.inv.farrow--;else if(bn===2)P.inv.iarrow--;else if(bn)P.inv.barrow--;else P.inv.arrow--;const bw=fam(held())==='bow'?held():P.bbow?'bbow':'bow';P.tool=bw;P.atk=.3;P.cd=.75;swingSnd('bow');
  const a=P.ang;/* an arrow loosed at a flyer climbs toward the height it will be at (z), so a pterosaur diving in can be shot */
  arrows.push({x:P.x+Math.cos(a)*.35,y:P.y+Math.sin(a)*.35,vx:Math.cos(a)*ARROW_SPD,vy:Math.sin(a)*ARROW_SPD,ang:a,d:0,b:bn,bb:bw==='bbow'?1:0,z:AZ0,tz,td:tg?Math.max(1,Math.hypot(tx-P.x,ty-P.y)):1});wear(bw);updInv()}
 /* where to shoot at d so the arrow meets it: its speed this frame, solved twice for the arrow's flight time; null for a
@@ -274,11 +294,12 @@ function arrowLead(d){const vx=d.avx||0,vy=d.avy||0;let x=d.x,y=d.y,t=0;
 function dropArrow(x,y,ang,b){if(land(x,y)&&canStand(x,y,.1))addProp({k:'arrow',x,y,ang,v:0,b:b|0})}
 function arrowTick(dt){if(!arrows.length)return;for(const a of arrows){const st=Math.max(1,Math.ceil(dt*ARROW_SPD/.25));
  for(let k=0;k<st&&!a.done;k++){const e=dt/st;a.x+=a.vx*e;a.y+=a.vy*e;a.d+=ARROW_SPD*e;a.z=AZ0+((a.tz||AZ0)-AZ0)*Math.min(1,a.d/(a.td||1));
-  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12)||(d.sp.aq&&!atSurf(d)))continue;if(bodyGap(d,a.x,a.y)<.18){FTW='bow';damageDino(d,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*BOW_POWER[a.bb?'bbow':'bow'],P.x,P.y,1,null,a.bb?'bbow':'bow');FTW=null;/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
-  if(!a.done&&NET.role){const rv=netArrowRival(a);if(rv){netPvp(rv,(a.b===2?ARROW_DMG_I:a.b?ARROW_DMG_B:ARROW_DMG)*BOW_POWER[a.bb?'bbow':'bow']);nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1}}
+  for(const d of dinos){if(!live(d)||(d.sp.fly&&Math.abs((d.alt||0)-a.z)>12)||(d.sp.aq&&!atSurf(d)))continue;if(bodyGap(d,a.x,a.y)<.18){FTW='bow';damageDino(d,arrowDmg(a),P.x,P.y,1,null,a.bb?'bbow':'bow');FTW=null;if(a.b===3)setAlight(d);/* the bone bow: half as much again */nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1;if(a.b!==3&&R()<(a.b?.5:.35))dropArrow(d.x+(R()-.5)*.8,d.y+(R()-.5)*.8,a.ang,a.b);break}}
+  if(!a.done&&NET.role){const rv=netArrowRival(a);if(rv){netPvp(rv,arrowDmg(a)+(a.b===3?6:0));nSndAt('arrow_hit',a.x,a.y,20,.8);a.done=1}}
   if(a.done)break;
-  const L=pg[Math.floor(a.y)*N+Math.floor(a.x)];if(L)for(const p of L){const sr=solidR(p);if(sr&&Math.hypot(p.x-a.x,p.y-a.y)<sr){a.done=1;nSndAt('arrow_tree_hit',a.x,a.y,20,.7);if(R()<(a.b?.65:.5))dropArrow(a.x-a.vx*.04,a.y-a.vy*.04,a.ang,a.b);break}}
-  if(!a.done&&a.d>=ARROW_RNG){a.done=1;if(R()<.7)dropArrow(a.x,a.y,a.ang)}}}
+  const L=pg[Math.floor(a.y)*N+Math.floor(a.x)];if(L)for(const p of L){const sr=solidR(p);if(sr&&Math.hypot(p.x-a.x,p.y-a.y)<sr){a.done=1;nSndAt('arrow_tree_hit',a.x,a.y,20,.7);if(a.b!==3&&R()<(a.b?.65:.5))dropArrow(a.x-a.vx*.04,a.y-a.vy*.04,a.ang,a.b);break}}
+  if(!a.done&&a.d>=ARROW_RNG){a.done=1;if(a.b!==3&&R()<.7)dropArrow(a.x,a.y,a.ang)}}}
+ for(const a of arrows)if(a.b===3){if(a.done){burst(a.x,a.y,'#ff9a3a',7,6,.7);puff(a.x,a.y,'smoke',4)}else if(R()<dt*40)parts.push({x:a.x,y:a.y,z:a.z||AZ0,vx:0,vy:0,vz:4,g:-3,l:.25+R()*.25,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
  arrows=arrows.filter(a=>!a.done)}
 /* ---------- waterskin: fill it at fresh water (six drinks), drink from it anywhere ---------- */
 function freshNear(){if(P.swim)return null;for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(!land(x,y)&&!isSea(x,y)&&!lmq(x,y))return{x,y}}return null}
@@ -288,21 +309,23 @@ function useFlask(){const w=freshNear();
  toast('The waterskin is empty: fill it at fresh water');P.cd=.4}
 /* ---------- torches: carried, one burns TORCH_T seconds (the next in the stack lights when it's done) and lights the
    way and keeps hunters back; planted, it stands as a small fire for TORCH_FUEL seconds and can be taken up again ---------- */
-const TORCH_T=150,TORCH_FUEL=240;
-function plantTorch(){if(!(P.inv.torch>0))return;const x=P.x+Math.cos(P.ang)*.6,y=P.y+Math.sin(P.ang)*.6;
+const TORCH_T=150,TORCH_FUEL=240,TAR_LAST=3;/* a tar torch lasts this many times as long */
+/* seconds a held torch of this kind burns, and where the one in your hand keeps its time */
+const torchT=id=>TORCH_T*(id==='ttorch'?TAR_LAST:1),torchK=id=>id==='ttorch'?'ttorchT':'torchT';
+function plantTorch(id='torch'){if(!(P.inv[id]>0))return;const x=P.x+Math.cos(P.ang)*.6,y=P.y+Math.sin(P.ang)*.6;
  if(!canStand(x,y,.15)||props.some(p=>solidR(p)&&Math.hypot(p.x-x,p.y-y)<solidR(p)+.2)){toast('No room to plant it here');P.cd=.3;return}
- addProp({k:'torch',x,y,v:0,ph:R()*7,fuel:TORCH_FUEL,sh:0,rg:0});P.inv.torch--;P.torchT=TORCH_T;nSnd('plant_torch',.55);puff(x,y,'dust');P.cd=.4;NAV.t=0;updInv()}
-const heldTorchNear=(x,y,r)=>P&&P.alive&&P.tool==='torch'&&P.inv.torch>0&&Math.hypot(P.x-x,P.y-y)<r?{x:P.x,y:P.y,fuel:1}:null;
+ const tar=id==='ttorch';addProp({k:'torch',x,y,v:0,ph:R()*7,fuel:TORCH_FUEL*(tar?TAR_LAST:1),sh:0,rg:0,...(tar?{tar:1}:{})});P.inv[id]--;P[torchK(id)]=torchT(id);nSnd('plant_torch',.55);puff(x,y,'dust');P.cd=.4;NAV.t=0;updInv()}
+const heldTorchNear=(x,y,r)=>P&&P.alive&&isTorch(P.tool)&&P.inv[P.tool]>0&&Math.hypot(P.x-x,P.y-y)<r?{x:P.x,y:P.y,fuel:1}:null;
 /* the swoosh follows the swing itself: slash only arms it, and
    while the swing plays, swingTrail works out where the tool's head is in the swing pose (the same arm sums the player
    model uses: shoulder, elbow, hand, then out along the tool) and lays a short-lived streak behind it, only through the
    strike part of each swing (overhead chops come down, the club and axe sweep across on the tool arm's side, a punch or
    spear thrust streaks straight out; no trail for the bow) */
-const TLEN={knife:3.5,club:7.5,mallet:6,sickle:3,axe:7.5,pick:7.5,hoe:8.5,shovel:9,spear:10,torch:6};
+const TLEN={knife:3.5,club:7.5,mallet:6,sickle:3,axe:7.5,pick:7.5,hoe:8.5,shovel:9,spear:10,torch:6,ttorch:6.5};
 const TWIN={one:[.16,.5],two:[.14,.5],axe:[.14,.5],pick:[.1,.42],fist:[.12,.36],spear:[.12,.36],knife:[.12,.38],bknife:[.12,.38],iknife:[.12,.38]};
 let TRL=0,TRU=0,TRN=0;
 function slash(){TRL=1;TRU=0}
-function swingK(wk){return ATK[wk]?[ATK[wk],wk]:['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch'].includes(wk)?[ATK.one,'one']:['hoe','shovel'].includes(wk)?[ATK.two,'two']:[ATK.fist,'fist']}
+function swingK(wk){return ATK[wk]?[ATK[wk],wk]:['club','knife','bclub','bknife','iclub','iknife','mallet','sickle','torch','ttorch'].includes(wk)?[ATK.one,'one']:['hoe','shovel'].includes(wk)?[ATK.two,'two']:[ATK.fist,'fist']}
 /* the tool head's offset from the player's feet at swing time u (0..1): world dx, dy (tiles) and height (px) */
 function swingTip(u,wk){const[K,kn]=swingK(wk);let i=0;while(i+1<ATT.length&&u>=ATT[i+1])i++;const j=Math.min(7,i+1),t=i<7?Math.max(0,Math.min(1,(u-ATT[i])/(ATT[j]-ATT[i]))):0,
   v=k=>K[k]?K[k][i]+(K[k][j]-K[k][i])*t:0,lean=v('lean'),y0=-v('cr'),tw=v('tw'),a=v('aR'),b=v('bR'),ab=K.abR?v('abR'):wk==='pick'?.05:.1,hip=10.5+y0,

@@ -258,6 +258,7 @@ let cTab=0;
 // Progress belongs to the player and persists through svPlayer's did/made/known maps.
 const DID=()=>P.did||(P.did={}),built=id=>!!P.made?.[id];
 function countWork(key){const d=DID();d[key]=(d[key]||0)+1}
+const foundTar=()=>LMS.some(L=>L.t==='tar'&&lmGot(L.id));
 const UNL={
  club:()=>true,knife:()=>true,axe:()=>true,fire:()=>true,lean:()=>true,
  cord:s=>s.fiber,torch:(s,d)=>d.lit,bench:(s,d)=>d.trees,pick:(s,d)=>d.bench,
@@ -273,6 +274,8 @@ const UNL={
  stonew:(s,d)=>d.mined&&d.logw,raft:(s,d)=>d.tent&&built('cord'),
  gcanoe:()=>!!TABP[9]?.rd,furnace:s=>s.miron,ingot:s=>s.miron,
  barrow:s=>s.bone&&built('bbow'),barmor:s=>s.bone&&built('larmor')&&built('shaped'),
+ /* the tar's two uses wait until you've found a tar pit yourself */
+ ttorch:()=>foundTar(),farrow:()=>foundTar()&&built('bow'),
  iarrow:(s,d)=>d.smelt&&built('barrow'),iarmor:(s,d)=>d.smelt&&built('barmor'),
  ihelm:(s,d)=>d.smelt&&built('skull')};
 const TOOL_GOALS={club:5,knife:5,axe:10,pick:10,spear:5,bow:10};
@@ -289,6 +292,8 @@ const RECIPE_HINTS={
  "lean": "Start",
  "cord": "Collect fiber",
  "torch": "Light a campfire",
+ "ttorch": "Find a tar pit",
+ "farrow": "Find a tar pit and craft a bow",
  "bench": "Fell a normal tree",
  "pick": "Place or use a bench",
  "spear": "Harvest meat or hide from a carcass",

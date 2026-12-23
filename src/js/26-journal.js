@@ -59,7 +59,7 @@ const JRE=[];
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
 /* materials */
-[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Use like regular logs. They burn twice as long. Save 30 for the Great Canoe.'],['tstick','A stick dipped in the tar pit. Black and sticky.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
+[['wood','Found on the ground in the woods, and from fallen trees.'],['log','Chopped from trees.'],['alog','Use like regular logs. They burn twice as long. Save 30 for the Great Canoe.'],['tstick','A stick dipped in the tar pit. Makes tar torches and fire arrows. Save 30 for the Great Canoe.'],['stone','Picked up from the ground, or broken off big rocks with a pick.'],
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['hide','Skin a carcass with a knife. Cure the hide on a tanning rack.'],['shaped','Shape two bones at a craft bench.'],['ingot','Smelt two meteorite iron in a furnace. An ancient log fuels two ingots.'],
  ['leather','Cure a hide on a tanning rack.'],
@@ -79,7 +79,8 @@ const JRE=[];
  ['arrow','Stone-tipped arrows for your bow. You can pick some up again.'],['barrow','Bone-tipped arrows. They hit harder, and your bow uses them first.'],
  ['mallet','A heavy stone hammer. Fixes your walls and gates.'],['sickle','A curved stone blade. Cuts grass and bushes for lots of fiber.'],
  ['hoe','Till a green tile to plant seeds. Hoe a gold tile to restore the ground and recover the seed.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
- ['torch','Keeps hunters away. A held or planted torch adds 10% cold protection. Use a campfire or warm broth to thaw.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
+ ['torch','Keeps hunters away. A held or planted torch adds 10% cold protection. Use a campfire or warm broth to thaw.'],
+ ['ttorch','A torch dipped in tar. It is brighter and lasts three times as long.'],['farrow','Arrows with burning tar on them. Hold them to shoot with your bow. Hunters run away when they catch fire. Water puts it out.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
  ['map','Your map of the islands, drawn on a hide. It fills in as you explore.']]
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
@@ -314,6 +315,9 @@ const JPIC=(()=>{const T={};
  D('t_hoe',({l,p,cut})=>{l([[22,92],[96,20]],4.5);p([[88,24],[104,22],[116,46],[102,50]]);cut(()=>{l([[92,22],[96,28]],1.4)})});
  D('t_shovel',({l,c})=>{l([[28,10],[62,52]],5);l([[22,12],[34,8]],5);c([[56,46],[72,40],[96,70],[90,90],[70,92],[56,64]])});
  D('t_torch',({t,e,p,cut,l})=>{t(46,94,70,46,6,5);e(72,42,8,9);cut(()=>{l([[66,40],[78,44]],1.4);l([[66,46],[78,48]],1.4)});p([[58,38],[62,16],[70,26],[76,2],[84,22],[90,16],[88,38]])});
+ D('t_ttorch',({t,e,p,cut,l})=>{t(46,94,70,48,6,5);e(72,44,12,12);e(82,58,3,7);cut(()=>{l([[64,42],[70,38]],1.6)});p([[54,38],[58,12],[68,24],[75,-2],[85,20],[96,10],[92,38]])});
+ D('t_farrow',({l,p,e})=>{for(const[x,y]of[[16,72],[38,92]]){l([[x,y],[x+58,y-42]],3);e(x+62,y-45,7,7);p([[x+58,y-50],[x+58,y-66],[x+66,y-60],[x+76,y-74],[x+78,y-58],[x+88,y-58],[x+76,y-42]]);
+   p([[x-7,y+4],[x-5,y-8],[x+13,y-13],[x+8,y+4],[x-5,y+10]])}});
  D('t_flask',({c,l,t})=>{c([[44,48],[58,34],[84,34],[98,50],[94,82],[70,92],[46,82]]);t(66,34,70,18,9,7);l([[60,20],[46,12],[40,26],[50,40]],2.4)});
  /* ---- builds ---- */
  D('b_fire',({e,l,p})=>{for(const x of[32,46,60,74,88,102])e(x,84,7,5);l([[44,80],[74,44]],5);l([[94,80],[66,44]],5);l([[70,82],[70,42]],5);p([[56,54],[62,32],[68,42],[72,18],[78,38],[84,32],[84,54]])});
