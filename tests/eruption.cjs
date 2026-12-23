@@ -48,6 +48,19 @@ require('./game-fixture.cjs')(`
   [P.x,P.y]=S;set(20);ERU.l0=ERU.at;assert.ok(eruHead(0)<L.length-9);go(3,()=>P.iv=9);assert.ok(hasProp(bk),'not yet');said.length=0;set(195);ERU.l0=ERU.at;go(8,()=>P.iv=9);assert.ok(!hasProp(bk)&&!hasProp(bed)&&hasProp(bn));assert.equal(bn.b_berry,undefined);assert.ok(heard('Lava has burned'));if(safe)assert.ok(hasProp(off));
   // A pet it catches is burned, at home too, and can die of it. It moves off, though.
   dinos=[];const d=addPara(q[0],q[1],NPID,{nm:'Fern',mode:'stay'});d.baby=false;d.age=1;paraSet(d);d.hp=40;const nb=addProp({k:'nbox',x:off.x,y:off.y+1,v:0,sh:0,rg:0});d.box=nb;d.hx=nb.x;d.hy=nb.y;ERS.ft=0;eruTick(.05);assert.ok(d.hp<40);const x0=[d.x,d.y];d.hp=3;d.x=q[0];d.y=q[1];ERS.ft=0;said.length=0;eruTick(.05);assert.ok(d.dying>0);assert.ok(heard('Fern was killed by the lava'));assert.equal(carcs.length,0);dinos=[]}
+ // Pets get themselves out of it, whichever side of it they were told to be on, and don't walk back in; nor does a campfire scare them off.
+ {set(150);ERU.l0=ERU.at;const L=ERU.fl.reduce((a,b)=>b.length>a.length?b:a),fi=ERU.fl.indexOf(L);let tried=0;
+  for(let k=L.length-4;k>L.length-26&&tried<6;k-=3){const q=L[k],p=L[k-1],h=Math.atan2(q[1]-p[1],q[0]-p[0]);if(!walk(q[0],q[1])||Math.hypot(q[0]-VOLC.x,q[1]-VOLC.y)<VOLC.rb+3)continue;
+   for(const kind of ['compy','para'])for(const s of [1,-1]){const X=q[0]+Math.cos(h+s*PI/2)*4.5,Y=q[1]+Math.sin(h+s*PI/2)*4.5,Z=[q[0]-Math.cos(h+s*PI/2)*.3,q[1]-Math.sin(h+s*PI/2)*.3];
+    if(!canStand(X,Y,.4)||eruLava(X,Y,1.2)||!canStand(q[0]-Math.cos(h+s*PI/2)*3,q[1]-Math.sin(h+s*PI/2)*3,.4))continue;tried++;
+    set(236);ERU.l0=ERU.at;[P.x,P.y]=[X,Y];P.iv=9;const nb=addProp({k:'nbox',x:X,y:Y,v:0,sh:0,rg:0});dinos=[];const d=kind==='para'?addPara(...Z,NPID,{mode:'stay',hx:X,hy:Y}):addTame(...Z,{mode:'stay',hx:X,hy:Y});if(kind==='para'){d.baby=false;d.age=1;paraSet(d);d.hp=d.sp.hp}d.box=nb;
+    assert.ok(eruLava(d.x,d.y));let inn=0,out=0;for(let i=0;i<20*20&&live(d);i++){now+=.05;frameNo++;d.drF=frameNo;eruTick(.05);updDino(d,.05);if(eruLava(d.x,d.y)){inn+=.05;if(out)out=-1e9}else out++}
+    assert.ok(live(d),kind+' got out');assert.ok(inn<2.5,kind+' in it for '+inn.toFixed(1)+' s');assert.ok(out>0,kind+' walked back in');delProp(nb)}}
+  assert.ok(tried>=4,'tried '+tried);
+  dinos=[];set(-9e6);[P.x,P.y]=S;const c=addTame(S[0]+4,S[1],{mode:'follow'});c.scared=5;c.fx=S[0];c.fy=S[1];let same=0;eruPet(c,.05,()=>{same=1;return[1,0,1,null]});assert.equal(same,1,'its own fire is nothing to run from');dinos=[]}
+ // A wall knocked down far from the host still reaches a friend standing there.
+ {const F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0]+60,y:S[1]});let at=null;for(let y=8;y<N-8&&!at;y+=3)for(let x=8;x<N-8;x+=3)if(walk(x,y)&&Math.hypot(x-S[0],y-S[1])>40&&!near2p(x,y,2).length){at=[x+.5,y+.5];break}
+  [P.x,P.y]=S;NET.role='host';NET.conns=[{rp:F,pid:'pF',send(){}}];PL=[P,F];const w=addProp({k:'stonew',x:at[0],y:at[1],d:0,hp:60,v:0,sh:0,rg:0});netWReset();netWFlush();const ref=netRef(w);assert.ok(Math.hypot(w.x-P.x,w.y-P.y)>NWR*2);assert.ok(eruBreak(w));world(.05);assert.ok(!hasProp(w));const m=netWFlush();assert.ok(m&&m.g.includes(ref),'sent');NET.role=null;NET.conns=[];PL=[P]}
  // Asleep through it: camps are still hit, nothing falls on you, and you're told.
  {[P.x,P.y]=S;const b=[];for(let i=0;i<6;i++)b.push(addProp({k:'bench',x:P.x+i,y:P.y+3,v:0,sh:0,rg:0}));eruReset();set(-60);eruTick(.05);ERU.cp=0;const c0=eruCamps;eruCamps=()=>[{t:50,p:b[0]}];said.length=0;clk+=600;if(clk>=CYCLE){clk-=CYCLE;dayN++}eruTick(.05);eruCamps=c0;assert.ok(!hasProp(b[0])&&hasProp(b[1]));assert.ok(said.some(s=>s.includes('while you slept')));assert.equal(ERS.rk.length,0);assert.ok(ERU.fl.length>=2)}
  // Over, it plans the next, 12 days or more on, and the cold lava stays till then.

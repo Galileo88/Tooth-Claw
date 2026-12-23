@@ -94,6 +94,21 @@ function eruHurt(d,n,x,y,lava){if(!live(d))return;const ax=d.x-x,ay=d.y-y,q=Math
  if(d.hp>0){voxCd(d,'H',.9,30);return}
  apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){ownTell(d,`${d.nm} was killed by the ${lava?'lava':'eruption'}`);if(d.sad){d.sad=0;d.mdk=null}logEv('tame '+d.k+' died in the eruption: '+d.nm)}
  if(lava)for(let i=0;i<5;i++)puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'smoke',5);else mkCarc(d,null)}
+/* a pet and the lava. Whatever it was doing (go: its usual move), it gets out of the way of hot lava first, by the
+   shortest clear way (d.lvE while it does). Not by d.scared, as wild animals do: your compys are a little scared of your
+   own campfire and torch, and mind you all the same. Returns a move, as tameMove */
+const eruHot=d=>ERU.fl.length&&VOLC&&eruCool()<=.8&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<VOLC.rb+26;
+function eruPet(d,dt,go){const r=d.r+.4,l=eruHot(d)&&eruLava(d.x,d.y,r);if(!l){d.lvE=0;d.lvT=0;return go()}
+ if((d.lvT=(d.lvT||0)-dt)<=0||!d.lvE){d.lvT=.35;d.lvA=Math.atan2(d.y-l[1],d.x-l[0]);const b=Math.min(d.r,.35);let bq=1e9,ba=0;
+  /* clear of trunks and rocks if it can, or else just somewhere it can put its feet */
+  for(const line of[1,0]){for(let i=0;i<16;i++){const a=d.lvA+(i%2?1:-1)*Math.ceil(i/2)*TAU/16;for(let q=.5;q<Math.min(bq,6);q+=.5){const x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(!canStand(x,y,b)||line&&!clearLine(d.x,d.y,x,y,d.r*.85,false))break;if(!eruLava(x,y,r)){bq=q;ba=a;break}}}
+   if(bq<1e9)break}
+  if(bq<1e9)d.lvA=ba}
+ d.lvE=1;d.dg=null;d.st='flee';return[Math.cos(d.lvA),Math.sin(d.lvA),d.sp.spd*1.1,null]}
+/* the way a pet is about to step (after it has gone round trees and rocks): never into hot lava. It turns aside to go
+   round it, or waits (null) */
+function eruTurn(d,a){if(!eruHot(d))return a;const r=d.r+.5,at=(a,q)=>[d.x+Math.cos(a)*q,d.y+Math.sin(a)*q],hot=a=>[.4,.9].some(q=>eruLava(...at(a,q),r));if(!hot(a))return a;
+ for(const k of[.5,-.5,1,-1,1.5,-1.5]){const b=a+k*(d.side||1);if(!hot(b)&&canStand(...at(b,.7),Math.min(d.r,.35)))return b}return null}
 /* the lava has reached something built: it goes up, with everything in it */
 function eruBurn(p){if(p.gone||!hasProp(p)||NDEL.has(p))return;const nm=(p.tent?'tent':(REC.find(r=>r.id===p.k)?.n||{farm:'farmland',lean:'lean-to',torch:'torch'}[p.k]||'wall')).toLowerCase(),x=p.x,y=p.y;
  if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();if(P.sit===p)P.sit=null;if(NM&&NM.p===p)nameDone(0);
