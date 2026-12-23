@@ -529,19 +529,36 @@ function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.
 function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
  if(!isNight()){const ok=SAVES.save(svSlot());toast(ok?'Saved':svMsg);svMsg='';if(ok)nSnd('save',.5);return}
  if(hunterNear()){toast('Hunters are too close to sleep');nSnd('no_sleep_yet',.45);return}
- P.slp=1.3;P.cd=1.4;P.mv=false;P.iT=null;mtrSleep();P.ang=(p.d||0)*PI/4;$('toast').classList.remove('on');fadeTo(1,1.2)}
+ P.slp=SLEEP_LIE+LAYD_T;P.cd=.6;P.mv=false;P.iT=P.sit=null;P.hurt=0;SLEEP_FREE=0;lieIn(p)}
+/* you lie in the doorway, head in under the roof, so you stand up clear of it */
+function lieIn(p){const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
+/* P.slp while you sleep: lying down, then SLEEP_LIE for as long as you lie there with the world still showing, then
+   under it while the screen fades, and SLEEP_BLACK once it's fully black. Alone the fade starts as soon as you're
+   down; with friends it starts for everyone together, when the last of you is (27-net) */
+const SLEEP_LIE=2,LAYD_T=.7,ASLEEP_IV=1;let SLEEP_FREE=0;/* (ASLEEP_IV: P.iv is kept up while you're asleep, so no blow lands) */
+function sleepFade(){P.slp=1.3;P.iv=ASLEEP_IV;P.iT=null;mtrSleep();$('toast').classList.remove('on');fadeTo(1,1.2)}
+const lying=dt=>{if(P.slp>SLEEP_LIE)P.slp=Math.max(SLEEP_LIE,P.slp-dt);return P.slp===SLEEP_LIE};
+/* lying awake, waiting for the others: moving gets you up (once you've let go of the way you came in), and so do a blow
+   and the dawn. Once the fade starts you're asleep: nothing can hurt you and nothing wakes you before morning */
+function lieAwake(dt){P.iv-=dt;P.stillT=(P.stillT||0)+dt;
+ const stir=keys.KeyA||keys.KeyD||keys.KeyW||keys.KeyS||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||
+  joy.on&&Math.hypot(joy.x,joy.y)>.15||Math.hypot(GP.lx||0,GP.ly||0)>.15;
+ actQ=useQ=jumpQ=false;
+ const struck=P.hurt>0||P.atk>0||P.eat>0||P.grab>0;
+ if(!stir)SLEEP_FREE=1;
+ if(struck||!isNight()||stir&&SLEEP_FREE){P.slp=0;P.iT=null;P.cd=.4;P.holdLock=1;if(!struck)P.wake=1.6}}
 /* asleep under it: the night passes, the fires burn down, and you wake at dawn fully rested, and the game is saved */
 // Reserve a distinct, network-safe sleep state for a fully opaque frame.
 const SLEEP_BLACK=.05;
 function sleepReady(dt){
+ P.iv=ASLEEP_IV;
  if(P.slp===SLEEP_BLACK)return true;
  P.slp=Math.max(.1,P.slp-dt);
- if(P.slp===.1&&Number(getComputedStyle($('wakefade')).opacity)===1){
+ if(P.slp===.1&&(document.hidden||Number(getComputedStyle($('wakefade')).opacity)===1)){
   fadeTo(1,0);P.slp=SLEEP_BLACK}
  return false}
 function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
- /* you lie in the doorway, head in under the roof, so you stand up clear of it */
- if(p){if(!p.tent)DID().leanSleep=1;const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
+ if(p){if(!p.tent)DID().leanSleep=1;lieIn(p)}
  const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);dryTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
  P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
@@ -561,7 +578,7 @@ function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
  P.row=1;P.x=P.rx;P.y=P.ry;P.ang=P.ra;/* you turn to face the way the boat points; the boat never flips round (dg293) */uiSnd('click')}
-function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=restCap();P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.mv=false;P.it+=dt;if(sleepReady(dt)){P.slp=0;if(clk<phaseClk(.962))replenishLoose();wakeUp()}return}
+function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=restCap();P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.mv=false;P.it+=dt;if(P.slp>=SLEEP_LIE){P.iv=ASLEEP_IV;if(lying(dt))sleepFade();return}if(sleepReady(dt)){P.slp=0;if(clk<phaseClk(.962))replenishLoose();wakeUp()}return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;

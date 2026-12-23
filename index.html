@@ -98,8 +98,7 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #frost{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated;display:none}
 #perf{display:none;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 110px);z-index:9;padding:8px 11px;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre;pointer-events:none;color:#f3e6c8}
 /* the fade when a game starts, or you sleep, wake or respawn: over the whole HUD, so it comes and goes with the world.
-   Menus (6, later in the page) stay above it, and so do messages: asleep with friends, one says how to get up */
-#toast{z-index:6}
+   Only menus (6, later in the page) stay above it */
 #wakefade{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:#000}
 .slot .skull{width:15px;height:15px;margin-right:7px;vertical-align:-2px;image-rendering:pixelated;color:#e8dcc0}
 #hurt{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(190,20,20,.6))}
@@ -7053,19 +7052,36 @@ function hunterNear(){const RAD=14,W=2*RAD+1,ti=Math.floor(P.x),tj=Math.floor(P.
 function useLean(p){P.homeX=p.x;P.homeY=p.y;P.cd=.5;
  if(!isNight()){const ok=SAVES.save(svSlot());toast(ok?'Saved':svMsg);svMsg='';if(ok)nSnd('save',.5);return}
  if(hunterNear()){toast('Hunters are too close to sleep');nSnd('no_sleep_yet',.45);return}
- P.slp=1.3;P.cd=1.4;P.mv=false;P.iT=null;mtrSleep();P.ang=(p.d||0)*PI/4;$('toast').classList.remove('on');fadeTo(1,1.2)}
+ P.slp=SLEEP_LIE+LAYD_T;P.cd=.6;P.mv=false;P.iT=P.sit=null;P.hurt=0;SLEEP_FREE=0;lieIn(p)}
+/* you lie in the doorway, head in under the roof, so you stand up clear of it */
+function lieIn(p){const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
+/* P.slp while you sleep: lying down, then SLEEP_LIE for as long as you lie there with the world still showing, then
+   under it while the screen fades, and SLEEP_BLACK once it's fully black. Alone the fade starts as soon as you're
+   down; with friends it starts for everyone together, when the last of you is (27-net) */
+const SLEEP_LIE=2,LAYD_T=.7,ASLEEP_IV=1;let SLEEP_FREE=0;/* (ASLEEP_IV: P.iv is kept up while you're asleep, so no blow lands) */
+function sleepFade(){P.slp=1.3;P.iv=ASLEEP_IV;P.iT=null;mtrSleep();$('toast').classList.remove('on');fadeTo(1,1.2)}
+const lying=dt=>{if(P.slp>SLEEP_LIE)P.slp=Math.max(SLEEP_LIE,P.slp-dt);return P.slp===SLEEP_LIE};
+/* lying awake, waiting for the others: moving gets you up (once you've let go of the way you came in), and so do a blow
+   and the dawn. Once the fade starts you're asleep: nothing can hurt you and nothing wakes you before morning */
+function lieAwake(dt){P.iv-=dt;P.stillT=(P.stillT||0)+dt;
+ const stir=keys.KeyA||keys.KeyD||keys.KeyW||keys.KeyS||keys.ArrowLeft||keys.ArrowRight||keys.ArrowUp||keys.ArrowDown||
+  joy.on&&Math.hypot(joy.x,joy.y)>.15||Math.hypot(GP.lx||0,GP.ly||0)>.15;
+ actQ=useQ=jumpQ=false;
+ const struck=P.hurt>0||P.atk>0||P.eat>0||P.grab>0;
+ if(!stir)SLEEP_FREE=1;
+ if(struck||!isNight()||stir&&SLEEP_FREE){P.slp=0;P.iT=null;P.cd=.4;P.holdLock=1;if(!struck)P.wake=1.6}}
 /* asleep under it: the night passes, the fires burn down, and you wake at dawn fully rested, and the game is saved */
 // Reserve a distinct, network-safe sleep state for a fully opaque frame.
 const SLEEP_BLACK=.05;
 function sleepReady(dt){
+ P.iv=ASLEEP_IV;
  if(P.slp===SLEEP_BLACK)return true;
  P.slp=Math.max(.1,P.slp-dt);
- if(P.slp===.1&&Number(getComputedStyle($('wakefade')).opacity)===1){
+ if(P.slp===.1&&(document.hidden||Number(getComputedStyle($('wakefade')).opacity)===1)){
   fadeTo(1,0);P.slp=SLEEP_BLACK}
  return false}
 function wakeUp(skipped){(P.did||(P.did={})).slept=1;mtrSleep();const p=props.find(q=>q.k==='lean'&&q.x===P.homeX&&q.y===P.homeY);
- /* you lie in the doorway, head in under the roof, so you stand up clear of it */
- if(p){if(!p.tent)DID().leanSleep=1;const a=(p.d||0)*PI/4;P.x=p.x+Math.cos(a)*.62;P.y=p.y+Math.sin(a)*.62;P.ang=a}
+ if(p){if(!p.tent)DID().leanSleep=1;lieIn(p)}
  const c0=clk;clk=Math.max(clk,phaseClk(.962));time=clkPhase(clk);const gone=skipped??Math.max(0,clk-c0);survivalSleep(gone);rackTick(gone);dryTick(gone);if(!netMirr())for(const f of fires)if(f.fuel>0){burnFire(f,gone,1);netDirty(f)}
  P.sta=100;P.ex=false;P.hurt=0;P.wake=WAKE_T;camInit=false;
  autoSave();fadeTo(0,3.2)}
@@ -7085,7 +7101,7 @@ function deckWalk(dx,dy){const c=Math.cos(P.ra),s=Math.sin(P.ra),ex=P.x+dx-P.rx,
 function rowToggle(){if(!P||!P.riding||!P.alive)return;if(P.rx==null){P.rx=P.x;P.ry=P.y;P.ra=P.ang;P.rvx=P.rvy=0}
  if(P.row){P.row=0;uiSnd('click');return}
  P.row=1;P.x=P.rx;P.y=P.ry;P.ang=P.ra;/* you turn to face the way the boat points; the boat never flips round (dg293) */uiSnd('click')}
-function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=restCap();P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.mv=false;P.it+=dt;if(sleepReady(dt)){P.slp=0;if(clk<phaseClk(.962))replenishLoose();wakeUp()}return}
+function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending sails the canoe (31) */if(staInf()&&P.alive){P.sta=restCap();P.ex=false;P.staP=0}/* Options, Game, Infinite stamina: running, swimming, climbing, swings and jumps never tire you */if(P.slp>0){P.mv=false;P.it+=dt;if(P.slp>=SLEEP_LIE){P.iv=ASLEEP_IV;if(lying(dt))sleepFade();return}if(sleepReady(dt)){P.slp=0;if(clk<phaseClk(.962))replenishLoose();wakeUp()}return}
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
@@ -8526,6 +8542,8 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
+ /* asleep: the getting-up frames backwards as you lie down, then flat */
+ else if(P.slp>0&&P.alive){const u=Math.min(4,Math.max(0,(P.slp-SLEEP_LIE)/LAYD_T*4)),k=Math.floor(u);fa=PO.rise+k;if(k<4){fb=fa+1;t=u-k}}
  else if(P.wake>0){const u=Math.max(0,1-P.wake/RISE_T);let k=0;while(k+1<RK.length&&u>=RK[k+1][0])k++;const[t0,f0]=RK[k],nx=RK[k+1]||[1,-1];
   fa=PO.rise+f0;fb=nx[1]<0?PO.idle:nx[1]===f0?-1:PO.rise+nx[1];t=fb<0?0:sm((u-t0)/(nx[0]-t0))}
  else if(!P.alive){const k=pick(DTT,P.dying);fa=PO.die+k;if(k<DTT.length-1){fb=fa+1;t=Math.min(1,(P.dying-DTT[k])/(DTT[k+1]-DTT[k]))}}
@@ -10938,15 +10956,17 @@ function ambTick(dt){if(!AC)return;try{
        a T-rex, spino or krono)
      3 combat: hit by, or hitting, anything raptor-sized or bigger (Primal Instinct / Tooth and Claw)
      4 major combat: the fight is with a T-rex, spino, krono or brachiosaur (Clash of the Titans)
-   Going up crossfades at once. It never steps down while danger lasts; once it's all clear (12-15 s, per level)
-   the music fades out over 8 s and exploration music comes back after 25-50 s.
+   Going up crossfades at once. It never steps down while danger lasts. Danger means something chasing or fighting you:
+   a hunter that's only nearby doesn't keep pursuit or combat music going. Once it's over (MUHOLD: 4 s after a chase,
+   so losing you round a tree doesn't cut it, 6 s after a blow) the music fades out over MUFADE, and if it starts again
+   during the fade the same track swells back. Exploration music comes back after 25-50 s.
    Main menu: Untouched Earth, looped, from the first tap (browsers allow no sound before one).
    Quieter in the pause menu; fades out on death. Two audio elements so tracks can crossfade, both into the Music
    channel; ambience dips a little while music plays. ---------- */
 const MUSX={day:['AncientWilderness','UntouchedEarth','LandOfGiants'],morn:['FernValleyMorning'],night:['PrimordialNight','MoonlitForest'],forest:['DeepForest']};
 const MUSD={1:['SomethingIsWatching'],2:['PredatorsPursuit','RunOrDie'],2.5:['RelentlessHunter'],3:['PrimalInstinct','ToothAndClaw'],4:['ClashOfTheTitans']};
 const MUSL={'-1':.35,0:.35,1:.36,2:.4,3:.42,4:.45,5:.5};const MUE='EndOfTheWorld';/* the ending's score (31-story; level 5) */      /* level of each danger level (×Music channel) */
-const MUHOLD=[0,12,15,12,15],MUGAP=[45,105],MUT='UntouchedEarth';
+const MUHOLD=[0,12,4,6,6],MUFADE=[8,8,4,4,4],MUGAP=[45,105],MUT='UntouchedEarth';
 const MUBIG={rex:1,spino:1,krono:1,bronto:1};
 const MP=[];let muCur=-1,muWait=6,muLast='',muT=0,muW=0,muWcd=0;
 const MUL=[0,-1e9,-1e9,-1e9,-1e9],MUC={t:-1e9,big:-1e9,bc:-1e9};
@@ -10990,8 +11010,10 @@ function muTick(dt){if(!AC)return;try{if(!MP.length)MP.push(muPlayer(),muPlayer(
    muW=th.w?muW+.25:0;if(muW>=1.5&&now>muWcd)MUL[1]=now;
    MUL[3]=MUC.t;MUL[4]=MUC.big}
   let tg=0;for(let l=4;l>0;l--)if(now-MUL[l]<MUHOLD[l]){tg=l;break}
-  if(tg>0){if(!playing||cl<tg)muStart(muPickD(tg),tg,playing?1:1.5,playing?1.2:1)}
-  else if(playing&&cl>0){muStop(8);muWait=25+Math.random()*25;if(cl===1)muWcd=now+30}
+  if(tg===1&&cl>1)tg=0;/* got away: a hunter still about doesn't count */
+  if(tg>0){if(!playing&&cur&&cur.k&&cur.v>0&&cur.lvl>=tg){cur.tv=1;cur.rate=1}/* still fading out: the same one again */
+   else if(!playing||cl<tg)muStart(muPickD(tg),tg,playing?1:1.5,playing?1.2:1)}
+  else if(playing&&cl>0){muStop(MUFADE[cl]);muWait=25+Math.random()*25;muWcd=now+30;MUL[1]=-1e9}
   else if(!playing&&(muWait-=dt)<=0)muStart(muPick(),0,3,3)}
  for(const p of MP){if(!p.k)continue;
   p.v=p.tv>p.v?Math.min(p.tv,p.v+dt*p.rate):Math.max(p.tv,p.v-dt*p.rate);
@@ -14011,7 +14033,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=6;
+const NET_PROTOCOL=7;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -14102,8 +14124,7 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='unsleep'){w.cancelSleep=true;w.rp.slp=0;w.send({t:'unsleep'});return}
- if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(w.cancelSleep){if(!m.s.slp)w.cancelSleep=false;w.rp.slp=0}if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
+ if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
  if(w.rp){PL=PL.filter(p=>p!==w.rp);NET.left[w.pid]=w.rp}toast(`${w.rp&&w.rp.pnm||'A friend'} left your world`);
  if(NET.bd&&NET.bd[w.pid]){const b=NET.bd[w.pid];delete NET.bd[w.pid];netBandTidy();netBandSend({k:'leave',who:w.pid,band:b})}coopSync()}
@@ -14170,7 +14191,8 @@ function netGuestMsg(m){NET.hseen=performance.now();
  else if(m.t==='pvpWear'&&NET.role==='guest'&&firstPacket(NET,m.event))wear(m.tool);
  else if(m.t==='fog')netFogMerge(m.f);
  else if(m.t==='revh'&&NET.role==='guest')netRevived(m.from);
- else if(m.t==='unsleep'&&NET.cancelSleep===2)NET.cancelSleep=3;
+ else if(m.t==='dim'&&NET.role==='guest'){if(P.slp>=SLEEP_LIE)netDim()}/* (up again already: the host sees it and calls it off) */
+ else if(m.t==='undim')NET.dim=0;
  else if(m.t==='wake'&&NET.role==='guest'){if(P.slp>0)NET.wakeNow=m}
  else if(m.t==='hurt'&&NET.role==='guest'){if(P.alive)hurtP(m.a,m.c)}
  else if((m.t==='strike'||m.t==='kill')&&!firstPacket(NET,m.event))return;
@@ -14247,7 +14269,7 @@ function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
   NET.mapT+=dt;if((NET.meT+=dt)>=5){NET.meT=0;const map=NET.mapT>=30;if(map)NET.mapT=0;NET.hc.send({t:'me',s:netMe(map)})}
   if((NET.stT+=dt)>=.1){NET.stT=0;if(!(NET.hc.busy&&NET.hc.busy()))
   NET.hc.send({t:'st',s:netPState(P),e:NET.ts!=null?NET.ts+(t-NET.tsAt):null,ev:NET.sq.length?NET.sq.splice(0):undefined})}}
- if((NET.role==='host'||NET.role==='guest')&&state==='play'){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepCheck();netSpireTick();netTribeHud()}}
+ if((NET.role==='host'||NET.role==='guest')&&(state==='play'||NET.dim)){netReviveTick(dt);if((NET.slT=(NET.slT||0)+dt)>=.5){NET.slT=0;netSleepTold();netSleepCheck();netSpireTick();netTribeHud()}}
  if((NET.fgT=(NET.fgT||0)+dt)>=.5&&FOG.seen&&(NET.role==='host'||NET.role==='guest')){NET.fgT=0;for(const p of bandMates())netFogAt(p.x,p.y)}
  netPing()
  /* other players drawn where they are, eased between updates */
@@ -14286,7 +14308,7 @@ function netId(){return netPrefix+(NET.uc=(NET.uc||0)+1)}
 for(const k of['_nf','_hold'])SV_PT.add(k);
 const NDEL=new WeakSet();/* things taken off the island (kept out of the things themselves) */
 const NWR=16,netRef=p=>p._i!=null?p._i:p._n,netFpS=p=>svFp(svPick(p,SV_PT)).join(',');
-function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=NET.cancelSleep=0;NET.claim=null;NET.station=NET.opening=NET.occupied=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
+function netWReset(){NET.byI=[];NET.byN=new Map();NET.wakeNow=NET.dim=NET.dimAt=NET.slN=0;NET.claim=null;NET.station=NET.opening=NET.occupied=null;NET.fireT=0;NET.backup=NET.backParts=NET.hoState=NET.hoParts=null;NET.mapT=25;for(const p of props){if(p._i!=null)NET.byI[p._i]=p;else{if(!p._n||NET.byN.has(p._n))p._n=netId();NET.byN.set(p._n,p)}p._nf=undefined}
  NET.wq={c:new Map(),g:new Set(),a:new Map()};NET.wT=0;NET.dgone=new Set();NET.sq=[];NET.srel=[];NET.meT=0;netWScan()}
 /* the island's own add/remove, watched (a move is a remove then an add: it goes as a change) */
 {const a0=addProp,d0=delProp;
@@ -14681,8 +14703,8 @@ function netBandBind(){const q=id=>$(id);if(q('coName')){q('coName').onchange=e=
    At no health in a shared world you go down for DOWN_T s (lying, creatures lose interest: P.alive false, P.dn > 0).
    A tribemate standing by you for REV_T s gets you up; any blow from a rival finishes you; if nobody comes, you die as
    in "drop bag" (the bundle, lootable by anyone, where you fell; you wake at your shelter). While hosting, the world
-   uses "drop bag" (its own choice is kept in its saves). Sleep: you stay asleep until every living player is asleep,
-   then the night passes for all (the host's wakeUp moves the clock); any key or tap gets you up. On a lookout's cap you
+   uses "drop bag" (its own choice is kept in its saves). Sleep: you lie there, awake, until every living player is lying down,
+   then the screens fade together and the night passes for all (the host moves the clock); till then moving gets you up. On a lookout's cap you
    see the players not in your tribe within its view: a message and a red mark on the map for a minute */
 const DOWN_T=30,REV_T=3;
 {const die0=die;die=function(cause){
@@ -14693,27 +14715,34 @@ const DOWN_T=30,REV_T=3;
  /* down: only bleeding out or a rival's blow ends it (netRealDie); anything else that would kill you waits */
  if(P.dn>0){if(!NET.realDie)return;P.dn=0;P.alive=true}return die0(cause)}}
 function netRealDie(cause){NET.realDie=1;try{P.dn=0;P.alive=true;die(cause)}finally{NET.realDie=0}}
-/* each frame of your own player, before its usual update: downed, or asleep waiting for the others */
+/* each frame of your own player, before its usual update: downed, or lying down waiting for the others */
 function netPlayerPre(dt){
  if(P.dn>0){P.dn-=dt;P.mv=false;P.dying+=dt;P.it+=dt;
   if((NET.dnTo-=dt)<=0&&P.dn>2){NET.dnTo=5;if(P.dn<DOWN_T-1)toast(`Down: ${Math.ceil(P.dn)} s left for a tribemate to reach you`)}
   if(P.dn<=0)netRealDie(P.dnc||'Bled out.');return true}
- if(P.slp>0&&(NET.role==='host'||NET.role==='guest')){P.mv=false;P.it+=dt;const black=sleepReady(dt);
-  if(NET.wakeNow&&black){const {gone,restored}=NET.wakeNow;
+ if(P.slp>0){P.mv=false;P.it+=dt;
+  // Lying awake with the world showing: the fade waits for the host to see everyone down.
+  if(P.slp>=SLEEP_LIE){if(NET.wakeNow)netDim();else if(lying(dt))lieAwake(dt);return true}
+  // The host is gone, or someone got up as it started: back to lying there.
+  if(!NET.dim||(NET.role!=='host'&&NET.role!=='guest')||performance.now()-NET.dim>(NET.role==='host'?1e9:25000)){
+   NET.dim=0;P.slp=SLEEP_LIE;fadeTo(0,.4);return true}
+  if(sleepReady(dt)&&NET.wakeNow){const {gone,restored}=NET.wakeNow;
    for(const id of restored||[])restoreLoose(netLookup(id));
-   NET.cancelSleep=0;NET.wakeNow=0;NET.zz=0;P.slp=0;wakeUp(gone);return true}
-  if(!NET.zz){NET.zz=performance.now();NET.zzN=-1}
-  // Stay black until the host resolves a cancellation racing the morning packet.
-  if(NET.cancelSleep===1&&NET.role==='guest'&&black&&NET.hc){NET.cancelSleep=2;NET.hc.send({t:'unsleep'})}
-  if(NET.cancelSleep&&NET.cancelSleep!==2&&!NET.wakeNow){NET.cancelSleep=0;NET.zz=0;P.slp=0;fadeTo(0,.4);toast('You got up');return true}
-  const L=[P,...netOthers()].filter(p=>p.alive),n=L.filter(p=>p.slp>0).length;
-  if(n!==NET.zzN){NET.zzN=n;toast(`Asleep: the night passes when everyone is sleeping (${n} of ${L.length}). Press a key or tap to get up`)}
+   NET.dim=NET.wakeNow=0;P.slp=0;wakeUp(gone)}
   return true}
- NET.zz=0;return false}
-for(const ev of['keydown','pointerdown'])addEventListener(ev,()=>{if(!NET.cancelSleep&&NET.zz&&P&&P.slp>0&&performance.now()-NET.zz>1500)NET.cancelSleep=1},true);
-/* the host: everyone living asleep -> morning for all */
-function netSleepCheck(){if(NET.role!=='host'||!(P.slp>0)||!P.alive)return;const L=[P,...PL.slice(1)].filter(p=>p.alive);if(!L.every(p=>p.slp===SLEEP_BLACK)||NET.cancelSleep)return;
- if(NET.wakeNow)return;const gone=Math.max(0,phaseClk(.962)-clk);const restored=gone>0?replenishLoose():[];NET.wakeNow={gone};for(const w of NET.conns)if(w.rp)w.send({t:'wake',gone,restored})}
+ NET.wakeNow=0;if(NET.role==='guest')NET.dim=0;return false}
+function netDim(){NET.dim=performance.now();sleepFade()}
+/* the host: once everyone living is lying down the screens fade together, and once every screen is black it's morning.
+   Until the fade starts anyone can get up; if someone did just then, or a screen never gets there, all of them come back */
+function netSleepCheck(){if(NET.role!=='host'||NET.wakeNow)return;
+ const L=[P,...PL.slice(1)].filter(p=>p.alive),t=performance.now(),tell=m=>{for(const w of NET.conns)if(w.rp)w.send(m)};
+ if(!NET.dim){if(P.alive&&t>=(NET.dimAt||0)&&L.every(p=>p.slp===SLEEP_LIE)){tell({t:'dim'});netDim()}return}
+ if(!P.alive||L.some(p=>!(p.slp>0))||t-NET.dim>20000){NET.dim=0;NET.dimAt=t+4000;tell({t:'undim'});return}
+ if(!L.every(p=>p.slp===SLEEP_BLACK))return;
+ const gone=Math.max(0,phaseClk(.962)-clk);const restored=gone>0?replenishLoose():[];NET.wakeNow={gone};tell({t:'wake',gone,restored})}
+/* everyone hears how many are down, so the others know they're being waited for */
+function netSleepTold(){const L=[P,...netOthers()].filter(p=>p.alive),n=L.filter(p=>p.slp>0).length;
+ if(n===NET.slN)return;NET.slN=n;if(n&&n<L.length&&!NET.dim)toast(`${n} of ${L.length} sleeping`)}
 /* reviving: stand by a downed tribemate */
 function netReviveTick(dt){if(!P.alive||P.dn>0){NET.rvT={};return}NET.rvT=NET.rvT||{};
  for(const p of bandMates()){const k=p.pid;if(!(p.dn>0)||Math.hypot((p._x??p.x)-P.x,(p._y??p.y)-P.y)>1.7){delete NET.rvT[k];continue}
