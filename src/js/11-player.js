@@ -88,7 +88,9 @@ function startEat(k){if(!(P.inv[k]>0))return;if(P.swim){toast(k==='heal'?"Can't 
 function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.eatDone)){P.eat=0;return}const u=1-P.eat/EAT_T;
  if(!P.eatDone&&u>=EAT_B){P.eatDone=1;const k=P.eatK;if(k==='heal'){if(P.inv.heal>0){P.inv.heal--;healText(Math.min(50,restCap()-P.hp));P.hp=Math.min(restCap(),P.hp+50);pSnd('player_eating');updInv()}}else eatItem(k)}
  P.eat=Math.max(0,P.eat-dt)}
-const heldOverride=t=>t&&((foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
+/* in the saddle: what you can use from it goes before getting off (an empty waterskin doesn't) */
+const saddleUse=()=>foodHeld()||held()==='heal'||held()==='flask'&&P.flaskW>0;
+const heldOverride=t=>t&&(t.k==='dismount'&&saddleUse()||(foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
    a school within the spear's reach can be jabbed. About half the jabs land one (raw fish); hit or miss, the school
    darts off a few tiles, so it can't be emptied in one go */
@@ -102,7 +104,7 @@ function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);countWork('fished');countWork('fish_'+id);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
  const ax=sc.x-P.x,ay=sc.y-P.y,q=Math.hypot(ax,ay)||1;sc.tx=sc.x+ax/q*3.5;sc.ty=sc.y+ay/q*3.5;sc.wt=1.5;sc.scare=1.5;wear(id);return true}
-function useBtn(){if(P.mnt){interact();return}const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
+function useBtn(){if(P.mnt){/* one use a press: held down past your last berry, it would get you off */if(saddleUse()){act();P.holdLock=1}else if(P.mv&&held()==='map')act();else interact();return}const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
 function act(){const id=held()||'fist';
  if(P.mnt&&!FOODS[id]&&!['heal','map','flask'].includes(id)){if(!(now-(P.mntM||-9)<4)){P.mntM=now;toast('Get off first')}P.cd=.4;return}
  if(FOODS[id]){startEat(id);return}

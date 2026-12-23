@@ -638,7 +638,7 @@ function render3D(dt){rdt=dt;
    for(let i=0;i<8;i++)px.fillRect(x+i-border,y+5-Math.abs(i-2)-border,1+2*border,2+2*border)}}
  if(state==='play'&&P.iT?.k==='till'&&hoeReady()&&!placing)drawTillTile(P.iT);
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.imageSmoothingEnabled=false;c.drawImage(pb,-offX,-offY,pbW*S,pbH*S);
- {const el=$('pick'),hp=pickupProgress(),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&(P.stillT>.25||hp>0)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
+ {const el=$('pick'),hp=pickupProgress(),it=state==='play'&&P.iT&&!(foodHeld()&&P.iT.k!=='raftctx')&&!(P.iT.k==='dismount'&&saddleUse())&&(P.stillT>.25||hp>0)&&P.grab<=0&&P.atk<=0&&!document.body.classList.contains('touch')?P.iT:null,lt=it&&(it.p||P);
   if(lt){let[X,Y]=prj(lt.x,lt.y,gz(lt.x,lt.y));
    /* keep it off the player: anchored 10px above the thing, but never lower than just over the player's head (the player
       stands about 30px tall), and when the thing is right beside the player it goes over the head */
