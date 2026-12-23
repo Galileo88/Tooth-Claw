@@ -13,6 +13,8 @@ require('./game-fixture.cjs')(`
  // A nest gives one parasaurolophus egg while you could raise it, and eggs for the pot after that.
  const nest={k:'para',x:S[0],y:S[1],eggs:4,sz:1};
  assert.equal(eggOf(nest,P.inv,NPID),'paraegg');P.inv.paraegg=1;assert.equal(eggOf(nest,P.inv,NPID),'egg');assert.equal(eggOf({k:'compy'},P.inv,NPID),'cmpegg');assert.equal(eggOf({k:'trike'},P.inv,NPID),'egg');
+ // Any egg teaches you the box.
+ for(const k of ['egg','cmpegg','paraegg'])assert.ok(UNL.nbox({[k]:1},{}),k);assert.ok(!UNL.nbox({},{}));
  // Into the box it goes: the one in your hand first, and it comes back out if you pick the box up.
  assert.equal(nboxEgg(),'paraegg');P.inv.cmpegg=1;P.slots[1]='cmpegg';P.sel=1;assert.equal(nboxEgg(),'cmpegg');P.sel=0;assert.equal(nboxEgg(),'paraegg');
  nboxTap(box);assert.deepEqual([box.inc,box.ik,box.own,P.inv.paraegg,P.inv.cmpegg],[1,'para',NPID,0,1]);assert.equal(kitContents(box).paraegg,1);
