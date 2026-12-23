@@ -35,6 +35,15 @@ require('./game-fixture.cjs')(`
   // Two part-burnt ones: their time adds up.
   held1(2,1);plantTorch(id);stand().fuel=.7*F;P[tk]=.6*T;gather(stand());assert.equal(P.inv[id],2);near1(total(),1.3*T,'1.3 torches');
   held1(2,1);plantTorch(id);stand().fuel=.2*F;P[tk]=.3*T;const said=[],t0=toast;toast=m=>said.push(m);gather(stand());toast=t0;assert.equal(P.inv[id],1);near1(total(),.5*T,'half a torch');assert.equal(said.length,1);
+  // A full pack: one whose time fits into the torch you've started is still taken; one that would make another isn't.
+  {const S=P.slots,B=P.bag,sel=P.sel;const full=n=>{P.sel=0;P.slots=['hand',id,...Array(6).fill('stone')];P.bag=Array(16).fill('stone');P.inv.stone=22*STACK;held1(n,.2);assert.equal(room(id),STACK-n)};
+   const put=left=>addProp({k:'torch',x:P.x+.5,y:P.y,v:0,ph:1,fuel:left*F,sh:0,rg:0,...(id==='ttorch'?{tar:1}:{})});
+   const t0=toast;toast=()=>{};full(STACK);let p=put(.2);gather(p);assert.ok(!hasProp(p),'merged into a full stack');assert.equal(P.inv[id],STACK);near1(P[tk],.4*T,'its time added');
+   full(STACK);p=put(.9);gather(p);assert.ok(hasProp(p),'no room for one more');assert.equal(P.inv[id],STACK);near1(P[tk],.2*T,'nothing changed');
+   // The same for a friend: asked for only when it fits.
+   const sent=[];NET.role='guest';NET.hc={send:m=>m.t==='claim'&&sent.push(m)};NET.claim=null;p._n='h.f';gather(p);assert.equal(sent.length,0);assert.ok(hasProp(p));
+   p.fuel=.2*F;gather(p);assert.equal(sent.length,1,'claimed');assert.equal(sent[0].op,'kit');assert.ok(hasProp(p));NET.role=null;NET.claim=null;NET.hc=null;toast=t0;delProp(p);
+   P.slots=S;P.bag=B;P.sel=sel;P.inv.stone=0;P.inv[id]=0;updInv()}
   // The bar under it: none on a new one, then the time left, redrawn as it burns.
   held1(2,1);P.slots=['hand',id,null,null,null,null,null,null];P.bag.fill(null);P.sel=1;P.wake=0;updInv();assert.equal(P.tool,id);assert.equal(durBar(id),'');
   world(.05);assert.match(durBar(id),/width:99%/);P[tk]=.5*T+.02;updInv();const bar=hudC.hb;world(.05);assert.notEqual(hudC.hb,bar,'redrawn');assert.match(durBar(id),/width:50%;background:#ffd25e/);

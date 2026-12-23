@@ -6866,7 +6866,12 @@ const torchLeft=(q,id)=>Math.max(0,Math.min(1,(q[torchK(id)]??torchT(id))/torchT
  standLeft=p=>Math.max(0,Math.min(1,p.fuel/(TORCH_FUEL*(p.tar?TAR_LAST:1))));
 /* in whole percents, as its bar shows it (rounded up, so only a new one is 100 and one still burning is never 0) */
 const torchPct=id=>{const f=torchLeft(P,id);return f>=1?100:Math.min(99,Math.max(1,Math.ceil(f*100)))};
-function takeTorch(q,id,left){const n=q.inv[id]||0,all=(n>0?n-1+torchLeft(q,id):0)+left,m=Math.max(1,Math.ceil(all-1e-6));q[torchK(id)]=Math.min(1,all-m+1)*torchT(id);return m-n}
+function takeTorch(q,id,left){const n=q.inv[id]||0,m=n+torchGain(q,id,left);q[torchK(id)]=Math.min(1,torchSum(q,id)+left-m+1)*torchT(id);return m-n}
+/* what you carry, in whole torches' worth of time; and how many more a part-burnt one would make, without taking it */
+const torchSum=(q,id)=>{const n=q.inv[id]||0;return n>0?n-1+torchLeft(q,id):0},
+ torchGain=(q,id,left)=>Math.max(1,Math.ceil(torchSum(q,id)+left-1e-6))-(q.inv[id]||0),
+ /* the slots' room a planted torch needs: none if its time fits into the one you've started, so a full pack still takes it */
+ standNeeds=p=>p.fuel>0?torchGain(P,torchPickup(p),standLeft(p)):1;
 const TORCH_ADDED='Its fire went into the torch you had';
 function plantTorch(id='torch'){if(!(P.inv[id]>0))return;const x=P.x+Math.cos(P.ang)*.6,y=P.y+Math.sin(P.ang)*.6;
  if(!canStand(x,y,.15)||props.some(p=>solidR(p)&&Math.hypot(p.x-x,p.y-y)<solidR(p)+.2)){toast('No room to plant it here');P.cd=.3;return}
@@ -6930,8 +6935,8 @@ function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miro
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
-function gather(p,chop,tool=P.tool){if(p.k==='bush'&&!hasProp(p))return;if(p.k==='torch'&&(!hasProp(p)||(room(torchPickup(p))>0&&netClaim('kit',p))))return;svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
- {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?torchPickup(p):null;if(gk&&room(gk)<1){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
+function gather(p,chop,tool=P.tool){if(p.k==='bush'&&!hasProp(p))return;if(p.k==='torch'&&(!hasProp(p)||(room(torchPickup(p))>=standNeeds(p)&&netClaim('kit',p))))return;svTouch(p);if(p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='coco'||p.k==='mtr'){pickLoose(p);return}
+ {const gk=p.k==='rock'?(p.rs==='rockI'?'miron':'stone'):p.k==='bush'?(p.be>0?'berry':'fiber'):p.k==='palm'&&p.co>0&&!chop?'coco':p.k==='tree'||p.k==='palm'?(p.ts==='anc'?'alog':'log'):p.k==='torch'?torchPickup(p):null;if(gk&&room(gk)<(p.k==='torch'?standNeeds(p):1)){p.sh=.15;packFull();return}}const m=p.k==='rock'?(P.pick||P.bpick||P.ipick?2:1):fam(tool)==='axe'?2:1;p.sh=.25;gatherSnd(p);
  if(WSET.needs&&(p.k==='rock'||p.k==='tree'||p.k==='palm'&&(chop||!p.co)))P.workT=.6;
  /* an ancient tree (31): a log every ANC_HITS blows, and the hard wood wears the axe twice as fast; never grows back */
  if(p.k==='tree'&&p.ts==='anc'){p.hp--;burst(p.x,p.y,'#70422a',6,8);leaves(p.x,p.y,2);if(p.hp%ANC_HITS===0)give('alog',1);
