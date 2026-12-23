@@ -208,7 +208,10 @@ function iTarget(){if(!P.alive||placing)return null;
 const SHK_T=1.1,SKN_T=1.3,GRASS_T=200,GRASS={tuft:1,jtuft:1,ftuft:1,reed:1,dry:1,fern:1};
 /* what a carcass offers next: the hide, then meat, then bones */
 /* everything from a carcass (meat and hide) needs a knife; bare bones, once the meat is gone, are picked up by hand */
-const carcJob=c=>{const j=c.bones?(c.bone>0?'Take bones':null):c.hide>0?'Skin':c.meat>=(c.aq?.5:1)?(c.k==='leeds'?'Take fish':'Take meat'):null;/* a sea body a hunter has bitten at can have half a portion left: that's one more (dg209) */return j&&j!=='Take bones'&&!hasKnife()?'Butcher (needs a knife)':j};
+/* a hunter's bites leave uneven amounts: half a portion or more is one last piece for you, less is nothing but bones
+   (carcTick; Tavis: a scrap too small to take kept you from the bones) */
+const SCRAP=.5;
+const carcJob=c=>{const j=c.bones?(c.bone>0?'Take bones':null):c.hide>0?'Skin':c.meat>=SCRAP?(c.k==='leeds'?'Take fish':'Take meat'):null;return j&&j!=='Take bones'&&!hasKnife()?'Butcher (needs a knife)':j};
 const hasKnife=()=>!!(P.knife||P.bknife||P.iknife);
 function workTool(kind){
  const h=held();if(P[h]&&[kind,'b'+kind,'i'+kind].includes(h))return h;

@@ -1087,7 +1087,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
   if(job==='Butcher (needs a knife)'){toast('You need a knife to butcher this. Craft a stone knife.');P.cd=.4;return}
   if(job==='Skin'){if(room('hide')<1){packFull();return}faceTo(c);P.skn=SKN_T;P.sknC=c;P.cd=SKN_T;c.jolt=.3;nSnd('skinning',.55);return}
   if(job==='Take bones'){grab(()=>{if(!(c.bone>0))return;if(room('bone')<1){packFull();return}if(netClaim('bone',c))return;c.bone--;jrHarv(c);if(c.sp.hp>=50)DID().skull=1;c.jolt=.2;give('bone',1);nSnd('pick_up_bone',.5)},c);return}
-  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(mk)<1){packFull();return}if(netClaim('meat',c,{tool:workTool('knife')}))return;jrHarv(c);if(c.meat>=(c.aq?.5:1)){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear(c)}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
+  const mk=c.k==='leeds'?'fish':'raw';grab(()=>{if(room(mk)<1){packFull();return}if(netClaim('meat',c,{tool:workTool('knife')}))return;jrHarv(c);if(c.meat>=SCRAP){c.meat=Math.max(0,c.meat-1);c.jolt=.2;give(mk,1);knifeWear(c)}for(const o of dinos)if(live(o)&&o.goal==='feed'&&o.tgt===c&&PCHASE[o.k])o.guard=5},c);return}
  /* with an axe in your hand you chop a palm even when it has coconuts (they drop when it falls); bare hands shake it */
  const bp=t.p;faceTo(bp);const chop=bp.k==='tree'||(bp.k==='palm'&&(!(bp.co>0)||axeHeld()));
  if((chop&&!(P.axe||P.baxe||P.iaxe))||(bp.k==='rock'&&!(P.pick||P.bpick||P.ipick))){P.cd=.4;P.atk=.3;swingSnd('fist');needAxe(bp);return}

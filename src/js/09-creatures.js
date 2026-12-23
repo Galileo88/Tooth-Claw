@@ -751,9 +751,9 @@ return c}
    take the bones. Scavengers that eat into it tear the hide (it can't be skinned once they've had half the meat). When the
    meat is gone, eaten or rotted, the bones stay a good while longer. Ones in the sea just sink away */
 function carcTick(dt){for(const c of carcs){c.t+=dt;if(c.jolt>0)c.jolt=Math.max(0,c.jolt-dt);
-  if(c.aq){if((c.meat<.5&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
+  if(c.aq){if((c.meat<SCRAP&&!(c.hide>0))||c.t>CARC_T||nearPD(c.x,c.y)>DESP+10)c.fade=(c.fade||0)+dt;continue}
   if(!c.skinned&&c.meat<c.max*.5){c.hide=0;c.skinned=1}
-  if(!c.bones&&(c.meat<=.05||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
+  if(!c.bones&&(c.meat<SCRAP||c.t>CARC_T)){c.bones=1;c.meat=0;c.hide=0;c.skinned=1;c.bt=0;puff(c.x,c.y,'dust')}
   if(c.bones)c.bt+=dt;
   if((c.bones&&(c.bone<=0||c.bt>BONE_T))||nearPD(c.x,c.y)>DESP*1.6)c.fade=(c.fade||0)+dt}
  if(carcs.some(c=>c.fade>(c.aq?4.2:1.2)))carcs=carcs.filter(c=>!(c.fade>(c.aq?4.2:1.2)))}/* sea bones take 4 s to sink (carcM) */

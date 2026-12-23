@@ -485,7 +485,7 @@ function netSpend(w,m){
   const n=nests.find(n=>n._n===r);if(!near(n)||!(n.eggs>0))return;
   n.eggs--;nestAlarm(n);return {[n.k==='compy'?'cmpegg':'egg']:1}}
  if(['meat','bone','hide'].includes(op)){
-  const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'&&c.aq?.5:1)))return;
+  const c=carcs.find(c=>c._n===r);if(!near(c)||!(c[op]>=(op==='meat'?SCRAP:1)))return;
   const k=op==='meat'?(c.k==='leeds'?'fish':'raw'):op;
   c[op]=Math.max(0,c[op]-1);c.jolt=.25;if(op==='hide'&&!c.hide)c.skinned=1;
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
