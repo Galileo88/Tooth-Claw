@@ -261,7 +261,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='options'&&OPT_TAB==='ctl'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
  else if(state==='ending')endPad(pr,nav);
  else if(state==='tablet'){if(TB){TB.stx=rx||lx;TB.sty=ry||ly}if(pr(0)||pr(2))tabTurn();else if(pr(1)||pr(9))tabClose()}
- else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||tameBox(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
+ else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const m=a<0?'follow':'stay';if(m!=='stay'||petHome(NM.p)){NM.mode=m;uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
   if(pr(0)){const el=craftNav(0,0);if(isTrayControl(el))beginResult(el,'pad');else useCraftFocus()}else if(pr(2)||pr(3)){const el=craftNav(0,0);if(el)quantityPress(el,pr(3)?'one':'all')}else if(pr(1)&&ivPick){ivPick=null;updInv()}else if(pr(1)||pr(9))closeCraft()}

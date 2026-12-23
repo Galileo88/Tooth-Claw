@@ -151,14 +151,16 @@ function unwedge(d){const c=bodyClr(d,d.x,d.y,d.ang);if(c>=0)return;let b=null,b
 const HEADR={};function headR(e){const k=e.mdk||e.k;if(HEADR[k]!=null)return HEADR[k];const md=MD[k]||MD[e.k];if(!md||!md.rad)return 0;return HEADR[k]=Math.max(0,Math.min(2.2,md.rad/TU*.8*(e.bsz||1)))}
 function canStand(x,y,r,check=walk){const m=Math.min(r,.35);return check(x,y)&&check(x+m,y)&&check(x-m,y)&&check(x,y+m)&&check(x,y-m)}
 /* with a raft the player can also stand on open water */
-const pOk=(x,y)=>P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
+/* on your parasaurolophus: dry ground, fords and shallows it can wade, not deep water or tar */
+const rideWet=(x,y)=>fordAt(x,y)||-SDw(x,y)<.8&&!tarAt(x,y);
+const pOk=(x,y)=>P.mnt&&!P.riding&&!land(x,y)&&!rideWet(x,y)?false:P.riding?(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5):walk(x,y)||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
 /* the player's body (.22 each way) has to be clear of water, blocked tiles, the map's edge and cliff bands, except that
    on a plateau it may stand right at the edge: its centre may go into the band where edgeTop allows (and then only the
    centre is checked against cliffs). The strip reaches as deep as the band (EDGE_DEEP), so it joins the open ground
    behind it with no seam between. href: when moving, the height the player stands at; a spot on the strip only counts
    at that height, so walking can never take you up or down a level (where two faces stand one above the other, the
    lower face's strip lies right in front of the upper one) */
-const pOkN=(x,y)=>P.riding?pOk(x,y):(land(x,y)&&!BLK[Math.floor(y)*N+Math.floor(x)])||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
+const pOkN=(x,y)=>P.mnt&&!land(x,y)&&!rideWet(x,y)?false:P.riding?pOk(x,y):(land(x,y)&&!BLK[Math.floor(y)*N+Math.floor(x)])||(!land(x,y)&&x>1.5&&y>1.5&&x<N-1.5&&y<N-1.5);
 // Half-tile cliff samples can close a flat passage when only the outer
 // footprint samples touch the band. Check the finite faces, including their
 // endpoints, before allowing a player to walk along the foot of the wall.
@@ -200,11 +202,11 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
   cs=e.dino&&CRT&&!e.sp.fly&&!e.sp.aq?(e.isl?(x,y)=>cs1(x,y)&&crtZone(x,y):crtZone(e.x,e.y)?cs1:(x,y)=>cs1(x,y)&&!crtZone(x,y)):cs1;
  /* (a wader may also stand right at the water's edge, its body over the water: the strip between dry ground and the shallows) */
  if(e!==P&&e.dino&&!land(e.x,e.y)){dx*=.5;dy*=.5}if(cs(e.x+dx,e.y))e.x+=dx;if(cs(e.x,e.y+dy))e.y+=dy;
- const ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
+ const er=e===P&&P.mnt?.42:e.r/* mounted, you're as wide as it is */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
   for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
    if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;
-   const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+e.r;
+   const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+er;
    if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;
    /* the giants step over boulders instead of getting stuck behind them */
    if(e.dino&&STEPOVER[e.k]&&p.k==='rock')continue;

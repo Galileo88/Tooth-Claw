@@ -28,6 +28,9 @@ const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
 const PF=FRS([['walk',8],['run',8],['idle',8],['act',8],['die',6],['hurt',2],['grab',6],['rise',5],['swim',8],['shake',4],['skin',4],['climb',8],['eat',8]]),PO={};PF.forEach(([a,f],i)=>{if(!f)PO[a]=i});PO.actd=PF.length;/* the spear sets have 8 more: the downward thrust */
 const PFS=[...PF,...FRS([['actd',8]])];
+/* empty hands also have 8 on a mount: 4 at a stand or walk, 4 at a run */
+const PFR=[...PF,...FRS([['ride',8]])];PO.ride=PF.length;
+const framesFor=t=>t.endsWith('spear')?PFS:t==='fist'?PFR:PF;
 const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
@@ -394,7 +397,12 @@ function stegoM(an,f,nf,dec,J=0){const k=1.25,kh=k*(1+.65*J),hn=1-.6*J,SPT=J?bab
    and its "attack" frames are the alarm call: head thrown up and back */
 const paraPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]),Math.floor(pc[1]),Math.floor(pc[2]))-.5)*.12;
  if(nc[1]<-.35)return['paraB',sp];if(nc[1]>-.15&&Math.sin(pc[0]*.42+vn3(pc[0]*.2,pc[1]*.2,pc[2]*.2)*2.4)>.42)return['paraS',sp];return[null,sp]};
-function paraM(an,f,nf,dec,J=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyPat(paraPat):paraPat,q=f/nf,st=4.4*k,lf=1.9*k;
+/* the saddle: a hide blanket, a padded leather seat raised at the front and back, lashed with cord (o: the middle of it) */
+function saddleM(o,k=1){const at=(x,y,z)=>[o[0]+x*k,o[1]+y*k,o[2]+z*k];
+ E(at(0,-1.4,0),[5.2*k,2*k,6.3*k],ID,'hideD',1);E(at(0,.4,0),[4.2*k,1.1*k,3.6*k],ID,'leather',1);
+ E(at(-3.7,1.3,0),[1*k,1.5*k,3*k],Rz(.3),'armL',1);E(at(3.7,1.2,0),[.9*k,1.5*k,2.2*k],Rz(-.3),'armL',1);
+ for(const s of[-1,1]){seg(at(-3,.5,3.2*s),at(3,.4,3.4*s),.34*k,'cord',1);seg(at(.6,-.8,5*s),at(.8,-6.2,6.9*s),.5*k,'belt',1)}}
+function paraM(an,f,nf,dec,J=0,SAD=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyPat(paraPat):paraPat,q=f/nf,st=4.4*k,lf=1.9*k;
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.2*k,0],[-.3*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0,pitch=0,tuck=0,jaw=0;
  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.45*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.05*Math.sin(q*TAU*2)}
@@ -424,6 +432,8 @@ function paraM(an,f,nf,dec,J=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyP
   else{const top=[x,y0-1.5*k,z],fp=[x+ff[0],ff[1],z],kn=[x+ff[0]*.5+2.6*k,9.6*k+ff[1]*.55,z],an2=[fp[0]-1.8*k,3.8*k+ff[1]*.9,z];
    seg(top,kn,3.6*k,sk,5+i,PP);seg(kn,an2,2.4*k,sk,5+i,PP);seg(an2,add(fp,[.4*k,.9*k,0]),1.7*k,sk,5+i,PP);E(add(fp,[1*k,.8*k,0]),[2.5*k,1*k,2.1*k],ID,sk,5+i)}}
  if(J)juvLegs(base,dec,7.8*k,y0-5*k,-6*k,y0-1.5*k,1-.36*J);
+ if(SAD){const o=[.4*k,y0+7.2*k,0];saddleM(o,k);/* and its girth, round the belly */
+  const G=[];for(let i=0;i<=12;i++){const a=i/12*TAU;G.push([1.2*k,y0-.4*k+Math.cos(a)*8.2*k,Math.sin(a)*7*k])}chain(G,G.map(()=>.6*k),'belt',1)}
  if(pitch)rotP(base,d0,dec,Rz(pitch),[-6*k,y0,0]);
  if(roll)xform(base,dec,Rx(roll),y0,y0+(8*k-y0)*Math.min(1,roll/1.5))}
 /* pachycephalosaurus: a stocky two-legged plant-eater with a great bony dome on its head ringed with knobs, a short
@@ -850,6 +860,9 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   const L=key([[0,-9.6,8.4,1.4],[.4,-9.4,8.2,1.5],[.66,-5.4,6.2,3.4],[.8,-7.6,7.4,3.9],[.92,-9.8,8.6,1.6],[1,-9.6,8.4,1.4]],q);
   feet=[{x:L[1],y:L[2],p:-1.35},{x:L[1],y:L[2],p:-1.35}];fz=L[3];
   bob=.35*Math.sin(TAU*(q-.1));hp=-.6;hup=2.6;hy=0}
+ /* riding: astride, knees bent round its sides, both hands forward on the saddle; leaning into it at a run */
+ else if(an==='ride'){const run=f>=4,w=Math.sin((f%4)/4*TAU);feet=[{x:run?-.6:.9,y:2.6,p:.1},{x:run?-.6:.9,y:2.6,p:.1}];fz=6.8;lean=run?.46+.05*w:.1+.025*w;bob=run?.3*w:.1*w;
+  aL=aR=run?.72-.06*w:.62;bL=bR=run?.5:.62;abL=abR=-.02;hp=run?-.34:0;hy=run?0:.12*w}
  /* shaking a palm: feet planted apart, both hands on the trunk at chest height, rocking it back and forth */
  else if(an==='shake'){const w=Math.sin(q*TAU);feet=[{x:1.7,y:0,p:0},{x:-1.5,y:0,p:-.25}];lean=.2+.14*w;bob=-.5-.25*Math.cos(q*TAU*2);
   aL=aR=1.3+.12*w;bL=bR=.5-.3*w;abL=abR=.14;tw=.06*w;hp=-.15}
