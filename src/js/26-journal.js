@@ -80,7 +80,7 @@ const JRE=[];
  ['mallet','A heavy stone hammer. Fixes your walls and gates.'],['sickle','A curved stone blade. Cuts grass and bushes for lots of fiber.'],
  ['hoe','Till a green tile to plant seeds. Hoe a gold tile to restore the ground and recover the seed.'],['shovel','A wooden spade. Plants trees and digs out stumps.'],
  ['torch','Keeps hunters away. A held or planted torch adds 10% cold protection. Use a campfire or warm broth to thaw.'],
- ['ttorch','A torch dipped in tar. It is brighter and lasts three times as long.'],['farrow','Arrows with burning tar on them. Hold them to shoot with your bow. Hunters run away when they catch fire. Water puts it out.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
+ ['ttorch','A torch dipped in tar. It is brighter and lasts three times as long.'],['farrow','Burning arrows for your bow. Hold them to shoot. Fire scares hunters off. Water puts it out.'],['flask','A leather bag for water. Fill it at a lake for drinks on the go.'],
  ['map','Your map of the islands, drawn on a hide. It fills in as you explore.']]
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
@@ -315,9 +315,13 @@ const JPIC=(()=>{const T={};
  D('t_hoe',({l,p,cut})=>{l([[22,92],[96,20]],4.5);p([[88,24],[104,22],[116,46],[102,50]]);cut(()=>{l([[92,22],[96,28]],1.4)})});
  D('t_shovel',({l,c})=>{l([[28,10],[62,52]],5);l([[22,12],[34,8]],5);c([[56,46],[72,40],[96,70],[90,90],[70,92],[56,64]])});
  D('t_torch',({t,e,p,cut,l})=>{t(46,94,70,46,6,5);e(72,42,8,9);cut(()=>{l([[66,40],[78,44]],1.4);l([[66,46],[78,48]],1.4)});p([[58,38],[62,16],[70,26],[76,2],[84,22],[90,16],[88,38]])});
- D('t_ttorch',({t,e,p,cut,l})=>{t(46,94,70,48,6,5);e(72,44,12,12);e(82,58,3,7);cut(()=>{l([[64,42],[70,38]],1.6)});p([[54,38],[58,12],[68,24],[75,-2],[85,20],[96,10],[92,38]])});
- D('t_farrow',({l,p,e})=>{for(const[x,y]of[[16,72],[38,92]]){l([[x,y],[x+58,y-42]],3);e(x+62,y-45,7,7);p([[x+58,y-50],[x+58,y-66],[x+66,y-60],[x+76,y-74],[x+78,y-58],[x+88,y-58],[x+76,y-42]]);
-   p([[x-7,y+4],[x-5,y-8],[x+13,y-13],[x+8,y+4],[x-5,y+10]])}});
+ /* tar torch: a fat glob of tar with a drip, a gap, then a taller flame than the plain torch's */
+ D('t_ttorch',({t,p,c,cut,l})=>{t(42,98,66,58,6,5);c([[57,60],[54,48],[62,43],[76,42],[86,48],[83,59],[71,64]]);l([[80,56],[82,70]],1.8);cut(()=>l([[52,43],[70,38],[90,43]],1.5));
+  p([[60,37],[50,18],[62,25],[64,4],[74,17],[84,-10],[87,14],[99,4],[95,25],[84,38]])});
+ /* a fire arrow in flight: the flames stream back from its head on both sides of the shaft (q: along it from the tip, across it) */
+ D('t_farrow',({l,p,cut})=>{const q=(u,v)=>[126-.83*u-.56*v,14+.56*u-.83*v];
+  p([q(22,0),q(26,12),q(48,23),q(43,12),q(72,16),q(60,4),q(60,-4),q(72,-14),q(43,-11),q(48,-21),q(26,-12)]);cut(()=>l([q(16,0),q(70,0)],4.8));
+  l([q(8,0),q(128,0)],2.6);p([q(0,0),q(20,10),q(15,0),q(20,-10)]);for(const s of[1,-1])p([q(108,0),q(115,10*s),q(134,10*s),q(127,0)])});
  D('t_flask',({c,l,t})=>{c([[44,48],[58,34],[84,34],[98,50],[94,82],[70,92],[46,82]]);t(66,34,70,18,9,7);l([[60,20],[46,12],[40,26],[50,40]],2.4)});
  /* ---- builds ---- */
  D('b_fire',({e,l,p})=>{for(const x of[32,46,60,74,88,102])e(x,84,7,5);l([[44,80],[74,44]],5);l([[94,80],[66,44]],5);l([[70,82],[70,42]],5);p([[56,54],[62,32],[68,42],[72,18],[78,38],[84,32],[84,54]])});
