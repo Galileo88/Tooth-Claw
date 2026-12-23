@@ -97,7 +97,10 @@ img,canvas{image-rendering:crisp-edges;image-rendering:pixelated}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #frost{position:fixed;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated;display:none}
 #perf{display:none;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 110px);z-index:9;padding:8px 11px;font:13px/1.45 ui-monospace,Consolas,monospace;white-space:pre;pointer-events:none;color:#f3e6c8}
-#wakefade{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;background:#000}
+/* the fade when a game starts, or you sleep, wake or respawn: over the whole HUD, so it comes and goes with the world.
+   Menus (6, later in the page) stay above it, and so do messages: asleep with friends, one says how to get up */
+#toast{z-index:6}
+#wakefade{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:#000}
 .slot .skull{width:15px;height:15px;margin-right:7px;vertical-align:-2px;image-rendering:pixelated;color:#e8dcc0}
 #hurt{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(190,20,20,.6))}
 body.title .ui{display:none!important}
