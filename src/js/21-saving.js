@@ -76,7 +76,7 @@ function svPlayer(){const o=svPick(P,SV_PP);
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
  return{v:SV_V,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
-  P:P0,props:pr,dinos:dn.out,
+  P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
   drops:drops.filter(o=>!o.got).map(o=>svPick(o)),carcs:carcs.filter(c=>!c.gone).map(c=>svPick(c,new Set(['by']))),fog:svFog()}}
 /* called by newGame once the island is rebuilt from the save's seed */
@@ -162,7 +162,7 @@ function svApply(sv){migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';
  const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
- drops=(sv.drops||[]).map(o=>Object.assign({},o));
+ digReset(sv.dig);drops=(sv.drops||[]).map(o=>Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
  syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};

@@ -2,9 +2,9 @@
 
 Ideas picked for Terrasaura, smallest first.
 
-- [ ] **Compys that help you.** Tame compys do more than follow you.
+- [x] **Compys that help you.** Tame compys do more than follow you.
   - [x] Chirp and look toward a predator before you see it.
-  - [ ] Now and then dig up something small, like an egg, a bone or berries. About once every 6 minutes, only while following you, shared between all your compys.
+  - [x] Now and then dig up something small, like an egg, a bone or berries, and rarely meteorite iron. About once every 6 minutes, only while following you, shared between all your compys.
 - [ ] **Raise and ride a parasaurolophus.** Hatch one, feed it until it's grown, then ride it.
   - Fast on land, but it can't fight, so predators stay scary.
   - Affects movement, the camera, saving and multiplayer.

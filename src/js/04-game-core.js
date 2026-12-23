@@ -330,6 +330,9 @@ function armBuild(first){const g=gearK();if(!g||typeof PF==='undefined')return;
 const LATE=[
  ()=>{MD.mtr=model([()=>meteorM(.85)]);MD.crat=model([()=>craterM()])},
  /* food held while eating: the inventory models (jerky gets its own, dried fish shares the cooked fish's) */
+ /* what a tame compy can dig up, lying on the ground (09 tameDig) */
+ ()=>{MD.find={};for(const k of ['berry','coco','egg','bone','stone'])if(ICONM[k])MD.find[k]=model([d=>ICONM[k](d)]);MD.find.miron=MD.mtr||model([()=>meteorM(.85)]);
+  for(const[k,c]of[['bseed','berry'],['wseed','fibI'],['tseed','woodL']])MD.find[k]=model([()=>{for(const[x,z,i]of[[-2.2,.6,1],[1.6,1.8,2],[.6,-2,3],[2.8,-.8,4]])E([x,1.3,z],[1.7,1.2,1.2],Ry(i*1.3),c,i)}])},
  ()=>{MD.food={};for(const k of Object.keys(FOODS).concat(['heal'])){const fn=k==='jerky'?()=>{for(let i=0;i<3;i++)E([-3+i*3,2,(i-1)*.6],[2.2,1,1.5],Rz((i-1)*.3),'jerky',1+i)}:ICONM[k==='dfish'?'cfish':k];if(fn)MD.food[k]=model([d=>fn(d)])}},
  ()=>{MD.farm=model([0,1,2,3,4,5].map(st=>()=>farmM(st)))},
  ()=>{MD.sap=model([0,1,2,3].map(st=>()=>sapM(st)))},

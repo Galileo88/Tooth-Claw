@@ -99,6 +99,7 @@ function biteSnd(kind,x,y,range=18,vol=1,at){if(!AC||muted)return;const L=SNDB.b
 let voxT=0;
 function voxTick(dt){if(state!=='play'||!AC||muted||!P)return;if((voxT-=dt)>0)return;voxT=.5;
  for(const d of dinos){if(!live(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>22)continue;
+  if(d.tame&&d.st==='dig'){if(q<14)archSnd(d,'dig');continue}/* a pet digging: claws in the dirt */
   if(d.baby){if(q<18&&Math.random()<.04)voxCd(d,'B',6+Math.random()*6,18,{vol:.8});continue}
   if(d.st==='feed'&&d.sp.carn&&q<16){if(d.k==='compy')continue;if(Math.random()<.18&&!((d.vcF||0)>now)){d.vcF=now+3+Math.random()*3;biteSnd('meat',d.x,d.y,16,.8)}continue}
   if(d.sp.fly&&d.alt>3)continue;   /* wings: flapTick */

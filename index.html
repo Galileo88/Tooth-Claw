@@ -3559,6 +3559,9 @@ function armBuild(first){const g=gearK();if(!g||typeof PF==='undefined')return;
 const LATE=[
  ()=>{MD.mtr=model([()=>meteorM(.85)]);MD.crat=model([()=>craterM()])},
  /* food held while eating: the inventory models (jerky gets its own, dried fish shares the cooked fish's) */
+ /* what a tame compy can dig up, lying on the ground (09 tameDig) */
+ ()=>{MD.find={};for(const k of ['berry','coco','egg','bone','stone'])if(ICONM[k])MD.find[k]=model([d=>ICONM[k](d)]);MD.find.miron=MD.mtr||model([()=>meteorM(.85)]);
+  for(const[k,c]of[['bseed','berry'],['wseed','fibI'],['tseed','woodL']])MD.find[k]=model([()=>{for(const[x,z,i]of[[-2.2,.6,1],[1.6,1.8,2],[.6,-2,3],[2.8,-.8,4]])E([x,1.3,z],[1.7,1.2,1.2],Ry(i*1.3),c,i)}])},
  ()=>{MD.food={};for(const k of Object.keys(FOODS).concat(['heal'])){const fn=k==='jerky'?()=>{for(let i=0;i<3;i++)E([-3+i*3,2,(i-1)*.6],[2.2,1,1.5],Rz((i-1)*.3),'jerky',1+i)}:ICONM[k==='dfish'?'cfish':k];if(fn)MD.food[k]=model([d=>fn(d)])}},
  ()=>{MD.farm=model([0,1,2,3,4,5].map(st=>()=>farmM(st)))},
  ()=>{MD.sap=model([0,1,2,3].map(st=>()=>sapM(st)))},
@@ -5293,10 +5296,49 @@ function tameWatch(d,dt){if(d.wrn>0)d.wrn=Math.max(0,d.wrn-dt);if(d.lkT>0)d.lkT-
  for(const o of dinos)if(o.g===b.g||o===b){o.wrT=o.wrL=now;o.wrC=b.st==='chase'?1:0}
  d.wrn=WARN_T;d.wr2=.42;d.wrO=b;vox(d,'C',WARN_HEAR,{pitch:1.2,max:.5,vol:1.3});
  for(const t of tames())if(t!==d&&near2(t,d)<9){t.lkT=WARN_T;t.wrO=b}}
+/* ---------- a tame compy digs things up ----------
+   Out with you, about every DIG_GAP seconds, one trots a few steps off, digs for DIG_T seconds and turns something up,
+   then waits by it a moment for you to come. One clock for all of them and everyone playing (DIGC: t, n seconds till
+   the next, x y the last find, f the frame it last ran; saved with the world), and it only runs while a compy is following you about: not on the spot (DIG_FAR tiles from the last find), not while a hunter is
+   near or in a fight, and it waits till you're not running. A hunter, a hit or your going off ends a dig; it tries again
+   soon. Where nothing grows it turns up bones and stones instead of berries and seeds */
+const DIG_GAP=360,DIG_T=3,DIG_FAR=20,DIG_WAIT=7;
+const DIGC={t:0,n:DIG_GAP,x:null,y:0,f:0},digReset=o=>Object.assign(DIGC,{t:0,n:DIG_GAP,x:null,y:0,f:0},o||{});
+const DIGS=[['berry',38],['seed',27],['bone',20],['egg',10],['miron',5]],DIGS_BARE=[['bone',55],['stone',30],['egg',10],['miron',5]],BARE=new Set([8,9,10,11]);
+/* what comes up out of ground b */
+function digFind(b){const L=BARE.has(b)?DIGS_BARE:DIGS;let q=R()*100,k=L[0][0];for(const[id,w]of L){k=id;if((q-=w)<0)break}
+ if(k==='berry'&&b===1)k='coco';return k==='seed'?['bseed','wseed','tseed'][Math.floor(R()*3)]:k}
+const DIRT=b=>b===1?'#a47c42':b>=9&&b<=11?'#b8cce0':b===8?'#5a4e54':'#6a4628';
+const huntersBy=(x,y,q)=>dinos.some(o=>PCHASE[o.k]&&live(o)&&!o.baby&&!o.tame&&!(o.sp.fly&&o.st!=='dive')&&!o.sp.aq&&Math.hypot(o.x-x,o.y-y)<q);
+const digCalm=d=>state==='play'&&P.alive&&!P.swim&&!P.riding&&!P.climb&&!P.perch&&!(P.slp>0)&&now-MUC.t>10&&!(d.hurt>0)&&!(d.wrn>0)&&!(d.lkT>0)&&!huntersBy(d.x,d.y,WARN_R);
+/* open ground to dig in, near the compy and you: level, dry, nothing standing on it, clear of what you've built */
+function digSpot(d){for(let t=0;t<14;t++){const a=R()*TAU,q=1.4+R()*2,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;
+  if(!land(x,y)||!canStand(x,y,.3)||lvlGap(d,{x,y})||Math.hypot(x-P.x,y-P.y)<1.2||Math.hypot(x-P.x,y-P.y)>5||lmq(x,y)||!clearLine(d.x,d.y,x,y,d.r,false,d))continue;
+  if(near(x,y).p.some(p=>Math.hypot(p.x-x,p.y-y)<(solidR(p)||.2)+.6||KIT['k'+p.k]||WALL[p.k]||p.k==='farm'))continue;return[x,y]}return null}
+/* one frame of it: null when there's no digging, else its move (as tameMove) */
+function tameDig(d,dt,dist){const G=d.dg;
+ if(!G){if(d.mode!=='follow'||dist>6)return null;d.dgS=P.mv?0:(d.dgS||0)+dt;if(tames().some(t=>t.dg))return null;
+  /* the clock: once a frame, while you're out and about (a short stop counts, sitting at camp doesn't) */
+  if(DIGC.t<DIGC.n){if(DIGC.f!==now&&d.dgS<8&&digCalm(d)){DIGC.f=now;DIGC.t+=dt}return null}
+  if((d.dgW=(d.dgW||0)-dt)>0)return null;d.dgW=1;
+  if(P.run&&P.mv||DIGC.x!=null&&Math.hypot(P.x-DIGC.x,P.y-DIGC.y)<DIG_FAR||!digCalm(d))return null;const s=digSpot(d);if(!s)return null;
+  d.dg={st:'go',x:s[0],y:s[1],t:0};return null}
+ G.t+=dt;const ex=G.x-d.x,ey=G.y-d.y,q=Math.hypot(ex,ey);
+ if(d.mode!=='follow'||dist>10||(G.st!=='wait'&&!digCalm(d))||G.st==='go'&&G.t>6){d.dg=null;d.dgW=20;return null}
+ if(G.st==='go'){if(q<.25){G.st='dig';G.t=0}else{d.st='wander';return[ex/q,ey/q,d.sp.spd*.7,null]}}
+ if(G.st==='dig'){d.st='dig';
+  if(G.t<DIG_T)return[0,0,0,null];
+  const k=digFind(tile(Math.floor(G.x),Math.floor(G.y))),n=k==='berry'?2:1,fx=d.x+Math.cos(d.ang)*.42,fy=d.y+Math.sin(d.ang)*.42;for(let i=0;i<n;i++)drops.push({drop:1,k,x:fx+(i?(R()-.5)*.5:0),y:fy+(i?(R()-.5)*.5:0),b:R()*7});
+  burst(fx,fy,DIRT(tile(Math.floor(fx),Math.floor(fy))),12,6,.8);voxCd(d,'I',1,14,{vol:.9});logEv('compy dug up '+k);
+  digReset({n:DIG_GAP*(.8+R()*.4),x:P.x,y:P.y});G.st='wait';G.t=0;G.fx=fx;G.fy=fy}
+ /* it waits by the find, looking at you, till it's picked up or you leave */
+ if(G.t>DIG_WAIT||dist>7||d.wrn>0||!drops.some(o=>!o.got&&Math.hypot(o.x-G.fx,o.y-G.fy)<.8)){d.dg=null;return null}
+ d.st='stand';return[0,0,0,Math.atan2(P.y-d.y,P.x-d.x)]}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
 function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);tameWatch(d,dt);
  /* stock-still, facing the hunter (unless you're leaving it behind) */
  if((d.wrn>0||d.lkT>0)&&d.wrO&&live(d.wrO)&&(d.mode!=='follow'||dist<5.5)){d.st='stand';return[0,0,0,Math.atan2(d.wrO.y-d.y,d.wrO.x-d.x)]}
+ {const g=tameDig(d,dt,dist);if(g)return g}
  const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
  let ax,ay,run=0;
  if(d.mode==='follow'){
@@ -5377,7 +5419,7 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
  if(LMV<3){vineTops();lmReach(LMS.filter(l=>l.t==='rook'&&l.isl===4),true)}
  /* Verify every layout version in place, with the real cliff-edge movement rules enabled. */
  lmVerifyRoutes();
- FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
+ FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();digReset();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
  spawnGroup('compy',2);spawnGroup('compy',3);spawnGroup('compy',2);spawnGroup('compy',2);spawnGroup('trike',2);spawnGroup('trike',1);spawnGroup('trike',2);spawnGroup('para',4);spawnGroup('para',3);spawnGroup('pachy',2);spawnGroup('pachy',1);spawnGroup('stego',2);/* no spinosaurus at the start: it arrives on day 3 (BACK) */
@@ -7270,7 +7312,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* food doesn't cook by itself at a fire: cooking is a fire recipe in the craft menu */P.cf=null;P.cook=0;
  /* things left lying (meat off a kill you didn't take, ...) rot away after ten minutes when you're not about, and there are
     never more than DROP_MAX: they were kept for ever, a list every frame walks, growing the longer you played */
- for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){if(room(o.k||'raw')<1||netClaim('drop',o))continue;o.got=1;give(o.k||'raw',1);pickSnd();continue}
+ for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){if(room(o.k||'raw')<1||netClaim('drop',o))continue;o.got=1;give(o.k||'raw',1);pickSnd(o.k==='miron'||o.k==='stone'?'stone':undefined);if(o.k==='miron'&&!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}continue}
   o.age=(o.age||0)+dt;if(o.age>600&&q>15)o.got=2}
  if(drops.length>DROP_MAX){let n=drops.length-DROP_MAX;for(const o of drops){if(n<=0)break;if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)>15){o.got=2;n--}}}
  /* what interact would do here; the on-screen reminder only shows after a short pause */
@@ -8693,7 +8735,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
   if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,d.run?F.run:0):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
-  else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
+  else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){/* (a tame compy digs nose down, dirt flying out behind) */if(d.tame&&md.fr.length>FL.eat){[fa,fb,t]=cyc(now*3,4,FL.eat);if(R()<rdt*26)parts.push({x:d.x+Math.cos(d.ang)*.12,y:d.y+Math.sin(d.ang)*.12,z:2,vx:-Math.cos(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vy:-Math.sin(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vz:16+R()*14,g:70,l:.45+R()*.25,col:DIRT(tile(Math.floor(d.x),Math.floor(d.y))),s:R()<.6?2:1,pt:1})}else[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
    wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: first eases from the pose it was in (walking or standing) into the start of the rear, then rears up through the wind-up, highest just before the feet come down */const p=1-d.wind/d.sp.wind;if(p<.25){fa=d.bLF??F.idle;fb=F.atk;t=sm(p/.25)}else{fa=F.atk;fb=F.atk+1;t=Math.min(1,(p-.25)/.6)}}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
   /* straight out of a bite into the run: ease from the end of the bite into the stride */
   else if(d.mv&&d.rec>0){[fa,fb,t]=cyc(d.wp*8,8,d.run?F.run:0);fb=F.atk+3;t=Math.min(1,d.rec/.2)}
@@ -8710,7 +8752,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  /* biting on the run (the wind-up, the bite and the step back into the stride): the legs keep running */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||(d.vocOn&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn&&!d.run?0:FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
- SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}MROT=d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const dgT=d.tame&&d.st==='dig'&&!d.vocOn;d.dgA=Math.max(0,Math.min(1,(d.dgA||0)+(dgT?rdt*5:-rdt*5)));/* a pet digging tips nose down, rocking as it scratches */
+ MROT=d.dgA>.01?Rz(-d.dgA*(.42+Math.sin(now*17)*.09)):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
   else if(fa>=FA.idle&&fa<FA.idle+4){const[a2]=cyc(d.it*2,8,FA.dive);if(d.nk>.99){fa=a2;fb=-1;t=0}else{fb=a2;t=d.nk}}
@@ -8893,7 +8936,7 @@ function render3D(dt){rdt=dt;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
- for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)+1+Math.round(Math.max(0,Math.sin(now*4+o.b))*2)));pushM(o.k==='hide'?MD.furI:MD.meat,0,-1,0,W,o.b||0);shadow(o.x,o.y,gz(o.x,o.y),4)}
+ for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)+1+Math.round(Math.max(0,Math.sin(now*4+o.b))*2)));{const md=o.k==='hide'?MD.furI:MD.find?.[o.k]||MD.meat;SCL=MD.find?.[o.k]?.7:1;pushM(md,0,-1,0,W,o.b||0);SCL=1;/* the rare find glints */if(o.k==='miron'&&R()<rdt*5)parts.push({x:o.x+(R()-.5)*.3,y:o.y+(R()-.5)*.3,z:3+R()*3,vx:0,vy:0,vz:5,g:0,l:.4,col:R()<.5?'#ffffff':'#ffd9a0',s:1,pt:1})}shadow(o.x,o.y,gz(o.x,o.y),4)}
  const gh=ghostM();drawWakes();
  tallPush(dt);
  const vents=[];for(const d of nc.d){if(!inV(d.x,d.y,20)||grassCut(d))continue;const fr=d.fr;let im;
@@ -9086,7 +9129,7 @@ function render(dt){rdt=dt;
  for(const f of fires)if(f.fuel>0&&vis(f)){const[X,Y]=scr(f),g=SPR.glow;px.globalAlpha=.75+Math.sin(now*9+f.ph)*.15;px.drawImage(g,X-(g.width>>1),Y-(g.height>>1)-1);px.globalAlpha=1}
  for(const o of list){if(o.pt)continue;const[X,Y]=scr(o);if(o===P)shd(X,Y,P.alive?6:9);else if(o.dino)shd(X,Y,o.sp.fly?Math.max(2,6-o.alt/14):o.sp.sh*(o.dying?1.2:1));else if(o.drop)shd(X,Y,4);else if(WALL[o.k]){const w=wallShadow(((o.d||0)+rot*2)%8);px.drawImage(w,X-13,Y-8)}else if(!(o.k==='tree'&&o.hp<=0)&&o.k!=='raft')shd(X,Y,SHR[o.k]||6)}
  for(const o of sky){const[X,Y]=scr(o);shd(X,Y,Math.max(2,6-o.alt/14))}
- for(const o of list){if(o.pt){drawPart(o);continue}const[X,Y]=scr(o);if(o===P)drawPlayer(X,Y);else if(o.dino)o.sp.fly?drawPtero(o,X,Y):drawDino(o,X,Y);else if(o.drop)spr(o.k==='hide'?SPR.furI:SPR.meat,0,0,X,Y-1-Math.round(Math.max(0,Math.sin(now*4+o.b))*2));else drawProp(o,X,Y)}
+ for(const o of list){if(o.pt){drawPart(o);continue}const[X,Y]=scr(o);if(o===P)drawPlayer(X,Y);else if(o.dino)o.sp.fly?drawPtero(o,X,Y):drawDino(o,X,Y);else if(o.drop)spr(o.k==='hide'?SPR.furI:MD.find?.[o.k]||SPR.meat,0,0,X,Y-1-Math.round(Math.max(0,Math.sin(now*4+o.b))*2));else drawProp(o,X,Y)}
  if(state!=='title'&&P.alive&&covered(list)){const[X,Y]=scr(P);px.globalAlpha=.34;drawPlayer(X,Y);px.globalAlpha=1}
  drawGhost();
  sky.sort((a,b)=>dep(a)-dep(b));for(const o of sky){const[X,Y]=scr(o);drawPtero(o,X,Y)}
@@ -11021,6 +11064,7 @@ function biteSnd(kind,x,y,range=18,vol=1,at){if(!AC||muted)return;const L=SNDB.b
 let voxT=0;
 function voxTick(dt){if(state!=='play'||!AC||muted||!P)return;if((voxT-=dt)>0)return;voxT=.5;
  for(const d of dinos){if(!live(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q>22)continue;
+  if(d.tame&&d.st==='dig'){if(q<14)archSnd(d,'dig');continue}/* a pet digging: claws in the dirt */
   if(d.baby){if(q<18&&Math.random()<.04)voxCd(d,'B',6+Math.random()*6,18,{vol:.8});continue}
   if(d.st==='feed'&&d.sp.carn&&q<16){if(d.k==='compy')continue;if(Math.random()<.18&&!((d.vcF||0)>now)){d.vcF=now+3+Math.random()*3;biteSnd('meat',d.x,d.y,16,.8)}continue}
   if(d.sp.fly&&d.alt>3)continue;   /* wings: flapTick */
@@ -12228,7 +12272,7 @@ function svPlayer(){const o=svPick(P,SV_PP);
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
  return{v:SV_V,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
-  P:P0,props:pr,dinos:dn.out,
+  P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
   drops:drops.filter(o=>!o.got).map(o=>svPick(o)),carcs:carcs.filter(c=>!c.gone).map(c=>svPick(c,new Set(['by']))),fog:svFog()}}
 /* called by newGame once the island is rebuilt from the save's seed */
@@ -12314,7 +12358,7 @@ function svApply(sv){migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';
  const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
- drops=(sv.drops||[]).map(o=>Object.assign({},o));
+ digReset(sv.dig);drops=(sv.drops||[]).map(o=>Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
  syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};
@@ -13638,7 +13682,7 @@ const JRE=[];
  ['gate','A gate in your wall. It opens for you, not for animals.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Load ore and logs, then smelt one or all. Two ore make an ingot. Ancient logs fuel two ingots.'],['rack','Turn hides into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
- ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy egg in it and it hatches into a pet compy. It warns you when hunters are near.'],
+ ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy egg in it and it hatches into a pet compy. It warns you about hunters and digs up small finds.'],
  ['trap','Set it in shallow water and it catches fish for you.'],['raft','Paddle across the sea to the other islands. Watch out for kronosaurus!'],
  ['gcanoe','A great canoe for the open sea. Launch it from a beach, load it with food and water, then sail.']]
  .forEach(([k,d])=>{const r=REC.find(r=>r.id===k);JRE.push({id:'b:'+k,g:'build',k,n:r?r.n:k,d,src:{ico:'k'+k}})});

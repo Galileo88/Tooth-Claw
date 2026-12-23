@@ -110,10 +110,49 @@ function tameWatch(d,dt){if(d.wrn>0)d.wrn=Math.max(0,d.wrn-dt);if(d.lkT>0)d.lkT-
  for(const o of dinos)if(o.g===b.g||o===b){o.wrT=o.wrL=now;o.wrC=b.st==='chase'?1:0}
  d.wrn=WARN_T;d.wr2=.42;d.wrO=b;vox(d,'C',WARN_HEAR,{pitch:1.2,max:.5,vol:1.3});
  for(const t of tames())if(t!==d&&near2(t,d)<9){t.lkT=WARN_T;t.wrO=b}}
+/* ---------- a tame compy digs things up ----------
+   Out with you, about every DIG_GAP seconds, one trots a few steps off, digs for DIG_T seconds and turns something up,
+   then waits by it a moment for you to come. One clock for all of them and everyone playing (DIGC: t, n seconds till
+   the next, x y the last find, f the frame it last ran; saved with the world), and it only runs while a compy is following you about: not on the spot (DIG_FAR tiles from the last find), not while a hunter is
+   near or in a fight, and it waits till you're not running. A hunter, a hit or your going off ends a dig; it tries again
+   soon. Where nothing grows it turns up bones and stones instead of berries and seeds */
+const DIG_GAP=360,DIG_T=3,DIG_FAR=20,DIG_WAIT=7;
+const DIGC={t:0,n:DIG_GAP,x:null,y:0,f:0},digReset=o=>Object.assign(DIGC,{t:0,n:DIG_GAP,x:null,y:0,f:0},o||{});
+const DIGS=[['berry',38],['seed',27],['bone',20],['egg',10],['miron',5]],DIGS_BARE=[['bone',55],['stone',30],['egg',10],['miron',5]],BARE=new Set([8,9,10,11]);
+/* what comes up out of ground b */
+function digFind(b){const L=BARE.has(b)?DIGS_BARE:DIGS;let q=R()*100,k=L[0][0];for(const[id,w]of L){k=id;if((q-=w)<0)break}
+ if(k==='berry'&&b===1)k='coco';return k==='seed'?['bseed','wseed','tseed'][Math.floor(R()*3)]:k}
+const DIRT=b=>b===1?'#a47c42':b>=9&&b<=11?'#b8cce0':b===8?'#5a4e54':'#6a4628';
+const huntersBy=(x,y,q)=>dinos.some(o=>PCHASE[o.k]&&live(o)&&!o.baby&&!o.tame&&!(o.sp.fly&&o.st!=='dive')&&!o.sp.aq&&Math.hypot(o.x-x,o.y-y)<q);
+const digCalm=d=>state==='play'&&P.alive&&!P.swim&&!P.riding&&!P.climb&&!P.perch&&!(P.slp>0)&&now-MUC.t>10&&!(d.hurt>0)&&!(d.wrn>0)&&!(d.lkT>0)&&!huntersBy(d.x,d.y,WARN_R);
+/* open ground to dig in, near the compy and you: level, dry, nothing standing on it, clear of what you've built */
+function digSpot(d){for(let t=0;t<14;t++){const a=R()*TAU,q=1.4+R()*2,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;
+  if(!land(x,y)||!canStand(x,y,.3)||lvlGap(d,{x,y})||Math.hypot(x-P.x,y-P.y)<1.2||Math.hypot(x-P.x,y-P.y)>5||lmq(x,y)||!clearLine(d.x,d.y,x,y,d.r,false,d))continue;
+  if(near(x,y).p.some(p=>Math.hypot(p.x-x,p.y-y)<(solidR(p)||.2)+.6||KIT['k'+p.k]||WALL[p.k]||p.k==='farm'))continue;return[x,y]}return null}
+/* one frame of it: null when there's no digging, else its move (as tameMove) */
+function tameDig(d,dt,dist){const G=d.dg;
+ if(!G){if(d.mode!=='follow'||dist>6)return null;d.dgS=P.mv?0:(d.dgS||0)+dt;if(tames().some(t=>t.dg))return null;
+  /* the clock: once a frame, while you're out and about (a short stop counts, sitting at camp doesn't) */
+  if(DIGC.t<DIGC.n){if(DIGC.f!==now&&d.dgS<8&&digCalm(d)){DIGC.f=now;DIGC.t+=dt}return null}
+  if((d.dgW=(d.dgW||0)-dt)>0)return null;d.dgW=1;
+  if(P.run&&P.mv||DIGC.x!=null&&Math.hypot(P.x-DIGC.x,P.y-DIGC.y)<DIG_FAR||!digCalm(d))return null;const s=digSpot(d);if(!s)return null;
+  d.dg={st:'go',x:s[0],y:s[1],t:0};return null}
+ G.t+=dt;const ex=G.x-d.x,ey=G.y-d.y,q=Math.hypot(ex,ey);
+ if(d.mode!=='follow'||dist>10||(G.st!=='wait'&&!digCalm(d))||G.st==='go'&&G.t>6){d.dg=null;d.dgW=20;return null}
+ if(G.st==='go'){if(q<.25){G.st='dig';G.t=0}else{d.st='wander';return[ex/q,ey/q,d.sp.spd*.7,null]}}
+ if(G.st==='dig'){d.st='dig';
+  if(G.t<DIG_T)return[0,0,0,null];
+  const k=digFind(tile(Math.floor(G.x),Math.floor(G.y))),n=k==='berry'?2:1,fx=d.x+Math.cos(d.ang)*.42,fy=d.y+Math.sin(d.ang)*.42;for(let i=0;i<n;i++)drops.push({drop:1,k,x:fx+(i?(R()-.5)*.5:0),y:fy+(i?(R()-.5)*.5:0),b:R()*7});
+  burst(fx,fy,DIRT(tile(Math.floor(fx),Math.floor(fy))),12,6,.8);voxCd(d,'I',1,14,{vol:.9});logEv('compy dug up '+k);
+  digReset({n:DIG_GAP*(.8+R()*.4),x:P.x,y:P.y});G.st='wait';G.t=0;G.fx=fx;G.fy=fy}
+ /* it waits by the find, looking at you, till it's picked up or you leave */
+ if(G.t>DIG_WAIT||dist>7||d.wrn>0||!drops.some(o=>!o.got&&Math.hypot(o.x-G.fx,o.y-G.fy)<.8)){d.dg=null;return null}
+ d.st='stand';return[0,0,0,Math.atan2(P.y-d.y,P.x-d.x)]}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
 function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);tameWatch(d,dt);
  /* stock-still, facing the hunter (unless you're leaving it behind) */
  if((d.wrn>0||d.lkT>0)&&d.wrO&&live(d.wrO)&&(d.mode!=='follow'||dist<5.5)){d.st='stand';return[0,0,0,Math.atan2(d.wrO.y-d.y,d.wrO.x-d.x)]}
+ {const g=tameDig(d,dt,dist);if(g)return g}
  const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
  let ax,ay,run=0;
  if(d.mode==='follow'){
@@ -194,7 +233,7 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
  if(LMV<3){vineTops();lmReach(LMS.filter(l=>l.t==='rook'&&l.isl===4),true)}
  /* Verify every layout version in place, with the real cliff-edge movement rules enabled. */
  lmVerifyRoutes();
- FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
+ FOG.seen=null;NAV.pk=-1;NAV.t=0;LIDS.clear();digReset();dinos=[];drops=[];carcs=[];nests=[];schools=[];flocks=[];callCd=8;parts=[];texts=[];FLY=[];MSH.on=0;MSH.night=-1;MSH.fl=[];METS=[];MTP=[];MSC=[];time=.06;clk=phaseClk(.06);dayN=1;wxReset();gid=0;shake=0;flash=0;spawnT=0;rexRoar=0;/* a new game gives you two full days to learn the island before the T-rex and spinosaurus arrive, on the morning of day 3, each announced by its far-off roar */BACK={rex:3+phaseClk(.3)/CYCLE,spino:3+phaseClk(.36)/CYCLE};
  kronoSeen=0;
  if(sv)svApply(sv);else{
  spawnGroup('compy',2);spawnGroup('compy',3);spawnGroup('compy',2);spawnGroup('compy',2);spawnGroup('trike',2);spawnGroup('trike',1);spawnGroup('trike',2);spawnGroup('para',4);spawnGroup('para',3);spawnGroup('pachy',2);spawnGroup('pachy',1);spawnGroup('stego',2);/* no spinosaurus at the start: it arrives on day 3 (BACK) */
