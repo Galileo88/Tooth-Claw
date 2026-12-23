@@ -102,7 +102,7 @@ for(const test of [false,true])for(const path of ['reload','early','audio','erro
   menuFocus:noop,mFade:noop,uiClick:noop,slotTip:noop,fitGameHUD:noop,touchFirst:()=>false,
   inMode:'kb',WSIZE:'small',WSEED:0,LMV:4,seedText:()=> 'S-0-4',fadeTo:(...args)=>fades.push(args),P:{known:{},wake:5.5},NEWDEATH:'reload',NEWWS:{},WPRE:{peace:{}},WDEF:()=>({}),
   wsApply:noop,wsTake:noop,REC:[{id:'axe'}],cam:{},scrF:()=>[10,20],sndUnlock:noop,
-  console:{error:noop},ngReset:noop,renderTestItems:noop,updInv:noop,autoSave:()=>saves++};
+  console:{error:noop},eruView:()=>null,ngReset:noop,renderTestItems:noop,updInv:noop,autoSave:()=>saves++};
  if(path==='audio')env.sndUnlock=()=>{throw Error('Audio unavailable')};
  if(path==='error')env.wsApply=()=>{throw Error('Settings unavailable')};
  const page=vm.createContext(env);

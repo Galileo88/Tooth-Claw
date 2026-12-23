@@ -131,6 +131,12 @@ function eruRumble(v){if(!AC||muted||!SVOL.fx)return;const k=sPick('uthf',UX.thu
 /* near the volcano 1, far off down to .55: it's felt everywhere */
 const eruFelt=()=>!VOLC?.55:Math.max(.55,1-Math.max(0,Math.hypot(P.x-VOLC.x,P.y-VOLC.y)-VOLC.rb)/90);
 function eruQuake(k,s){ERS.q=s;ERS.qk=k;eruRumble(Math.min(1.5,.5+k*1.8));rumble(Math.min(1,k*1.6),k,s*700)}
+/* Test World: where to stand to watch it (behind the mountain as the camera looks, the crater just below you on the
+   screen), and one started there and then */
+function eruView(){const V=VOLC;if(!V)return null;let b=null,bd=1e9;const r0=V.rb+10.5,X=V.x-r0*Math.SQRT1_2,Y=V.y-r0*Math.SQRT1_2;
+ for(let j=Math.max(2,Math.floor(V.y-32));j<Math.min(N-2,V.y+32);j++)for(let i=Math.max(2,Math.floor(V.x-32));i<Math.min(N-2,V.x+32);i++){const x=i+.5,y=j+.5,d=Math.hypot(x-X,y-Y);if(d>=bd||!land(x,y)||!walk(x,y)||!canStand(x,y,.3)||near2p(x,y,1.2).some(p=>solidR(p)>0)||THERM.some(q=>Math.hypot(q.x-x,q.y-y)<2))continue;bd=d;b=[x,y]}
+ return b}
+function eruTest(){if(!P?.testWorld||!VOLC)return false;eruReset({at:absD()+2/CYCLE});return true}
 /* ---------- every frame ---------- */
 function eruBegin(){if(mtrHost()){ERU.l0=ERU.at;ERU.fl=eruFlows();ERS.rc=[];ERS.mk='';if(!ERU.cp){ERU.cp=1;ERS.hits=eruCamps()}eruSend()}}
 function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;const host=mtrHost();

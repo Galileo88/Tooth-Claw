@@ -4,11 +4,15 @@ require('./game-fixture.cjs')(`
  localStorage.setItem=(k,v)=>writes.push(k);
  state='title';fresh=true;ready=true;lateI=LATE.length;
  for(const k of [...HB_ALL,...MATS])ICO[k]={u:'',w:8,h:8};
- start(true);
+ dayN=1;clk=60;dinos=[];drops=[];carcs=[];nests=[];parts=[];start(true);
  assert.equal(MENU,'testItems');assert.equal(state,'pause');
  assert.equal(P.testWorld,true);assert.equal(WSET.dmg,'none');
  assert.equal(JSON.stringify(NEWWS),settings);
  assert.ok(REC.every(r=>P.known[r.id]));
+ // It starts on the volcano's island, in sight of it, on open ground; and a button there sets it off.
+ assert.ok(VOLC);const far=Math.hypot(P.x-VOLC.x,P.y-VOLC.y);assert.ok(far>VOLC.rb&&far<VOLC.rb+22,'near the volcano: '+far);assert.ok(walk(P.x,P.y)&&land(P.x,P.y));assert.deepEqual([P.x,P.y],[START[0],START[1]]);
+ assert.ok($('testGrid').innerHTML.includes('data-test-erupt'));assert.ok(eruTest());assert.ok(!eruOn()&&eruNear());for(let i=0;i<60;i++){clk+=.05;eruTick(.05)}assert.ok(eruOn()&&ERU.fl.length>=2,'under way in 2 seconds');assert.ok(eruTest()&&!eruOn(),'and again');
+ {const p=P;P=mkP();assert.equal(eruTest(),false,'only in a test world');P=p;eruReset()}
  const ids=Object.values(testGroups()).flat();
  for(const r of REC)assert.ok(ids.includes(KIT['k'+r.id]?'k'+r.id:r.id),r.id);
  assert.ok(!$('testGrid').innerHTML.includes('undefined'));
