@@ -1,7 +1,6 @@
 
 /* the splash, studio logo and loading screen (js/22-splash-loading.js): black over everything from the first paint */
-/* (the page behind it is black too, and the shadow covers a part pixel at the edge, so nothing shows round it) */
-html{background:#000}
+/* (the page behind it is black too (base.css), and the shadow covers a part pixel at the edge) */
 #boot{position:fixed;inset:0;z-index:2147483000;background:#000;box-shadow:0 0 0 8px #000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
 #boot.out{opacity:0;pointer-events:none}
 #boot>*{display:none}
