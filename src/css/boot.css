@@ -4,6 +4,9 @@
 #boot{position:fixed;inset:0;z-index:2147483000;background:#000;box-shadow:0 0 0 8px #000;display:flex;align-items:center;justify-content:center;opacity:1;transition:opacity .6s ease}
 #boot.out{opacity:0;pointer-events:none}
 #boot>*{display:none}
+/* the world is built and drawn behind this screen, and a phone can let a row of it through at the edge: until the screen
+   lifts, everything behind it is hidden (it still draws). Only the turn-your-phone notice sits on top */
+#boot:not(.out)~*:not(#rot){visibility:hidden!important}
 #boot[data-phase=press] #bootArt,#boot[data-phase=press] #bootMark,#boot[data-phase=press] #bootPress,#boot[data-phase=press] #bootCopy,#boot[data-phase=logo] #logoVid,#boot[data-phase=load] #bootLoadArt,#boot[data-phase=load] #bootLoad{display:block}
 /* the splash art (img/splash_terrasaura.webp, 1024x512) fills the screen, cropped at the edges if the screen's shape differs
    (whole on a portrait screen), and "Press any button" sits on it, in the dark ground under the tagline */
