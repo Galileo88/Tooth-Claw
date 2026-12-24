@@ -416,8 +416,6 @@ function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[
  if(q>hi+slack){d.shIn=0;const m=(lo+hi)/2,r=routeTo(d,c[0]-ax/q*m,c[1]-ay/q*m);return[r[0],r[1],q>hi+10?s.wsp*1.6:hg&&q<hi+7?s.wsp*.8:s.wsp*1.15,null]}
  if(q<lo-slack){d.shIn=0;return[-ax/q,-ay/q,s.wsp*.9,null]}
  d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
-function avoid(d){let ax=0,ay=0;for(const o of dinos){if(o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq)continue;const dx=d.x-o.x,dy=d.y-o.y,Rr=d.r+o.r+.6;if(Math.abs(dx)>Rr||Math.abs(dy)>Rr)continue;
- const q=Math.hypot(dx,dy);if(q<Rr&&q>1e-3){const w=(1-q/Rr)*1.5*(o.r*o.r/(o.r*o.r+d.r*d.r)*2);ax+=dx/q*w;ay+=dy/q*w}}return spikeAvoid(d,ax,ay)}
 let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves it (rideTick) */if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
  if(live(d)&&bodyCk(d)&&land(d.x,d.y)&&(d.bck=(d.bck||R()*.25)-dt)<=0){d.bck=.25;unwedge(d)}if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
@@ -506,7 +504,8 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
     if(d.np>=6*WAW()){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
   /* nothing to do: rest, graze and travel (see wander) */
   else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
- const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;if(d.tame&&d.lvE)d.dgT=0;/* (getting out of lava: it has already picked a clear way) */else{{const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}const av=avoid(d),ka=Math.min(1,dt*5);d.ax=(d.ax||0)+(av[0]-(d.ax||0))*ka;d.ay=(d.ay||0)+(av[1]-(d.ay||0))*ka;mx+=d.ax;my+=d.ay;q=Math.hypot(mx,my)||1;mx/=q;my/=q}
+ const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;if(d.tame&&d.lvE)d.dgT=0;/* (getting out of lava: it has already picked a clear way) */else{const av=spikeAvoid(d,0,0),c=crdSteer(d,Math.atan2(my+av[1],mx+av[0]),sp,dt);/* (its heading swings to the way round, not in one jump) */const a0=Math.atan2(my,mx);d.cS=(d.cS||0)+(angD(c[0],a0)-(d.cS||0))*Math.min(1,dt*7);const ca=a0+d.cS;mx=Math.cos(ca);my=Math.sin(ca);d.cV=(d.cV??1)+(c[1]-(d.cV??1))*Math.min(1,dt*6);sp*=d.cV;const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}
+   const h=d.st==='chase'&&dist<s.reach+d.r+P.r+.4||d.dgT>0&&d.uT>0?Math.atan2(my,mx):crdFree(d,Math.atan2(my,mx),sp,dt);if(h===null){sp=0;d.st='stand'}else{mx=Math.cos(h);my=Math.sin(h)}}
   tg=Math.atan2(my,mx);if(d.tame&&!d.lvE){const h=eruTurn(d,tg);if(h===null){sp=0;d.st='stand'}else if(h!==tg){tg=h;mx=Math.cos(h);my=Math.sin(h)}}
   move(d,mx*sp*dt,my*sp*dt)}
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*(wd?.08:d.mv?.18:.25);d.run=wd?d.wv>s.wsp*1.45:sp>s.wsp*(d.run?1.25:1.5);if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
@@ -817,9 +816,11 @@ function atCarc(d,c,dt,pl){const s=d.sp,ax=c.x-d.x,ay=c.y-d.y,q=Math.hypot(ax,ay
  const ring=md&&md.mouth?Math.max(d.r*.6,md.mouth*(d.bsz||1)+c.r*.35-.05):c.r+d.r*.7+.1;d.st='feed';
  /* each feeder has its own place round the body, spread out so the pack doesn't queue up on one side */
  if(d.fc!==c){d.fc=c;d.fa=Math.atan2(-ay,-ax)}
- for(const o of dinos){if(o===d||o.fc!==c||!live(o)||o.goal!=='feed')continue;const da=angD(d.fa,o.fa),m=(d.r+o.r)*1.1/Math.max(.6,ring);if(Math.abs(da)<m)d.fa+=(da>0?1:da<0?-1:d.side)*Math.min(m-Math.abs(da),dt*1.4)}
+ for(const o of dinos){if(o===d||o.fc!==c||!live(o)||o.goal!=='feed')continue;const da=angD(d.fa,o.fa),m=Math.max((d.r+o.r)*1.1/Math.max(.6,ring),(crdB(d).w+crdB(o).w+.1)/Math.max(.5,ring-crdB(d).f*.35));if(Math.abs(da)<m)d.fa+=(da>0?1:da<0?-1:d.side)*Math.min(m-Math.abs(da),dt*1.4)}
  const tx=c.x+Math.cos(d.fa)*ring,ty=c.y+Math.sin(d.fa)*ring,ex=tx-d.x,ey=ty-d.y,el=Math.hypot(ex,ey);
- if(el>.3)return[ex/el,ey/el,el>3?s.spd*.75:s.wsp*1.2,el<1.2?Math.atan2(ay,ax):null];
+ if(el>.3){/* its place is round the far side: round the body, not over it or through the others eating */
+  const cur=Math.atan2(-ay,-ax),da=angD(d.fa,cur);if(q<ring+2.5&&Math.abs(da)>.7){const a=cur+Math.sign(da)*.6,rr=Math.max(ring+crdB(d).l*.45,Math.min(q,ring+2)),gx=c.x+Math.cos(a)*rr-d.x,gy=c.y+Math.sin(a)*rr-d.y,gl=Math.hypot(gx,gy)||1;return[gx/gl,gy/gl,s.wsp*1.6,null]}
+  return[ex/el,ey/el,el>3?s.spd*.75:s.wsp*1.2,el<1.2?Math.atan2(ay,ax):null]}
  d.eatT=.35;d.eatPh=(d.eatPh||0)+dt;
  /* a predator on its kill: the player coming close is a threat to the meal */
  if(PCHASE[d.k]&&pl&&near2(c,P)<c.r+2.2)d.guard=4;
