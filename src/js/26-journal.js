@@ -54,7 +54,7 @@ const JRE=[];
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
  ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['paraegg','Put it in a nest box and raise the parasaurolophus that hatches.'],['trikegg','Put it in a nest box and raise the triceratops that hatches. It fights off hunters for you.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
- ['grain','Cut from wheat.'],['cake','Bake two grain and one raw meat on a fire. Restores hunger and stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
+ ['grain','Cut from wheat. Feed it to two of your plant eaters in a pen and they lay.'],['cake','Bake two grain and one raw meat on a fire. Restores hunger and stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
  ['fbroth','Fish and water cooked together. It warms you up.'],['water','Get it from lakes, streams or a rain catcher. Carry it in a waterskin.'],
  ['heal','Berries and fiber cooked into a paste. Use it when you are hurt.']]
  .forEach(([k,d])=>JRE.push({id:'f:'+k,g:'food',k,n:k==='heal'?'Berry poultice':NAMES[k],d,src:{ico:k}}));
@@ -98,7 +98,7 @@ const JRE=[];
  ['gate','A gate in your wall. It opens for you and your compys, not for wild animals.'],['bgate','Two wide doors. Big pets fit through, and you can ride in. Put a nest box in your fence and pets can roam in there.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Load ore and logs, then smelt one or all. Two ore make an ingot. Ancient logs fuel two ingots.'],['rack','Turn hides into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
- ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy, parasaur or triceratops egg in it and it hatches into a pet. Compys warn you about hunters and dig up small finds.'],
+ ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy, parasaur or triceratops egg in it and it hatches into a pet, which stays on that island. Feed two grown ones in a closed pen with a box and they lay. Not in the snow, nor on the volcano island. Compys warn you about hunters and dig up small finds.'],
  ['trap','Set it in shallow water and it catches fish for you.'],['raft','Paddle across the sea to the other islands. Watch out for kronosaurus!'],
  ['gcanoe','A great canoe for the open sea. Launch it from a beach, load it with food and water, then sail.']]
  .forEach(([k,d])=>{const r=REC.find(r=>r.id===k);JRE.push({id:'b:'+k,g:'build',k,n:r?r.n:k,d,src:{ico:'k'+k}})});

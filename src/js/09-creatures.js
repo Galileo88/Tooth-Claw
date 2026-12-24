@@ -66,21 +66,32 @@ function babyTick(d,dt){if(d.tame)return;/* (yours grows as it's fed: petTick) *
    a nest she has left; you can take eggs too, if you dare */
 const NEST={compy:{n:[2,3],ch:.4},archelon:{n:[5,8],ch:0},para:{n:[3,5],ch:.3},trike:{n:[2,4],ch:.28},stego:{n:[2,4],ch:.28}},HATCH=[.2*CYCLE,.7*CYCLE],NSZ={compy:.55,para:.9,trike:1,stego:1.05,archelon:1.25};
 let nests=[];
-/* ---------- tame compys: hatched from a wild compy egg in your nest box. Up to TAME_MAX at once. Tougher than
+/* ---------- tame compys: hatched from a wild compy egg in your nest box. Tougher than
    wild ones and they heal; nothing of yours hurts them; they never wander off the map; and one that dies is gone for
    good. Each has a name and either follows you or stays home at its nest box ---------- */
-const TAME_MAX=3,TAME_HP=14,HATCH_T=.5*CYCLE;
+const TAME_HP=14,HATCH_T=.5*CYCLE;
+/* ---------- how many ----------
+   PET_MAX of each kind on each land (06 landOf), its eggs that are warming there counted; the big ones are each player's
+   own, compys are everyone's. A nest box warms up to BOX_MAX eggs of one kind (p.its: seconds left for each, soonest first;
+   p.inc how many, p.it the soonest, p.ik the kind, none for compys, p.own whose) */
+const PET_MAX=4,BOX_MAX=4,KINDS={compy:['compy','Compys'],para:['parasaur','Parasaurs'],trike:['triceratops','Triceratops']};
+const eggKind=e=>EGGK[e]||'compy',kindEgg=k=>MOUNT[k]?.egg||'cmpegg',isPetEgg=e=>e==='cmpegg'||!!EGGK[e],boxKind=p=>p.ik||'compy';
+/* each pet's own number, saved with it (which one a player rides: P.mtid) */
+let pidN=0;const petId=()=>Date.now()%1e8*10+(++pidN%10);
+const petsHere=(k,at,pid=NPID)=>dinos.filter(d=>d.tame&&live(d)&&d.k===k&&(!d.own||d.own===pid)&&sameLand(at,d)).length;
+function petCount(k,at,pid=NPID){let n=petsHere(k,at,pid);for(const b of NBOXES)if(b.k==='nbox'&&b.inc&&boxKind(b)===k&&(!b.own||b.own===pid)&&sameLand(at,b))n+=b.inc;return n}
+const petRoom=(k,at,pid)=>Math.max(0,PET_MAX-petCount(k,at,pid)),petTally=(k,at,pid)=>`${KINDS[k][1]} ${petCount(k,at,pid)}/${PET_MAX}`;
 const pets=()=>dinos.filter(d=>d.tame&&!d.dead&&!d.dying),tames=()=>pets().filter(d=>d.k==='compy');
 const tameSp=()=>Object.assign({},SP.compy,{hp:TAME_HP,dmg:3,aggro:0});
 function tameName(){const used=new Set(tames().map(d=>d.nm));let i=1;while(used.has('Compy '+i))i++;return'Compy '+i}
 function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,hp:o.hp??TAME_HP,g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:o.a??R()*TAU,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
-  side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,tame:1,nm:o.nm||tameName(),mode:o.mode||'stay',hx:o.hx??x,hy:o.hy??y};
+  side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,tame:1,tid:o.tid||petId(),nm:o.nm||tameName(),mode:o.mode||'stay',hx:o.hx??x,hy:o.hy??y};
  dinos.push(e);return e}
-/* ---------- your own parasaurolophus: hatched from a wild one's egg in your nest box. One each: it belongs to whoever
+/* ---------- your own big pets: hatched from a wild one's egg in your nest box. Each belongs to whoever
    put the egg in (d.own, their player id), and follows only them; while they're away it stays home. It grows up
    by itself, over GROW: no pet needs feeding. At home by its nest box nothing can hurt it; out with you, hunters can take it, for good ---------- */
 const PARA_HOME=6;
-/* the big pets: each its own egg, one of each per player. grow: how long to grow up. hp: its health, newborn and what it
+/* the big pets: each its own egg. grow: how long to grow up. hp: its health, newborn and what it
    gains by growing up. sp: what's different from a wild one. Riding: walk and run speeds, sta: seconds of running,
    hit: a blow this hard throws you off, low: so does being left with less than this share of its health, wide: how much
    room you take up on it, up and fwd: where you sit. P.mnt says which you're on (its place in MKIND) */
@@ -90,22 +101,22 @@ const MOUNT={para:{egg:'paraegg',nm:'Parasaur',short:'parasaur',full:'parasaurol
 /* the player (here in the world) a pet belongs to */
 const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;
 const bigOf=(pid,k)=>(dinos||[]).find(d=>d.own===pid&&d.k===k&&live(d))||null,paraOf=pid=>bigOf(pid,'para'),
- /* the one a player is on */mountOf=p=>p.mnt?bigOf(pidOf(p),MKIND[+p.mnt]):null,mountCfg=()=>MOUNT[MKIND[+P.mnt]]||MOUNT.para;
-/* room for one more: they have none, and none of their eggs is warming */
-const bigRoom=(pid,k)=>!bigOf(pid,k)&&!NBOXES.some(b=>b.inc&&b.ik===k&&b.own===pid),paraRoom=pid=>bigRoom(pid,'para');
+ /* the one a player is on (p.mtid: which) */mountOf=p=>!p.mnt?null:p.mtid?(dinos||[]).find(d=>d.tid===p.mtid&&d.k===MKIND[+p.mnt]&&live(d))||null:bigOf(pidOf(p),MKIND[+p.mnt]),mountCfg=()=>MOUNT[MKIND[+P.mnt]]||MOUNT.para;
 /* its size and numbers for its age: tougher than a wild one */
 function paraSet(d){const C=MOUNT[d.k],f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);else{d.r=SP[d.k].r;d.bsz=1;d.mdk=d.sad?d.k+'_s':null}
  d.sp=Object.assign({},d.baby?d.sp:SP[d.k],d.baby?null:C.sp,{hp:Math.round(C.hp[0]+C.hp[1]*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
-function addBig(k,x,y,own,o={}){const d=addTame(x,y,{nm:MOUNT[k].nm,...o});Object.assign(d,{k,own,sp:SP[k],baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
+function addBig(k,x,y,own,o={}){const used=new Set(pets().map(d=>d.nm)),nm=MOUNT[k].nm;let i=2,n=nm;while(used.has(n))n=nm+' '+i++;const d=addTame(x,y,{nm:n,...o});Object.assign(d,{k,own,sp:SP[k],baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
 const addPara=(x,y,own,o)=>addBig('para',x,y,own,o);
-/* one big pet comes along at a time: tell one to follow and the other goes home (or waits, with no home) */
-function bigAlone(d){if(!d.own||!MOUNT[d.k])return;for(const o of dinos)if(o!==d&&o.own===d.own&&MOUNT[o.k]&&live(o)&&o.mode==='follow'){petDo(o,{md:'stay'},o.own);if(!netMirr())ownTell(o,o.mode==='stay'?`${o.nm} is going home`:`${o.nm} will wait here`)}}
+/* one pet comes along at a time, big or small: tell one to follow and the other goes home (or waits, with no home). d.fo: who
+   a compy follows */
+function petAlone(d,pid=NPID){const me=d.own||pid;for(const o of dinos)if(o!==d&&o.tame&&live(o)&&o.mode==='follow'&&(o.own||o.fo||me)===me&&sameLand(o,d)){petDo(o,{md:'stay'},me);if(!netMirr())ownTell(o,o.mode==='stay'?`${o.nm} is going home`:`${o.nm} will wait here`)}}
 /* safe at home: beside its nest box or in its pen, and not following you (or its owner's away) */
-function paraHome(d){if(d.mode==='follow'&&ownerP(d))return false;const b=tameBox(d);return!!b&&near2(b,d)<PARA_HOME||inPen(d)}
+function paraHome(d){if(d.mode==='follow'&&ownerP(d)&&sameLand(d,ownerP(d)))return false;const b=tameBox(d);return!!b&&!b.spot&&near2(b,d)<PARA_HOME||inPen(d)}
 /* tell its owner, wherever they're playing from */
-function ownTell(d,s){const p=d.own?ownerP(d):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
+function ownTell(d,s){const w=d.own||d.fo,p=w?(PL.length?PL:[P]).find(p=>pidOf(p)===w)||(d.own?null:P):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
 /* growing, a step at a time (or all at once, for a night slept through) */
-function petTick(dt){for(const d of dinos)if(d.tame&&live(d)){petHeal(d,dt);if(!d.own||!d.baby)continue;d.age+=dt/MOUNT[d.k].grow;
+let folT=0;function petTick(dt){layTick(dt);/* (36) *//* (more than one coming along, from before: the big one, or the first) */if((folT-=dt)<=0){folT=2;if(PL.length<2){const F=pets().filter(d=>d.mode==='follow'&&(!d.own||d.own===NPID));for(const d of F)if(d.mode==='follow'&&F.some(o=>o!==d&&o.mode==='follow'&&sameLand(o,d)))petAlone(F.find(o=>MOUNT[o.k]&&o.mode==='follow'&&sameLand(o,d))||d)}}
+ for(const d of dinos)if(d.tame&&live(d)){petHeal(d,dt);if(!d.own||!d.baby)continue;d.age+=dt/MOUNT[d.k].grow;
   if(d.age>=1){d.age=1;d.baby=false;paraSet(d);ownTell(d,`${d.nm} is fully grown!`)}
   else if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;paraSet(d)}}}
 /* healing: once PET_CALM seconds have gone by with nothing hurting it, it mends by itself, all the way in PET_HEAL. In the
@@ -117,7 +128,11 @@ function petHeal(d,dt){const m=d.k==='compy'?TAME_HP:d.sp.hp;if(d.hp<(d.hpL??d.h
    here; or 'stay', go home to its nest box and stay there (with none, it waits where it is). The host does it (27 'pet') */
 function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
  if(typeof o.nm==='string'&&o.nm.trim())d.nm=o.nm.trim().slice(0,18);
- if(o.md==='follow'){d.mode='follow';bigAlone(d)}else if(o.md){const h=o.md==='stay'?petHome(d):null;if(h){d.mode='stay';d.box=h;d.hx=h.x;d.hy=h.y}else petWait(d);d.tx=d.x;d.ty=d.y;d.wt=0;d.rt=null;d.pnG=d.flw=0}
+ if(o.free){if(!d.mir)petFree(d);return}/* (a friend's game waits to be told) */
+ if(o.hm&&penHere(d)){d.hs=1;d.hx=d.x;d.hy=d.y;d.box=null;o={...o,md:'stay'}}
+ if(o.md==='follow'){d.mode='follow';if(!d.own)d.fo=pid;petAlone(d,pid)}else if(o.md){const h=o.md==='stay'?petHome(d):null;if(h){d.mode='stay';if(!h.spot){d.hs=0;d.box=h;d.hx=h.x;d.hy=h.y}}else petWait(d);d.tx=d.x;d.ty=d.y;d.wt=0;d.rt=null;d.pnG=d.flw=0}
+ if(o.feed&&!feedNo(d))d.fed=1;
+ if(o.uns&&d.sad&&!ridden(d)){d.sad=0;paraSet(d)}
  if(o.sad&&MOUNT[d.k]&&!d.baby&&!d.sad){d.sad=1;paraSet(d)}
  /* hit while ridden: it takes the blow, but is never killed under you; badly hurt, it throws its rider and bolts */
  if(o.hurt>0){d.hp=Math.max(4,d.hp-Math.min(60,+o.hurt||0));d.hurt=.12;voxCd(d,'H',.9,30);burst(d.x,d.y,'#c8303a',6,18)}
@@ -126,9 +141,21 @@ function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
 function petWait(d){d.mode='wait';d.pX=d.x;d.pY=d.y}
 /* where a pet keeps to while it isn't following: the spot it was told to stay on, or its nest box */
 function petSpot(d){if(d.mode!=='wait')return tameBox(d);if(!d.pA||d.pA.x!==d.pX||d.pA.y!==d.pY)d.pA={x:d.pX,y:d.pY};return d.pA}
+/* the closed pen it's standing in (its tiles), or null */
+function penHere(d){const k=Math.floor(d.y)*N+Math.floor(d.x);if(!d.phO||d.phK!==k){d.phO={x:d.x,y:d.y};d.phK=k}return penOf(d.phO)}
+/* a pen can be its home, with no nest box: Set home while it's in one (d.hs; its spot is hx, hy). What the home button does
+   now: 'set' in a pen that isn't its home, 'home' where it has one to go to, or null */
+function homeBtn(d){const L=penHere(d),b=tameBox(d);return L&&!(b&&L.has(Math.floor(b.y)*N+Math.floor(b.x)))?'set':petHome(d)?'home':null}
+function petSetHome(d,nm){if(!penHere(d)){toast('Bring it into a closed pen first');return}petAsk(d,nm?{nm,hm:1}:{hm:1});nSnd('ui_select',.4);toast(`This pen is ${d.nm}'s home now`)}
+const petHomeTap=d=>homeBtn(d)==='set'?petSetHome(d):petOrder(d,'stay');
+/* its saddle off again, back in your pack */
+function petUnsaddle(d){if(!d.sad||ridden(d))return;if(room('saddle')<1){packFull();return}petAsk(d,{uns:1});give('saddle',1);hbSync();updInv();nSnd('place_build',.4)}
+/* let go, for good: a wild one of its kind from now on, where it stands. Its saddle is left */
+function petFree(d){if(ridden(d))return;if(d.sad)drops.push({drop:1,k:'saddle',x:d.x+.4,y:d.y+.3,b:0});const S=SP[d.k],w=svDino({k:d.k,x:d.x,y:d.y,a:d.ang,hp:S.hp,g:++gid,hun:.2,b:d.baby?1:0,age:d.age||1});
+ if(w){w.hp=Math.max(1,w.sp.hp*Math.min(1,d.hp/d.sp.hp));dinos.push(w)}d.tame=0;d.dead=true;anyDead=true;logEv('set free '+d.k)}
 function petAsk(d,o){petDo(d,o,NPID);if(d.mir&&NET.hc)NET.hc.send({t:'pet',event:netId(),i:d.nid,...o})}
 /* where it would stay: its nest box, or if that's gone another one close by */
-function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd){bd=q;b=p}}return b}
+function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd&&sameLand(d,p)){bd=q;b=p}}return b}
 /* tapped: a saddle goes on if it needs one; otherwise its name and orders */
 function petTap(d){if(d.own&&d.own!==NPID){faceTo(d);toast(`${d.nm} belongs to ${netName(d.own)}`);return}
  if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0))return;P.inv.saddle--;hbSync();updInv();petAsk(d,{sad:1});nSnd('place_build',.4);toast(`${d.nm} is saddled and ready to ride`)},d);return}
@@ -137,11 +164,11 @@ const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'f
 /* standing by a pet of yours (or a compy), its orders are to hand: on a phone the Jump, Run and spare buttons turn into Wait,
    Follow and Go home, on a keyboard R and H, on a pad the right stick's button. Not on the move, nor in a fight. Returns the pet */
 function petBy(){const t=P&&P.iT;return state==='play'&&t&&t.k==='pet'&&!placing&&!P.mnt&&P.stillT>.25&&live(t.d)&&(!t.d.own||t.d.own===NPID)&&!fightNow()?t.d:null}
-function petOrder(d,m,nm){if(m==='stay'&&!petHome(d)){toast('It has no nest box to go home to');return}
+function petOrder(d,m,nm){if(m==='stay'&&!petHome(d)){toast('It has no home to go to');return}
  petAsk(d,nm?{nm,md:m}:{md:m});nSnd('ui_select',.4);toast(d.nm+(m==='follow'?' will follow you':m==='wait'?' will wait here':near2(d,petSpot(d)||d)<PARA_HOME?' will stay home':' is going home'))}
 const petFlip=d=>petOrder(d,d.mode==='follow'?'wait':'follow');
 /* the keys for them, for the prompt */
-function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad',home=d.mode!=='stay'&&petHome(d);return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: go home':' · H: go home':'')}
+function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad',hb=homeBtn(d),home=hb==='set'||d.mode!=='stay'&&hb,hl=hb==='set'?'set home':'go home';return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: '+hl:' · H: '+hl:'')+(pad?home?'':' · hold X: info':' · T: info')}
 /* how it's getting on, for the naming panel */
 function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*MOUNT[d.k].grow/CYCLE;
  return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+'.'}
@@ -154,14 +181,14 @@ const MOUNT_STA=MOUNT.para.sta,BOLT_T=5,RIDEK=new Set(['wp','mv','run','trot','i
 let MEP=null;const meP=()=>P.remote?MEP:P;
 const wantsSaddle=d=>!!MOUNT[d.k]&&!!d.own&&!d.baby&&!d.sad,canRide=d=>!!MOUNT[d.k]&&d.own===NPID&&!d.baby&&!!d.sad&&live(d)&&!(d.bolt>0);
 /* its rider, or null */
-function ridden(d){if(!d.own||d.baby||!live(d))return null;const p=d.own===NPID?meP():netOthers().find(p=>p.pid===d.own);return p&&p.mnt&&MKIND[+p.mnt]===d.k&&p.alive?p:null}
+function ridden(d){if(!d.own||d.baby||!live(d))return null;const p=d.own===NPID?meP():netOthers().find(p=>p.pid===d.own);return p&&p.mnt&&MKIND[+p.mnt]===d.k&&(p.mtid?p.mtid===d.tid:bigOf(d.own,d.k)===d)&&p.alive?p:null}
 /* Test World: a grown one of yours, saddled and well, on clear ground beside you (the one you have, if you have one).
    Returns it, or null where there's no room for it */
 function paraTest(k='para'){if(!P?.testWorld||!P.alive)return null;if(P.mnt)return mountOf(P);let d=bigOf(NPID,k);let at=null;const l=cliffH(P.x,P.y);
  for(const q of[1.25,1.45,2.2,3,4,5.5,7]){for(let i=0;i<16&&!at;i++){const a=P.ang+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=P.x+Math.cos(a)*q,y=P.y+Math.sin(a)*q;if(land(x,y)&&canStand(x,y,SP[k].r)&&pStand(x,y,l)&&cliffH(x,y)===l&&clearLine(P.x,P.y,x,y,.3,false))at=[x,y]}if(at)break}
  if(!at)return null;if(!d)d=addBig(k,at[0],at[1],NPID,{mode:'follow'});
- Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;bigAlone(d);P.mst=100;P.mex=false;return d}
-function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=MKIND.indexOf(d.k);P.x=d.x;P.y=d.y;
+ Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;petAlone(d);P.mst=100;P.mex=false;return d}
+function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=MKIND.indexOf(d.k);P.mtid=d.tid;P.x=d.x;P.y=d.y;
  if(!pStand(d.x,d.y)){P.mnt=0;P.x=x;P.y=y;toast('Not enough room to get on here');return}
  P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();petAsk(d,{md:'follow'});nSnd('move_items_inventory',.4);voxCd(d,'C',2,22)}
 /* off to one side, wherever there's room */
@@ -195,6 +222,23 @@ function seatOf(d){const C=MOUNT[d.k]||MOUNT.para,q=((d.wp%1)+1)%1,b=Math.cos(q*
  if(d.k==='trike')return[C.up+(d.mv?d.trot?-.4+1.5*b:d.run?-.8+1.3*b:.65*b:0)-w,C.fwd];
  return[C.up+(d.mv?d.run?1.1+b:b*(d.trot?.85:.5):0)-w,d.run&&d.mv?.2:C.fwd]}
 const SEAT_UP=19;
+/* ---------- pets stay on their land ----------
+   No pet crosses the sea: it lives on the land it hatched on (LAND, 06). Leave by raft and one that was following goes home
+   to its nest box, or with none waits where you left it; it's following again once you're back on its land. p: who it follows.
+   Returns the place it keeps to meanwhile, or null while you're there */
+function petLeft(d,p){if(!p||!p.alive||sameLand(d,p)){d.lfA=null;d.lfS=1;return null}const b=tameBox(d);
+ if(!d.lfA||b&&d.lfA!==b){const first=!d.lfA;d.lfA=b||{x:d.x,y:d.y};d.wt=0;d.rt=null;d.pnG=0;d.tx=d.x;d.ty=d.y;if(first&&d.lfS&&!netMirr())ownTell(d,`${d.nm} can't cross the sea. ${b?'It is going home':'It will wait here'}`);d.lfS=0}return d.lfA}
+/* left behind for good: far off, or well off and for a while getting no nearer (no way round, or a gap too narrow for it).
+   Only out of sight (drF: the last frame it was drawn in); then it turns up behind you, on your level */
+const LOST_T=12;
+function petLost(d,dt,dist){if(d.drF>=frameNo-2||dist<8){d.lsT=0;d.lsD=dist;return false}if(!(dist>d.lsD-1)){d.lsD=dist;d.lsT=0}d.lsT=(d.lsT||0)+dt;return dist>30||d.lsT>LOST_T}
+function petCatch(d,L){const a0=P.ang+PI+(R()-.5);for(const k of[0,.8,-.8,1.6,-1.6])for(const q of L){const x=P.x+Math.cos(a0+k)*q,y=P.y+Math.sin(a0+k)*q;if(canStand(x,y,Math.max(.25,d.r))&&Math.abs(cliffH(x,y)-cliffH(P.x,P.y))<8&&sameLand(d,{x,y})&&spireGap(d,fpOf(d),x,y,d.ang)>=0&&bodyClr(d,x,y,d.ang)>=0&&!wallOff({x:P.x,y:P.y},{x,y})){d.x=x;d.y=y;d.rt=null;d.lsT=0;return}}}
+/* on another level of the cliffs from p */
+const petOff=(d,p)=>!!PHG&&!p.climb&&!p.perch&&!p.fall&&land(p.x,p.y)&&Math.abs(cliffH(d.x,d.y)-cliffH(p.x,p.y))>CTH*.5;
+/* its home on another level too */
+const homeOff=(d,h)=>!!PHG&&Math.abs(cliffH(d.x,d.y)-cliffH(h.x,h.y))>CTH*.5;
+/* its way to you there (or to x,y): a heading, or null where there's no more it can do */
+function petClimb(d,x=P.x,y=P.y){const w=routeTo(d,x,y,true,true),e=d.rt&&d.rt[d.rt.length-1];return!d.rt||!d.rtOk&&Math.hypot(e[0]-d.x,e[1]-d.y)<.8?null:w}
 /* how far off you get before it comes along (a young one sooner) */
 const FOLLOW_AT=4,FOLLOW_BABY=2.8;
 /* following: at your side, on the far side of you from any hunter; at home: grazing round its box */
@@ -204,33 +248,46 @@ function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=nul
   if(b&&!d.wrO&&!paraHome(d))voxCd(d,'A',14,34);d.wrO=b}
  if(d.mode==='stay'&&!tameBox(d))petWait(d);/* its nest box is gone: it stays where it is */
  if(d.k==='trike'&&!d.baby){const g=trikeGuard(d,dt,me);if(g)return g}/* (35-trike.js) */
- const box=petSpot(d),wait=d.mode==='wait',HR=wait?2.5:PARA_HOME,go=d.mode==='follow'&&me&&me.alive,home=box||{x:d.hx,y:d.hy},lost=!(d.drF>=frameNo-2);
+ const left=d.mode==='follow'?petLeft(d,me):null,box=left||petSpot(d),wait=d.mode==='wait'||!!left&&left!==tameBox(d),HR=wait?2.5:PARA_HOME,go=d.mode==='follow'&&me&&me.alive&&!left,home=box||{x:d.hx,y:d.hy},lost=!(d.drF>=frameNo-2);
  let ax,ay,run,near;
- if(go){if(dist>30&&lost){const a=P.ang+PI+(R()-.5);for(const r of[3,2.4,3.8]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,Math.max(.3,d.r))&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
+ if(go){if(petLost(d,dt,dist))petCatch(d,[3,2.4,3.8]);
   const h=d.wrO&&live(d.wrO)?d.wrO:null,R0=1.3+d.r;let a;
   /* you have some room to move about before it follows: it stands and watches you go, then sets off gently, quicker the
      further off you are, and stops as it reaches you on the side it came from. With a hunter near it keeps close at once */
+  /* you're up on another level: the way round, by the ramps, however near you look. No way up there: as close as it can get */
+  if(petOff(d,P)){d.flw=1;const w=petClimb(d);if(!w){d.fvl=0;d.st='wander';return[0,0,0,Math.atan2(dy,dx)]}d.fvl=Math.max(2.4,Math.min(s.spd,dist*.7));d.st=d.fvl>3?'chase':'wander';return[w[0],w[1],d.fvl,null]}
   if(!h){if(dist<R0+.35)d.flw=0;else if(dist>(d.baby?FOLLOW_BABY:FOLLOW_AT))d.flw=1;
    if(!d.flw){d.fvl=0;d.st='wander';return[0,0,0,P.mv&&dist>2.6?Math.atan2(dy,dx):null]}
    const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const w=routeTo(d,P.x,P.y);return[w[0],w[1],Math.max(.4,d.fvl),null]}
   d.flw=1;d.fvl=s.spd;a=Math.atan2(P.y-h.y,P.x-h.x);ax=P.x+Math.cos(a)*R0;ay=P.y+Math.sin(a)*R0;run=true;near=.6}
-  else{const hq=near2(home,d),pen=box&&penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
+  else{const hq=near2(home,d),pen=box&&penOf(box);if(hq<=30&&!(pen&&inPen(d))&&homeOff(d,home)){const w=petClimb(d,home.x,home.y);if(w){d.st='wander';d.tx=home.x;d.ty=home.y;return[w[0],w[1],Math.min(s.spd,2.6),null]}}if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
   if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=wait?R()*1.4:1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
   if(!pen&&hq>HR&&near2({x:d.tx,y:d.ty},home)>HR){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>HR+2;near=hq>HR?1.2:.4}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<near){d.st='wander';return[0,0,0,go&&dist<6&&P.mv?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
-/* which egg a nest gives you: a parasaurolophus's own egg while you could raise it, otherwise one for the pot */
-const eggOf=(n,inv,pid)=>n.k==='compy'?'cmpegg':MOUNT[n.k]&&!(inv[MOUNT[n.k].egg]>0)&&bigRoom(pid,n.k)?MOUNT[n.k].egg:'egg';
+/* which egg a nest gives you: one to raise, as many as you have room for on that land (one, with no room, to take
+   elsewhere); otherwise one for the pot */
+const eggOf=(n,inv,pid)=>{if(!KINDS[n.k])return'egg';const e=kindEgg(n.k);return(inv[e]||0)<Math.max(1,petRoom(n.k,n,pid))?e:'egg'};
 /* the egg you'd put in a nest box: the one in your hand, or one you have room for */
-function nboxEgg(){const h=P.slots[P.sel],has=k=>P.inv[k]>0;if((EGGK[h]||h==='cmpegg')&&has(h))return h;const L=Object.keys(EGGK).filter(has);
- return L.find(e=>bigRoom(NPID,EGGK[e]))||(has('cmpegg')?'cmpegg':L[0]||null)}
+const myEggs=()=>[P.slots[P.sel],...Object.keys(EGGK),'cmpegg'].filter((e,i,L)=>e&&isPetEgg(e)&&P.inv[e]>0&&L.indexOf(e)===i);
+/* why this box won't take that egg: hot, cold or warm (eggBad), 'full' (enough of them on this land), 'kind' (it's warming
+   another kind, or a friend's), 'box' (no room in it), or null */
+const boxNo=(p,e)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==NPID)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p)<1?'full':null);
+const nboxEgg=p=>myEggs().find(e=>!boxNo(p,e))||null;
+/* n more eggs of kind k go in, own's: the only way in, by hand (16 nboxTap) or laid there (36) */
+function boxAdd(p,k,n,own){const T=p.its||Array(p.inc|0).fill(p.it||0);p.its=[...T,...Array(n).fill(HATCH_T)];p.inc=p.its.length;p.it=p.its[0];if(MOUNT[k]){p.ik=k;p.own=own||NPID}else{delete p.ik;delete p.own}netDirty(p)}
+/* what's in it, as it says everywhere: 2/4 compy eggs */
+const boxTally=(p,k=boxKind(p))=>`${p.inc|0}/${BOX_MAX} ${MOUNT[k]?.full||'compy'} eggs`;
+/* its prompt: what a tap does */
+function boxLabel(p){if(p.eggs>0)return[`Take eggs (${p.eggs})`,''];const e=nboxEgg(p);if(e)return[`Put in ${KINDS[eggKind(e)][0]} egg`,boxTally(p,eggKind(e))+' · '];if(p.inc)return[boxTally(p),''];
+ const m=myEggs()[0],no=m&&boxNo(p,m);return[no==='full'?petTally(eggKind(m),p):no?`Too ${no} here`:'Nest box: empty','']}
 /* its home: the nest box it hatched in (or was last sent to) */
-function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
+function tameBox(d){if(d.hs){if(!d.hO||d.hO.x!==d.hx||d.hO.y!==d.hy)d.hO={x:d.hx,y:d.hy,spot:1};return d.hO}if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6&&sameLand(d,p)){d.box=p;break}return d.box}
 /* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box, or in its pen. Ground hunters don't care */
 const PET_SAFE=5;
 function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
- return!!box&&near(box)||inPen(d)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
+ return!!box&&!box.spot&&near(box)||inPen(d)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
 /* ---------- a tame compy warns you of hunters ----------
    One that comes within WARN_R tiles (a raptor notices you at 8, 11 at night) makes it stop, face the hunter and chirp
    twice, with a ! over its head (warnMarks) for WARN_T seconds; any others near it look the same way. Following you, it
@@ -304,27 +361,30 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
  /* stock-still, facing the hunter (unless you're leaving it behind) */
  if((d.wrn>0||d.lkT>0)&&d.wrO&&live(d.wrO)&&(d.mode!=='follow'||dist<5.5)){d.st='stand';return[0,0,0,Math.atan2(d.wrO.y-d.y,d.wrO.x-d.x)]}
  {const g=tameDig(d,dt,dist);if(g)return g}
- if(d.mode==='stay'&&!tameBox(d))petWait(d);const box=petSpot(d);
+ if(d.mode==='stay'&&!tameBox(d))petWait(d);const left=d.mode==='follow'?petLeft(d,P):null,box=left||petSpot(d);
  let ax,ay,run=0;
- if(d.mode==='follow'){
+ if(d.mode==='follow'&&!left){
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
-  if(dist>30&&!(d.drF>=frameNo-2)){/* (drF: the last frame it was drawn in) */const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
+  if(petLost(d,dt,dist))petCatch(d,[2.5,2,3]);
+  if(petOff(d,P)){const w=petClimb(d);if(!w){d.st='wander';return[0,0,0,Math.atan2(dy,dx)]}d.st='chase';return[w[0],w[1],s.spd*(dist>4.5?1.15:.8),null]}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
- else{const pen=penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=d.mode==='wait'?R()*1.2:.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
+ else{const pen=penOf(box);if(!(pen&&inPen(d))&&homeOff(d,box)){const w=petClimb(d,box.x,box.y);if(w){d.st='wander';return[w[0],w[1],s.wsp*1.8,null]}}if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=d.mode==='wait'||left&&left!==tameBox(d)?R()*1.2:.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
- if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
+ if(q<(d.mode==='follow'&&!left?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&!left&&pl&&dist<6?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
+/* where an egg will hatch: warm eggs anywhere but the snowy country, cold ones (EGG_COLD) only there, and none on the volcano's
+   island. Why not, here at p, or null where it will. One that's already warming goes on, wherever it is */
+const EGG_COLD={};
+function eggBad(p,e){if(islDist(ISD.v,p.x,p.y)<=1)return'hot';const c=islDist(ISD.s,p.x,p.y)<=1;return c&&!EGG_COLD[e]?'cold':!c&&EGG_COLD[e]?'warm':null}
+const EGG_WHY={hot:'Too hot here for any egg',cold:'Too cold here for this egg',warm:'Too warm here for this egg'};
 /* the nest box: an egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
-function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
-  if(MOUNT[p.ik]){const kk=p.ik,own=p.own||NPID;if(bigOf(own,kk)){p.it=0;continue}
-   p.inc=0;p.it=0;delete p.ik;delete p.own;netDirty(p);const a=R()*TAU,d=addBig(kk,p.x+Math.cos(a)*.7,p.y+Math.sin(a)*.7,own,{hx:p.x,hy:p.y});d.box=p;
-   burst(p.x,p.y,'#d8c89a',12,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);voxCd(d,'B',1,20);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
-   ownTell(d,'A '+MOUNT[kk].full+' hatched in your nest box! Go and tap it to give it a name');continue}
-  if(tames().length>=TAME_MAX){p.it=0;if(!p.fullT||now-p.fullT>60){p.fullT=now;if(Math.hypot(p.x-P.x,p.y-P.y)<14)toast('Your nest box egg is ready, but you already have '+TAME_MAX+' compys')}continue}
-  p.inc=0;p.it=0;netDirty(p);const a=R()*TAU,d=addTame(p.x+Math.cos(a)*.6,p.y+Math.sin(a)*.6,{hx:p.x,hy:p.y});d.box=p;
-  burst(p.x,p.y,'#f4ecd2',10,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
-  toast(`A compy hatched in your nest box! Go and tap it to give it a name`);feat('hatchling')}}
+function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;
+  const k=boxKind(p),own=MOUNT[k]?p.own||NPID:null,a0=R()*TAU;let n=0,d=null;
+  while(T.length&&T[0]<=0){if(petsHere(k,p,own||NPID)>=PET_MAX)break;/* (none to spare: it waits, warm) */T.shift();const a=a0+n*TAU/BOX_MAX,q=own?.75:.6,x=p.x+Math.cos(a)*q,y=p.y+Math.sin(a)*q;d=own?addBig(k,x,y,own,{hx:p.x,hy:p.y}):addTame(x,y,{hx:p.x,hy:p.y});d.box=p;n++}
+  for(let i=0;i<T.length;i++)T[i]=Math.max(0,T[i]);p.inc=T.length;p.it=T[0]||0;if(!p.inc){delete p.ik;delete p.own;delete p.its}if(!n)continue;netDirty(p);
+  burst(p.x,p.y,own?'#d8c89a':'#f4ecd2',10+n*2,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);if(own)voxCd(d,'B',1,20);else setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
+  ownTell(d,(n>1?`${n} ${own?MOUNT[k].full:'compys'} hatched in your nest box! Tap each one`:`A ${own?MOUNT[k].full:'compy'} hatched in your nest box! Go and tap it`)+' to give it a name');if(!own)feat('hatchling')}}
 const nestOf=g=>{for(const n of nests)if(n.g===g&&n.eggs>0&&!n.gone)return n;return null};
 /* a nest goes on open ground: not under any tree's crown, clear of trunks,
    rocks, bushes and anything else solid, and not too close to another nest. It looks a little further out if it must;
@@ -407,7 +467,7 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
    [P] and nothing changes. nearPD: distance to the nearest player (what keeps creatures, nests, carcasses, fish and
    birds in the world). Remote players' own effects (flash, shake, sounds on a hit) are for step 4 */
 let PL=[];
-function focusP(d){if(PL.length<2)return PL[0]||P;if(d.own){const o=ownerP(d);if(o)return d.fp=o}let b=null,bd=1e9;/* (one it can't notice, on another cliff level, counts as far off) */const far=p=>Math.hypot(p.x-d.x,p.y-d.y)+(d.tame||seesLvl(d,p)?0:1e3);for(const p of PL){if(!p.alive)continue;const q=far(p);if(q<bd){bd=q;b=p}}
+function focusP(d){if(PL.length<2)return PL[0]||P;if(d.own||d.fo&&d.mode==='follow'){const w=d.own||d.fo,o=PL.find(p=>pidOf(p)===w);if(o)return d.fp=o}let b=null,bd=1e9;/* (one it can't notice, on another cliff level, counts as far off) */const far=p=>Math.hypot(p.x-d.x,p.y-d.y)+(d.tame||seesLvl(d,p)?0:1e3);for(const p of PL){if(!p.alive)continue;const q=far(p);if(q<bd){bd=q;b=p}}
  const f=d.fp;if(f&&f.alive&&PL.includes(f)&&far(f)<bd*1.3+1)return f;return d.fp=b||PL[0]}
 function nearPD(x,y){if(PL.length<2)return Math.hypot(P.x-x,P.y-y);let m=1e9;for(const p of PL){const q=Math.hypot(p.x-x,p.y-y);if(q<m)m=q}return m}
 function withP(p,fn){const s=P;P=p;try{return fn()}finally{P=s}}
@@ -451,11 +511,12 @@ function followPick(d){const F=FOLLOW[d.k];if(!F)return null;let c=d.fol;
 /* the middle of the herd o belongs to */
 function herdMid(o){let x=0,y=0,n=0;for(const q of dinos)if(q.g===o.g&&live(q)&&!q.baby&&near2(q,o)<16){x+=q.x;y+=q.y;n++}return n?[x/n,y/n]:[o.x,o.y]}
 /* a way to (x,y): straight on if the line is clear, else along a planned route (refreshed now and then) */
-function routeTo(d,x,y,blocked=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
- if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);if(d.tame)gatePts(d);d.rtT=now;d.rtX=x;d.rtY=y}}
+/* blocked: there's no straight line, whatever it looks like. wide: search further round. d.rtOk: the way it's on gets there */
+function routeTo(d,x,y,blocked=false,wide=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;d.rtOk=true;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+ if(!d.rt&&!(wide&&now-d.rtT<1)||now-d.rtT>(wide?3:1.5)||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y,wide);{const e=d.rt&&d.rt[d.rt.length-1];d.rtOk=!!e&&Math.hypot(e[0]-x,e[1]-y)<.1}if(d.tame){rampPts(d);gatePts(d)}d.rtT=now;d.rtX=x;d.rtY=y}}
  const R0=d.rt;if(!R0||!R0.length){const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
  while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.6)R0.shift();
- let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
+ let w=R0[0];const mk=R0.findIndex(p=>p[2]);for(let i=mk<0?R0.length-1:mk;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
  const ax=w[0]-d.x,ay=w[1]-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
 /* shadowing: keep the band from the middle of the herd (further back when full). Out of it: walk to the near edge of the
    band; too close: back off; inside: stand and watch (resting when they rest), moving again only once well out of it */

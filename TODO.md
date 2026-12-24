@@ -15,6 +15,16 @@ Ideas picked for Terrasaura, smallest first.
   - [x] Raise one: an egg from a wild nest, whose parents defend it. 5 days to grow. No feeding.
   - [x] Ride it, about as fast as you sprint but for longer. Use is a horn charge.
   - [x] On foot, it steps between you and a predator, and charges if it comes close. It beats a raptor pack; a T. rex is a close fight. It backs off when badly hurt, mends and comes back, and it's gone if it dies.
+- [x] **Pets go up and down ramps** to reach you, or their nest box.
+- [x] **Pets stay on the island they hatch on**, so you build a base on each. Leave by sea and they go home or wait. Only the quetzalcoatlus will cross the sea.
+- [x] **Eggs hatch where they belong.** Warm eggs anywhere but the snow, cold eggs only in the snow, none on the volcano's island.
+- [x] **Keep several of each pet.** 4 of each kind on an island, with a count. A nest box holds up to 4 eggs of one kind. One follower at a time, compys included. A closed pen can be a pet's home. The saddle comes off to use on another. To make room: set one free, or kill it like any other animal.
+- [x] **Breeding.** Two grown pets of a kind in a closed pen: feed them grain (raw meat for compys) and they lay up to 2 eggs in a nest box there, if there's room for more. Then they rest a day. Not the quetzalcoatlus: its eggs only come from rookeries, 4 in the whole world.
+- [ ] **More big pets.** Plant eaters only: no predators (so no T. rex or spinosaurus). In this order:
+  - [ ] Pachyrhinosaurus: the cold country's triceratops. Nearly the same body, so most of the work is done. Its egg is the first cold one. Needs wild nests (it has none yet), the saddle on its model, and something of its own. Not keeping you warm.
+  - [ ] Woolly mammoth: find a calf and win its trust with wheat. (Mammoths don't lay eggs.)
+  - [ ] Quetzalcoatlus: ride it, flying and landing. The only pet that can go anywhere.
+  - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
   - Only felt on the volcano's island, with a little ash over the sea as you get near. The day before is grey, with light ash falling. The eruption shakes the island for 4 minutes, and burning rocks fall wherever you are on it.
   - Lava runs down the volcano and over the land around it. It burns anything in its way, pets too, and cools to black rock in about a day.

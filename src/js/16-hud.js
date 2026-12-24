@@ -269,7 +269,7 @@ const UNL={
  mallet:(s,d)=>d.bench,sickle:(s,d)=>d.berries>=5,hoe:s=>s.bseed||s.wseed,
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
- saddle:()=>Object.keys(MOUNT).some(k=>{const d=bigOf(NPID,k);return!!d&&!d.baby}),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
+ saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg||s.trikegg,cairn:(s,d)=>d.map2,
@@ -854,7 +854,7 @@ function kitContents(p){
  function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
  put('fish',p.fish);
  if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
- if(p.k==='nbox'){put(MOUNT[p.ik]?.egg||'cmpegg',p.inc?1:0);put('egg',p.eggs)}
+ if(p.k==='nbox'){put(kindEgg(boxKind(p)),p.inc|0);put('egg',p.eggs)}
  return items}
 function kitFits(items){
  let free=P.slots.filter(x=>!x).length+P.bag.filter(x=>!x).length;
@@ -963,21 +963,28 @@ function nameCompy(d){openName(d,'pet')}
 /* the naming panel: a cairn's name; or a pet's name, and its orders: wait, go home or follow. Tapping an
    order gives it there and then */
 function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode,pen:kind==='pet'&&!!penOf({x:p.x,y:p.y})};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
- $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
+ $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet';$('nmFree').hidden=$('nmSad').hidden=true;nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
  nSnd('ui_select',.4);if(kind!=='pet'||!document.body.classList.contains('touch'))setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
- if(ok){if(NM.kind==='pet'){petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
+ if(ok){if(NM.kind==='pet'){NM.set?petSetHome(p,v||p.nm):petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
-function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!petHome(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
- $('nmHome').textContent=(MOUNT[NM.p.k]?paraState(NM.p)+' ':'')+(!hb?'No nest box near, so it has no home to go to.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
+function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hw=homeBtn(NM.p),hb=!!hw;for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb;if(b.dataset.m==='stay')b.textContent=hw==='set'?'Set home':'Go home'}
+ $('nmFree').hidden=false;$('nmSad').hidden=!NM.p.sad;$('nmFree').textContent=NM.free?'Really?':'Set free';$('nmFree').classList.toggle('on',!!NM.free);
+ $('nmHome').textContent=NM.free?'Wild again, for good. Tap again to set it free.':petTally(NM.p.k,NM.p)+'. '+(NM.p.layT>0||NM.p.fed?feedNo(NM.p)+'. ':'')+(MOUNT[NM.p.k]?paraState(NM.p)+' ':'')+(!hb?'It has no home. Set one in a closed pen.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
+function nmSaddle(){if(state!=='name'||!NM||!NM.p.sad)return;petUnsaddle(NM.p);nmModeUI()}
+/* set free: asks once more, then lets it go */
+function nmFree(){if(state!=='name'||!NM||NM.kind!=='pet')return;if(!NM.free){NM.free=1;uiSnd('click');nmModeUI();return}const p=NM.p,nm=p.nm;nameDone(0);petAsk(p,{free:1});nSnd('ui_select',.4);toast(`${nm} is wild again`)}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
  if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
- if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24)),pa=MOUNT[p.ik];toast(p.it<=0?pa?`The egg is ready, but its owner already has a ${pa.full}`:`The egg is ready, but you already have ${TAME_MAX} compys`:`The ${pa?pa.short:'compy'} egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
- const eg=nboxEgg(),ek=EGGK[eg];if(ek&&!bigRoom(NPID,ek)){toast(`You already have a ${MOUNT[ek].full}`);return}
- if(eg){P.inv[eg]--;p.inc=1;p.it=HATCH_T;if(ek){p.ik=ek;p.own=NPID}else{delete p.ik;delete p.own}netDirty(p);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast(`The ${ek?MOUNT[ek].short:'compy'} egg is in the nest box. It will hatch in about half a day`);return}
- toast('Bring a compy, parasaur or triceratops egg from a wild nest to hatch here')}
+ const e=nboxEgg(p),L=myEggs();
+ if(e){const k=eggKind(e),n=Math.min(P.inv[e],BOX_MAX-(p.inc|0),petRoom(k,p));P.inv[e]-=n;boxAdd(p,k,n,NPID);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,n>1?n+' eggs in':'Egg in','#fff3c8',8);
+  toast(boxTally(p));return}
+ const no=L[0]&&boxNo(p,L[0]);
+ if(p.inc){const k=boxKind(p),h=Math.max(1,Math.round(p.it/CYCLE*24)),full=p.it<=0||no==='full';toast(boxTally(p)+(full?'. '+petTally(p.it<=0?k:eggKind(L[0]),p):`, ${h} hour${h>1?'s':''} left`));return}
+ if(no==='full'){toast(petTally(eggKind(L[0]),p));return}if(no){toast(EGG_WHY[no]);return}
+ toast(eggBad(p,'cmpegg')==='hot'?EGG_WHY.hot:eggBad(p,'cmpegg')?'Too cold here for warm eggs':'Bring eggs from a wild nest')}
 /* tap/click on a hotbar slot, a backpack item, or the backpack itself */
 /* pick up from any slot (backpack or hotbar), then put down on any slot: the two items swap places */
 const ivGet=(w,i)=>w==='box'?(BOX?getBox(BOX)[i]:null):(w==='hb'?P.slots:P.bag)[i];
@@ -1089,7 +1096,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  /* an egg from a nest: its mother, if she is close, takes that very badly */
  if(t.k==='dismount'){if(!P.holdLock)dismount();return}
  if(t.k==='charge'){if(!P.holdLock)rideCharge();return}
- if(t.k==='pet'){if(canRide(t.d)){if(!BH)BH={p:t.d,k:'pet',t:0,done:0};return}petTap(t.d);return}
+ if(t.k==='pet'){if(t.feed){petFeed(t.d);return}if(canRide(t.d)){if(!BH)BH={p:t.d,k:'pet',t:0,done:0};return}petTap(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}

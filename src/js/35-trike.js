@@ -11,7 +11,7 @@ function trikeFoe(d,A,me){let b=null,bs=1e9;if(WPEACE())return null;for(const o 
   if(o.goal==='flee'&&qd>3.2||!at&&(o.goal==='feed'&&qa>2.5||o.k==='compy'&&o.st!=='chase'||!me&&qd>3||me&&o.st!=='chase'&&!PCHASE[o.k]))continue;
   const s=Math.min(qa,qd+1)-(d.foe===o?1.2:0)-(at?1:0);if(s<bs){bs=s;b=o}}return b}
 /* its move while there's something to guard against, or null to go on as any pet does */
-function trikeGuard(d,dt,me){const s=d.sp,A=d.mode==='follow'&&me&&me.alive?me:d.mode==='wait'?petSpot(d):d,mine=A===me;
+function trikeGuard(d,dt,me){const s=d.sp,A=d.mode==='follow'&&me&&me.alive&&sameLand(d,me)?me:d.mode==='wait'?petSpot(d):d,mine=A===me;
  if(d.wk){if(d.hp>s.hp*GUARD_FIT)d.wk=0}else if(d.hp<s.hp*GUARD_WEAK){d.wk=1;if(mine)ownTell(d,`${d.nm} is badly hurt and backs off`)}
  if(paraHome(d)){d.foe=null;return null}
  /* badly hurt: well clear of any hunter, watching it from there */
