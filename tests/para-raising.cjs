@@ -1,4 +1,4 @@
-/* Run with node tests/para-raising.cjs. Your own parasaurolophus: its egg, hatching, growing on what you feed it, whose
+/* Run with node tests/para-raising.cjs. Your own parasaurolophus: its egg, hatching, growing up, healing, whose
    it is, following and staying home, hunters, saving and co-op. */
 require('./game-fixture.cjs')(`
 {
@@ -22,13 +22,13 @@ require('./game-fixture.cjs')(`
  // It hatches in half a day, as yours; a night asleep counts.
  nboxTick(HATCH_T-1);assert.equal(pets().length,0);nboxTick(2);const d=paraOf(NPID);assert.ok(d&&d.baby&&d.tame);assert.ok(heard('hatched'));assert.ok(!box.inc&&!box.ik&&!box.own);
  assert.equal(tames().length,0,'not a compy');assert.equal(pets().length,1);assert.equal(d.mdk,'para_b');assert.ok(d.hp===12&&d.sp.hp===12);
- // It grows only while it's fed: three days' worth, and never starves.
- nboxTick(PARA_FEED/2+1);assert.ok(heard('hungry'));nboxTick(3*CYCLE);assert.ok(Math.abs(d.age-PARA_FEED/GROW)<.001,'stopped '+d.age);assert.ok(live(d)&&d.baby);
- P.inv.berry=2;P.inv.grain=0;assert.equal(paraFood(),null);P.inv.berry=8;P.x=d.x-.8;P.y=d.y;const feed=()=>{petTap(d);P.grabFn&&P.grabFn();P.grab=0};let meals=0;
- feed();meals++;assert.equal(P.inv.berry,5);assert.equal(d.fed,CYCLE);assert.ok(!paraHungry(d));
- petTap(d);assert.equal(state,'name','not hungry: its panel');NM.mode='follow';$('nmIn').value='  Honk  ';nameDone(1);assert.deepEqual([d.nm,d.mode,state],['Honk','follow','play']);
- const sizes=[d.r];for(let t=0;t<4*CYCLE&&d.baby;t+=5){if(paraHungry(d)){P.inv.berry=9;feed();meals++}nboxTick(5);sizes.push(d.r)}
- assert.equal(meals,3);assert.ok(!d.baby&&d.tame&&d.k==='para');assert.ok(heard('fully grown'));assert.equal(d.sp.hp,40);assert.equal(d.r,SP.para.r);assert.equal(d.mdk,null);assert.ok(sizes.every((v,i)=>!i||v>=sizes[i-1]));
+ // It grows up by itself in three days; no pet needs feeding.
+ P.x=d.x-.8;P.y=d.y;P.inv.berry=9;petTap(d);assert.equal(state,'name','its panel');assert.ok($('nmHome').textContent.includes('Grown in about'));NM.mode='follow';$('nmIn').value='  Honk  ';nameDone(1);assert.deepEqual([d.nm,d.mode,state],['Honk','follow','play']);
+ const sizes=[d.r];let days=d.age*GROW;for(;days<4*CYCLE&&d.baby;days+=5){nboxTick(5);sizes.push(d.r)}
+ assert.ok(Math.abs(days/CYCLE-3)<.05,'days '+days/CYCLE);assert.equal(P.inv.berry,9);assert.ok(!said.some(s=>/hungry|feed/i.test(s)));assert.ok(!d.baby&&d.tame&&d.k==='para');assert.ok(heard('fully grown'));assert.equal(d.sp.hp,40);assert.equal(d.r,SP.para.r);assert.equal(d.mdk,null);assert.ok(sizes.every((v,i)=>!i||v>=sizes[i-1]));
+ // Hurt, it doesn't mend while the fight goes on; left alone a few seconds it does, all the way. Compys too.
+ {const heal=q=>{const m=q.k==='compy'?TAME_HP:q.sp.hp,go=s=>{for(let i=0;i<s*10;i++)petTick(.1)};q.hp=m;go(1);for(let i=0;i<5;i++){q.hp-=m*.12;go(4)}assert.ok(Math.abs(q.hp-m*.4)<.01,q.k+' mends only after '+q.hp/m);assert.ok(petHint(q).includes('hurt'));go(PET_CALM-5);assert.ok(q.hp<m*.41);go(PET_HEAL*.3+3);assert.ok(q.hp>m*.6&&q.hp<m*.85,'mending '+q.hp/m);go(PET_HEAL);assert.equal(q.hp,m)};
+  heal(d);const c=addTame(S[0],S[1],{mode:'follow'});heal(c);dinos=dinos.filter(q=>q!==c)}
  petTap(d);assert.equal(state,'name');assert.ok($('nmHome').textContent.includes('Fully grown'));nameDone(0);
  // Follows you and keeps up; told to stay it goes home and stays about it; far behind and out of sight it catches up.
  const run=(s,f)=>{for(let i=0;i<s*20;i++){now+=.05;if(f)f();const m=paraMove(d,.05,true,near2(d,P),P.x-d.x,P.y-d.y);if(m[3]!=null)d.ang=m[3];if(m[2]){d.ang=Math.atan2(m[1],m[0]);move(d,m[0]*m[2]*.05,m[1]*m[2]*.05)}}};
@@ -42,9 +42,9 @@ require('./game-fixture.cjs')(`
  petDo(d,{md:'follow'},NPID);assert.ok(canTake(rex,d));damageDino(d,9,P.x,P.y,true);assert.equal(d.hp,hp);damageDino(d,9,rex.x,rex.y,false,rex);assert.equal(d.hp,hp-9);
  // It keeps you between itself and a hunter.
  [P.x,P.y]=S;d.x=S[0]+2;d.y=S[1];rex.x=S[0]+7;rex.y=S[1];d.wcT=0;run(3);assert.ok(d.x<P.x,'behind you');rex.dead=true;dinos=dinos.filter(q=>q!==rex);
- // Saved and loaded: whose, what it's called, how old, how well fed.
- {d.baby=true;d.age=.5;d.fed=100;paraSet(d);d.hp=20;const o=JSON.parse(JSON.stringify(svDinos().out.find(q=>q.k==='para'))),e=svDino(o);
-  assert.deepEqual([e.own,e.nm,e.mode,e.age,e.fed,e.hp,e.tame,e.baby],[NPID,'Honk','follow',.5,100,20,1,true]);assert.equal(e.sp.hp,26);assert.equal(e.mdk,'para_y');
+ // Saved and loaded: whose, what it's called, how old.
+ {d.baby=true;d.age=.5;paraSet(d);d.hp=20;const o=JSON.parse(JSON.stringify(svDinos().out.find(q=>q.k==='para'))),e=svDino(o);
+  assert.deepEqual([e.own,e.nm,e.mode,e.age,e.hp,e.tame,e.baby],[NPID,'Honk','follow',.5,20,1,true]);assert.equal(e.sp.hp,26);assert.equal(e.mdk,'para_y');
   /* your own world on another device: still yours. A shared one: theirs stays theirs */
   const sv={dev:'pOLD',dinos:[{own:'pOLD'},{own:'pX'}],props:{add:[{own:'pOLD'}]}};for(const shared of [{mp:{pX:{}}},{wcid:'c'}]){const q=JSON.parse(JSON.stringify({...sv,...shared}));svMyPets(q);assert.equal(q.dinos[0].own,'pOLD')}
   svMyPets(sv);assert.deepEqual([sv.dinos[0].own,sv.dinos[1].own,sv.props.add[0].own],[NPID,'pX',NPID]);assert.equal(svMake().dev,NPID)}
@@ -52,9 +52,9 @@ require('./game-fixture.cjs')(`
  {const F=Object.assign(mkP(),{remote:1,pid:'pF',pnm:'Fern',alive:true,x:S[0]+10,y:S[1]}),out=[],w={rp:F,pid:'pF',send:m=>out.push(m)};NET.role='host';NET.conns=[w];PL=[P,F];
   assert.ok(paraRoom('pF'));assert.equal(eggOf(nest,{},'pF'),'paraegg');b3.inc=1;b3.ik='para';b3.own='pF';b3.it=1;nboxTick(2);const f=paraOf('pF');assert.ok(f&&f!==d);assert.equal(out.filter(m=>m.t==='tell').length,1);assert.ok(!heard('hatched'));
   f.nid=77;f.x=P.x+.5;f.y=P.y;f.mode='follow';assert.equal(focusP(f),F,'nearest is you, but it is theirs');assert.equal(focusP(d),P);
-  petTap(f);assert.equal(state,'play');assert.ok(heard('Fern'));petDo(f,{nm:'Mine',md:'stay',feed:1},NPID);assert.notEqual(f.nm,'Mine');assert.equal(f.mode,'follow');
+  petTap(f);assert.equal(state,'play');assert.ok(heard('Fern'));petDo(f,{nm:'Mine',md:'stay'},NPID);assert.notEqual(f.nm,'Mine');assert.equal(f.mode,'follow');
   let n=0;const say=o=>netHostMsg(w,{t:'pet',event:'e'+n++,i:77,...o});
-  say({nm:'Fig',md:'stay'});assert.deepEqual([f.nm,f.mode],['Fig','stay']);f.fed=0;say({feed:1});assert.equal(f.fed,CYCLE);say({feed:1});assert.equal(f.fed,CYCLE,'full');
+  say({nm:'Fig',md:'stay'});assert.deepEqual([f.nm,f.mode],['Fig','stay']);
   const c=addTame(S[0],S[1],{mode:'follow'});c.nid=78;netHostMsg(w,{t:'pet',event:'c1',i:78,nm:'Bit'});assert.equal(c.nm,'Bit','a friend can name a compy');
   f.mode='follow';F.x=S[0]+9;assert.ok(!paraHome(f)||near2(f,b3)<PARA_HOME);PL=[P];NET.conns=[];assert.equal(ownerP(f),null);f.x=b3.x+1;f.y=b3.y;f.wt=0;const m=paraMove(f,.05,true,1,1,0);assert.ok(paraHome(f)&&m,'waits at home');
   // A friend's own game leaves hatching and growing to the host.
@@ -62,6 +62,6 @@ require('./game-fixture.cjs')(`
   const s=netDSnap(f);assert.deepEqual([s.own,s.mode,s.nm],['pF','follow','Fig']);NET.role=null;delete b3.inc}
  // Dies for good; then you may raise another.
  petDo(d,{md:'follow'},NPID);d.x=S[0]+9;d.hp=1;said.length=0;damageDino(d,9,0,0,false,wild('raptor'));assert.ok(d.dying>0);assert.ok(heard('Honk has died'));assert.ok(paraRoom(NPID));
- console.log('PASS raising a parasaurolophus: egg, hatching, feeding, growing, following, home, hunters, saving and co-op');
+ console.log('PASS raising a parasaurolophus: egg, hatching, growing, healing, following, home, hunters, saving and co-op');
 }
 `);

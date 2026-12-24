@@ -77,10 +77,9 @@ function addTame(x,y,o={}){const s=tameSp(),g=++gid,e={k:'compy',sp:s,x,y,r:s.r,
   side:R()<.5?-1:1,ph:R()*9,hun:0,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0,tame:1,nm:o.nm||tameName(),mode:o.mode||'stay',hx:o.hx??x,hy:o.hy??y};
  dinos.push(e);return e}
 /* ---------- your own parasaurolophus: hatched from a wild one's egg in your nest box. One each: it belongs to whoever
-   put the egg in (d.own, their player id), and follows only them; while they're away it stays home. It grows only while
-   it's fed (d.fed, the seconds its last meals still last; one lasts a day), over GROW all told: unfed it stops growing,
-   nothing worse. At home by its nest box nothing can hurt it; out with you, hunters can take it, for good ---------- */
-const PARA_FOOD=[['berry',3],['grain',2]],PARA_FEED=.5*CYCLE,PARA_HOME=6;
+   put the egg in (d.own, their player id), and follows only them; while they're away it stays home. It grows up
+   by itself, over GROW: no pet needs feeding. At home by its nest box nothing can hurt it; out with you, hunters can take it, for good ---------- */
+const PARA_HOME=6;
 /* the player (here in the world) a pet belongs to */
 const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;
 const paraOf=pid=>(dinos||[]).find(d=>d.own===pid&&d.k==='para'&&live(d))||null;
@@ -89,24 +88,24 @@ const paraRoom=pid=>!paraOf(pid)&&!NBOXES.some(b=>b.inc&&b.ik==='para'&&b.own===
 /* its size and numbers for its age: tougher than a wild one */
 function paraSet(d){const f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);else{d.r=SP.para.r;d.bsz=1;d.mdk=d.sad?'para_s':null}
  d.sp=Object.assign({},d.baby?d.sp:SP.para,{hp:Math.round(12+28*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
-function addPara(x,y,own,o={}){const d=addTame(x,y,{nm:'Parasaur',...o});Object.assign(d,{k:'para',own,sp:SP.para,baby:true,age:0,fed:PARA_FEED});paraSet(d);d.hp=d.sp.hp;return d}
-const paraHungry=d=>d.k==='para'&&d.baby&&d.fed<PARA_FEED;
-/* what you have that it eats: [item, how many] */
-const paraFood=()=>PARA_FOOD.find(([k,n])=>P.inv[k]>=n)||null;
+function addPara(x,y,own,o={}){const d=addTame(x,y,{nm:'Parasaur',...o});Object.assign(d,{k:'para',own,sp:SP.para,baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
 /* safe at home: beside its nest box, told to stay (or its owner's away) */
 function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&near2(b,d)<PARA_HOME}
 /* tell its owner, wherever they're playing from */
 function ownTell(d,s){const p=d.own?ownerP(d):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
 /* growing, a step at a time (or all at once, for a night slept through) */
-function petTick(dt){for(const d of dinos)if(d.own&&d.baby&&live(d)){const f0=d.fed||0;d.fed=Math.max(0,f0-dt);d.age+=Math.min(dt,f0)/GROW;
-  if(f0>=PARA_FEED/2&&d.fed<PARA_FEED/2)ownTell(d,`${d.nm} is hungry. Feed it berries or grain to keep it growing`);
+function petTick(dt){for(const d of dinos)if(d.tame&&live(d)){petHeal(d,dt);if(!d.own||!d.baby)continue;d.age+=dt/GROW;
   if(d.age>=1){d.age=1;d.baby=false;paraSet(d);ownTell(d,`${d.nm} is fully grown!`)}
   else if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;paraSet(d)}}}
-/* what its owner asks of a pet (or anyone, of a compy): a name, follow or stay, a meal. The host does it (27 'pet') */
+/* healing: once PET_CALM seconds have gone by with nothing hurting it, it mends by itself, all the way in PET_HEAL. In the
+   thick of a fight it doesn't mend at all, so step away */
+const PET_CALM=8,PET_HEAL=40;
+function petHeal(d,dt){const m=d.k==='compy'?TAME_HP:d.sp.hp;if(d.hp<(d.hpL??d.hp)-.01)d.clT=0;else d.clT=(d.clT||0)+dt;
+ if(d.clT>PET_CALM&&d.hp<m)d.hp=Math.min(m,d.hp+Math.min(dt,d.clT-PET_CALM)*m/PET_HEAL);d.hpL=d.hp}
+/* what its owner asks of a pet (or anyone, of a compy): a name, follow or stay. The host does it (27 'pet') */
 function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
  if(typeof o.nm==='string'&&o.nm.trim())d.nm=o.nm.trim().slice(0,18);
  if(o.md){const h=o.md==='stay'?petHome(d):null;d.mode=h?'stay':'follow';if(h){d.box=h;d.hx=h.x;d.hy=h.y}}
- if(o.feed&&paraHungry(d))d.fed=(d.fed||0)+CYCLE;
  if(o.sad&&d.k==='para'&&!d.baby&&!d.sad){d.sad=1;paraSet(d)}
  /* hit while ridden: it takes the blow, but is never killed under you; badly hurt, it throws its rider and bolts */
  if(o.hurt>0){d.hp=Math.max(4,d.hp-Math.min(60,+o.hurt||0));d.hurt=.12;voxCd(d,'H',.9,30);burst(d.x,d.y,'#c8303a',6,18)}
@@ -114,15 +113,14 @@ function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
 function petAsk(d,o){petDo(d,o,NPID);if(d.mir&&NET.hc)NET.hc.send({t:'pet',event:netId(),i:d.nid,...o})}
 /* where it would stay: its nest box, or if that's gone another one close by */
 function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd){bd=q;b=p}}return b}
-/* tapped: hungry and you have something it eats, it eats; otherwise its name and orders */
+/* tapped: a saddle goes on if it needs one; otherwise its name and orders */
 function petTap(d){if(d.own&&d.own!==NPID){faceTo(d);toast(`${d.nm} belongs to ${netName(d.own)}`);return}
  if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0))return;P.inv.saddle--;hbSync();updInv();petAsk(d,{sad:1});nSnd('place_build',.4);toast(`${d.nm} is saddled. Tap to ride, hold for its orders`)},d);return}
- const f=paraHungry(d)&&paraFood();if(!f){nameCompy(d);return}
- faceTo(d);grab(()=>{if(!live(d)||!paraHungry(d)||!(P.inv[f[0]]>=f[1]))return;P.inv[f[0]]-=f[1];hbSync();updInv();petAsk(d,{feed:1});voxCd(d,'B',1,18);ftext(d.x,d.y,'Fed','#fff3c8',d.sp.hz);nSnd('move_items_inventory',.4)},d)}
-const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':'staying home')+(paraHungry(d)?', hungry':wantsSaddle(d)?', needs a saddle':'');
+ nameCompy(d)}
+const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':'staying home')+(d.hp<d.sp.hp*.6?', hurt':wantsSaddle(d)?', needs a saddle':'');
 /* how it's getting on, for the naming panel */
 function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*GROW/CYCLE;
- return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+(d.fed>0?paraHungry(d)?'. Hungry.':'. Well fed.':' once you feed it. It eats berries or grain.')}
+ return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+'.'}
 /* ---------- riding it ----------
    Saddled and grown, you get on (P.mnt) and it goes as you do: MOUNT_RUN beats anything on the ground, for MOUNT_STA
    seconds on its own stamina (P.mst; yours rests). No fighting, climbing, jumping or deep water from its back. A hard
@@ -171,7 +169,7 @@ const SEAT_UP=19;
 /* how far off you get before it comes along (a young one sooner) */
 const FOLLOW_AT=4,FOLLOW_BABY=2.8;
 /* following: at your side, on the far side of you from any hunter; at home: grazing round its box */
-function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.hp=Math.min(s.hp,d.hp+dt/8);d.goal=d.tgt=null;
+function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=null;
  if(d.bolt>0){d.bolt-=dt;let a=Math.atan2(d.y-d.by,d.x-d.bx);for(const k of[0,.6,-.6,1.2,-1.2,1.8,-1.8])if(canStand(d.x+Math.cos(a+k)*1.6,d.y+Math.sin(a+k)*1.6,.35)){a+=k;break}d.st='flee';return[Math.cos(a),Math.sin(a),s.spd*1.25,null]}
  if((d.wcT=(d.wcT||0)-dt)<=0){d.wcT=.5;let b=null,bq=10;for(const o of dinos){if(!PCHASE[o.k]||!live(o)||o.tame||o.baby||o.sp.fly||o.sp.aq||o.goal==='feed'||lvlGap(o,d))continue;const q=near2(o,d);if(q<bq){bq=q;b=o}}
   if(b&&!d.wrO&&!paraHome(d))voxCd(d,'A',14,34);d.wrO=b}
@@ -271,7 +269,7 @@ function tameDig(d,dt,dist){const G=d.dg;
  if(G.t>DIG_WAIT||dist>7||d.wrn>0||!drops.some(o=>!o.got&&Math.hypot(o.x-G.fx,o.y-G.fy)<.8)){d.dg=null;return null}
  d.st='stand';return[0,0,0,Math.atan2(P.y-d.y,P.x-d.x)]}
 /* where it goes: following, a spot at your heel (each its own side); at home, pottering round the box */
-function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;d.hp=Math.min(TAME_HP,d.hp+dt/8);tameWatch(d,dt);
+function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
  /* stock-still, facing the hunter (unless you're leaving it behind) */
  if((d.wrn>0||d.lkT>0)&&d.wrO&&live(d.wrO)&&(d.mode!=='follow'||dist<5.5)){d.st='stand';return[0,0,0,Math.atan2(d.wrO.y-d.y,d.wrO.x-d.x)]}
  {const g=tameDig(d,dt,dist);if(g)return g}
