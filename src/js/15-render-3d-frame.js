@@ -400,7 +400,7 @@ function ghostM1(){const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),
 /* cloud shadows (see cloudAt in FS_COMP): cover by the weather, easing over about a minute as it changes; they drift
    with the wind, faster when it blows */
 const CLD={x:0,y:0,c:.4,v:0},CLDK={clear:.4,light:.52,windy:.45,shower:.62,storm:.72};
-function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:Math.max(CLDK[WX.kind]??.4,.74*eruSky());CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
+function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:Math.max(CLDK[WX.kind]??.4,.74*eruGrey());CLD.c+=(tc-CLD.c)*Math.min(1,dt*.03);
  /* seen from above: the clouds come in as you climb toward a level-2 cliff top (up its ramp or a vine), from a
     little above the first level to full strength at the top, and thin out the same way going down */
  let up=0;if(state==='play'&&P&&P.alive&&!P.riding&&CLS.length){const h=P.climb?P.climb.h:gz(P.x,P.y),u=Math.max(0,Math.min(1,(h-1.1*CTH)/(.85*CTH)));up=u*u*(3-2*u)}
@@ -595,7 +595,7 @@ function render3D(dt){rdt=dt;
     const fl=.5+.5*Math.sin(now*(3+ph*.4)+ph);if(fl<.25)continue;const W=wpt(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,gz(c.x,c.y)+.5),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ);
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
-  if(state!=='title'&&P&&(ASHP.length||eruDust()>.01))eruAsh(rdt,PI2,MZ);
+  if(state!=='title'&&P&&(ASHP.length||eruAshN()>0))eruAsh(rdt,PI2,MZ);
   if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(3294,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));for(let v=0;v<2;v++)plumeFrames(v+1,['#141213','#211e1f','#322e2e','#464140','#5c5654']).forEach((im,i)=>g.drawImage(im,2286+(v*7+i)*72,0));TX.pa=mkTex(3294,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
   if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
@@ -698,7 +698,7 @@ function render(dt){rdt=dt;
 /* under cloud the world goes darker, greyer and a little cooler: done in the final GL passes (uWx), where the
    colour drains a little and the whole picture is multiplied down. Light rain is a touch dimmer, a shower clearly
    darker, a thunderstorm properly gloomy. The rain and snow themselves are 3D (wxParts) */
-const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,Math.max(ov*.35*(1-eruSky()),Math.min(1,WX.rain*.85+WX.storm*.15)*.35,eruSky()*.16)]};
+const wxGrade=()=>{const ov=overcast(),m=ov*.3+WX.storm*.15;return[1-m*1.05,1-m*.95,1-m*.75,Math.max(ov*.35*(1-eruGrey()),Math.min(1,WX.rain*.85+WX.storm*.15)*.35,eruGrey()*.16)]};
 function drawWeather(dt){}
 /* every frame, whatever the screen: weather beds, area ambience, music */
 function sndTick(dt){rainTick();fireTick();loopTick();ambTick(dt);muTick(dt);flapTick();pWaterTick()}
@@ -710,14 +710,15 @@ function sndTick(dt){rainTick();fireTick();loopTick();ambTick(dt);muTick(dt);fla
 const WP3={d:[],f:[],fx:[]},RAINC=[.8,.87,.96],SPLC=[.9,.95,1],RINGC=[.84,.93,.99],SNOWC=[.97,.98,1];
 function wxSpot(top){for(let t=0;t<24;t++){const S=(pbW+pbH)/16+6,x=P.x+(R()*2-1)*S,y=P.y+(R()*2-1)*S,g=gz(x,y),[X,Y]=prj(x,y,g);
   if(X>-12&&X<pbW+12&&Y>-8&&Y<pbH+8)return{x,y,h:top?g+120+R()*50:g+R()*170,g,v:.85+R()*.3}}return null}
-function wxParts(dt,PI2,MZ){const sn=WX.cold?WX.rain:0,rn=WX.cold?0:WX.rain,A=pbW*pbH/(400*300),D=WP3.d,F=WP3.f,FX=WP3.fx;
+function wxParts(dt,PI2,MZ){const near=islDist(ISD.s,P.x,P.y)<44,sn=near?WX.rain:0,rn=WX.cold?0:WX.rain,A=pbW*pbH/(400*300),D=WP3.d,F=WP3.f,FX=WP3.fx;
  const dep=(x,y,h)=>{const W=wpt(x,y,h);return-(dot3(R3.b,W)+MZ)},put=(X,Y,dd,c,a)=>PI2.push(X,Y,1,1,dd,-1,0,0,c[0],c[1],c[2],a);
  const wv=WX.wind*3.2,wx=Math.cos(WX.wd)*wv,wy=Math.sin(WX.wd)*wv,nl=1-.5*dark();
  /* rain */
  const nR=Math.round(rn*560*A);while(D.length<nR){const p=wxSpot(false);if(!p)break;D.push(p)}if(D.length>nR)D.length=nR;
  for(let i=0;i<D.length;i++){const d=D[i],vz=260*d.v;d.h-=vz*dt;d.x+=wx*dt;d.y+=wy*dt;
-  if(d.h<=d.g){const w=!land(d.x,d.y);if(FX.length<900)FX.push({x:d.x,y:d.y,h:d.g,t:0,w});const p=wxSpot(true);if(p)D[i]=p;continue}
+  if(d.h<=d.g){const w=!land(d.x,d.y);if(FX.length<900&&!(near&&snowK(d.x,d.y)>.3))FX.push({x:d.x,y:d.y,h:d.g,t:0,w});const p=wxSpot(true);if(p)D[i]=p;continue}
   if((frameNo+i)%8===0){d.g=gz(d.x,d.y);const[X]=prj(d.x,d.y,d.h);if(X<-16||X>pbW+16){const p=wxSpot(true);if(p)D[i]=p;continue}}
+  if(near&&snowK(d.x,d.y)>(d.v-.85)/.3)continue;/* over the snowy country it's snow */
   /* the streak: from where it is now back up along its path, about 5 pixels */
   const k=.018,x1=d.x-wx*k,y1=d.y-wy*k,h1=d.h+vz*k,[Xa,Ya]=prj(d.x,d.y,d.h),[Xb,Yb]=prj(x1,y1,h1),n=Math.max(1,Math.round(Math.max(Math.abs(Xb-Xa),Math.abs(Yb-Ya)))),da=dep(d.x,d.y,d.h),db=dep(x1,y1,h1);
   for(let q=0;q<n;q++){const u=q/n;put(Math.round(Xa+(Xb-Xa)*u),Math.round(Ya+(Yb-Ya)*u),da+(db-da)*u,RAINC,(.62-.3*u)*nl)}}
@@ -726,11 +727,13 @@ function wxParts(dt,PI2,MZ){const sn=WX.cold?WX.rain:0,rn=WX.cold?0:WX.rain,A=pb
   if(e.t<.1){if(e.t<.05)put(X,Y-1,dd,SPLC,.75*nl);else{put(X-1,Y-1,dd,SPLC,.65*nl);put(X+1,Y-1,dd,SPLC,.65*nl)}}
   if(e.w&&e.t>.04){const u=(e.t-.04)/.46,r=1+u*3,m=r<2?6:10;for(let q=0;q<m;q++){const a=q/m*TAU;put(Math.round(X+Math.cos(a)*r),Math.round(Y+Math.sin(a)*r*.5),dd,RINGC,.68*(1-u*u)*nl)}}}
  FX.length=j;
- /* snow */
- const nS=Math.round(sn*450*A);while(F.length<nS){const p=wxSpot(false);if(!p)break;p.ph=R()*TAU;p.b=R()<.25;F.push(p)}if(F.length>nS)F.length=nS;
+ /* snow, where it's snowy country (snowK): each flake has its own place in the crowd (q), and falls only where there's that much */
+ const fl0=t=>{const p=wxSpot(t);if(p){p.ph=R()*TAU;p.b=R()<.25;p.q=R();p.o=p.q<snowK(p.x,p.y)}return p};
+ const nS=Math.round(sn*450*A);for(let q=0;F.length<nS&&q<12;){const p=fl0(false);if(p)F.push(p);else q++}if(F.length>nS)F.length=nS;
  for(let i=0;i<F.length;i++){const f=F[i];f.h-=(22+16*f.v)*dt;f.x+=(wx*.6+Math.sin(now*1.2+f.ph)*.25)*dt;f.y+=(wy*.6+Math.cos(now*.9+f.ph)*.25)*dt;
-  if(f.h<=f.g){const p=wxSpot(true);if(p){p.ph=R()*TAU;p.b=R()<.25;F[i]=p}continue}
-  if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=wxSpot(true);if(p){p.ph=R()*TAU;p.b=R()<.25;F[i]=p}continue}}
+  if(f.h<=f.g){const p=fl0(true);if(p)F[i]=p;continue}
+  if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=fl0(true);if(p)F[i]=p;continue}f.o=f.q<snowK(f.x,f.y)}
+  if(!f.o)continue;
   const[X,Y]=prj(f.x,f.y,f.h),dd=dep(f.x,f.y,f.h);if(f.b)PI2.push(Math.round(X),Math.round(Y),2,2,dd,-1,0,0,SNOWC[0],SNOWC[1],SNOWC[2],.9*nl);else put(Math.round(X),Math.round(Y),dd,SNOWC,.9*nl)}}
 /* lightning: the whole view lights up (flickering), and the bolt cracks down from the top of the view to the ground */
 function drawBolt(){if(WX.fl>.01){const f=WX.fl*(Math.sin(now*60+WX.flS)>-.3?1:.45);px.fillStyle=`rgba(232,238,255,${(f*.42).toFixed(3)})`;px.fillRect(0,0,pbW,pbH)}

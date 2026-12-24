@@ -654,7 +654,23 @@ function flowAt(x,y){if(!RIVI||!RIV)return null;const i=Math.floor(x),j=Math.flo
   d=Math.abs((x-c[0])*ty-(y-c[1])*tx)/tl,h=c[2]/2+.6,s=Math.max(0,1-(d/h)**2)*Math.min(1,Math.min(n,m-1-n)/10);if(s<=0)return null;
  const v=RIV_SP*s*RIV.dir/tl;return[tx*v,ty*v]}
 let VOLC=null,CRT=null;
-function volcGen(){VOLC=null;if(/novolc/.test(location.hash))return;const s=ISL.find(q=>q.th===2);if(!s)return;
+/* how far a place is from the shore of the volcano's island (ISD.v) and of the snowy country (ISD.s: the frozen isle and
+   the frozen islets round it), in tiles: less than 0 on it, more than 0 off it, at most 60 either way. Ash and snow fall
+   by these, thinning out over the sea. Kept for every other tile */
+const ISD={v:null,s:null,w:0};
+function islGen(){const w=ISD.w=Math.ceil(N/2),vi=ISL.findIndex(q=>q.th===2),mk=on=>{const o=new Float32Array(w*w),n=new Float32Array(w*w);
+  for(let j=0;j<w;j++)for(let i=0;i<w;i++){/* any of its four tiles; a lake on the island counts as the island */let q=false;for(let c=0;c<4&&!q;c++){const x=i*2+(c&1),y=j*2+(c>>1);if(x<N&&y<N){const k=y*N+x;q=(T[k]>0||HM[k]>=.3)&&on(k)}}o[j*w+i]=q?0:60;n[j*w+i]=q?60:0}
+  /* there and back over the grid, each cell from the ones already done */
+  for(const D of[o,n]){const f=(k,m,c)=>{if(D[m]+c<D[k])D[k]=D[m]+c};
+   for(let j=0;j<w;j++)for(let i=0;i<w;i++){const k=j*w+i;if(i)f(k,k-1,2);if(j){f(k,k-w,2);if(i)f(k,k-w-1,2.83);if(i<w-1)f(k,k-w+1,2.83)}}
+   for(let j=w-1;j>=0;j--)for(let i=w-1;i>=0;i--){const k=j*w+i;if(i<w-1)f(k,k+1,2);if(j<w-1){f(k,k+w,2);if(i<w-1)f(k,k+w+1,2.83);if(i)f(k,k+w-1,2.83)}}}
+  const L=new Int8Array(w*w);for(let k=0;k<w*w;k++)L[k]=Math.round(o[k]?o[k]-1:1-n[k]);return L};
+ ISD.v=vi<0?null:mk(k=>HI[k]===vi);ISD.s=mk(k=>ISL[HI[k]]?.th===1)}
+function islDist(L,x,y){if(!L)return 60;const w=ISD.w,u=Math.max(0,Math.min(w-1.001,x/2)),v=Math.max(0,Math.min(w-1.001,y/2)),i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=j*w+i;
+ return(L[k]*(1-a)+L[k+1]*a)*(1-b)+(L[k+w]*(1-a)+L[k+w+1]*a)*b}
+/* how much of the snow falls at a place, 0-1: all of it on the snowy country, a little less at its shore, none ten tiles out */
+const snowK=(x,y)=>{const d=islDist(ISD.s,x,y);return d<=0?Math.min(1,.6-d*.1):d>=10?0:.6*(1-d/10)};
+function volcGen(){islGen();VOLC=null;if(/novolc/.test(location.hash))return;const s=ISL.find(q=>q.th===2);if(!s)return;
  const r=mkR((WSEED^0x51c4)|0),RI=s.r*N*1.28,rb=Math.max(9,Math.min(10.5,RI*.19)),H=4.4*CTH;
  /* the spot: near the middle of the isle, where the most land lies all round (so the foot doesn't run into the sea) */
  const clear=(x,y,R)=>{let m=1e9;for(let a=0;a<24;a++){const c=Math.cos(a/24*TAU),sn=Math.sin(a/24*TAU);for(let d=1;d<=R;d+=1){if(!tile(Math.floor(x+c*d),Math.floor(y+sn*d))){m=Math.min(m,d);break}}}return m};

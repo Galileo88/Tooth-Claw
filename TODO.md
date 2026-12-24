@@ -11,6 +11,6 @@ Ideas picked for Terrasaura, smallest first.
   - Fast on land, but it can't fight, so predators stay scary.
   - Affects movement, the camera, saving and multiplayer.
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
-  - The day before is grey, with light dust falling. The eruption shakes the whole map for 4 minutes, and burning rocks fall wherever you are.
+  - Only felt on the volcano's island, with a little ash over the sea as you get near. The day before is grey, with light ash falling. The eruption shakes the island for 4 minutes, and burning rocks fall wherever you are on it.
   - Lava runs down the volcano and over the land around it. It burns anything in its way, pets too, and cools to black rock in about a day.
-  - Dust falls for half a day after.
+  - Ash falls for half a day after.
