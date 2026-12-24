@@ -433,6 +433,12 @@ function gateM(o,T=0){const th=o*1.35,H=T?23.5:15,D=T?20:10.6,RL=T?[3.4,11.7,18]
    chain([b,m,t],[.38,.34,.26],'wood',dp);if(h>.6){const tw=add(m,[0,1.4,0]);seg(add(m,[0,.6,0]),add(tw,scl(dir,.9)),.18,'wood',dp)}}
   const fx=[.55,0,0];for(const y of RL){seg(add(add([0,y,z],scl(dir,.8)),fx),add(add([0,y+.3,z],scl(dir,10.6)),fx),.32,'woodE',dp);for(let k=0;k<7;k+=2){const c=scl(dir,1.5+k*1.45);E(add([c[0],y,z+c[2]],fx),[.3,.45,.45],ID,'cord',dp)}}
   for(let i=0;i+1<RL.length;i++)seg(add(add([0,RL[i],z],scl(dir,1.4)),fx),add(add([0,RL[i+1],z],scl(dir,9.8)),fx),.3,'woodE',dp)}}
+/* one half of the big gate: a stout post at one end (s) and a door of poles a tile long, reaching to the middle */
+function bgateM(o,s){const th=o*1.5,z=11.2*s,dir=[Math.sin(th),0,-s*Math.cos(th)],at=(q,y,x=0)=>[dir[0]*q+x,y,z+dir[2]*q];
+ seg([0,0,z],[0,25,z],2.5,'wood',1,barkPat);ball([0,25.4,z],2.2,'woodE',1);for(const y of[4.6,17.2])seg([0,y,z-1.2],[0,y,z+1.2],2.8,'cord',1);
+ for(let k=0;k<7;k++){const h=hsh3(k,s>0?3:5,2),q=3.4+k*2.85,top=18.6+(h-.5)*2.6;chain([at(q,.8),at(q+(h-.5)*.5,top*.5),at(q+(hsh3(k,2,9)-.5)*.5,top)],[.98,.92,.8],'wood',11);E(at(q+(hsh3(k,2,9)-.5)*.5,top+.1),[.8,.3,.8],ID,'woodL',11)}
+ const f=1.15;for(const y of[4.6,10.8,17.2]){seg(at(1.6,y,f),at(21.2,y+.2,f),.78,'woodE',11);for(let k=0;k<7;k+=2)E(at(3.4+k*2.85,y,f+.1),[.62,.95,.95],ID,'cord',11)}
+ seg(at(2.6,5,f+.3),at(20.4,16.8,f+.3),.72,'woodE',11)}
 /* eggs: an upright oval with speckles; cooked, it is roasted brown. A nest: a low ring of earth with twigs and
    leaves pressed into it, a hollow lined with leaves in the middle. Shell: the broken halves left after hatching */
 const eggPat=pc=>[vn3(pc[0]*.9,pc[1]*.9,pc[2]*.9)>.66?'eggS':null,(hsh3(pc[0]*3|0,pc[1]*3|0,pc[2]*3|0)-.5)*.08];
@@ -662,6 +668,8 @@ const ICONM={
  kspike:()=>{for(let i=0;i<4;i++){const x=-5.1+i*3.4,lean=(i-1.5)*.55,h=6.6+(i%2?1.4:0),t=[x+lean*2.2,h,.8];seg([x,0,-.8],t,1.1,'wood',1+i,barkPat);
   chain([t,add(t,[lean*.9,1.8,.4]),add(t,[lean*1.6,3.8,.7])],[1,.6,.08],'woodE',1+i)}seg([-6.6,2.4,-.5],[6.6,2.4,-.5],.6,'band',5)},
  /* gate: two dark posts with knobbed tops framing a door of pale planks, held by two rails and a diagonal brace */
+ kbgate:()=>{for(const s of[-1,1]){seg([s*7.2,0,0],[s*7.2,10.6,0],1.25,'wood',1,barkPat);ball([s*7.2,11,0],1.1,'woodE',1);
+  for(let i=0;i<4;i++){const x=s*(1+i*1.55);seg([x,.5,0],[x,7.6+((i*7)%3-1)*.4,0],.62,'wood',2+(i%2))}for(const y of[2,6.2])seg([s*.6,y,.8],[s*6.8,y,.8],.42,'woodE',4);seg([s*6.4,2.2,1],[s*1,6,1],.4,'woodE',4)}},
  kgate:()=>{for(const s of[-1,1]){seg([s*5.8,0,0],[s*5.8,9.4,0],1.15,'wood',1,barkPat);ball([s*5.8,10,0],1.05,'woodE',1)}
   /* stick door: thin crooked sticks with gaps, cord ties, light crossbars and a brace, like the gate in the world */
   for(let i=0;i<5;i++){const x=-3.8+i*1.9,h=7.2+((i*7)%3-1)*.6,b=[x,.6,0],m=[x+((i*3)%3-1)*.3,3.8,0],t=[x+((i*5)%3-1)*.25,h,0];chain([b,m,t],[.6,.55,.45],'wood',2+(i%3));if(i===1||i===3)seg([m[0],4.4,0],[m[0]+.9,5.6,0],.3,'wood',2)}

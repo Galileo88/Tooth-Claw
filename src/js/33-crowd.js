@@ -97,7 +97,7 @@ function crdFree(d,a,sp,dt){if(d.uW>0){d.uW-=dt;return null}if(d.uT>0){d.uT-=dt;
  if(d.uK>=2&&(G==='scav'||G==='shadow')){d.uK=1;d.uW=2.5+R()*3;return null}
  const b=Math.min(d.r,.35),step=Math.max(.25,Math.min(.5,sp*.2)),L=crdB(d).l;let best=null,bs=-1e9;
  for(let i=0;i<16;i++){const h=a+i*PI/8,c=Math.cos(h),s=Math.sin(h);let q=0;for(let j=1;j<=5;j++){const x=d.x+c*step*j,y=d.y+s*step*j;
-    if(!(canStand(x,y,b,creatureWalk)&&cliffClear(d,x,y)||dSwimOk(d,x,y)&&!land(x,y))||!ptClear(x,y,d.r,wBig(d)))break;q=j}
+    if(!(canStand(x,y,b,creatureWalk)&&cliffClear(d,x,y)||dSwimOk(d,x,y)&&!land(x,y))||!ptClear(x,y,d.r,wBig(d),d))break;q=j}
   if(!q)continue;/* a good long way out, not too far off where it wants to go (less fussy each time), and not into the others */
   let sc=Math.min(q,4)*.5+Math.cos(h-a)*(1.6-d.uK*.5)+R()*.3*d.uK-(i?0:2);/* (straight on is what isn't working) */for(const o of dinos)if(!crdNo(d,o)&&near2(o,d)<L*.6+o.r+1.2&&Math.cos(Math.atan2(o.y-d.y,o.x-d.x)-h)>.6)sc-=.8;
   if(sc>bs){bs=sc;best=h}}

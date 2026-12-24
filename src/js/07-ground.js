@@ -200,7 +200,7 @@ function placeDecor(){const n=decor.length,K=new Int32Array(n),O=new Uint32Array
  O.sort((a,b)=>K[a]-K[b]||a-b);DS=new Array(n);DK=new Int32Array(n);for(let i=0;i<n;i++){DS[i]=decor[O[i]];DK[i]=K[O[i]]}NC.dirty=1}
 const solidR=p=>p.k==='tablet'?(tabOn(p)?.55:0):p.k==='lmblk'?p.r:p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?(p.ts==='anc'?.55:.36):0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='furnace'?.45:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
 const SPIKE_DMG=3;
-const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stonew:200},WREF={spike:{log:2},gate:{log:3,stone:1,cord:1},logw:{log:2},stonew:{stone:5,log:1}},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
+const WALL={spike:1,gate:1,bgate:1,logw:1,stonew:1},WHP={spike:40,gate:60,bgate:120,logw:120,stonew:200},WREF={spike:{log:2},gate:{log:3,stone:1,cord:1},bgate:{log:6,stone:2,cord:2},logw:{log:2},stonew:{stone:5,log:1}},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
 /* the nearest point of a prop's solid shape: a wall is a line along its edge; a lean-to is the ground under its roof
    (a box from the front posts back to where the roof meets the ground); anything else is its centre */
 function cpt(p,x,y){if(p.k==='lean'){const a=(p.d||0)*PI/4,c=Math.cos(a),s=Math.sin(a),rx=x-p.x,ry=y-p.y,

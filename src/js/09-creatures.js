@@ -90,7 +90,7 @@ function paraSet(d){const f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);el
  d.sp=Object.assign({},d.baby?d.sp:SP.para,{hp:Math.round(12+28*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
 function addPara(x,y,own,o={}){const d=addTame(x,y,{nm:'Parasaur',...o});Object.assign(d,{k:'para',own,sp:SP.para,baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
 /* safe at home: beside its nest box, told to stay (or its owner's away) */
-function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&near2(b,d)<PARA_HOME}
+function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&(near2(b,d)<PARA_HOME||inPen(d))}
 /* tell its owner, wherever they're playing from */
 function ownTell(d,s){const p=d.own?ownerP(d):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
 /* growing, a step at a time (or all at once, for a night slept through) */
@@ -181,14 +181,14 @@ function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=nul
      further off you are, and stops as it reaches you on the side it came from. With a hunter near it keeps close at once */
   if(!h){if(dist<R0+.35)d.flw=0;else if(dist>(d.baby?FOLLOW_BABY:FOLLOW_AT))d.flw=1;
    if(!d.flw){d.fvl=0;d.st='wander';return[0,0,0,P.mv&&dist>2.6?Math.atan2(dy,dx):null]}
-   const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const q=dist||1;return[dx/q,dy/q,Math.max(.4,d.fvl),null]}
+   const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const w=routeTo(d,P.x,P.y);return[w[0],w[1],Math.max(.4,d.fvl),null]}
   d.flw=1;d.fvl=s.spd;a=Math.atan2(P.y-h.y,P.x-h.x);ax=P.x+Math.cos(a)*R0;ay=P.y+Math.sin(a)*R0;run=true;near=.6}
- else{const hq=near2(home,d);if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
+  else{const hq=near2(home,d),pen=box&&penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
   if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
-  if(hq>PARA_HOME&&near2({x:d.tx,y:d.ty},home)>PARA_HOME){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>PARA_HOME+2;near=hq>PARA_HOME?1.2:.4}
+  if(!pen&&hq>PARA_HOME&&near2({x:d.tx,y:d.ty},home)>PARA_HOME){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>PARA_HOME+2;near=hq>PARA_HOME?1.2:.4}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<near){d.st='wander';return[0,0,0,go&&dist<6&&P.mv?Math.atan2(dy,dx):null]}
- d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
+ d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
 /* which egg a nest gives you: a parasaurolophus's own egg while you could raise it, otherwise one for the pot */
 const eggOf=(n,inv,pid)=>n.k==='compy'?'cmpegg':n.k==='para'&&!(inv.paraegg>0)&&paraRoom(pid)?'paraegg':'egg';
 /* the egg you'd put in a nest box: the one in your hand, or one you have room for */
@@ -196,10 +196,10 @@ function nboxEgg(){const h=P.slots[P.sel],has=k=>P.inv[k]>0;if((h==='paraegg'||h
  return has('paraegg')&&paraRoom(NPID)?'paraegg':has('cmpegg')?'cmpegg':has('paraegg')?'paraegg':null}
 /* its home: the nest box it hatched in (or was last sent to) */
 function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
-/* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box. Ground hunters don't care */
+/* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box, or in its pen. Ground hunters don't care */
 const PET_SAFE=5;
 function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
- return!!box&&near(box)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
+ return!!box&&(near(box)||inPen(d))||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
 /* ---------- a tame compy warns you of hunters ----------
    One that comes within WARN_R tiles (a raptor notices you at 8, 11 at night) makes it stop, face the hunter and chirp
    twice, with a ! over its head (warnMarks) for WARN_T seconds; any others near it look the same way. Following you, it
@@ -279,10 +279,10 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
   if(dist>30&&!(d.drF>=frameNo-2)){/* (drF: the last frame it was drawn in) */const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
- else{if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
+ else{const pen=penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
- d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
+ d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
 /* the nest box: an egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
 function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
@@ -345,7 +345,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
-function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,paraegg:0,saddle:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
+function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,paraegg:0,saddle:0,kfwp:0,klogw:0,kstonew:0,kgate:0,kbgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:(world?.seed??newSeed());LMV=sv?(sv.lmv|0):(world?.layout??WORLD_LAYOUT);reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
@@ -392,7 +392,7 @@ function separate(){const L=dinos.filter(d=>!d.dead&&!d.dying&&!d.sp.fly);
    to clear it, keeping to the side it picked last time (for half a second), so it goes round instead of dithering.
    Big animals push through trees and over-step rocks, so they don't need it */
 function dodge(d,mx,my){if(d.r>.5)return null;const L=.7+d.r*1.6,r=d.r*.85,a0=Math.atan2(my,mx);
- const ok=(a,l=L)=>clearLine(d.x,d.y,d.x+Math.cos(a)*l,d.y+Math.sin(a)*l,r,false);
+ const ok=(a,l=L)=>clearLine(d.x,d.y,d.x+Math.cos(a)*l,d.y+Math.sin(a)*l,r,false,d.tame?d:undefined);/* (a pet sees through a gate it may use) */
  /* going round something: stay on that side until the way it wants to go is clear well ahead (half as far again) */
  if(d.dgT>0){d.dgT-=DT1;if(ok(a0,L*1.6)){d.dgT=0;d.dgA=null;return null}
   for(let k=1;k<=9;k++){const a=a0+d.dgS*k*.28;if(ok(a)){d.dgT=.6;return ease(d,a)}}d.dgS=-d.dgS;d.dgT=.3;return null}
@@ -421,7 +421,7 @@ function followPick(d){const F=FOLLOW[d.k];if(!F)return null;let c=d.fol;
 function herdMid(o){let x=0,y=0,n=0;for(const q of dinos)if(q.g===o.g&&live(q)&&!q.baby&&near2(q,o)<16){x+=q.x;y+=q.y;n++}return n?[x/n,y/n]:[o.x,o.y]}
 /* a way to (x,y): straight on if the line is clear, else along a planned route (refreshed now and then) */
 function routeTo(d,x,y,blocked=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
- if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);d.rtT=now;d.rtX=x;d.rtY=y}}
+ if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);if(d.tame)gatePts(d);d.rtT=now;d.rtX=x;d.rtY=y}}
  const R0=d.rt;if(!R0||!R0.length){const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
  while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.6)R0.shift();
  let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
@@ -580,7 +580,7 @@ function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,
 function spikeAvoid(d,ax,ay){if(d.siege||!walls.length)return[ax,ay];nearWalls(d.x,d.y,p=>{if(p.k!=='spike')return false;const c=cpt(p,d.x,d.y),ex=d.x-c[0],ey=d.y-c[1],q=Math.hypot(ex,ey),R=d.r+1.1;
  if(q<R&&q>1e-3){const w=(1-q/R)*2.5;ax+=ex/q*w;ay+=ey/q*w}return false});return[ax,ay]}
 function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,SPIKE_DMG,p.x,p.y,0);
- if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(p.k==='gate'?'Gate broken':'Wall broken')}}
+ if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(GATE[p.k]?'Gate broken':'Wall broken')}}
 function step(d){footSnd(d);if(d.k==='compy'||(d.baby&&d.age<.8))return;const f=d.k==='rex'||d.k==='bronto'?.55:d.k==='trike'||d.k==='spino'||d.k==='pachyrhino'?.5:.2,a=d.ang+(Math.floor(d.wp*2)%2?1:-1)*PI/2;
  puff(d.x+Math.cos(a)*d.r*f,d.y+Math.sin(a)*d.r*f,'dust');
  if((d.k==='rex'||d.k==='bronto')&&state==='play'){const q=Math.hypot(d.x-P.x,d.y-P.y);if(q<12){shake=Math.max(shake,(d.k==='rex'?.22:.14)*(1-q/12));if(!SNDB.ft_claw)sfx('stomp',1-q/12)}puff(d.x,d.y,'dust')}}

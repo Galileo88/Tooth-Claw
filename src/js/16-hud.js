@@ -272,7 +272,7 @@ const UNL={
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg,cairn:(s,d)=>d.map2,
- spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,logw:(s,d)=>d.fourSpikes,
+ spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,bgate:(s,d)=>d.bench&&built('gate'),logw:(s,d)=>d.fourSpikes,
  stonew:(s,d)=>d.mined&&d.logw,raft:(s,d)=>d.tent&&built('cord'),
  gcanoe:()=>!!TABP[9]?.rd,furnace:s=>s.miron,ingot:s=>s.miron,
  barrow:s=>s.bone&&built('bbow'),barmor:s=>s.bone&&built('larmor')&&built('shaped'),
@@ -334,6 +334,7 @@ const RECIPE_HINTS={
  "cairn": "Open the map on day two or later",
  "spike": "Build a shelter and craft a spear",
  "gate": "Place two connected wall sections",
+ "bgate": "Craft a gate",
  "logw": "Have four distinct spike walls standing",
  "stonew": "Mine stone and place a log wall",
  "raft": "Build a hide tent and craft cordage",
@@ -659,9 +660,8 @@ function placeSpot(){const a=P.ang,c=Math.cos(a),n=Math.sin(a);
  /* wall runs: aimed within about a tile of the open end of a wall it can join, the piece carries the run
     straight on; R / Y takes the corner there instead. Spike walls join spike walls, log and stone walls join each other,
     gates join anything. Away from any wall it takes the edge you face, and R / Y flips it */
- const sn=wallSnap(qx,qy,c,n);if(sn)return sn;
- let vx=Math.abs(c)>=Math.abs(n);if(placing.rot%2)vx=!vx;return vx?eX:eY}
-const WGRP=k=>k==='spike'?'s':k==='gate'?'g':'w',wJoin=(a,b)=>a==='g'||b==='g'||a===b;
+ const sn=wallSnap(qx,qy,c,n);let vx=Math.abs(c)>=Math.abs(n);if(placing.rot%2)vx=!vx;const s=sn||(vx?eX:eY);return placing.id==='bgate'?bgateSpot(s,eX,eY,c,n):s}
+const WGRP=k=>k==='spike'?'s':GATE[k]?'g':'w',wJoin=(a,b)=>a==='g'||b==='g'||a===b;
 function edgeOf(ax,ay,bx,by,c,n){if(ax===bx){const j=Math.min(ay,by);return{e:'X',i:ax,j,x:ax,y:j+.5,dir:c>=0?0:4,ax,ay:j,bx:ax,by:j+1}}
  const i=Math.min(ax,bx);return{e:'Y',i,j:ay,x:i+.5,y:ay,dir:n>=0?2:6,ax:i,ay,bx:i+1,by:ay}}
 const wallAt=e=>walls.some(w=>!w.gone&&Math.abs(w.x-e.x)<.05&&Math.abs(w.y-e.y)<.05);
@@ -672,7 +672,7 @@ function wallSnap(qx,qy,c,n){const g=WGRP(placing.id);let best=null,bd=1.2;
    const corner=cs.filter(e=>!wallAt(e)).sort((a,b)=>Math.hypot(a.x-qx,a.y-qy)-Math.hypot(b.x-qx,b.y-qy))[0],straight=wallAt(st)?null:st;
    const pick=placing.rot%2?(corner||straight):(straight||corner);if(pick){bd=d;best=pick}}}
  return best}
-function placeOk(s){const wl=WALL[placing.id];
+function placeOk(s){const wl=WALL[placing.id];if(s.s2&&!s.one){s.one=1;const a=placeOk(s),b=placeOk(s.s2);s.one=0;return a&&b}/* (a big gate: both halves) */
  /* a fish trap goes in the water right at the shore, one per spot */
  if(placing.id==='trap')return !land(s.x,s.y)&&coastDist(s.x,s.y)<=1&&!TRAPS.some(t=>Math.hypot(t.x-s.x,t.y-s.y)<1.4)&&!RAFTS.some(q=>Math.hypot(q.x-s.x,q.y-s.y)<2);
  if(wl){const ox=s.e==='X'?.25:0,oy=s.e==='Y'?.25:0;if(!walk(s.x-ox,s.y-oy)||!walk(s.x+ox,s.y+oy))return false}else if(!walk(s.x,s.y)||!canStand(s.x,s.y,.3))return false;
@@ -691,8 +691,9 @@ function refundWall(k){for(const [id,n] of Object.entries(WREF[k]))give(id,n)}
 function doPlace(){if(!placing)return;const id=placing.id,kid='k'+id;if(!(P.inv[kid]>0)){endPlace();return}
  const s=placeSpot();if(!placeOk(s)){toast('Blocked');P.cd=.3;return}
  logEv('placed '+id);P.inv[kid]--;jrSee('b:'+id);{const D=DID();if(id==='bench')D.bench=1;if(id==='fire')D.fire=1;if(id==='lean'||id==='tent'){D.shelter=1;feat('shelter')}if(id==='tent')D.tent=1;if(WALL[id]){featAdd('walls');D.wall=1;if(id==='spike')D.spikes=(D.spikes|0)+1;if(id==='logw')D.logw=1}}nSnd('place_build',.55);P.cd=.35;
- const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hides:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
- if(s.swap&&hasProp(s.swap)){const sk=s.swap.k;delProp(s.swap);refundWall(sk)}
+ const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hides:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0,...(s.s2?{hg:s.hg}:{})});
+ if(s.s2){const e=s.s2;addProp({k:id,x:e.x,y:e.y,d:e.dir,ax:e.ax,ay:e.ay,bx:e.bx,by:e.by,v:0,hp:WHP[id],open:0,sh:0,rg:0,hg:e.hg});burst(e.x,e.y,'#d9b98a',10,6)}
+ for(const e of[s,s.s2])if(e&&e.swap&&hasProp(e.swap)){const sk=e.swap.k,m=sk==='bgate'&&gateMate(e.swap);delProp(e.swap);if(m)delProp(m);refundWall(sk)}
  if(id==='fire'&&p.fuel>0)DID().lit=1;
  if(WALL[id]){
   const active=walls.filter(w=>!w.gone&&w.hp>0);
