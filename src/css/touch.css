@@ -18,7 +18,9 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 #bRun,#bCraft,#bEat,#bJump{width:92px;height:92px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:19px}
 #bRun{right:100px;bottom:0}
 #bCraft{right:0;bottom:100px}
-#bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump{display:none!important}
+#bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump,body.mounted #bJump{display:none!important}
+/* (faded, not taken away, so a thumb already on it still lets go properly) */
+body.noact #bAct{opacity:0}
 #bAct.long{white-space:normal;line-height:1.05;font-size:17px}
 #bAct.hold::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:5px;background:linear-gradient(90deg,var(--gold) calc(var(--hp) * 100%),rgba(0,0,0,.45) 0)}
 #keys{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:7px 12px;font-size:15px;max-width:calc(100vw - 420px)}

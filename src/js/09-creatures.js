@@ -128,7 +128,7 @@ function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*GROW/CYC
    seconds on its own stamina (P.mst; yours rests). No fighting, climbing, jumping or deep water from its back. A hard
    hit, or one too many, throws you off and it bolts. Your own game moves you; every game puts the animal under its
    rider (rideTick), and the host leaves it alone meanwhile */
-const MOUNT_WALK=2.9,MOUNT_RUN=5,MOUNT_STA=45,BOLT_T=5,THROW_HIT=13,RIDEK=new Set(['wp','mv','run','it','st','hurt']);
+const MOUNT_WALK=2.9,MOUNT_RUN=5,MOUNT_STA=45,BOLT_T=5,THROW_HIT=13,RIDEK=new Set(['wp','mv','run','trot','it','st','hurt']);
 let MEP=null;const meP=()=>P.remote?MEP:P;
 const wantsSaddle=d=>d.k==='para'&&!d.baby&&!d.sad,canRide=d=>d.k==='para'&&d.own===NPID&&!d.baby&&!!d.sad&&live(d)&&!(d.bolt>0);
 /* its rider, or null */
@@ -155,13 +155,18 @@ function rideHit(o){const d=paraOf(NPID);if(!d){P.mnt=0;return}const n=o.sp.dmg|
 function mountSta(dt,running,moving){if(running&&!staInf()){P.mst-=dt*100/MOUNT_STA;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else P.mst=Math.min(100,P.mst+dt*(moving?4:9));if(P.mst>25)P.mex=false}
 /* every ridden one goes under its rider: yours here, a friend's where they're drawn */
 function rideAt(d,p){d.x=p.remote?p._x??p.x:p.x;d.y=p.remote?p._y??p.y:p.y;d.ang=p.remote?p._ang??p.ang:p.ang}
+/* how far one full step carries it, in tiles, and which run of frames shows it: walking, trotting (a grown parasaurolophus
+   at a speed between the two) or running */
+const strideOf=d=>d.trot?d.sp.tcyc||d.sp.rcyc:d.run?d.sp.rcyc:d.sp.cyc,gaitF=(d,F)=>d.trot?F.trot||0:d.run?F.run:0;
 function rideTick(dt){if(!P)return;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=paraOf(NPID);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
  if(!P.mnt&&P.mst<100)P.mst=Math.min(100,P.mst+dt*6);/* it gets its breath back while you're off */
- for(const d of dinos){const p=ridden(d);if(!p)continue;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;d.run=d.mv&&!!p.run;d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
-  if(d.mv){const w=d.wp;d.wp+=Math.min(q,.6)/(d.run?d.sp.rcyc:d.sp.cyc);if(Math.floor(w*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt}}
+ for(const d of dinos){const p=ridden(d);if(!p)continue;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;d.run=d.mv&&!!p.run;d.trot=d.mv&&!d.run&&v>(d.trot?1.35:1.6);d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
+  if(d.mv){const w=d.wp;d.wp+=Math.min(q,.6)/strideOf(d);if(Math.floor(w*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;rideTrees(d)}}
+/* the trees it pushes through bend out of its way (08 move does this for the rest); on every screen in co-op */
+function rideTrees(d){for(const p of near2p(d.x,d.y,d.r+1))if(p.k==='tree'&&p.ts!=='anc'||p.k==='palm'){const s=solidR(p);if(!s)continue;const[x,y]=cpt(p,d.x,d.y);if(Math.hypot(d.x-x,d.y-y)<(s+d.r)*.85){bendTree(p,d);if(d.mv&&Math.hypot(d.x-P.x,d.y-P.y)<24)folSnd(d,1)}}}
 /* where you sit: how high above the ground its saddle is as it moves, and how far forward */
 function seatOf(d){const q=((d.wp%1)+1)%1,b=Math.cos(q*4*PI),wet=land(d.x,d.y)?0:Math.min(1,Math.max(0,-SDw(d.x,d.y))/1.2),md=MD.para;
- return[SEAT_UP+(d.mv?d.run?1.1+b:b*.5:0)-wet*(md&&md.h?md.h*.32:8*HU),d.run&&d.mv?.2:.6]}
+ return[SEAT_UP+(d.mv?d.run?1.1+b:b*(d.trot?.85:.5):0)-wet*(md&&md.h?md.h*.32:8*HU),d.run&&d.mv?.2:.6]}
 const SEAT_UP=19;
 /* following: at your side, on the far side of you from any hunter; at home: grazing round its box */
 function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.hp=Math.min(s.hp,d.hp+dt/8);d.goal=d.tgt=null;
@@ -517,9 +522,9 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
     mx=Math.cos(a0+d.cS);my=Math.sin(a0+d.cS);d.cV=(d.cV??1)+(c[1]-(d.cV??1))*Math.min(1,dt*4);sp*=d.cV;const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}}
   tg=Math.atan2(my,mx);if(d.tame&&!d.lvE){const h=eruTurn(d,tg);if(h===null){sp=0;d.st='stand'}else if(h!==tg){tg=h;mx=Math.cos(h);my=Math.sin(h)}}
   move(d,mx*sp*dt,my*sp*dt)}
- const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*(wd?.08:d.mv?.18:.25);d.run=wd?d.wv>s.wsp*1.45:sp>s.wsp*(d.run?1.25:1.5);if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
+ const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*(wd?.08:d.mv?.18:.25);d.run=wd?d.wv>s.wsp*1.45:sp>s.wsp*(d.run?1.25:1.5);if(d.k==='para'&&!d.baby&&dt>0){const v=mvd/dt;d.trot=d.mv&&v>(d.trot?1.35:1.6)&&v<(d.trot?3.5:3.2)}if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
  if(sp){if(mvd<sp*dt*.3){d.stk=(d.stk||0)+dt;const ch=d.st==='chase'||d.st==='hunt'||d.st==='fight';if(d.stk>(ch?.3:.5)){d.stk=0;if(ch){d.sd=R()<.5?-1:1;d.sst=.45+R()*.3;d.nt=d.sst}else if(d.st==='flee')d.side=-d.side;else d.wt=0}}else d.stk=0}
- if(d.mv){const pw=d.wp;d.wp+=mvd/(d.run?s.rcyc:s.cyc);if(Math.floor(pw*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;
+ if(d.mv){const pw=d.wp;d.wp+=mvd/strideOf(d);if(Math.floor(pw*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;
  if(tg!==null){const a0=d.ang;turn(d,tg,dt,wd&&!(d.wv>.05)?Math.min(s.tr,1.4):s.tr);
   /* turning on the spot (the stegosaurus swinging its tail round, anything facing a threat): it steps its feet round
      with the walk cycle instead of sliding round on the spot */

@@ -123,7 +123,7 @@ const SP={
  spino:{hp:95,spd:3.1,wsp:1,dmg:28,aggro:7,reach:1.8,r:.9,meat:10,wind:.5,cool:1.4,carn:1,cyc:.8,rcyc:1.65,sh:26,kb:.06,hz:40,tr:3.4,bio:[1,4],home:[4,1]},
  stego:{hp:75,spd:2.4,wsp:.7,dmg:22,aggro:0,reach:2,r:.9,meat:8,wind:.55,cool:1.8,cyc:.49,rcyc:1.15,sh:24,kb:.05,hz:36,tr:1.3,bio:[2,5]},
  pachy:{hp:28,spd:4.1,wsp:1,dmg:9,aggro:0,reach:.7,r:.45,meat:3,wind:.25,cool:1.2,cyc:.57,rcyc:1.84,sh:12,kb:.2,hz:22,tr:5,bio:[6,7]},
- para:{hp:20,spd:4,wsp:.9,dmg:0,aggro:0,reach:.8,r:.55,meat:4,wind:.4,cool:1.2,cyc:.45,rcyc:1.05,sh:15,kb:.2,hz:30,tr:4.5,bio:[2,3,4]},
+ para:{hp:20,spd:4,wsp:.9,dmg:0,aggro:0,reach:.8,r:.55,meat:4,wind:.4,cool:1.2,cyc:.73,tcyc:1.46,rcyc:2,sh:15,kb:.2,hz:30,tr:4.5,bio:[2,3,4]},
  bronto:{hp:130,spd:2.4,wsp:.85,dmg:30,aggro:0,reach:1.8,r:1.35,meat:12,wind:.85,cool:1.7,cyc:.74,rcyc:1.23,sh:38,kb:.02,hz:70,tr:1.8,home:[2],open:1},
  quetz:{hp:30,spd:5,wsp:1.4,dmg:14,aggro:0,reach:3.4,r:1,meat:4,cool:1.4,carn:1,fly:1,sh:34,kb:.1,hz:64,tr:2},
  ptero:{hp:6,spd:6.2,wsp:4.2,dmg:8,aggro:11,reach:.6,r:.35,meat:1,cool:1,carn:1,fly:1,sh:5,kb:0,hz:8,tr:2.6},
@@ -252,14 +252,14 @@ const JOBS=[
  ()=>{SPR.rex=MD.rex=model(FRC.map(([a,f,n])=>d=>bigM(eatBend((a,f,n,d)=>theroM(SPC.rex,a,f,n,d)),SZ.rex)(a,f,n,d)),{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}});
   SPR.rexLogo=bake(FR.slice(16,24).map(([a,f,n])=>d=>theroM(SPC.rex,a,f,n,d)),[DIR8[7]],{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{SPR.bronto=MD.bronto=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
- ()=>{SPR.para=MD.para=model(FR.map(([a,f,n])=>d=>paraM(a,f,n,d)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
+ ()=>{SPR.para=MD.para=model(FRP.map(([a,f,n])=>d=>paraM(a,f,n,d)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{SPR.quetz=MD.quetz=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d)),{blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
    ()=>{SPR.stego=MD.stego=model(FR.map(([a,f,n])=>d=>stegoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},
  /* babies and youngsters (see BABY) */
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['trike'+t]=model(FR.map(([a,f,n])=>d=>bigM((a,f,n,d)=>trikeM(a,f,n,d,J),SZ.trike)(a,f,n,d)),{blur:J>.7?1:2,sg:{2:1,3:1},cg:{2:1}})},
  /* yours, saddled */
- ()=>{MD.para_s=model(FR.map(([a,f,n])=>d=>paraM(a,f,n,d,0,1)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
+ ()=>{MD.para_s=model(FRP.map(([a,f,n])=>d=>paraM(a,f,n,d,0,1)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['para'+t]=model(FR.map(([a,f,n])=>d=>paraM(a,f,n,d,J)),{blur:J>.7?1:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['stego'+t]=model(FR.map(([a,f,n])=>d=>stegoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1}})},
   ()=>{SPR.spino=MD.spino=model(FRC.map(([a,f,n])=>d=>eatBend((a,f,n,d)=>spinoM(a,f,n,d))(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},

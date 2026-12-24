@@ -23,6 +23,8 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
   for(let i=b;i<PR.length;i++){const p=PR[i],R=p.R,r=p.r,y=p.c[1]-Math.sqrt((R[3]*r[0])**2+(R[4]*r[1])**2+(R[5]*r[2])**2);if(p.pt===3||p.pt===4)hm=Math.min(hm,y);else if(p.pt===5||p.pt===6)fm=Math.min(fm,y)}
   PR.length=b;const need=fm+.45-hm;if(Math.abs(need)<.05||fm>1e8)break;EAT_LIFT=Math.max(0,EAT_LIFT+need);if(EAT_LIFT===0)break}
  const r=F(a,f,n,d);EAT_LIFT=0;return r};
+/* the parasaurolophus has a trot as well (FL.trot) */
+const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])];
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
@@ -402,11 +404,14 @@ function saddleM(o,k=1){const at=(x,y,z)=>[o[0]+x*k,o[1]+y*k,o[2]+z*k];
  E(at(0,-1.4,0),[5.2*k,2*k,6.3*k],ID,'hideD',1);E(at(0,.4,0),[4.2*k,1.1*k,3.6*k],ID,'leather',1);
  E(at(-3.7,1.3,0),[1*k,1.5*k,3*k],Rz(.3),'armL',1);E(at(3.7,1.2,0),[.9*k,1.5*k,2.2*k],Rz(-.3),'armL',1);
  for(const s of[-1,1]){seg(at(-3,.5,3.2*s),at(3,.4,3.4*s),.34*k,'cord',1);seg(at(.6,-.8,5*s),at(.8,-6.2,6.9*s),.5*k,'belt',1)}}
-function paraM(an,f,nf,dec,J=0,SAD=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyPat(paraPat):paraPat,q=f/nf,st=4.4*k,lf=1.9*k;
- const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
+function paraM(an,f,nf,dec,J=0,SAD=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyPat(paraPat):paraPat,q=f/nf;
+ /* strides: how far a foot reaches, how high it lifts, and its share of each step on the ground. How far one step carries it
+    (SP.para cyc, tcyc, rcyc) is reach / share, so the feet stay put on the ground */
+ const ft=gait(9*k,2.4*k,.6);
  let F=[[1.2*k,0],[-.3*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0,pitch=0,tuck=0,jaw=0;
  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.45*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.05*Math.sin(q*TAU*2)}
- else if(an==='run'){const g=gait(st*1.7,lf*2.2,.42);F=[[0,0],[0,0],g(q),g(q+.5)];tuck=1;pitch=.2;bob=.9*k*Math.cos(q*4*PI)-.4*k;ts=q*TAU;tA=1.2*k;hx=1.2*k;hy=-1*k;hd=.12}
+ else if(an==='trot'){/* faster than a walk, still on all fours: opposite feet together, with a moment off the ground */const g=gait(12*k,3.2*k,.4);F=[g(q+.5),g(q),g(q),g(q+.5)];bob=.8*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.5*k;hx=.6*k;hy=.5*k*Math.sin(q*TAU*2);hd=.06}
+ else if(an==='run'){const g=gait(14*k,4.6*k,.34);F=[[0,0],[0,0],g(q),g(q+.5)];tuck=1;pitch=.2;bob=.9*k*Math.cos(q*4*PI)-.4*k;ts=q*TAU;tA=1.2*k;hx=1.2*k;hy=-1*k;hd=.12}
  else if(an==='idle'){/* grazing */br=1+.03*Math.sin(q*TAU);hx=-1.5*k;hy=-17.5*k*(1-.3*J)+.5*k*Math.sin(q*TAU*2);hd=.75+.06*Math.sin(q*TAU*2);ts=q*TAU;tA=.7*k}
  else if(an==='atk'){/* the call */hx=[-1.5,-3,-3,-1][f]*k;hy=[2,4.5,4.8,1.5][f]*k;hd=[-.25,-.62,-.66,-.2][f];jaw=[0,1,1,.2][f];bob=[0,.4,.4,0][f]*k}
  else roll=[.35,.85,1.3,1.5][f];
@@ -426,11 +431,13 @@ function paraM(an,f,nf,dec,J=0,SAD=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J
  for(const s of[-1,1])dec.push({eye:1,p:hp([1.4,.7,2.4*s]),c:'#100c08',b:1.5*(1+.7*J)});
  /* legs: front pair short and slim, hind pair long with a forward knee and a backward ankle */
  const LG=[[7.8,-3.8],[7.8,3.8],[-6,-4.6],[-6,4.6]];
+ /* running, the body leans forward (the turn at the end), and the hind feet with it: set first so that they come out level on the ground */
+ const lv=pitch?p=>add([-6*k,y0,0],mv(Rz(-pitch),sub(p,[-6*k,y0,0]))):p=>p,FR0=pitch?Rz(-pitch):ID;
  for(let i=0;i<4;i++){const x=LG[i][0]*k,z=LG[i][1]*k,ff=F[i];
   if(i<2){const top=[x,y0-5*k,z];if(tuck){const el=[x+1.4*k,y0-9*k,z*1.05],hd2=[x+3.6*k,y0-8.2*k+(i?.6:-.6)*k*Math.sin(q*TAU),z];seg(top,el,1.7*k,sk,5+i,PP);seg(el,hd2,1.3*k,sk,5+i,PP);continue}
    const fp=[x+ff[0],ff[1],z],el=[x+ff[0]*.4-.8*k,7.2*k+ff[1]*.6,z];seg(top,el,1.9*k,sk,5+i,PP);seg(el,add(fp,[0,1.1*k,0]),1.4*k,sk,5+i,PP);E(add(fp,[.5*k,.7*k,0]),[1.7*k,.8*k,1.5*k],ID,sk,5+i)}
-  else{const top=[x,y0-1.5*k,z],fp=[x+ff[0],ff[1],z],kn=[x+ff[0]*.5+2.6*k,9.6*k+ff[1]*.55,z],an2=[fp[0]-1.8*k,3.8*k+ff[1]*.9,z];
-   seg(top,kn,3.6*k,sk,5+i,PP);seg(kn,an2,2.4*k,sk,5+i,PP);seg(an2,add(fp,[.4*k,.9*k,0]),1.7*k,sk,5+i,PP);E(add(fp,[1*k,.8*k,0]),[2.5*k,1*k,2.1*k],ID,sk,5+i)}}
+  else{const top=[x,y0-1.5*k,z],fp=[x+ff[0],ff[1],z],kn=lv([x+ff[0]*.5+2.6*k,9.6*k+ff[1]*.55,z]),an2=lv([fp[0]-1.8*k,3.8*k+ff[1]*.9,z]);
+   seg(top,kn,3.6*k,sk,5+i,PP);seg(kn,an2,2.4*k,sk,5+i,PP);seg(an2,lv(add(fp,[.4*k,.9*k,0])),1.7*k,sk,5+i,PP);E(lv(add(fp,[1*k,.8*k,0])),[2.5*k,1*k,2.1*k],FR0,sk,5+i)}}
  if(J)juvLegs(base,dec,7.8*k,y0-5*k,-6*k,y0-1.5*k,1-.36*J);
  if(SAD){const o=[.4*k,y0+7.2*k,0];saddleM(o,k);/* and its girth, round the belly */
   const G=[];for(let i=0;i<=12;i++){const a=i/12*TAU;G.push([1.2*k,y0-.4*k+Math.cos(a)*8.2*k,Math.sin(a)*7*k])}chain(G,G.map(()=>.6*k),'belt',1)}
