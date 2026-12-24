@@ -1,11 +1,12 @@
 /* ================= the volcano erupts =================
-   Now and then (first about day 10, then every 12 to 15 days) the volcano goes off, and the whole map knows it. All of it
-   hangs on one number, ERU.at (when it starts, in days), so sleeping, saving and co-op need no clocks of their own:
-     the day before   the sky greys over and a light dust falls everywhere
-     ERU_L seconds    it erupts: the ground shakes everywhere, fire and rock pour out of the crater, burning rocks come down
-                      round every player wherever they are (thicker near the volcano), lava runs down the mountain and out
-                      over the ground round it
-     half a day after the dust thins out and the sky clears; the lava glows for about a day, then it's black rock till the
+   Now and then (first about day 10, then every 12 to 15 days) the volcano goes off. Only its own island knows it: ash,
+   grey sky, shaking and rocks stop at the shore, bar a little ash and a faint tremor over the sea round it (eruHere). The
+   rest of the map goes on as ever. All of it hangs on one number, ERU.at (when it starts, in days), so sleeping, saving and
+   co-op need no clocks of their own. On the island:
+     the day before   the sky greys over and a light ash falls
+     ERU_L seconds    it erupts: the ground shakes, fire and rock pour out of the crater, burning rocks come down round every
+                      player on the island (thicker near the volcano), lava runs down the mountain and out over the ground
+     half a day after the ash thins out and the sky clears; the lava glows for about a day, then it's black rock till the
                       next time
    A falling rock shows where it's coming down (a dark spot growing on the ground) for ERU_T seconds. It hurts whoever is
    still there, wild animals too (never a pet), and may set a tree or the grass alight for a while; fire doesn't spread. Rocks
@@ -16,12 +17,17 @@
    looks after its own player */
 const ERU={at:null,l0:null,fl:[],cp:0},ERU_L=240,ERU_T=2.4,ERU_R=.85,ERU_DMG=20,ERU_CAMP=2,ERU_FIRE=30;
 /* what's going on right now, in this game only: rocks coming down, fires, scorched spots, the camp hits still to come */
-const ERS={rk:[],fire:[],spot:[],hits:[],a:null,q:0,qk:0,qt:3,rt:{},wt:20,ft:0,nt:0,mt:-9,mk:'',rc:[]};
+const ERS={rk:[],fire:[],spot:[],hits:[],a:null,q:0,qk:0,qt:3,rt:{},wt:20,ft:0,nt:0,mt:-9,mk:'',rc:[],sg:null,se:null};
 const absD=()=>dayN+clk/CYCLE;
 /* seconds since it started (before: negative) */
 const eruA=()=>ERU.at==null?-1e9:(absD()-ERU.at)*CYCLE;
 const eruOn=()=>{const a=eruA();return a>=0&&a<ERU_L},eruNear=()=>{const a=eruA();return a>-CYCLE&&a<CYCLE*.5+ERU_L};
-/* how much dust is in the air, and how grey the sky is, 0-1 */
+/* how much of it reaches a place, 0-1: all of it on the volcano's island, from a few tiles in; under half at the shore;
+   less and less over the sea, none 26 tiles out */
+const ashK=(x,y)=>{const d=islDist(ISD.v,x,y);return d<=0?Math.min(1,.4-d*.12):d>=26?0:.4*(1-d/26)*(1-d/26)},eruHere=()=>P?ashK(P.x,P.y):0,eruIsl=p=>islDist(ISD.v,p.x,p.y)<=.5;
+/* how grey the sky is where you are */
+const eruGrey=()=>{const s=eruSky();return s?s*eruHere():0};
+/* on the volcano's island: how much ash is in the air, and how grey the sky is, 0-1 */
 function eruDust(a=eruA()){if(a<-CYCLE||state==='title')return 0;if(a<0)return .3*Math.min(1,(a+CYCLE)/90);if(a<ERU_L)return Math.min(1,.3+a/25);return Math.max(0,.9*(1-(a-ERU_L)/(CYCLE*.5)))}
 function eruSky(a=eruA()){if(a<-CYCLE||state==='title')return 0;if(a<0)return .8*Math.min(1,(a+CYCLE)/90);if(a<ERU_L)return .8+.2*Math.min(1,a/20);return Math.max(0,Math.min(1,1.25*(1-(a-ERU_L)/(CYCLE*.5))))}
 /* how far the lava has cooled: 0 while it runs, 1 black and cold about a day later */
@@ -30,13 +36,13 @@ const eruCool=()=>ERU.l0==null?1:Math.max(0,Math.min(1,((absD()-ERU.l0)*CYCLE-ER
 const eruPlan=d=>Math.floor(d)+phaseClk(.36+R()*.26)/CYCLE;
 function eruSend(){mtrSend({t:'eru',at:ERU.at,l0:ERU.l0,fl:ERU.fl})}
 const eruSet=o=>{ERU.at=o&&typeof o.at==='number'?o.at:null;ERU.l0=o&&typeof o.l0==='number'?o.l0:null;ERU.fl=o&&Array.isArray(o.fl)?o.fl:[];ERU.cp=o&&o.cp?1:0};
-function eruReset(o){eruSet(o);Object.assign(ERS,{rk:[],fire:[],spot:[],hits:[],a:null,q:0,qk:0,qt:3,rt:{},wt:20,ft:0,nt:0,mk:'',rc:[]})}
+function eruReset(o){eruSet(o);Object.assign(ERS,{rk:[],fire:[],spot:[],hits:[],a:null,q:0,qk:0,qt:3,rt:{},wt:20,ft:0,nt:0,mk:'',rc:[],sg:null,se:null})}
 /* ---------- the camps ---------- */
 /* what a rock can break. Not campfires, farmland or beds */
 const ERB={basket:1,rack:1,dry:1,furnace:1,trap:1,rain:1,bench:1,seat:1,cairn:1,nbox:1,fwp:1};
 const eruBuilt=p=>!!(ERB[p.k]||WALL[p.k]),eruMade=p=>eruBuilt(p)||p.k==='lean'||p.k==='fire'||p.k==='farm'||p.k==='torch'||p.k==='bundle'||p.k==='raft';
-/* the things built, in camps (each within 12 tiles of its first), and which of them this eruption will hit, and when */
-function eruCamps(){const C=[];for(const p of props){if(p._i!=null||p.gone||!eruBuilt(p))continue;const c=C.find(c=>Math.hypot(c.x-p.x,c.y-p.y)<12);if(c)c.L.push(p);else C.push({x:p.x,y:p.y,L:[p]})}
+/* the things built on the island, in camps (each within 12 tiles of its first), and which of them this eruption will hit, and when */
+function eruCamps(){const C=[];for(const p of props){if(p._i!=null||p.gone||!eruBuilt(p)||!eruIsl(p))continue;const c=C.find(c=>Math.hypot(c.x-p.x,c.y-p.y)<12);if(c)c.L.push(p);else C.push({x:p.x,y:p.y,L:[p]})}
  const H=[];for(const c of C){const r=R();for(let n=r<.3?0:r<.8?1:ERU_CAMP;n>0&&c.L.length;n--)H.push({t:20+R()*(ERU_L-40),p:c.L.splice(Math.floor(R()*c.L.length),1)[0]})}
  return H.sort((a,b)=>a.t-b.t)}
 /* everything in it, and half of what it was made of */
@@ -87,7 +93,7 @@ function eruLava(x,y,m=0){if(!ERU.fl.length||!VOLC||eruCool()>.8||Math.hypot(x-V
 /* ---------- rocks coming down ---------- */
 /* where one lands near a player: often close to where they're standing, never on something built (camps have their own) */
 function eruSpot(q){for(let t=0;t<20;t++){const a=R()*TAU,d=R()<.35?R()*2.4:2+Math.sqrt(R())*13,x=q.x+Math.cos(a)*d,y=q.y+Math.sin(a)*d;if(x<3||y<3||x>N-3||y>N-3)continue;
-  if(land(x,y)&&!walk(x,y))continue;if(near2p(x,y,2).some(eruMade))continue;return[x,y]}return null}
+  if(land(x,y)&&!walk(x,y)||islDist(ISD.v,x,y)>9)continue;if(near2p(x,y,2).some(eruMade))continue;return[x,y]}return null}
 /* one sent down (host): x, y, what it hits, whether it starts a fire (and in which tree) */
 /* hurt by a rock or by lava: nobody's blow, so nothing turns on you for it. It runs from it; lava leaves no body */
 function eruHurt(d,n,x,y,lava){if(!live(d))return;const ax=d.x-x,ay=d.y-y,q=Math.hypot(ax,ay)||1;d.hp-=n;d.hurt=.12;d.scared=Math.max(d.scared||0,2.5);d.fx=x;d.fy=y;d.fl={e:0,k:Math.min(1,.75/Math.max(.3,d.r)),x:ax/q,y:ay/q};burst(d.x,d.y,lava?'#ff8a2a':'#c8303a',5,(d.sp.hz||10)*.6,1,1);
@@ -143,9 +149,9 @@ function eruTouch(){if(WPEACE()||!P.alive||state!=='play'||P.burnT>0||P.climb||P
 /* ---------- sound and shaking ---------- */
 /* a long low rumble: distant thunder, slowed right down with only its depths left */
 function eruRumble(v){if(!AC||muted||!SVOL.fx)return;const k=sPick('uthf',UX.thunderFar);sBuf(k).then(buf=>{if(!buf||!AC||muted)return;try{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;s.playbackRate.value=.42+Math.random()*.12;f.type='lowpass';f.frequency.value=420;g.gain.value=v;s.connect(f);f.connect(g);g.connect(bus('amb'));s.start()}catch(e){}}).catch(()=>{})}
-/* near the volcano 1, far off down to .55: it's felt everywhere */
-const eruFelt=()=>!VOLC?.55:Math.max(.55,1-Math.max(0,Math.hypot(P.x-VOLC.x,P.y-VOLC.y)-VOLC.rb)/90);
-function eruQuake(k,s){ERS.q=s;ERS.qk=k;eruRumble(Math.min(1.5,.5+k*1.8));rumble(Math.min(1,k*1.6),k,s*700)}
+/* how strongly it's felt where you are: 1 on the island, faint over the sea near it, nothing beyond */
+const eruFelt=()=>eruHere();
+function eruQuake(k,s){if(k<.03)return;ERS.q=s;ERS.qk=k;eruRumble(Math.min(1.5,.5+k*1.8));rumble(Math.min(1,k*1.6),k,s*700)}
 /* Test World: where to stand to watch it (behind the mountain as the camera looks, the crater just below you on the
    screen), and one started there and then */
 function eruView(){const V=VOLC;if(!V)return null;let b=null,bd=1e9;const r0=V.rb+10.5,X=V.x-r0*Math.SQRT1_2,Y=V.y-r0*Math.SQRT1_2;
@@ -160,16 +166,18 @@ function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;cons
  /* over and cooled: the next one */
  if(host&&a>CYCLE+ERU_L){ERU.at=eruPlan(ERU.at+12+R()*4);ERU.cp=0;ERS.a=null;eruSend();return}
  const passed=t=>b!=null&&b<t&&a>=t,slept=b!=null&&a-b>30;
- if(passed(-CYCLE)&&a<0)toast('The sky has gone grey, and dust is drifting down');
- if(passed(0)||a>=0&&a<ERU_L&&host&&ERU.l0!==ERU.at){eruBegin();if(!slept){toast('The volcano is erupting! Watch out for falling rocks');eruQuake(eruFelt(),4)}}
+ /* you're told once, when you're on the island (or as you land on it) */
+ const on=eruIsl(P)&&P.alive;if(on&&a>-CYCLE&&a<0&&ERS.sg!==ERU.at){ERS.sg=ERU.at;toast('The sky has gone grey, and ash is drifting down')}
+ if(passed(0)||a>=0&&a<ERU_L&&host&&ERU.l0!==ERU.at){eruBegin();if(!slept)eruQuake(eruFelt(),4)}
+ if(on&&!slept&&a>=0&&a<ERU_L-15&&ERS.se!==ERU.at){ERS.se=ERU.at;toast('The volcano is erupting! Watch out for falling rocks')}
  if(host&&ERS.hits.length){/* slept through it: what would have hit the camps has */if(slept||a>=ERU_L){for(const h of ERS.hits)eruBreak(h.p);ERS.hits=[]}
   else while(ERS.hits.length&&ERS.hits[0].t<=a){const h=ERS.hits.shift();if(hasProp(h.p)&&!h.p.gone)eruThrow(h.p.x,h.p.y,h.p)}}
- if(slept&&b<ERU_L&&a>=ERU_L)toast('The volcano erupted while you slept');
+ if(on&&slept&&b<ERU_L&&a>=ERU_L)toast('The volcano erupted while you slept');
  if(a>=0&&a<ERU_L){
-  /* rocks, round everyone: thick near the volcano, steady everywhere else */
-  if(host&&a>6&&a<ERU_L-4)for(const q of PL.length?PL:[P]){if(!q.alive||q.slp>0)continue;const id=pidOf(q);if((ERS.rt[id]=(ERS.rt[id]??R()*2)-dt)>0)continue;const nr=Math.hypot(q.x-VOLC.x,q.y-VOLC.y)<VOLC.rb+34;ERS.rt[id]=nr?.6+R():1.7+R()*2.4;const s=eruSpot(q);if(s)eruThrow(s[0],s[1])}
+  /* rocks, round everyone on the island: thick near the volcano, steady on the rest of it */
+  if(host&&a>6&&a<ERU_L-4)for(const q of PL.length?PL:[P]){if(!q.alive||q.slp>0||!eruIsl(q))continue;const id=pidOf(q);if((ERS.rt[id]=(ERS.rt[id]??R()*2)-dt)>0)continue;const nr=Math.hypot(q.x-VOLC.x,q.y-VOLC.y)<VOLC.rb+34;ERS.rt[id]=nr?.6+R():1.7+R()*2.4;const s=eruSpot(q);if(s)eruThrow(s[0],s[1])}
   if(P.alive&&(ERS.qt-=dt)<=0){ERS.qt=6+R()*8;eruQuake(eruFelt()*(.35+R()*.45),1.2+R()*1.6)}}
- else if(a>-CYCLE&&a<0&&(ERS.wt-=dt)<=0){ERS.wt=70+R()*90;if(state==='play')eruRumble(.3+.25*R())}/* now and then, far off, the day before */
+ else if(a>-CYCLE&&a<0&&(ERS.wt-=dt)<=0){ERS.wt=70+R()*90;if(state==='play'&&eruHere()>.1)eruRumble((.3+.25*R())*eruHere())}/* now and then, far off, the day before */
  if(ERS.q>0){ERS.q-=dt;shake=Math.max(shake,ERS.qk*Math.min(1,ERS.q*1.5)*.6)}
  /* the rocks on their way */
  for(const k of ERS.rk){k.t+=dt;const[x,y,za]=eruPos(k);if(k.t<ERU_T){if(R()<dt*60)MTP.push({x,y,za,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:R()*14,g:0,l:.25+R()*.35,L:.7,s:1,bs:R()<.5?3:2,sp:1,st:1});if(R()<dt*22)parts.push({x,y,z:za-gz(x,y),vx:0,vy:0,vz:6,g:0,l:.9,L:.9,pf:'smoke',pt:1})}else{k.done=1;eruLand(k)}}
@@ -191,13 +199,16 @@ function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;cons
    for(const d of dinos)if(live(d)&&!d.mir&&!d.sp.fly&&!d.sp.aq&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<VOLC.rb+24){const q=eruLava(d.x,d.y,d.r+.5);if(q){d.scared=Math.max(d.scared||0,1.6);d.fx=q[0];d.fy=q[1];if(!ridden(d)&&eruLava(d.x,d.y)){eruHurt(d,6,q[0],q[1],1);const x=d.x-q[0],y=d.y-q[1],l=Math.hypot(x,y)||1;nudge(d,x/l*.35,y/l*.35)}}}}}
  eruTouch()}
 /* ---------- drawing ---------- */
-/* dust: as the snow falls (15 wxParts), finer, greyer and slower */
+/* ash: as the snow falls (15 wxParts), finer, greyer and slower. Thin over the sea as you near the island, thick on it
+   (ashK, each fleck by where it is, as the snow). eruAshN: how many flecks there are to look after */
 const ASHC=[[.62,.6,.58],[.36,.34,.33],[.8,.78,.75]],ASHP=[];
-function eruAsh(dt,PI2,MZ){const n=Math.round(eruDust()*620*pbW*pbH/(400*300)),nl=1-.45*dark(),wx=Math.cos(WX.wd)*(.5+WX.wind*2),wy=Math.sin(WX.wd)*(.5+WX.wind*2),mk0=t=>{const p=wxSpot(t);if(p){p.ph=R()*TAU;p.b=R()<.16;p.c=ASHC[Math.floor(R()*3)]}return p};
- while(ASHP.length<n){const p=mk0(false);if(!p)break;ASHP.push(p)}if(ASHP.length>n)ASHP.length=n;
+const eruAshN=()=>islDist(ISD.v,P.x,P.y)<58?Math.round(eruDust()*620*pbW*pbH/(400*300)):0;
+function eruAsh(dt,PI2,MZ){const n=eruAshN(),nl=1-.45*dark(),wx=Math.cos(WX.wd)*(.5+WX.wind*2),wy=Math.sin(WX.wd)*(.5+WX.wind*2),mk0=t=>{const p=wxSpot(t);if(p){p.ph=R()*TAU;p.b=R()<.16;p.c=ASHC[Math.floor(R()*3)];p.q=R();p.o=p.q<ashK(p.x,p.y)}return p};
+ for(let q=0;ASHP.length<n&&q<12;){const p=mk0(false);if(p)ASHP.push(p);else q++}if(ASHP.length>n)ASHP.length=n;
  for(let i=0;i<ASHP.length;i++){const f=ASHP[i];f.h-=(13+12*f.v)*dt;f.x+=(wx*.5+Math.sin(now+f.ph)*.3)*dt;f.y+=(wy*.5+Math.cos(now*.8+f.ph)*.3)*dt;
   if(f.h<=f.g){const p=mk0(true);if(p)ASHP[i]=p;continue}
-  if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=mk0(true);if(p)ASHP[i]=p;continue}}
+  if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=mk0(true);if(p)ASHP[i]=p;continue}f.o=f.q<ashK(f.x,f.y)}
+  if(!f.o)continue;
   const W=wpt(f.x,f.y,f.h),[X,Y]=prjW(W),s=f.b?2:1;PI2.push(Math.round(X),Math.round(Y),s,s,-(dot3(R3.b,W)+MZ),-1,0,0,f.c[0],f.c[1],f.c[2],.8*nl)}}
 /* the rocks, the dark spot each is coming down on, the fires, and the marks they leave */
 function eruDraw(){if(!ERS.rk.length&&!ERS.fire.length&&!ERS.spot.length)return;const see=(x,y)=>Math.hypot(x-R3.fx,y-R3.fy)<R3.vr+4;

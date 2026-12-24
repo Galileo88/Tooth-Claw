@@ -1,9 +1,10 @@
 ------ weather ----------
    Most days are clear: each day has an 18% chance of one spell of weather (a rain shower, a windy spell or a
    thunderstorm) at some time of day, lasting 2 to 5 minutes and easing in and out over about half a minute, and a
-   separate 12% chance of a spell of light rain (light snow on the frozen island) lasting 3 to 6 minutes.
+   separate 12% chance of a spell of light rain lasting 3 to 6 minutes.
    rain/storm/wind are 0..1; wd is the wind's heading (tiles), drifting slowly; wet is how soaked the ground is (puddles),
-   filling while it rains and drying after. On the frozen island the rain falls as snow */
+   filling while it rains and drying after. On the snowy country (the frozen island and its
+   islets) all of it falls as snow: a light spell, a shower or a snowstorm, as often as it rains anywhere else */
 const WXK={clear:{rain:0,storm:0,wind:.12},light:{rain:.3,storm:0,wind:.15},shower:{rain:.8,storm:0,wind:.25},storm:{rain:1,storm:1,wind:.85},windy:{rain:0,storm:0,wind:.8}};
 const WX={kind:'clear',rain:0,storm:0,wind:.12,wd:0,wet:0,fs:0,gust:0,fl:0,flS:0,bolt:null,nb:8,cold:0,pd:-1,pk:null,p0:0,p1:0};
 function wxReset(){Object.assign(WX,{kind:'clear',rain:0,storm:0,wind:.12,wd:R()*TAU,wet:0,fs:0,fl:0,bolt:null,nb:8,pd:-1,pk:null,p0:0,p1:0,lk:null,l0:0,l1:0})}
@@ -11,19 +12,19 @@ function wxPlan(){WX.pd=dayN;WX.pk=WX.lk=null;const lo=dayN===1?clk+60:0,when=d=
  if(R()<.18){const r=R();WX.pk=r<.4?'shower':r<.75?'windy':'storm';[WX.p0,WX.p1]=when(120+R()*180)}
  if(R()<.12){WX.lk='light';[WX.l0,WX.l1]=when(180+R()*180)}}
 function updWeather(dt){
- if(WX.pd!==dayN)wxPlan();WX.kind=WX.pk&&clk>=WX.p0&&clk<WX.p1?WX.pk:WX.lk&&clk>=WX.l0&&clk<WX.l1?'light':'clear';if(eruNear())WX.kind='clear';/* dust, not rain, while the volcano is at it */
+ if(WX.pd!==dayN)wxPlan();WX.kind=WX.pk&&clk>=WX.p0&&clk<WX.p1?WX.pk:WX.lk&&clk>=WX.l0&&clk<WX.l1?'light':'clear';if(NET.role!=='guest'&&eruNear()&&eruHere()>.3)WX.kind='clear';/* ash, not rain, while you're on the volcano's island and it's at it (in co-op the host's say); the other islands have their weather as ever */
  const K=WXK[WX.kind],ease=(v,tg,r)=>v+Math.max(-r*dt,Math.min(r*dt,tg-v));
  WX.rain=ease(WX.rain,K.rain,1/30);WX.storm=ease(WX.storm,K.storm,1/35);WX.wind=ease(WX.wind,K.wind,1/25);
  WX.wd+=(vnP(now*.02,3.7,64)-.5)*dt*.12;WX.gust=.5+.5*Math.sin(now*.9)*Math.sin(now*.37+1.3);
  WX.wet=Math.max(0,Math.min(1,WX.wet+dt*(WX.rain>.05?WX.rain/45:-(1+(1-dark()))/200)));
- WX.cold=P&&P.bio>=9&&P.bio<=11?1:0;
+ WX.cold=P&&islDist(ISD.s,P.x,P.y)<1?1:0;
  /* lightning: every few seconds in a storm, somewhere round the player; the thunder follows, later the further off */
  WX.fl=Math.max(0,WX.fl-dt*3.2);if(WX.bolt&&(WX.bolt.t-=dt)<=0)WX.bolt=null;
  if(WX.storm>.5&&(WX.nb-=dt)<=0&&P){WX.nb=(5+R()*13)/WX.storm;const a=R()*TAU,r=4+R()*16,x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;
   WX.fl=1;WX.flS=R()*9;const pts=[];let ox=(R()-.5)*30;for(let k=0;k<=12;k++){const u=k/12;pts.push([ox*(1-u)+(k&&k<12?(R()-.5)*7:0),u])}
   WX.bolt={x,y,t:.32,pts,br:3+(R()*6|0)};thunderS(r)}}
 /* how grey the sky is */
-const overcast=()=>Math.min(1,Math.max(eruSky(),WX.rain*.85+WX.storm*.15));/* (or full of dust: 32) */
+const overcast=()=>Math.min(1,Math.max(eruGrey(),WX.rain*.85+WX.storm*.15));/* (or full of ash, by the volcano: 32) */
 /* ---------- time & world ---------- */
 /* a day is 24 minutes: 10 of day, 2 of sunset, 10 of night, 2 of sunrise. The clock (clk, seconds since the day began)
    is mapped onto the 0..1 phase everything else reads: day .0-.6, dusk .6-.72, night .72-.94, dawn .94-1 */

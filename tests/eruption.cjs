@@ -9,17 +9,25 @@ require('./game-fixture.cjs')(`
  const set=a=>{ERU.at=absD()-a/CYCLE;ERS.a=null},go=(s,f)=>{for(let i=0;i<s*20;i++){now+=.05;clk+=.05;if(clk>=CYCLE){clk-=CYCLE;dayN++}time=clkPhase(clk);if(f)f();eruTick(.05)}};
  // The first comes about day 10, in the afternoon or evening; an old world gets a few days' grace.
  for(const d of [1,3,30]){dayN=d;clk=60;eruReset();eruTick(.05);const n=Math.floor(ERU.at),ph=clkPhase((ERU.at-n)*CYCLE);assert.ok(d>9?n>=d+2&&n<=d+5:n>=9&&n<=12,d+' -> '+n);assert.ok(ph>.35&&ph<.63,'time of day '+ph)}
+ // Somewhere to stand on the volcano's island, away from the mountain (S), and one on the main island (Q).
+ let S=null,Q=null;{const spot=(ok,sc)=>{let b=null,bs=-1e9;for(let y=8;y<N-8;y++)out:for(let x=8;x<N-8;x++){if(!ok(x,y))continue;const s=sc(x,y);if(s<=bs)continue;for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++)if(!walk(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;bs=s;b=[x+.5,y+.5]}return b};
+  S=spot((x,y)=>islDist(ISD.v,x,y)<-7&&!lmq(x,y),(x,y)=>Math.min(24,Math.hypot(x-VOLC.x,y-VOLC.y)));Q=spot((x,y)=>islDist(ISD.v,x,y)>30&&islDist(ISD.s,x,y)>20,(x,y)=>-Math.hypot(x-N/2,y-N/2))}
+ assert.ok(S&&Q);for(const s of[Q,S]){[P.x,P.y]=s;for(const p of near2p(P.x,P.y,14))delProp(p)}
+ assert.ok(eruIsl(P)&&Math.hypot(S[0]-VOLC.x,S[1]-VOLC.y)>VOLC.rb+6);
+ // Ash by place: all of it on the island, some at its shore, less and less over the sea, none on the other islands' far sides.
+ assert.equal(ashK(...S),1);assert.equal(ashK(...Q),0);assert.equal(ashK(VOLC.x,VOLC.y),1);{let was=2,at=0,none=0;for(let d=0;d<N*.45;d+=.5){const a=Math.atan2(N/2-VOLC.y,N/2-VOLC.x),k=ashK(VOLC.x+Math.cos(a)*d,VOLC.y+Math.sin(a)*d),e=islDist(ISD.v,VOLC.x+Math.cos(a)*d,VOLC.y+Math.sin(a)*d);if(e>0&&e<22){at++;assert.ok(k>0&&k<=.4,'subtle on the way: '+k)}if(e>=26){none++;assert.equal(k,0)}}assert.ok(at&&none)}
  // The sky: clear, grey with light dust the day before, thick during it, thinning over half a day.
  dayN=12;clk=phaseClk(.4);assert.deepEqual([eruDust(-CYCLE-1),eruSky(-CYCLE-1)],[0,0]);assert.ok(eruDust(-600)>.2&&eruDust(-600)<.4&&eruSky(-600)>.7);assert.equal(eruDust(100),1);assert.equal(eruSky(100),1);
- let last=2;for(let u=0;u<=1;u+=.1){const v=eruDust(ERU_L+u*CYCLE*.5);assert.ok(v<last);last=v}assert.ok(last<.01&&eruSky(ERU_L+CYCLE*.5)===0);set(-600);assert.ok(overcast()>.7);WX.pd=dayN;WX.pk='storm';WX.p0=0;WX.p1=CYCLE;updWeather(.05);assert.equal(WX.kind,'clear','dust, not rain');WX.pk=null;
- // Somewhere to stand, far from the volcano.
- let S=null;for(let y=20;y<N-20&&!S;y++)out:for(let x=20;x<N-20;x++){if(Math.hypot(x-VOLC.x,y-VOLC.y)<90||lmq(x,y))continue;for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++)if(!walk(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;S=[x+.5,y+.5];break}
- assert.ok(S);[P.x,P.y]=S;for(const p of near2p(P.x,P.y,14))delProp(p);
- // The warning is said once; then it starts, felt and dangerous even this far away.
- said.length=0;set(-CYCLE-1);go(3);assert.ok(heard('sky has gone grey'));go(3);assert.ok(!heard('sky'));
- set(-1);let quakes=0,rocks=0;const q0=eruQuake;const seen=new Set();go(1.5);assert.ok(heard('erupting'));assert.ok(ERS.q>0,'shaken');assert.ok(shake>0);assert.ok(eruFelt()>=.55);
- go(60,()=>{P.iv=9;for(const k of ERS.rk)seen.add(k)});assert.ok(seen.size>=8&&seen.size<=45,'rocks in a minute, far off: '+seen.size);for(const k of seen)assert.ok(Math.hypot(k.x-P.x,k.y-P.y)<16);
- const farN=seen.size;{const o=[P.x,P.y];let n0=null;for(let a=0;a<48&&!n0;a++){const x=VOLC.x+Math.cos(a*TAU/48)*(VOLC.rb+14),y=VOLC.y+Math.sin(a*TAU/48)*(VOLC.rb+14);if(walk(x,y))n0=[x,y]}[P.x,P.y]=n0;seen.clear();set(60);ERU.l0=ERU.at;go(60,()=>{P.iv=9;for(const k of ERS.rk)seen.add(k)});assert.ok(seen.size>farN*1.5,'thicker near it: '+seen.size+' against '+farN);[P.x,P.y]=o}
+ let last=2;for(let u=0;u<=1;u+=.1){const v=eruDust(ERU_L+u*CYCLE*.5);assert.ok(v<last);last=v}assert.ok(last<.01&&eruSky(ERU_L+CYCLE*.5)===0);set(-600);assert.ok(overcast()>.7);[P.x,P.y]=Q;assert.equal(eruGrey(),0);assert.equal(eruAshN(),0);[P.x,P.y]=S;assert.ok(eruAshN()>0||!pbW);WX.pd=dayN;WX.pk='storm';WX.p0=0;WX.p1=CYCLE;updWeather(.05);assert.equal(WX.kind,'clear','ash, not rain');[P.x,P.y]=Q;updWeather(.05);assert.equal(WX.kind,'storm','other islands keep their weather');WX.rain=WX.storm=0;[P.x,P.y]=S;WX.pk=null;
+ // On the main island you'd never know: nothing said, no shaking, no rocks, and the camps there are safe.
+ [P.x,P.y]=Q;said.length=0;set(-CYCLE-1);go(3);set(-1);go(60);assert.equal(ERS.rk.length,0);assert.equal(said.length,0,said.join());assert.ok(!(ERS.q>0)&&!shake);assert.equal(overcast(),0);assert.ok(ERU.fl.length>=2,'but it is erupting');
+ {const b=addProp({k:'bench',x:Q[0]+2,y:Q[1],v:0,sh:0,rg:0});for(let i=0;i<60;i++)assert.ok(!eruCamps().some(h=>h.p===b));delProp(b)}
+ // Coming over while it's going on, you're told, once, and it's as bad as for anyone there.
+ [P.x,P.y]=S;go(1,()=>P.iv=9);assert.ok(heard('erupting'));go(1,()=>P.iv=9);assert.ok(!heard('erupting'));
+ // On the island the warning is said once the day before; then it starts, felt and dangerous.
+ ERS.rk=[];ERS.q=0;shake=0;said.length=0;set(-CYCLE-1);go(3);assert.ok(heard('sky has gone grey'));go(3);assert.ok(!heard('sky'));
+ set(-1);const seen=new Set();go(1.5);assert.ok(heard('erupting'));assert.ok(ERS.q>0,'shaken');assert.ok(shake>0);assert.equal(eruFelt(),1);
+ go(60,()=>{P.iv=9;for(const k of ERS.rk)seen.add(k)});assert.ok(seen.size>=12&&seen.size<=80,'rocks in a minute: '+seen.size);for(const k of seen)assert.ok(Math.hypot(k.x-P.x,k.y-P.y)<16&&islDist(ISD.v,k.x,k.y)<=9);
  // You can see where one will land, and step out of the way. Stay, and it hurts.
  ERS.rk=[];ERS.fire=[];P.iv=0;P.hp=100;set(-9e6);eruFall({x:P.x,y:P.y,d:1,s:1});const k0=ERS.rk[0];assert.ok(eruPos(k0)[2]-k0.g>300);k0.t=ERU_T;assert.ok(Math.hypot(eruPos(k0)[0]-P.x,eruPos(k0)[1]-P.y)<1e-6&&Math.abs(eruPos(k0)[2]-k0.g)<1e-6);
  const strike=(dx,o={})=>{Object.assign(P,{iv:0,hp:100,alive:true,slp:0,mnt:0,kbt:0,stun:0},o);const r=eruStrike(P.x+dx,P.y);return[r,Math.round(100-P.hp)]};
@@ -68,7 +76,7 @@ require('./game-fixture.cjs')(`
  // Saved with the world; no shower of stars that night.
  {ERU.at=dayN+.4;ERU.l0=dayN-3;const e=JSON.parse(JSON.stringify(svMake().eru));eruReset();eruSet(e);assert.equal(ERU.at,dayN+.4);assert.equal(ERU.l0,dayN-3);assert.ok(ERU.fl.length);eruReset(undefined);assert.equal(ERU.at,null);assert.equal(eruSky(),0);set(-100);assert.ok(eruNear());set(-CYCLE*2);assert.ok(!eruNear())}
  // Co-op: the host decides, every game sees the same rocks and the same lava, and each looks after its own player.
- {const F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0]+40,y:S[1]}),out=[],w={rp:F,pid:'pF',send:m=>out.push(JSON.parse(JSON.stringify(m)))};NET.role='host';NET.conns=[w];PL=[P,F];set(-1);go(40,()=>P.iv=9);const e=out.find(m=>m.t==='eru'),r=out.filter(m=>m.t==='ebl');assert.ok(e&&e.fl.length>=2&&e.at===ERU.at);assert.ok(r.length>6);assert.ok(r.some(m=>Math.hypot(m.x-F.x,m.y-F.y)<16)&&r.some(m=>Math.hypot(m.x-P.x,m.y-P.y)<16),'round both');
+ {const F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0]+(S[0]>VOLC.x?-1:1)*3,y:S[1]}),out=[],w={rp:F,pid:'pF',send:m=>out.push(JSON.parse(JSON.stringify(m)))};NET.role='host';NET.conns=[w];PL=[P,F];set(-1);go(40,()=>P.iv=9);const e=out.find(m=>m.t==='eru'),r=out.filter(m=>m.t==='ebl');assert.ok(e&&e.fl.length>=2&&e.at===ERU.at);assert.ok(r.length>6);assert.ok(r.some(m=>Math.hypot(m.x-F.x,m.y-F.y)<16)&&r.some(m=>Math.hypot(m.x-P.x,m.y-P.y)<16),'round both');
   const mine=JSON.stringify(ERU.fl);NET.role='guest';NET.conns=[];PL=[P];eruReset();netGuestMsg(e);assert.equal(JSON.stringify(ERU.fl),mine);ERS.rk=[];netGuestMsg(r[0]);assert.equal(ERS.rk.length,1);assert.ok(!ERS.rk[0].host);const at=ERU.at,n=drops.length;go(30,()=>P.iv=9);assert.equal(ERS.rk.length,0);assert.equal(ERU.at,at);assert.equal(drops.length,n,'a guest makes nothing of its own');NET.role=null}
  console.log('PASS eruption: timing, sky, rocks, fires, camps, lava, pets, sleep, saving and co-op');
 }
