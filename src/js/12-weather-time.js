@@ -129,7 +129,7 @@ function world(dt){
  /* every creature's real speed this frame (av), and a flyer's climb or drop (aa): the bow leads a moving target by it */
 if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  else for(const d of dinos)if(!d.dead){if(d.cine){cineStep(d,dt);continue}/* the ending's passers-by (31) */if(d.burn>0)burnTick(d,dt);if(d.fl)d.fl.e+=dt;/* the hit flinch runs on game time (it freezes with a hit-stop) */const ox=d.x,oy=d.y,oa=d.alt||0;{const fp=PL.length>1?focusP(d):P;if(fp===P)updDino(d,dt);else withP(fp,()=>updDino(d,dt))}if(dt>0){d.avx=(d.x-ox)/dt;d.avy=(d.y-oy)/dt;d.aa=((d.alt||0)-oa)/dt}}
- if(!netMirr()){separate();nestTick(dt)}
+ if(!netMirr()){separate();crdApart(dt);nestTick(dt)}
  if(!netMirr())carcTick(dt);arrowTick(dt);updFish(dt);updBirds(dt);callsTick(dt);voxTick(dt);
  if(P.alive&&isTorch(P.tool)&&P.inv[P.tool]>0){const id=P.tool,tk=torchK(id),was=torchPct(id);P[tk]=(P[tk]??torchT(id))-dt;if(torchPct(id)!==was)updInv();/* (its bar) */if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(P[tk]<=0){P.inv[id]--;P[tk]=torchT(id);toast(P.inv[id]>0?'Your torch burnt out: lit another':'Your torch burnt out');hudC.hb=null;updInv()}}
