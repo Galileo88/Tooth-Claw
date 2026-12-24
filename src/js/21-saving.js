@@ -44,7 +44,7 @@ function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new 
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
 function svDinos(){const L=dinos.filter(d=>!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
- const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy);if(d.own){o.own=d.own;o.fed=svNum(d.fed||0);if(d.sad)o.sad=1}}
+ const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy);if(d.own){o.own=d.own;if(d.sad)o.sad=1}}
   if(d.baby){o.b=1;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
   return o});return{out,ix}}
@@ -66,7 +66,7 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.il)e.isl=1;
  if(o.ap){e.apex=1;e.bsz=o.bz||1.2;if(o.k==='quetz'){e.hx=o.hx;e.hy=o.hy}}
  if(o.bu&&o.k==='aurochs'&&!o.b){bullSet(e);e.hp=o.hp}
- if(o.t&&o.k==='para'){Object.assign(e,{tame:1,own:o.own,fed:o.fed||0,sad:o.sad?1:0,nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy});paraSet(e);e.hp=o.hp}
+ if(o.t&&o.k==='para'){Object.assign(e,{tame:1,own:o.own,sad:o.sad?1:0,nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy});paraSet(e);e.hp=o.hp}
  else if(o.t){Object.assign(e,{tame:1,sp:tameSp(),nm:o.nm,mode:o.md||'stay',hx:o.hx,hy:o.hy})}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
