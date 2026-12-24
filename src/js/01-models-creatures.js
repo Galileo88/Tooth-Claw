@@ -182,7 +182,7 @@ function trikeM(an,f,nf,dec,J=0,V=0,SAD=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP
   E(hp([10.2,2.2,0]),[3.8*kh,1.6*kh,2.4*kh],FD,'prhK',3);E(hp([8,2.4,0]),[1.8*kh,1.2*kh,2*kh],FD,'prhK',3);
   for(const s of[-1,1])E(hp([4.8,3.2,1.9*s]),[1.4*kh,.9*kh,1.2*kh],FD,'prhK',3)}
  else{chain([hp([11.6,2,0]),hb([11.6,2,0],[12.6,3.8,0]),hb([11.6,2,0],[13.1,5,0])],[1*kh*(1-.35*J),.55*kh*(1-.35*J),.15*kh],'horn',3);
- for(const s of[-1,1])chain([hp([4.2,3.6,2.1*s]),hb([4.2,3.6,2.1*s],[8.5,6.2,2.6*s]),hb([4.2,3.6,2.1*s],[13,7.6,2.8*s]),hb([4.2,3.6,2.1*s],[16.5,7.8,2.8*s])],[1.45*kh*(1-.4*J),1*kh*(1-.4*J),.55*kh*(1-.3*J),.15*kh],'horn',9+s)}
+ for(const s of[-1,1])chain([hp([4.2,3.6,2.1*s]),hb([4.2,3.6,2.1*s],[8.5,6.2,2.6*s]),hb([4.2,3.6,2.1*s],[13,7.6,2.8*s]),hb([4.2,3.6,2.1*s],[16.5,7.8,2.8*s])],[1.45*kh*(1-.4*J),1*kh*(1-.4*J),.55*kh*(1-.3*J),.15*kh],'horn',s<0?9:10)}/* (5 to 8 are the legs) */
  for(const s of[-1,1])dec.push({eye:1,p:hp([4.3,1.8,3.5*s]),c:'#120c08',b:1.6*(1+.7*J)});
  /* the frill: a broad flat plate rising from right behind the eyes, leaning back about 30 degrees, reaching well above
     the shoulders, its lower corners down at the jaw behind the cheeks; skin-coloured where it leaves the head, bony

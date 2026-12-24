@@ -1494,7 +1494,7 @@ function trikeM(an,f,nf,dec,J=0,V=0,SAD=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP
   E(hp([10.2,2.2,0]),[3.8*kh,1.6*kh,2.4*kh],FD,'prhK',3);E(hp([8,2.4,0]),[1.8*kh,1.2*kh,2*kh],FD,'prhK',3);
   for(const s of[-1,1])E(hp([4.8,3.2,1.9*s]),[1.4*kh,.9*kh,1.2*kh],FD,'prhK',3)}
  else{chain([hp([11.6,2,0]),hb([11.6,2,0],[12.6,3.8,0]),hb([11.6,2,0],[13.1,5,0])],[1*kh*(1-.35*J),.55*kh*(1-.35*J),.15*kh],'horn',3);
- for(const s of[-1,1])chain([hp([4.2,3.6,2.1*s]),hb([4.2,3.6,2.1*s],[8.5,6.2,2.6*s]),hb([4.2,3.6,2.1*s],[13,7.6,2.8*s]),hb([4.2,3.6,2.1*s],[16.5,7.8,2.8*s])],[1.45*kh*(1-.4*J),1*kh*(1-.4*J),.55*kh*(1-.3*J),.15*kh],'horn',9+s)}
+ for(const s of[-1,1])chain([hp([4.2,3.6,2.1*s]),hb([4.2,3.6,2.1*s],[8.5,6.2,2.6*s]),hb([4.2,3.6,2.1*s],[13,7.6,2.8*s]),hb([4.2,3.6,2.1*s],[16.5,7.8,2.8*s])],[1.45*kh*(1-.4*J),1*kh*(1-.4*J),.55*kh*(1-.3*J),.15*kh],'horn',s<0?9:10)}/* (5 to 8 are the legs) */
  for(const s of[-1,1])dec.push({eye:1,p:hp([4.3,1.8,3.5*s]),c:'#120c08',b:1.6*(1+.7*J)});
  /* the frill: a broad flat plate rising from right behind the eyes, leaning back about 30 degrees, reaching well above
     the shoulders, its lower corners down at the jaw behind the cheeks; skin-coloured where it leaves the head, bony
@@ -2548,7 +2548,7 @@ function mammothM(an,f,nf,dec){const k=1.25,q=f/nf,st=4.8*k,lf=2*k;
  E(Hc,[4.4*k,5.2*k,4*k],HR,sk,3,furPat);ball(hp([-.6,3.6,0]),2.8*k,sk,3,furPat);
  for(const s of[-1,1])E(hp([-1.3,.8,3.9*s]),[2.6*k,3*k,.75*k],HR,'furD',3);
  smooth([hp([3.6,-1.4,0]),hp([5.2,-4.6,0]),hp([5.6+tr*2,-8.6+tr*2,0]),hp([4.8+tr*4,-12+tr*4,0]),hp([3.6+tr*6,-13.6+tr*7,0])],[1.8*k,1.5*k,1.2*k,.9*k,.6*k],12,'furD',4);
- for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),hp([6.4,-6,2.6*s]),hp([9.4,-6.4,3.2*s]),hp([11.4,-4,3*s]),hp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',9+s);
+ for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),hp([6.4,-6,2.6*s]),hp([9.4,-6.4,3.2*s]),hp([11.4,-4,3*s]),hp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',s<0?9:10);
  for(const s of[-1,1])dec.push({eye:1,p:hp([3,1.2,3.5*s]),c:'#0e0804',b:1.6});
  chain([[-13*k,y0+1*k,0],[-15.5*k,y0-3*k,tA*Math.sin(ts)],[-16*k,y0-5.5*k,tA*1.4*Math.sin(ts-.8)]],[1*k,.6*k,.4*k],sk,2,furPat);
  if(roll)xform(base,dec,Rx(roll),y0,y0+(8*k-y0)*Math.min(1,roll/1.5))}
@@ -2590,7 +2590,7 @@ function aurochsM(an,f,nf,dec,bull,J=0){const k=bull?1.08:.95,q=f/nf,st=4.6*k,lf
  const hs=J?.18+.5*(1-J):1;
  if(hs>.1)for(const s of[-1,1]){const P0=bull?[[-1.7,1.5,1.2],[-2,2,3.4],[-1.5,3,5.3],[.4,4.4,6],[2.4,5.3,5.2],[3.7,5.6,3.9]]:[[-1.6,1.5,1.05],[-1.7,2.3,2.5],[-1.2,3.5,3.4],[-.1,4.7,3.4],[.8,5.4,2.7]];
   const pts=P0.map(([x,y,z])=>hp([x*(hs<1?.8:1),1.5+(y-1.5)*hs,(z-1)*hs*s+s])),rr=(bull?[.95,.85,.7,.54,.36,.14]:[.55,.48,.38,.27,.12]).map(r=>r*kh*Math.max(.6,hs)),n=pts.length;
-  chain(pts.slice(0,n-1),rr.slice(0,n-1),'aurH',9+s);chain(pts.slice(n-2),rr.slice(n-2),'aurHt',9+s)}
+  chain(pts.slice(0,n-1),rr.slice(0,n-1),'aurH',s<0?9:10);chain(pts.slice(n-2),rr.slice(n-2),'aurHt',s<0?9:10)}
  chain([[-10*k*bl,y0+3*k,0],[-10.9*k*bl,y0+1*k,tsw*.3],[-11.3*k*bl,y0-2.4*k,tsw*.7],[-11.5*k*bl,y0-5.2*k,tsw]],[.65*k,.45*k,.38*k,.34*k],coat,2,lp);
  E([-11.6*k*bl,y0-6.2*k,tsw*1.1],[.55*k,1.2*k,.55*k],ID,'aurK',2);
  leg(0,1);leg(1,1);
@@ -8774,9 +8774,11 @@ let SCL=1,MROT=null;
 /* how the part of a thing below the surface is drawn: 128 seen dimly through water, with foam round it; 2048 in a tar
    pit, not at all */
 const wetFl=(x,y)=>tarAt(x,y)?2048:128;
-/* LEGS: when set ([frame A data, frame B data or null, t]), the legs (parts 5 and 6) are posed from these frames instead,
-   so a creature biting on the run keeps its stride while the rest of it strikes */
-let LEGS=null;
+/* LEGS: when set ([frame A, frame B or null, t, four]), the legs (parts 5 and 6; and 7 and 8, a two-legged animal's arms, if
+   it goes on all fours) are posed from these frames instead, claws and all, so a creature biting on the run keeps its
+   stride while the rest of it strikes */
+let LEGS=null;const isLeg=p=>p===5||p===6||LEGS[3]&&(p===7||p===8),
+ FOURLEG={trike:1,pachyrhino:1,para:1,stego:1,bronto:1,mammoth:1,aurochs:1,saber:1};
 /* MSWAP: materials swapped while one model is drawn. SKINSW turns a skinned carcass's hide to raw meat; horn, beak,
    bone, plates, crests and frills keep their own colours */
 let MSWAP=null;const SKINSW=(()=>{const keep=new Set(['horn','beak','bone','splate','crest','fril','frilR','mouth']),a=new Float32Array(MAT.length);
@@ -8785,7 +8787,7 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
  const ca=Math.cos(ang),sa=Math.sin(ang),n=A.n,Da=A.D,Db=B&&B.D,sl=A.sl,id=++oid,f0=fl+2*md.blur;growI(nI+n);if(R3.dbg)R3.dbg[id]=R3.cur;
  const HS=decs?headSnap(A,B,t,W,ca,sa):null;
  let m=0;for(let i=0;i<n;i++){if(sel&&(A.trunk[i]?sel===1:sel===2))continue;const b=i*16,o=(nI+m)*20;m++;
-  const lg=LEGS&&(Da[b+13]===5||Da[b+13]===6),PA=lg?LEGS[0]:Da,PB=lg?LEGS[1]:Db,tt=lg?LEGS[2]:t;const v=k=>PB?PA[b+k]+(PB[b+k]-PA[b+k])*tt:PA[b+k];
+  const lg=LEGS&&isLeg(Da[b+13]),PA=lg?LEGS[0].D:Da,PB=lg?LEGS[1]&&LEGS[1].D:Db,tt=lg?LEGS[2]:t;const v=k=>PB?PA[b+k]+(PB[b+k]-PA[b+k])*tt:PA[b+k];
   let x=v(0)*SCL,y=v(1)*SCL,z=v(2)*SCL;if(MROT){const M=MROT,x0=x,y0=y;x=M[0]*x0+M[1]*y0+M[2]*z;y=M[3]*x0+M[4]*y0+M[5]*z;z=M[6]*x0+M[7]*y0+M[8]*z}IB[o]=W[0]+ca*x-sa*z;IB[o+1]=W[1]+y;IB[o+2]=W[2]+sa*x+ca*z;const hs=HS&&Da[b+13]===HS[3];
   /* a pushed tree: rotate about its base; the angle grows up the trunk, so the trunk curves and the crown tips over whole */
   let rk=null;if(LEAN){const A=Math.hypot(LEAN[0],LEAN[1]);if(A>1e-4){const th=A*Math.pow(Math.min(1,Math.max(0,y/LEAN[2])),LEAN[3]??.6),c=Math.cos(th),sn=Math.sin(th),kx=LEAN[1]/A,kz=-LEAN[0]/A;
@@ -8801,8 +8803,8 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
   if(Da[b+15]&&sl[i*4+2]){const top=IB[o+6]*M4V[2]+IB[o+7]*M4V[6]+IB[o+8]*M4V[10]>0;
    IB[o+16]+=top?0:sl[i*4+2]>>1;IB[o+17]+=sl[i*4+3]>>1;IB[o+18]=IB[o+19]=1}}
  nI+=m;
- if(decs){const LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
- for(let di=0;di<A.dec.length;di++){const d=A.dec[di];if(d.mk)continue;const e=Bd&&Bd[di];
+ if(decs){const t0=t,LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
+ for(let di=0;di<A.dec.length;di++){let d=A.dec[di];if(d.mk)continue;let e=Bd&&Bd[di],t=t0;if(LEGS&&isLeg(d.pt)&&LEGS[0].dec.length===A.dec.length){d=LEGS[0].dec[di];e=LEGS[1]&&LEGS[1].dec[di];t=LEGS[2]}
   /* the dot moves with the blended pose, not just the first of the two frames */
   let p=e?[d.p[0]+(e.p[0]-d.p[0])*t,d.p[1]+(e.p[1]-d.p[1])*t,d.p[2]+(e.p[2]-d.p[2])*t]:d.p,bias=d.b??1.5,vis=true,fac=1;
   if(d.n){let q=e&&e.n?[d.n[0]+(e.n[0]-d.n[0])*t,d.n[1]+(e.n[1]-d.n[1])*t,d.n[2]+(e.n[2]-d.n[2])*t]:d.n;if(MROT)q=mv(MROT,q);
@@ -8996,7 +8998,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  if(traceAnimals()){d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}}
  /* biting on the run (the wind-up, the bite and the step back into the stride), or calling on the move: the legs keep going */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||((d.vocOn||d.call>0)&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn||d.call>0||d.trot?gaitF(d,FL):FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
-  if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
+  if(A0&&A1&&A0.n===A1.n)LEGS=[A0,B0&&B0.n===A0.n?B0:null,lt,FOURLEG[d.k]];
+  /* (a parasaurolophus's honk is built of other parts than its stride: it just goes on running) */else if(d.call>0&&d.mv&&A0)[fa,fb,t]=[la,lb,lt]}
  SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
  MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
