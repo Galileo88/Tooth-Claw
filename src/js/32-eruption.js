@@ -145,7 +145,7 @@ function eruTouch(){if(WPEACE()||!P.alive||state!=='play'||P.burnT>0||P.climb||P
  if(l){q={x:l[0],y:l[1]};n=10;c='lava'}else for(const f of ERS.fire)if(Math.hypot(f.x-P.x,f.y-P.y)<(f.tr?.55:.45)+P.r){q=f;n=5;c='efire';break}
  if(!q)return;let ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);if(d<.05){ax=-(P.fx||1);ay=-(P.fy||0);d=Math.hypot(ax,ay)||1}
  P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);burst(P.x,P.y,'#ff8a2a',8,12,1,1);ftext(P.x,P.y,'Burned!','#ff9a5a');const k=c==='lava'?1.7:.9;P.kbx=ax/d*k;P.kby=ay/d*k;P.kbt=.22;
- if(P.mnt){const m=paraOf(NPID);if(m)petAsk(m,{hurt:n})}else hurtP(n*DIFK[WSET.dmg],c)}
+ if(P.mnt){const m=mountOf(P);if(m)petAsk(m,{hurt:n})}else hurtP(n*DIFK[WSET.dmg],c)}
 /* ---------- sound and shaking ---------- */
 /* a long low rumble: distant thunder, slowed right down with only its depths left */
 function eruRumble(v){if(!AC||muted||!SVOL.fx)return;const k=sPick('uthf',UX.thunderFar);sBuf(k).then(buf=>{if(!buf||!AC||muted)return;try{const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=buf;s.playbackRate.value=.42+Math.random()*.12;f.type='lowpass';f.frequency.value=420;g.gain.value=v;s.connect(f);f.connect(g);g.connect(bus('amb'));s.start()}catch(e){}}).catch(()=>{})}

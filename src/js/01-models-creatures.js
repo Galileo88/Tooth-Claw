@@ -151,11 +151,13 @@ function limb2(H,A,l1,l2,pole){const v=sub(A,H),D=Math.min(len(v),l1+l2-.05),u=n
 /* V=1: the pachyrhinosaurus, the triceratops' cold-country cousin: no horns on the face but a broad,
    flat, rough boss across the top of the snout and smaller ones over the eyes; a shorter frill with a knobbly rim,
    small spikes round its edge and two pairs of curved spikes on top pointing up and forward; grey and green-grey */
-function trikeM(an,f,nf,dec,J=0,V=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP0=V?prhPat:triPat,TP=J?babyPat(TP0):TP0,q=f/nf,st=6.6*k,lf=2.4*k;
+/* SAD: yours, saddled; 'trot': its gallop, a longer stride than the charge */
+function trikeM(an,f,nf,dec,J=0,V=0,SAD=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP0=V?prhPat:triPat,TP=J?babyPat(TP0):TP0,q=f/nf,st=6.6*k,lf=2.4*k;
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
  let F=[[1.5*k,0],[-.5*k,0],[.5*k,0],[-1.5*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0;
  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.5*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.8*k;hy=.4*k*Math.sin(q*TAU*2);hd=.04*Math.sin(q*TAU*2)}
  else if(an==='run'){const g=gait(st*1.7,lf*1.8,.45);F=[g(q+.5),g(q),g(q),g(q+.5)];bob=-.6*k+1*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.1*k;hd=.22;hy=-1.2*k;hx=1*k}
+ else if(an==='trot'){const g=gait(14.9*k,lf*2.1,.36);F=[g(q+.42),g(q+.5),g(q),g(q+.08)];bob=-.3*k+1.15*k*Math.cos(q*4*PI);ts=q*TAU;tA=.9*k;hd=.26+.05*Math.sin(q*TAU*2);hy=-1.6*k;hx=1.4*k}
  else if(an==='idle'){br=1+.035*Math.sin(q*TAU);hd=.06*Math.sin(q*TAU);hy=.3*k*Math.sin(q*TAU);ts=q*TAU;tA=.8*k}
  else if(an==='atk'){hx=[-1.5,3.4,3,1][f]*k;hy=[1,-2.6,-2.2,0][f]*k;hd=[-.2,.45,.4,.1][f];bob=[.3,-.6,-.5,0][f]*k}
  else roll=[.35,.85,1.3,1.5][f];
@@ -202,6 +204,7 @@ function trikeM(an,f,nf,dec,J=0,V=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP0=V?pr
   else{const H=[-8*k,16.6*k+Y,5*k*s],P=[-8*k+ff[0],ff[1],5.4*k*s],A=add(P,[-.6*k,3*k,0]),[K,A2]=limb2(H,A,8.6*k,6.8*k,[1,0,.2*s]);
    seg(H,K,3.8*k,sk,5+i,TP);seg(K,A2,2.7*k,sk,5+i,TP);seg(A2,add(P,[.6*k,1*k,0]),2.1*k,sk,5+i,TP);E(add(P,[.9*k,1*k,0]),[2.9*k,1.2*k,2.6*k],ID,sk,5+i);
    for(const z of[-1,0,1])dec.push({p:add(P,[3.4*k,.5*k,z*1.1*k]),c:'#e8dcc0',b:1.4})}}
+ if(SAD){const o=[-1.2*k,24.9*k+Y,0];saddleM(o,1.08*k);const G=[];for(let i=0;i<=14;i++){const a=i/14*TAU;G.push([-1*k,17*k+Y+Math.cos(a)*8.9*k,Math.sin(a)*9.1*k])}chain(G,G.map(()=>.55*k),'belt',1)}
  if(J)juvLegs(base,dec,8*k,13*k,-8*k,16.6*k,1-.36*J);
  if(roll)xform(base,dec,Rx(roll),17*k,17*k+(8*k-17*k)*Math.min(1,roll/1.5))}
 /* quetzalcoatlus: a giant pterosaur. A small body, a long stiff neck and a huge pointed beak; rust-red along the back

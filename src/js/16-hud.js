@@ -200,10 +200,11 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
    off when it's right beside you, and moves down a line rather than sit on another's */
 const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###...','...#.#...','..##.##..'];
 const PARAPX=['.....#.....','......##...','#......###.','.#...##.##.','..#####....','..#####....','..#..#.....','..#..#.....'];
+const TRIKEPX=['...##......','.#.##......','.######....','##.########','..#########','...#######.','...##..##..','...##..##..'];
 function petMarks(g,at,F){const L=pets();if(!L.length)return;
  const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
  for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
-  for(const[c,m]of[['#10261c',u],[d.k==='para'?'#ffd98a':'#9fd8ff',0]]){g.fillStyle=c;(d.k==='para'?PARAPX:PETPX).forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
+  for(const[c,m]of[['#10261c',u],[MOUNT[d.k]?'#ffd98a':'#9fd8ff',0]]){g.fillStyle=c;(d.k==='para'?PARAPX:d.k==='trike'?TRIKEPX:PETPX).forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')g.fillRect(x0+i*u-m,y0+j*u-m,u+2*m,u+2*m)})}
   if(!d.nm||Math.hypot(d.x-P.x,d.y-P.y)<8)continue;
   g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
   const tx=x0+11*u,w=g.measureText(d.nm).width;let ty=Math.round(Y);
@@ -268,10 +269,10 @@ const UNL={
  mallet:(s,d)=>d.bench,sickle:(s,d)=>d.berries>=5,hoe:s=>s.bseed||s.wseed,
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
- saddle:()=>{const d=paraOf(NPID);return!!d&&!d.baby},larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
+ saddle:()=>Object.keys(MOUNT).some(k=>{const d=bigOf(NPID,k);return!!d&&!d.baby}),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
- rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg,cairn:(s,d)=>d.map2,
+ rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg||s.trikegg,cairn:(s,d)=>d.map2,
  spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,bgate:(s,d)=>d.bench&&built('gate'),logw:(s,d)=>d.fourSpikes,
  stonew:(s,d)=>d.mined&&d.logw,raft:(s,d)=>d.tent&&built('cord'),
  gcanoe:()=>!!TABP[9]?.rd,furnace:s=>s.miron,ingot:s=>s.miron,
@@ -318,7 +319,7 @@ const RECIPE_HINTS={
  "skull": "Harvest bone from a creature with at least 50 base HP",
  "barmor": "Make leather armour and process bone",
  "pouch": "Fill your pack and produce leather",
- "saddle": "Raise a parasaurolophus of your own until it is fully grown",
+ "saddle": "Raise a parasaurolophus or triceratops of your own until it is fully grown",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
  "hcap":"Collect hide","hmoc":"Collect hide","lmoc":"Produce leather on a tanning rack",
@@ -749,7 +750,7 @@ function raftHold(dt){if(!RH)return;const ok=state==='play'&&P.alive&&!placing&&
  if(!holdDown()){if(!RH.done)raftAct();RH=null;return}
  if(RH.done)return;RH.t+=dt;if(RH.t>=HOLD_T){RH.done=1;packRaft();P.cd=.3;P.holdLock=1}}
 const holdDown=()=>!!(keys.KeyF||GP.act||actHeld||mouseL);
-/* your saddled parasaurolophus: a tap gets on, holding opens its name panel */
+/* your saddled mount: a tap gets on, holding opens its name panel */
 function petHold(dt){const d=BH.p;if(state!=='play'||!P.alive||placing||P.mnt||!P.iT||P.iT.d!==d||!canRide(d)){BH=null;return}
  if(!holdDown()){if(!BH.done)mountUp(d);BH=null;return}
  if(BH.done)return;BH.t+=dt;if(BH.t>=HOLD_T){BH.done=1;P.holdLock=1;BH=null;nameCompy(d)}}
@@ -853,7 +854,7 @@ function kitContents(p){
  function put(k,n){if(n>0)items[k]=(items[k]||0)+n}
  put('fish',p.fish);
  if(p.k==='fwp'){put('log',p.logs-(p.alogs||0));put('alog',p.alogs)}
- if(p.k==='nbox'){put(p.ik==='para'?'paraegg':'cmpegg',p.inc?1:0);put('egg',p.eggs)}
+ if(p.k==='nbox'){put(MOUNT[p.ik]?.egg||'cmpegg',p.inc?1:0);put('egg',p.eggs)}
  return items}
 function kitFits(items){
  let free=P.slots.filter(x=>!x).length+P.bag.filter(x=>!x).length;
@@ -962,21 +963,21 @@ function nameCompy(d){openName(d,'pet')}
 /* the naming panel: a cairn's name; or a pet's name, and its orders: wait, go home or follow. Tapping an
    order gives it there and then */
 function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode,pen:kind==='pet'&&!!penOf({x:p.x,y:p.y})};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
- $('nmLbl').textContent=kind==='pet'?p.k==='para'?'Your parasaurolophus':'Your compy':'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
+ $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
  nSnd('ui_select',.4);if(kind!=='pet'||!document.body.classList.contains('touch'))setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
  if(ok){if(NM.kind==='pet'){petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
 function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!petHome(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
- $('nmHome').textContent=(NM.p.k==='para'?paraState(NM.p)+' ':'')+(!hb?'No nest box near, so it has no home to go to.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
+ $('nmHome').textContent=(MOUNT[NM.p.k]?paraState(NM.p)+' ':'')+(!hb?'No nest box near, so it has no home to go to.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
  if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
- if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24)),pa=p.ik==='para';toast(p.it<=0?pa?'The egg is ready, but its owner already has a parasaurolophus':`The egg is ready, but you already have ${TAME_MAX} compys`:`The ${pa?'parasaur':'compy'} egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
- const eg=nboxEgg();if(eg==='paraegg'&&!paraRoom(NPID)){toast('You already have a parasaurolophus');return}
- if(eg){P.inv[eg]--;p.inc=1;p.it=HATCH_T;if(eg==='paraegg'){p.ik='para';p.own=NPID}else{delete p.ik;delete p.own}netDirty(p);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast(`The ${eg==='paraegg'?'parasaur':'compy'} egg is in the nest box. It will hatch in about half a day`);return}
- toast('Bring a compy or parasaur egg from a wild nest to hatch here')}
+ if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24)),pa=MOUNT[p.ik];toast(p.it<=0?pa?`The egg is ready, but its owner already has a ${pa.full}`:`The egg is ready, but you already have ${TAME_MAX} compys`:`The ${pa?pa.short:'compy'} egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
+ const eg=nboxEgg(),ek=EGGK[eg];if(ek&&!bigRoom(NPID,ek)){toast(`You already have a ${MOUNT[ek].full}`);return}
+ if(eg){P.inv[eg]--;p.inc=1;p.it=HATCH_T;if(ek){p.ik=ek;p.own=NPID}else{delete p.ik;delete p.own}netDirty(p);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast(`The ${ek?MOUNT[ek].short:'compy'} egg is in the nest box. It will hatch in about half a day`);return}
+ toast('Bring a compy, parasaur or triceratops egg from a wild nest to hatch here')}
 /* tap/click on a hotbar slot, a backpack item, or the backpack itself */
 /* pick up from any slot (backpack or hotbar), then put down on any slot: the two items swap places */
 const ivGet=(w,i)=>w==='box'?(BOX?getBox(BOX)[i]:null):(w==='hb'?P.slots:P.bag)[i];
@@ -1087,6 +1088,7 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  /* meat off a kill: anything still eating it takes that badly */
  /* an egg from a nest: its mother, if she is close, takes that very badly */
  if(t.k==='dismount'){if(!P.holdLock)dismount();return}
+ if(t.k==='charge'){if(!P.holdLock)rideCharge();return}
  if(t.k==='pet'){if(canRide(t.d)){if(!BH)BH={p:t.d,k:'pet',t:0,done:0};return}petTap(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}

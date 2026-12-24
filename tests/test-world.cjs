@@ -16,6 +16,7 @@ require('./game-fixture.cjs')(`
  // A grown parasaurolophus of yours, saddled, beside you at the press of a button; pressed again, it's the same one, back and well.
  assert.ok($('testGrid').innerHTML.includes('data-test-para'));{const d=paraTest();assert.ok(d&&!d.baby&&d.sad&&d.own===NPID&&d.hp===d.sp.hp&&near2(d,P)<8&&walk(d.x,d.y));assert.ok(canRide(d));
   mountUp(d);assert.equal(P.mnt,1,'you can ride it');assert.equal(paraTest(),d,'riding: it stays under you');assert.equal(P.mnt,1);dismount();assert.ok(!P.mnt);d.hp=3;d.x+=30;assert.equal(paraTest(),d);assert.ok(d.hp===d.sp.hp&&near2(d,P)<8);assert.equal(dinos.filter(q=>q.own).length,1);
+  /* and a triceratops: it comes along instead */const t=paraTest('trike');assert.ok(t&&t.k==='trike'&&canRide(t)&&t.mode==='follow'&&d.mode!=='follow');mountUp(t);assert.equal(P.mnt,2);assert.equal(paraTest(),t,'riding');dismount();
   dinos=[];const p=P;P=mkP();assert.equal(paraTest(),null,'only in a test world');P=p}
  const ids=Object.values(testGroups()).flat();
  for(const r of REC)assert.ok(ids.includes(KIT['k'+r.id]?'k'+r.id:r.id),r.id);
