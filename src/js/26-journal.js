@@ -15,7 +15,7 @@ const JRE=[];
  ['rex','Tyrannosaurus rex','The biggest hunter on the island. It hunts alone. Stay away if you can!'],
  ['spino','Spinosaurus','A giant with a big sail on its back. It catches fish in rivers and swamps, but it hunts on land too.'],
  ['trike','Triceratops','A plant eater with three horns. It lives in a herd and charges if you get too close. Hatch an egg in a nest box to raise your own: it guards you.'],
- ['pachyrhino','Pachyrhinosaurus','A plant eater with a thick, bumpy nose. It lives in the cold and charges if it gets scared.'],
+ ['pachyrhino','Pachyrhinosaurus','A plant eater with a thick, bumpy nose. It lives in the cold and charges if it gets scared. Hatch an egg in the snow to raise your own: it knocks hunters back and dazes them.'],
  ['stego','Stegosaurus','A slow plant eater with plates on its back. It swings its spiky tail if you get too close.'],
  ['pachy','Pachycephalosaurus','A plant eater with a hard, round head. It head-butts anything that bothers it.'],
  ['para','Parasaurolophus','A gentle plant eater with a long crest on its head. It honks and runs away when scared. Hatch an egg in a nest box to raise your own.'],
@@ -52,7 +52,7 @@ const JRE=[];
  ['lily','Lily pads','Flat leaves that float on lakes and ponds.',null,''],['fern','Ferns','Leafy plants that grow under the trees.',null,''],
  ['flower','Wildflowers','Pretty flowers on the plains.',null,'']].forEach(([k,n,d,pk,gv])=>JRE.push({id:'p:'+k,g:'plant',k,n,d,gives:gv,src:pk?{md:pk[0]}:k==='wheat'?{ico:'grain'}:{spr:k}}));
 [['berry','Picked from berry bushes.'],['coco','Shaken from palm trees.'],['raw','Cut from an animal. Cook it first!'],['meat','Raw meat cooked on a fire.'],
- ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['paraegg','Put it in a nest box and raise the parasaurolophus that hatches.'],['trikegg','Put it in a nest box and raise the triceratops that hatches. It fights off hunters for you.'],['fish','Catch it with a spear or a fish trap.'],
+ ['egg','Found in nests.'],['cegg','An egg cooked on a fire.'],['cmpegg','Put it in a nest box and it hatches into a pet compy.'],['paraegg','Put it in a nest box and raise the parasaurolophus that hatches.'],['trikegg','Put it in a nest box and raise the triceratops that hatches. It fights off hunters for you.'],['prhegg','Put it in a nest box in the snow, or it will not hatch. It hatches into a pachyrhinosaurus.'],['fish','Catch it with a spear or a fish trap.'],
  ['cfish','Fish cooked on a fire.'],['jerky','Meat dried on a drying rack. It lasts a long time.'],['dfish','Fish dried on a drying rack.'],
  ['grain','Cut from wheat. Feed it to two of your plant eaters in a pen and they lay.'],['cake','Bake two grain and one raw meat on a fire. Restores hunger and stamina.'],['flatbread','Grain cooked on a fire.'],['broth','Meat and water cooked together. It warms you up.'],
  ['fbroth','Fish and water cooked together. It warms you up.'],['water','Get it from lakes, streams or a rain catcher. Carry it in a waterskin.'],
@@ -295,6 +295,8 @@ const JPIC=(()=>{const T={};
   l([[86,42],[102,34]],3.6);e(85,39,3.2,3.2);e(85,46,3,3);e(103,31,3.2,3.2);e(104,37,3,3)});
  D('f_paraegg',({c,e,l,cut})=>{c([[70,12],[90,26],[98,52],[88,72],[70,78],[52,72],[42,52],[50,26]]);cut(()=>{for(const[x,y,a,b]of[[62,26,6,3.4],[78,34,4.6,3],[54,44,4,5.4],[70,50,7,4],[86,54,3.6,5],[60,64,5.4,3],[78,68,5,2.8],[72,20,2.4,1.8]])e(x,y,a,b)});
   for(const[a,b,cc,d]of[[22,78,112,84],[28,86,108,76],[34,74,96,90],[20,84,66,92],[74,92,120,80]])l([[a,b],[(a+cc)/2,(b+d)/2+6],[cc,d]],2.6)});
+ D('f_prhegg',({c,e,l,cut})=>{c([[70,14],[88,26],[98,48],[92,68],[70,78],[48,68],[42,48],[52,26]]);cut(()=>{for(const[x,y,a,b]of[[62,30,3,5],[80,36,6,3.4],[56,50,6,4],[74,52,4,6],[88,58,3.4,4.4],[64,68,5,3],[80,70,3.4,2.6]])e(x,y,a,b)});
+  for(const[a,b,cc,d]of[[20,80,116,86],[26,88,112,76],[32,74,102,92],[18,86,70,94],[76,94,122,82]])l([[a,b],[(a+cc)/2,(b+d)/2+6],[cc,d]],2.6)});
  D('f_trikegg',({c,e,l,cut})=>{c([[69,10],[92,22],[103,48],[95,70],[70,80],[45,70],[37,48],[47,22]]);cut(()=>{for(const[x,y,a,b]of[[58,24,7,3],[82,30,5,4.4],[50,46,5,6],[72,48,8,3.6],[91,52,4,6],[60,66,6,3],[82,68,5.4,3]])e(x,y,a,b)});
   for(const[a,b,cc,d]of[[20,80,116,86],[26,88,112,76],[32,74,102,92],[18,86,70,94],[76,94,122,82]])l([[a,b],[(a+cc)/2,(b+d)/2+6],[cc,d]],2.6)});
  D('f_cmpegg',({c,l,e,cut})=>{c([[69,20],[82,32],[84,54],[76,70],[62,70],[54,54],[56,32]]);cut(()=>{for(const[x,y,r]of[[64,32,2.6],[74,38,2],[62,46,2.2],[76,52,2.8],[66,58,2],[72,64,1.8],[70,28,1.6],[60,56,1.6]])e(x,y,r,r*.8)});

@@ -308,7 +308,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||((d.vocOn||d.call>0)&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn||d.call>0||d.trot?gaitF(d,FL):FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0,B0&&B0.n===A0.n?B0:null,lt,FOURLEG[d.k]];
   /* (a parasaurolophus's honk is built of other parts than its stride: it just goes on running) */else if(d.call>0&&d.mv&&A0)[fa,fb,t]=[la,lb,lt]}
- SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
+ SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}if(d.dz>0&&!d.dying&&!LEAN)dazeSway(d,rdt);const tip=digTilt(d,rdt);
  MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
  if(d.k==='elasmo'&&d.nk>.01&&!d.dying&&md.fr.length>FA.dive+7){const sw=x=>x>=0&&x<8;if(sw(fa)&&(fb<0||sw(fb))){if(d.nk>.99){fa+=FA.dive;if(fb>=0)fb+=FA.dive}else{fb=fa+FA.dive;t=d.nk}}
@@ -370,7 +370,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'imnd':if(MD.imnd){scorch(p.x,p.y,.55);pushM(MD.imnd,Math.max(0,Math.min(2,3-(p.hp|0))),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
  case'nbox':if(MD.nbox){const a=p.ang||0;pushM(MD.nbox,0,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);
   if(MD.egg){const c=Math.cos(a),s=Math.sin(a),at=(u,v,y)=>[W[0]+u*c-v*s,W[1]+y,W[2]+u*s+v*c];
-   if(p.inc){SCL=p.ik==='trike'?1.2:p.ik==='para'?1.05:.75;const n=Math.min(p.inc,4),q=n>1?SCL*(n>2?2.7:2.1):0;for(let i=0;i<n;i++){const t=i/n*TAU+.6;pushM(MD.egg,0,-1,0,at(Math.cos(t)*q,Math.sin(t)*q,6.2),a+i*1.7)}SCL=1}
+   if(p.inc){SCL=horned(p.ik)?1.2:p.ik==='para'?1.05:.75;const n=Math.min(p.inc,4),q=n>1?SCL*(n>2?2.7:2.1):0;for(let i=0;i<n;i++){const t=i/n*TAU+.6;pushM(MD.egg,0,-1,0,at(Math.cos(t)*q,Math.sin(t)*q,6.2),a+i*1.7)}SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
  case'tablet':{if(!tabOn(p))break;pushM(MD.tablets[p.ti],0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;
