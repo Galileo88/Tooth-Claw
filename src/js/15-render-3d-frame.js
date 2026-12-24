@@ -227,8 +227,8 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  const swimD=!P.riding&&P.swim;if(!P.riding&&!P.mnt&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
- /* astride your parasaurolophus: up with its back, wherever the stride has it */
- else if(P.mnt&&P.alive){const m=paraOf(pidOf(P)),[u,v]=m?seatOf(m):[SEAT_UP,.6],run=P.mv&&P.run;if(md.fr.length>PO.ride+7)[fa,fb,t]=run?cyc((m?m.wp:P.wp)*8,4,PO.ride+4):cyc(P.mv?(m?m.wp:P.wp)*8:P.it*1.4,4,PO.ride);else fa=PO.rise+2;W=[W[0]+Math.cos(P.ang)*v,W[1]+u,W[2]+Math.sin(P.ang)*v]}
+ /* astride your mount: up with its back, wherever the stride has it */
+ else if(P.mnt&&P.alive){const m=mountOf(P),[u,v]=m?seatOf(m):[SEAT_UP,.6],run=P.mv&&P.run;if(md.fr.length>PO.ride+7)[fa,fb,t]=run?cyc((m?m.wp:P.wp)*8,4,PO.ride+4):cyc(P.mv?(m?m.wp:P.wp)*8:P.it*1.4,4,PO.ride);else fa=PO.rise+2;W=[W[0]+Math.cos(P.ang)*v,W[1]+u,W[2]+Math.sin(P.ang)*v]}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
  /* asleep: the getting-up frames backwards as you lie down, then flat */
  else if(P.slp>0&&P.alive){const u=Math.min(4,Math.max(0,(P.slp-SLEEP_LIE)/LAYD_T*4)),k=Math.floor(u);fa=PO.rise+k;if(k<4){fb=fa+1;t=u-k}}
@@ -278,7 +278,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  else{const F=d.sp.aq?FA:FL;d.vocOn=0;
   if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
-  else if(!d.mv&&d.own&&ridden(d))fa=F.atk;/* a rider up: head up, not grazing */
+  else if(!d.mv&&d.k==='para'&&d.own&&ridden(d))fa=F.atk;/* a rider up: head up, not grazing */
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
   else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){/* (a tame compy digs nose down, dirt flying out behind) */if(d.tame&&md.fr.length>FL.eat){[fa,fb,t]=cyc(now*3,4,FL.eat);if(R()<rdt*26)parts.push({x:d.x+Math.cos(d.ang)*.12,y:d.y+Math.sin(d.ang)*.12,z:2,vx:-Math.cos(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vy:-Math.sin(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vz:16+R()*14,g:70,l:.45+R()*.25,col:DIRT(tile(Math.floor(d.x),Math.floor(d.y))),s:R()<.6?2:1,pt:1})}else[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
    wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: first eases from the pose it was in (walking or standing) into the start of the rear, then rears up through the wind-up, highest just before the feet come down */const p=1-d.wind/d.sp.wind;if(p<.25){fa=d.bLF??F.idle;fb=F.atk;t=sm(p/.25)}else{fa=F.atk;fb=F.atk+1;t=Math.min(1,(p-.25)/.6)}}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
@@ -295,7 +295,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
    else if(d.eW>0){d.eW=Math.max(0,d.eW-dd/.55);const nf=t>.5&&fb>=0?fb:fa;fa=d.eLF??FL.eat+3;fb=nf;t=1-sm(d.eW)}}}
  if(traceAnimals()){d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}}
  /* biting on the run (the wind-up, the bite and the step back into the stride), or calling on the move: the legs keep going */
- if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||((d.vocOn||d.call>0)&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn||d.call>0?gaitF(d,FL):FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
+ if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||((d.vocOn||d.call>0)&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn||d.call>0||d.trot?gaitF(d,FL):FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
   if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
  SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
  MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
@@ -359,7 +359,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'imnd':if(MD.imnd){scorch(p.x,p.y,.55);pushM(MD.imnd,Math.max(0,Math.min(2,3-(p.hp|0))),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),8)}break;
  case'nbox':if(MD.nbox){const a=p.ang||0;pushM(MD.nbox,0,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);
   if(MD.egg){const c=Math.cos(a),s=Math.sin(a),at=(u,v,y)=>[W[0]+u*c-v*s,W[1]+y,W[2]+u*s+v*c];
-   if(p.inc){SCL=p.ik==='para'?1.05:.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
+   if(p.inc){SCL=p.ik==='trike'?1.2:p.ik==='para'?1.05:.75;pushM(MD.egg,0,-1,0,at(0,0,6.2),a);SCL=1}
    for(let i=0;i<Math.min(p.eggs|0,6);i++){const t=i/6*TAU+.4,r=p.inc?3:i?2.6:0;pushM(MD.egg,0,-1,0,at(Math.cos(t)*r,Math.sin(t)*r,6),a+i)}}}break;
  case'lmskel':case'lmtusk':case'lmlook':case'lmtar':case'lmrook':lmDraw(p,W);break;
  case'tablet':{if(!tabOn(p))break;pushM(MD.tablets[p.ti],0,-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),20)}break;

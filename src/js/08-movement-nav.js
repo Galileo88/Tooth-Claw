@@ -202,7 +202,7 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
   cs=e.dino&&CRT&&!e.sp.fly&&!e.sp.aq?(e.isl?(x,y)=>cs1(x,y)&&crtZone(x,y):crtZone(e.x,e.y)?cs1:(x,y)=>cs1(x,y)&&!crtZone(x,y)):cs1;
  /* (a wader may also stand right at the water's edge, its body over the water: the strip between dry ground and the shallows) */
  if(e!==P&&e.dino&&!land(e.x,e.y)){dx*=.5;dy*=.5}if(cs(e.x+dx,e.y))e.x+=dx;if(cs(e.x,e.y+dy))e.y+=dy;
- const er=e===P&&P.mnt?.42:/* mounted, you're as wide as it is */e.tame?Math.min(e.r,.7):e.r/* (a big pet squeezes through its gate) */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
+ const er=e===P&&P.mnt?mountCfg().wide:/* mounted, you're as wide as it is */e.tame?Math.min(e.r,.7):e.r/* (a big pet squeezes through its gate) */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
   for(const p of L){let sr=solidR(p);if(!sr||GATE[p.k]&&(!e.dino||petThrough(e,p))||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
    if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;

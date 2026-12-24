@@ -10,11 +10,11 @@ Ideas picked for Terrasaura, smallest first.
   - [x] Ride it once it's grown, with a saddle. Faster and longer than you can sprint. No bow, no fighting; a hard hit throws you off.
   - Fast on land, but it can't fight, so predators stay scary.
   - Affects movement, the camera, saving and multiplayer.
-- [ ] **Raise a triceratops that defends you.** One big pet comes along at a time; the others wait at home.
+- [x] **Raise a triceratops that defends you.** One big pet comes along at a time; the others wait at home.
   - [x] Dino gate: two doors, two tiles wide, joins any wall. Opens for you, for pets following you and for pets going home. Pets told to stay wander about in a fenced area with a nest box in it, and are safe there.
-  - [ ] Raise one: an egg from a wild nest, whose parents defend it. About 5 days to grow. No feeding.
-  - [ ] Ride it, about as fast as you sprint but for longer. Use is a horn charge.
-  - [ ] On foot, it steps between you and a predator, and charges if it comes close. It beats a raptor pack; a T. rex can beat it. It backs off when badly hurt, and it's gone if it dies.
+  - [x] Raise one: an egg from a wild nest, whose parents defend it. 5 days to grow. No feeding.
+  - [x] Ride it, about as fast as you sprint but for longer. Use is a horn charge.
+  - [x] On foot, it steps between you and a predator, and charges if it comes close. It beats a raptor pack; a T. rex is a close fight. It backs off when badly hurt, mends and comes back, and it's gone if it dies.
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
   - Only felt on the volcano's island, with a little ash over the sea as you get near. The day before is grey, with light ash falling. The eruption shakes the island for 4 minutes, and burning rocks fall wherever you are on it.
   - Lava runs down the volcano and over the land around it. It burns anything in its way, pets too, and cools to black rock in about a day.

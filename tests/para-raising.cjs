@@ -12,7 +12,7 @@ require('./game-fixture.cjs')(`
  const box=addProp({k:'nbox',x:S[0]+2,y:S[1],v:0,sh:0,rg:0}),wild=k=>{const s=SP[k],d={k,dino:1,sp:s,r:s.r,hp:s.hp,x:S[0],y:S[1],ang:0,st:'wander',hun:.9,bite:0,wind:0,cd:0,hurt:0,mad:0,scared:0,dying:0,goal:null,tgt:null,gu:0,calm:0,g:++gid,side:1};dinos.push(d);return d};
  // A nest gives one parasaurolophus egg while you could raise it, and eggs for the pot after that.
  const nest={k:'para',x:S[0],y:S[1],eggs:4,sz:1};
- assert.equal(eggOf(nest,P.inv,NPID),'paraegg');P.inv.paraegg=1;assert.equal(eggOf(nest,P.inv,NPID),'egg');assert.equal(eggOf({k:'compy'},P.inv,NPID),'cmpegg');assert.equal(eggOf({k:'trike'},P.inv,NPID),'egg');
+ assert.equal(eggOf(nest,P.inv,NPID),'paraegg');P.inv.paraegg=1;assert.equal(eggOf(nest,P.inv,NPID),'egg');assert.equal(eggOf({k:'compy'},P.inv,NPID),'cmpegg');assert.equal(eggOf({k:'trike'},P.inv,NPID),'trikegg');assert.equal(eggOf({k:'stego'},P.inv,NPID),'egg');
  // Any egg teaches you the box.
  for(const k of ['egg','cmpegg','paraegg'])assert.ok(UNL.nbox({[k]:1},{}),k);assert.ok(!UNL.nbox({},{}));
  // Into the box it goes: the one in your hand first, and it comes back out if you pick the box up.
