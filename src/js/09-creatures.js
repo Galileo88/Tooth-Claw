@@ -89,8 +89,8 @@ const paraRoom=pid=>!paraOf(pid)&&!NBOXES.some(b=>b.inc&&b.ik==='para'&&b.own===
 function paraSet(d){const f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);else{d.r=SP.para.r;d.bsz=1;d.mdk=d.sad?'para_s':null}
  d.sp=Object.assign({},d.baby?d.sp:SP.para,{hp:Math.round(12+28*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
 function addPara(x,y,own,o={}){const d=addTame(x,y,{nm:'Parasaur',...o});Object.assign(d,{k:'para',own,sp:SP.para,baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
-/* safe at home: beside its nest box, told to stay (or its owner's away) */
-function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&(near2(b,d)<PARA_HOME||inPen(d))}
+/* safe at home: beside its nest box or in its pen, and not following you (or its owner's away) */
+function paraHome(d){if(d.mode==='follow'&&ownerP(d))return false;const b=tameBox(d);return!!b&&near2(b,d)<PARA_HOME||inPen(d)}
 /* tell its owner, wherever they're playing from */
 function ownTell(d,s){const p=d.own?ownerP(d):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
 /* growing, a step at a time (or all at once, for a night slept through) */
@@ -102,22 +102,35 @@ function petTick(dt){for(const d of dinos)if(d.tame&&live(d)){petHeal(d,dt);if(!
 const PET_CALM=8,PET_HEAL=40;
 function petHeal(d,dt){const m=d.k==='compy'?TAME_HP:d.sp.hp;if(d.hp<(d.hpL??d.hp)-.01)d.clT=0;else d.clT=(d.clT||0)+dt;
  if(d.clT>PET_CALM&&d.hp<m)d.hp=Math.min(m,d.hp+Math.min(dt,d.clT-PET_CALM)*m/PET_HEAL);d.hpL=d.hp}
-/* what its owner asks of a pet (or anyone, of a compy): a name, follow or stay. The host does it (27 'pet') */
+/* what its owner asks of a pet (or anyone, of a compy): a name, and an order (d.mode): 'follow'; 'wait', stay
+   here; or 'stay', go home to its nest box and stay there (with none, it waits where it is). The host does it (27 'pet') */
 function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
  if(typeof o.nm==='string'&&o.nm.trim())d.nm=o.nm.trim().slice(0,18);
- if(o.md){const h=o.md==='stay'?petHome(d):null;d.mode=h?'stay':'follow';if(h){d.box=h;d.hx=h.x;d.hy=h.y}}
+ if(o.md==='follow')d.mode='follow';else if(o.md){const h=o.md==='stay'?petHome(d):null;if(h){d.mode='stay';d.box=h;d.hx=h.x;d.hy=h.y}else petWait(d);d.tx=d.x;d.ty=d.y;d.wt=0;d.rt=null;d.pnG=d.flw=0}
  if(o.sad&&d.k==='para'&&!d.baby&&!d.sad){d.sad=1;paraSet(d)}
  /* hit while ridden: it takes the blow, but is never killed under you; badly hurt, it throws its rider and bolts */
  if(o.hurt>0){d.hp=Math.max(4,d.hp-Math.min(60,+o.hurt||0));d.hurt=.12;voxCd(d,'H',.9,30);burst(d.x,d.y,'#c8303a',6,18)}
  if(o.bolt){d.bolt=BOLT_T;d.bx=+o.fx||0;d.by=+o.fy||0;d.mode='follow'}}
+/* stay here: on this spot, or anywhere in the pen it's in */
+function petWait(d){d.mode='wait';d.pX=d.x;d.pY=d.y}
+/* where a pet keeps to while it isn't following: the spot it was told to stay on, or its nest box */
+function petSpot(d){if(d.mode!=='wait')return tameBox(d);if(!d.pA||d.pA.x!==d.pX||d.pA.y!==d.pY)d.pA={x:d.pX,y:d.pY};return d.pA}
 function petAsk(d,o){petDo(d,o,NPID);if(d.mir&&NET.hc)NET.hc.send({t:'pet',event:netId(),i:d.nid,...o})}
 /* where it would stay: its nest box, or if that's gone another one close by */
 function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd){bd=q;b=p}}return b}
 /* tapped: a saddle goes on if it needs one; otherwise its name and orders */
 function petTap(d){if(d.own&&d.own!==NPID){faceTo(d);toast(`${d.nm} belongs to ${netName(d.own)}`);return}
- if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0))return;P.inv.saddle--;hbSync();updInv();petAsk(d,{sad:1});nSnd('place_build',.4);toast(`${d.nm} is saddled. Tap to ride, hold for its orders`)},d);return}
+ if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0))return;P.inv.saddle--;hbSync();updInv();petAsk(d,{sad:1});nSnd('place_build',.4);toast(`${d.nm} is saddled and ready to ride`)},d);return}
  nameCompy(d)}
-const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':'staying home')+(d.hp<d.sp.hp*.6?', hurt':wantsSaddle(d)?', needs a saddle':'');
+const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':d.mode==='wait'?'waiting here':'staying home')+(d.hp<d.sp.hp*.6?', hurt':wantsSaddle(d)?', needs a saddle':'');
+/* standing by a pet of yours (or a compy), its orders are to hand: on a phone the Jump, Run and spare buttons turn into Wait,
+   Follow and Go home, on a keyboard R and H, on a pad the right stick's button. Not on the move, nor in a fight. Returns the pet */
+function petBy(){const t=P&&P.iT;return state==='play'&&t&&t.k==='pet'&&!placing&&!P.mnt&&P.stillT>.25&&live(t.d)&&(!t.d.own||t.d.own===NPID)&&!fightNow()?t.d:null}
+function petOrder(d,m,nm){if(m==='stay'&&!petHome(d)){toast('It has no nest box to go home to');return}
+ petAsk(d,nm?{nm,md:m}:{md:m});nSnd('ui_select',.4);toast(d.nm+(m==='follow'?' will follow you':m==='wait'?' will wait here':near2(d,petSpot(d)||d)<PARA_HOME?' will stay home':' is going home'))}
+const petFlip=d=>petOrder(d,d.mode==='follow'?'wait':'follow');
+/* the keys for them, for the prompt */
+function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad',home=d.mode!=='stay'&&petHome(d);return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: go home':' · H: go home':'')}
 /* how it's getting on, for the naming panel */
 function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*GROW/CYCLE;
  return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+'.'}
@@ -173,8 +186,9 @@ function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=nul
  if(d.bolt>0){d.bolt-=dt;let a=Math.atan2(d.y-d.by,d.x-d.bx);for(const k of[0,.6,-.6,1.2,-1.2,1.8,-1.8])if(canStand(d.x+Math.cos(a+k)*1.6,d.y+Math.sin(a+k)*1.6,.35)){a+=k;break}d.st='flee';return[Math.cos(a),Math.sin(a),s.spd*1.25,null]}
  if((d.wcT=(d.wcT||0)-dt)<=0){d.wcT=.5;let b=null,bq=10;for(const o of dinos){if(!PCHASE[o.k]||!live(o)||o.tame||o.baby||o.sp.fly||o.sp.aq||o.goal==='feed'||lvlGap(o,d))continue;const q=near2(o,d);if(q<bq){bq=q;b=o}}
   if(b&&!d.wrO&&!paraHome(d))voxCd(d,'A',14,34);d.wrO=b}
- const box=tameBox(d),go=d.mode==='follow'&&me&&me.alive,home=box||{x:d.hx,y:d.hy},lost=!(d.drF>=frameNo-2);
- if(d.mode==='stay'&&!box&&me)d.mode='follow';let ax,ay,run,near;
+ if(d.mode==='stay'&&!tameBox(d))petWait(d);/* its nest box is gone: it stays where it is */
+ const box=petSpot(d),wait=d.mode==='wait',HR=wait?2.5:PARA_HOME,go=d.mode==='follow'&&me&&me.alive,home=box||{x:d.hx,y:d.hy},lost=!(d.drF>=frameNo-2);
+ let ax,ay,run,near;
  if(go){if(dist>30&&lost){const a=P.ang+PI+(R()-.5);for(const r of[3,2.4,3.8]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,Math.max(.3,d.r))&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const h=d.wrO&&live(d.wrO)?d.wrO:null,R0=1.3+d.r;let a;
   /* you have some room to move about before it follows: it stands and watches you go, then sets off gently, quicker the
@@ -184,8 +198,8 @@ function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=nul
    const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const w=routeTo(d,P.x,P.y);return[w[0],w[1],Math.max(.4,d.fvl),null]}
   d.flw=1;d.fvl=s.spd;a=Math.atan2(P.y-h.y,P.x-h.x);ax=P.x+Math.cos(a)*R0;ay=P.y+Math.sin(a)*R0;run=true;near=.6}
   else{const hq=near2(home,d),pen=box&&penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
-  if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
-  if(!pen&&hq>PARA_HOME&&near2({x:d.tx,y:d.ty},home)>PARA_HOME){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>PARA_HOME+2;near=hq>PARA_HOME?1.2:.4}
+  if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=wait?R()*1.4:1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
+  if(!pen&&hq>HR&&near2({x:d.tx,y:d.ty},home)>HR){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>HR+2;near=hq>HR?1.2:.4}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<near){d.st='wander';return[0,0,0,go&&dist<6&&P.mv?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
@@ -199,7 +213,7 @@ function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for
 /* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box, or in its pen. Ground hunters don't care */
 const PET_SAFE=5;
 function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
- return!!box&&(near(box)||inPen(d))||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
+ return!!box&&near(box)||inPen(d)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
 /* ---------- a tame compy warns you of hunters ----------
    One that comes within WARN_R tiles (a raptor notices you at 8, 11 at night) makes it stop, face the hunter and chirp
    twice, with a ! over its head (warnMarks) for WARN_T seconds; any others near it look the same way. Following you, it
@@ -273,13 +287,13 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
  /* stock-still, facing the hunter (unless you're leaving it behind) */
  if((d.wrn>0||d.lkT>0)&&d.wrO&&live(d.wrO)&&(d.mode!=='follow'||dist<5.5)){d.st='stand';return[0,0,0,Math.atan2(d.wrO.y-d.y,d.wrO.x-d.x)]}
  {const g=tameDig(d,dt,dist);if(g)return g}
- const box=tameBox(d);if(d.mode==='stay'&&!box)d.mode='follow';
+ if(d.mode==='stay'&&!tameBox(d))petWait(d);const box=petSpot(d);
  let ax,ay,run=0;
  if(d.mode==='follow'){
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
   if(dist>30&&!(d.drF>=frameNo-2)){/* (drF: the last frame it was drawn in) */const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
- else{const pen=penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
+ else{const pen=penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=d.mode==='wait'?R()*1.2:.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
@@ -710,7 +724,7 @@ function packSize(d,R){let n=0;for(const o of dinos)if(o.k===d.k&&o.g===d.g&&liv
 function herdNear(o,R){for(const q of dinos)if(q!==o&&q.k===o.k&&live(q)&&near2(q,o)<R)return true;return false}
 /* could d bring o down? raptors count their pack before taking on a triceratops, and only a lone one;
    a saber-tooth only takes a mammoth that has wandered from its herd */
-function canTake(d,o){if(!live(o)||lvlGap(d,o)||uphill(d,o.x,o.y)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k]))||o.own&&(paraHome(o)||ridden(o)))return false;/* (one being ridden: they go for its rider) */
+function canTake(d,o){if(!live(o)||lvlGap(d,o)||uphill(d,o.x,o.y)||!DIET[d.k]||!(DIET[d.k][o.k]||(o.baby&&BABYEAT[d.k]))||o.tame&&(o.own?paraHome(o)||ridden(o):o.mode!=='follow'&&inPen(o)))return false;/* (one being ridden: they go for its rider) */
  /* a baby with its herd close by is guarded; one that has strayed is fair game */
  if(o.baby)return!herdNear(o,d.k==='rex'?2.5:4.5);
  if(d.k==='compy')return o.k==='santuccimeryx'&&packSize(d,6)>=2;
