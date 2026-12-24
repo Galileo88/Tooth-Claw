@@ -211,9 +211,17 @@ function eruAsh(dt,PI2,MZ){const n=eruAshN(),nl=1-.45*dark(),wx=Math.cos(WX.wd)*
   if(!f.o)continue;
   const W=wpt(f.x,f.y,f.h),[X,Y]=prjW(W),s=f.b?2:1;PI2.push(Math.round(X),Math.round(Y),s,s,-(dot3(R3.b,W)+MZ),-1,0,0,f.c[0],f.c[1],f.c[2],.8*nl)}}
 /* the rocks, the dark spot each is coming down on, the fires, and the marks they leave */
+/* what a rock leaves: not a round shadow but a burst of char, a ragged middle with streaks thrown out from it, no two alike,
+   and embers in it that die down in a few seconds. Gone after a minute */
+function eruChar(s){const h=i=>{const v=Math.sin(s.x*127.1+s.y*311.7+i*74.7)*43758.5453;return v-Math.floor(v)},k=Math.min(1,s.l/20),age=60-s.l,at=(a,q)=>{const x=s.x+Math.cos(a)*q/TU,y=s.y+Math.sin(a)*q/TU;return wpt(x,y,gz(x,y))},a0=h(0)*TAU;
+ const put=(a,q,r,al,thin=1,c=.055)=>{const W=at(a,q);DSC.push(W[0],W[1]+.55,W[2],r,c*1.25,c,c*.9,al*k,thin,a,0,0)};
+ put(a0,0,5.4+h(1)*1.2,.6);for(let i=0;i<6;i++)put(a0+i*1.05+h(i+2)*.6,4.4+h(i+6)*2.4,2.4+h(i+10)*2,.42);
+ for(let i=0;i<9;i++){const a=a0+(i+h(i+20)*.7)*TAU/9,l=1.8+h(i+30)*h(i+31)*4;put(a,6+l,l,.42,.42+.3*h(i+40));if(h(i+50)<.75)put(a+.15,8+l*2+h(i+60)*4,.8+h(i+70)*.8,.5)}
+ const e=1-age/9;if(e>0)for(let i=0;i<7;i++){const f=e*(.75+.25*Math.sin(now*7+i*2.1))-h(i+80)*.35;if(f<=0)continue;const W=at(a0+i*2.4,h(i+90)*8);DSC.push(W[0],W[1]+.6,W[2],.8+h(i+100)*.7,1,.3+.45*f,.08+.2*f*f,Math.min(1,f*1.6),1,0,0,0)}}
 function eruDraw(){if(!ERS.rk.length&&!ERS.fire.length&&!ERS.spot.length)return;const see=(x,y)=>Math.hypot(x-R3.fx,y-R3.fy)<R3.vr+4;
- for(const s of ERS.spot)if(see(s.x,s.y))scorch(s.x,s.y,Math.min(.8,s.l/20));
- for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g),r=5+13*u;DSC.push(W[0],W[1]+.7,W[2],r*1.25,.03,.02,.02,.16+.2*u,1,0,0,1);DSC.push(W[0],W[1]+.74,W[2],r*.8,.03,.02,.02,.22+.36*u,1,0,0,1);
+ for(const s of ERS.spot)if(see(s.x,s.y))eruChar(s);
+ for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g);/* its shadow: a dot that opens out as it comes down, to just the ground it will hurt you on. A clean edge, so you can see it grow and see when you're clear; on the volcano's black ground, where a shadow hardly shows, the rock's own glow rims it */
+  const r=2+(ERU_R*TU-2)*u,dk=!k.w&&tile(Math.floor(k.x),Math.floor(k.y))===8;DSC.push(W[0],W[1]+.7,W[2],r,.03,.02,.03,.3+.22*u,1,0,0,0);if(dk&&r>3)DSC.push(W[0],W[1]+.72,W[2],r+.8,1,.42,.14,.22+.4*u,1,0,1-1.5/r,0);
   const[x,y,za]=eruPos(k);if(MD.erock){SCL=k.s;MROT=m3(Ry(k.sp+k.t*3),Rz(k.sp*2+k.t*5));pushM(MD.erock,0,-1,0,wpt(x,y,za+4),0);MROT=null;SCL=1}}
  for(const f of ERS.fire)if(see(f.x,f.y)){const g=gz(f.x,f.y),k=f.l<4?2:f.l<9?1:0;if(f.tr){flameAt(wpt(f.x,f.y,g+20),k,f.ph,14);flameAt(wpt(f.x+.35,f.y-.2,g+11),Math.max(1,k),f.ph+2,14);flameAt(wpt(f.x-.3,f.y+.25,g+3),Math.max(1,k),f.ph+5,10)}else{flameAt(wpt(f.x,f.y,g+1),Math.max(1,k),f.ph);flameAt(wpt(f.x+.35,f.y+.2,g+1),2,f.ph+3)}}}
 /* what of it lights the night: fires, rocks as they near the ground, the running lava */
