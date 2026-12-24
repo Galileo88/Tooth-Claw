@@ -115,7 +115,7 @@ function paraHome(d){if(d.mode==='follow'&&ownerP(d)&&sameLand(d,ownerP(d)))retu
 /* tell its owner, wherever they're playing from */
 function ownTell(d,s){const w=d.own||d.fo,p=w?(PL.length?PL:[P]).find(p=>pidOf(p)===w)||(d.own?null:P):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
 /* growing, a step at a time (or all at once, for a night slept through) */
-let folT=0;function petTick(dt){/* (more than one coming along, from before: the big one, or the first) */if((folT-=dt)<=0){folT=2;if(PL.length<2){const F=pets().filter(d=>d.mode==='follow'&&(!d.own||d.own===NPID));for(const d of F)if(d.mode==='follow'&&F.some(o=>o!==d&&o.mode==='follow'&&sameLand(o,d)))petAlone(F.find(o=>MOUNT[o.k]&&o.mode==='follow'&&sameLand(o,d))||d)}}
+let folT=0;function petTick(dt){layTick(dt);/* (36) *//* (more than one coming along, from before: the big one, or the first) */if((folT-=dt)<=0){folT=2;if(PL.length<2){const F=pets().filter(d=>d.mode==='follow'&&(!d.own||d.own===NPID));for(const d of F)if(d.mode==='follow'&&F.some(o=>o!==d&&o.mode==='follow'&&sameLand(o,d)))petAlone(F.find(o=>MOUNT[o.k]&&o.mode==='follow'&&sameLand(o,d))||d)}}
  for(const d of dinos)if(d.tame&&live(d)){petHeal(d,dt);if(!d.own||!d.baby)continue;d.age+=dt/MOUNT[d.k].grow;
   if(d.age>=1){d.age=1;d.baby=false;paraSet(d);ownTell(d,`${d.nm} is fully grown!`)}
   else if((d.gt2=(d.gt2||0)-dt)<=0){d.gt2=3;paraSet(d)}}}
@@ -131,6 +131,7 @@ function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
  if(o.free){if(!d.mir)petFree(d);return}/* (a friend's game waits to be told) */
  if(o.hm&&penHere(d)){d.hs=1;d.hx=d.x;d.hy=d.y;d.box=null;o={...o,md:'stay'}}
  if(o.md==='follow'){d.mode='follow';if(!d.own)d.fo=pid;petAlone(d,pid)}else if(o.md){const h=o.md==='stay'?petHome(d):null;if(h){d.mode='stay';if(!h.spot){d.hs=0;d.box=h;d.hx=h.x;d.hy=h.y}}else petWait(d);d.tx=d.x;d.ty=d.y;d.wt=0;d.rt=null;d.pnG=d.flw=0}
+ if(o.feed&&!feedNo(d))d.fed=1;
  if(o.uns&&d.sad&&!ridden(d)){d.sad=0;paraSet(d)}
  if(o.sad&&MOUNT[d.k]&&!d.baby&&!d.sad){d.sad=1;paraSet(d)}
  /* hit while ridden: it takes the blow, but is never killed under you; badly hurt, it throws its rider and bolts */
@@ -274,6 +275,8 @@ const myEggs=()=>[P.slots[P.sel],...Object.keys(EGGK),'cmpegg'].filter((e,i,L)=>
    another kind, or a friend's), 'box' (no room in it), or null */
 const boxNo=(p,e)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==NPID)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p)<1?'full':null);
 const nboxEgg=p=>myEggs().find(e=>!boxNo(p,e))||null;
+/* n more eggs of kind k go in, own's: the only way in, by hand (16 nboxTap) or laid there (36) */
+function boxAdd(p,k,n,own){const T=p.its||Array(p.inc|0).fill(p.it||0);p.its=[...T,...Array(n).fill(HATCH_T)];p.inc=p.its.length;p.it=p.its[0];if(MOUNT[k]){p.ik=k;p.own=own||NPID}else{delete p.ik;delete p.own}netDirty(p)}
 /* what's in it, as it says everywhere: 2/4 compy eggs */
 const boxTally=(p,k=boxKind(p))=>`${p.inc|0}/${BOX_MAX} ${MOUNT[k]?.full||'compy'} eggs`;
 /* its prompt: what a tap does */

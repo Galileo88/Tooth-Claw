@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=16;
+const NET_PROTOCOL=17;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -208,7 +208,7 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==
 
 /* ---------- the world, sent and received ---------- */
 /* what a guest needs to draw a creature as the host sees it */
-const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','pX','pY','sad','g','dep','pch','nk'];
+const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','fed','layT','pX','pY','sad','g','dep','pch','nk'];
 const NSMOOTH=['wp','it','alt','eatPh','dep','nk'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
@@ -232,7 +232,7 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
  const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
  for(const pid in NET.others)if(!ps.has(pid))delete NET.others[pid]}
 /* on a guest, in place of the creatures' own updates: ease each one toward where the host last had it */
-const NSTILL=new Set(['hx','hy','hs','tid','pX','pY','sad','hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
+const NSTILL=new Set(['hx','hy','hs','tid','fed','layT','pX','pY','sad','hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
 function netMirrorTick(dt){const k=Math.min(1,dt*12),tn=performance.now();
  for(const d of NET.mir.values()){if(d.tx==null)continue;d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k;let da=d.ta-d.ang;da=Math.atan2(Math.sin(da),Math.cos(da));d.ang+=da*k;
   if(d._nr){const e=Math.min(.12,(tn-d._nat)/1000);for(const f in d._nr){const r=d._nr[f];if(!r)continue;const b=d._nb[f];let v=b+r*e;if(b>=0&&v<0)v=0;d[f]=v}}}}

@@ -96,7 +96,7 @@ function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.ea
 const saddleUse=()=>foodHeld()||held()==='heal'||held()==='flask'&&P.flaskW>0;
 /* riding along with nothing in hand to use up there: the big button has nothing to do till you stop (Get off) */
 const mountIdle=()=>!!P.mnt&&!P.iT&&!saddleUse()&&held()!=='map';
-const heldOverride=t=>t&&(t.k==='dismount'&&saddleUse()||t.k==='charge'&&saddleUse()&&!chgNow()||(foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
+const heldOverride=t=>t&&(t.k==='dismount'&&saddleUse()||t.k==='charge'&&saddleUse()&&!chgNow()||(foodHeld()&&t.k!=='raftctx'&&!t.feed)||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
    a school within the spear's reach can be jabbed. About half the jabs land one (raw fish); hit or miss, the school
    darts off a few tiles, so it can't be emptied in one go */
@@ -173,7 +173,7 @@ function iTarget(){if(!P.alive||placing)return null;if(P.mnt)return P.mnt===2&&(
  {let bh=null,bd=.7;for(const p of near(P.x,P.y).p)if(p.k==='hole'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.3-P.r;if(q<bd){bd=q;bh=p}}
   if(bh){const sd=bh.sand?'coco':'tseed',has=P.inv[sd]>0;return{k:'hole',p:bh,label:has?(bh.sand?'Plant coconut':'Plant tree seed'):(bh.sand?'Hole: needs a coconut':'Hole: needs a tree seed')}}}
  /* your compys: tap one to name it, or give it orders: follow, stay here or go home */
- {let bt=null,bd=.75;for(const d of dinos)if(d.tame&&live(d)){const q=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(q<bd){bd=q;bt=d}}if(bt){const mine=bt.own===NPID;if(armed())return{k:'pet',d:bt,label:petHit({k:'pet',d:bt})?'Attack '+bt.nm:bt.nm,hint:petKeys(bt)};return canRide(bt)?{k:'pet',d:bt,label:'Ride '+bt.nm,hint:petKeys(bt)}:mine&&wantsSaddle(bt)&&P.inv.saddle>0?{k:'pet',d:bt,label:'Saddle '+bt.nm,hint:petKeys(bt)}:{k:'pet',d:bt,label:bt.nm,hint:petHint(bt)+(petKeys(bt)?' · '+petKeys(bt):'')}}}
+ {let bt=null,bd=.75;for(const d of dinos)if(d.tame&&live(d)){const q=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(q<bd){bd=q;bt=d}}if(bt){const mine=bt.own===NPID;if(armed())return{k:'pet',d:bt,label:petHit({k:'pet',d:bt})?'Attack '+bt.nm:bt.nm,hint:petKeys(bt)};if(canFeed(bt))return{k:'pet',d:bt,feed:1,label:'Feed '+bt.nm,hint:petKeys(bt)};return canRide(bt)?{k:'pet',d:bt,label:'Ride '+bt.nm,hint:petKeys(bt)}:mine&&wantsSaddle(bt)&&P.inv.saddle>0?{k:'pet',d:bt,label:'Saddle '+bt.nm,hint:petKeys(bt)}:{k:'pet',d:bt,label:bt.nm,hint:petHint(bt)+(petKeys(bt)?' · '+petKeys(bt):'')}}}
  /* the nest box: take the eggs your compys laid, put a compy egg in to hatch, or see how it's coming along */
  {let bn=null,bd=.8;for(const p of near(P.x,P.y).p)if(p.k==='nbox'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.45-P.r;if(q<bd){bd=q;bn=p}}
   if(bn)return{k:'nbox',p:bn,label:boxLabel(bn)[0],hint:boxLabel(bn)[1]+'hold: pick up'}}
