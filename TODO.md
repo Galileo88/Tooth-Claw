@@ -22,7 +22,7 @@ Ideas picked for Terrasaura, smallest first.
   - [ ] Woolly mammoth: mammoths don't lay eggs, so it starts with a lost calf instead. Idea: it carries a big load for you.
   - [ ] Quetzalcoatlus: flying. Maybe only between places you've already found, or a long glide from high ground, so it doesn't skip everything.
   - Wild pachyrhinos, spinosaurs, T. rexes and mammoths can't walk up hills. As pets they'd have to, or they'd get left behind.
-  - Not the stegosaurus: the plates leave no room for a saddle.
+  - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
   - Only felt on the volcano's island, with a little ash over the sea as you get near. The day before is grey, with light ash falling. The eruption shakes the island for 4 minutes, and burning rocks fall wherever you are on it.
   - Lava runs down the volcano and over the land around it. It burns anything in its way, pets too, and cools to black rock in about a day.
