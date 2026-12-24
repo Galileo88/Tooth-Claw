@@ -15,13 +15,11 @@ Ideas picked for Terrasaura, smallest first.
   - [x] Raise one: an egg from a wild nest, whose parents defend it. 5 days to grow. No feeding.
   - [x] Ride it, about as fast as you sprint but for longer. Use is a horn charge.
   - [x] On foot, it steps between you and a predator, and charges if it comes close. It beats a raptor pack; a T. rex is a close fight. It backs off when badly hurt, mends and comes back, and it's gone if it dies.
-- [ ] **More big pets.** Each one should do something no other pet can. In this order:
-  - [ ] Pachyrhinosaurus: the cold country's triceratops. Nearly the same body, so most of the work is done. Needs wild nests (it has none yet), the saddle on its model, and a job of its own, such as keeping you warm in the snow.
-  - [ ] Spinosaurus: the water one. Carries you across rivers and the sea, and catches fish. Needs a wild nest.
-  - [ ] T. rex: the last thing you earn on the main island. Wild animals run from you. The hardest egg to steal and a long time to grow, so it doesn't make the game easy.
-  - [ ] Woolly mammoth: mammoths don't lay eggs, so it starts with a lost calf instead. Idea: it carries a big load for you.
-  - [ ] Quetzalcoatlus: flying. Maybe only between places you've already found, or a long glide from high ground, so it doesn't skip everything.
-  - Wild pachyrhinos, spinosaurs, T. rexes and mammoths can't walk up hills. As pets they'd have to, or they'd get left behind.
+- [x] **Pets go up and down ramps** to reach you, or their nest box.
+- [ ] **More big pets.** Plant eaters only: no predators (so no T. rex or spinosaurus). In this order:
+  - [ ] Pachyrhinosaurus: the cold country's triceratops. Nearly the same body, so most of the work is done. Needs wild nests (it has none yet), the saddle on its model, and something of its own. Not keeping you warm.
+  - [ ] Woolly mammoth: find a calf and win its trust with wheat. (Mammoths don't lay eggs.)
+  - [ ] Quetzalcoatlus: ride it, flying and landing.
   - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
   - Only felt on the volcano's island, with a little ash over the sea as you get near. The day before is grey, with light ash falling. The eruption shakes the island for 4 minutes, and burning rocks fall wherever you are on it.

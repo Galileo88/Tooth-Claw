@@ -119,13 +119,15 @@ const bodyCk=e=>(CDG||SVINES.length)&&e.dino&&!e.sp.fly&&!e.sp.aq&&!e.pool;
 // Species rules stay independent of model scaling, including babies.
 // Ignore sub-pixel variation at landings. Existing high-ground animals can descend.
 const LOWLAND={bronto:1,rex:1,spino:1,mammoth:1,pachyrhino:1};
+/* (yours go wherever you do) */
+const lowOnly=d=>LOWLAND[d.k]&&!d.tame;
 const PREFERS_FLAT={trike:1,stego:1,aurochs:1};
 function rampHeight(h){const flat=Math.round(h/CTH)*CTH;return Math.abs(flat-h)<1?flat:h}
 function uphill(d,x,y){
- return LOWLAND[d.k]&&PHG&&rampHeight(cliffH(x,y))>rampHeight(cliffH(d.x,d.y))}
+ return lowOnly(d)&&PHG&&rampHeight(cliffH(x,y))>rampHeight(cliffH(d.x,d.y))}
 function cliffClear(e,x,y){if(!bodyCk(e))return true;
  /* never a step that changes level (a shove by a boulder, a knock-back: across a thin band onto the top, a pop) */
- const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(LOWLAND[e.k]&&rampHeight(h1)>rampHeight(h0))return false;
+ const h0=cliffH(e.x,e.y),h1=cliffH(x,y);if(lowOnly(e)&&rampHeight(h1)>rampHeight(h0))return false;
  if(Math.abs(h1-h0)>8&&land(x,y)&&land(e.x,e.y))return false;
  const q=Math.hypot(x-e.x,y-e.y);if(q>.3){
   const f=fpOf(e),start=Math.min(0,spireGap(e,f,e.x,e.y,e.ang));
@@ -268,7 +270,7 @@ function dijkstra(D,C,src){const[i0,i1,j0,j1]=NW;D.fill(1e9);const s0=nLoc(src%N
    if(CTHt&&Math.abs(CTHt[k]-CTHt[nk])>26)continue;
    const nd=d+(u&&v?1.414:1)*cc+wc;if(nd<D[nq]){D[nq]=nd;push(nq,nd)}}}}
 function clearLine(x0,y0,x1,y1,r,big,d){
- let lastH=d&&LOWLAND[d.k]&&PHG?rampHeight(cliffH(x0,y0)):null;const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
+ let lastH=d&&lowOnly(d)&&PHG?rampHeight(cliffH(x0,y0)):null;const dx=x1-x0,dy=y1-y0,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));
  for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r,creatureWalk))return false;
   if(lastH!==null){const h=rampHeight(cliffH(x,y));if(h>lastH)return false;lastH=h}
   const ti=Math.floor(x),tj=Math.floor(y);
@@ -332,10 +334,11 @@ const wTurn=s=>Math.max(.8,Math.min(2.4,s.tr*.45));
 const AST={g:null,p:null,v:null,c:null,gen:0,n:0};
 /* room to stand at (x,y) for a creature that can't push through trees */
 function ptClear(x,y,r,rocksOnly,d){const ti=Math.floor(x),tj=Math.floor(y);for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||d&&d.tame&&GATE[p.k]&&petThrough(d,p))continue;if(rocksOnly&&(p.k==='tree'||p.k==='palm'))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*(rocksOnly?.95:.8))return false}}return true}
-function tilePath(d,gx,gy){
+/* wide: look further round for the way (a ramp on the far side of a hill) */
+function tilePath(d,gx,gy,wide){
  AST.n++;const gen=++AST.gen,s=d.sp,big=wBig(d),si=Math.floor(d.x),sj=Math.floor(d.y),ti=Math.floor(gx),tj=Math.floor(gy);
  if(si===ti&&sj===tj)return[[gx,gy]];
- const M=12,i0=Math.max(1,Math.min(si,ti)-M),i1=Math.min(N-2,Math.max(si,ti)+M),j0=Math.max(1,Math.min(sj,tj)-M),j1=Math.min(N-2,Math.max(sj,tj)+M);
+ const M=wide?26:12,i0=Math.max(1,Math.min(si,ti)-M),i1=Math.min(N-2,Math.max(si,ti)+M),j0=Math.max(1,Math.min(sj,tj)-M),j1=Math.min(N-2,Math.max(sj,tj)+M);
  /* scratch only for the box searched (start, goal and the 12-tile margin), not the whole world: L = place in the box */
  const bi=Math.min(i0,si,ti),bj=Math.min(j0,sj,tj),BW=Math.max(i1,si,ti)-bi+1,BH=Math.max(j1,sj,tj)-bj+1,L=k=>((k/N|0)-bj)*BW+(k%N-bi);
  if(!AST.g||AST.g.length<BW*BH){const z=Math.max(BW*BH,4096)*2;AST.g=new Float32Array(z);AST.p=new Int32Array(z);AST.v=new Uint32Array(z);AST.c=new Uint32Array(z)}const{g,p,v,c}=AST;
@@ -348,14 +351,14 @@ function tilePath(d,gx,gy){
  const hk=[],hf=[],push=(k,f)=>{let n=hk.length;hk.push(k);hf.push(f);while(n>0){const q=(n-1)>>1;if(hf[q]<=f)break;hk[n]=hk[q];hf[n]=hf[q];n=q}hk[n]=k;hf[n]=f};
  const pop=()=>{const k=hk[0],lk=hk.pop(),lf=hf.pop();if(hk.length){let n=0;const m=hk.length;for(;;){let q=2*n+1;if(q>=m)break;if(q+1<m&&hf[q+1]<hf[q])q++;if(hf[q]>=lf)break;hk[n]=hk[q];hf[n]=hf[q];n=q}hk[n]=lk;hf[n]=lf}return k};
  const sk=sj*N+si,tk=tj*N+ti,sq=L(sk);v[sq]=gen;g[sq]=0;p[sq]=-1;push(sk,h(si,sj));let found=false,exp=0,bestK=sk,bestH=1e9;
- while(hk.length&&exp<2600){const k=pop(),kq=L(k);if(c[kq]===gen)continue;c[kq]=gen;exp++;if(k===tk){found=true;break}
+ while(hk.length&&exp<(wide?9000:2600)){const k=pop(),kq=L(k);if(c[kq]===gen)continue;c[kq]=gen;exp++;if(k===tk){found=true;break}
   const i=k%N,j=(k/N)|0,hh=h(i,j);if(hh<bestH){bestH=hh;bestK=k}
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const nk=nj*N+ni,nq=(nj-bj)*BW+(ni-bi);if(c[nq]===gen)continue;
    if(nk!==tk&&!ok(ni,nj))continue;if(di&&dj&&(!ok(i+di,j)||!ok(i,j+dj)))continue;
    const cx=Math.max(i,ni),cy=Math.max(j,nj);
    if(di&&!dj){if(shut(EX[j*(N+1)+cx]))continue}else if(dj&&!di){if(shut(EY[cy*(N+1)+i]))continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
    const rise=CTHt?rampHeight(CTHt[nk])-rampHeight(CTHt[k]):0;
-   if(Math.abs(rise)>26||(LOWLAND[d.k]&&rise>0))continue;
+   if(Math.abs(rise)>26||(lowOnly(d)&&rise>0))continue;
    const ng=g[kq]+(di&&dj?1.414:1)*cost(ni,nj)+(PREFERS_FLAT[d.k]?Math.abs(rise)*.15:0);if(v[nq]!==gen||ng<g[nq]){v[nq]=gen;g[nq]=ng;p[nq]=k;push(nk,ng+h(ni,nj))}}}
  /* not reachable: settle for the closest tile it could get to, if that is a real step towards it */
  let end=tk;if(!found){if(bestK===sk||bestH>Math.hypot(gx-d.x,gy-d.y)*.7)return null;end=bestK}

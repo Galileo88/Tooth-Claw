@@ -195,6 +195,17 @@ function seatOf(d){const C=MOUNT[d.k]||MOUNT.para,q=((d.wp%1)+1)%1,b=Math.cos(q*
  if(d.k==='trike')return[C.up+(d.mv?d.trot?-.4+1.5*b:d.run?-.8+1.3*b:.65*b:0)-w,C.fwd];
  return[C.up+(d.mv?d.run?1.1+b:b*(d.trot?.85:.5):0)-w,d.run&&d.mv?.2:C.fwd]}
 const SEAT_UP=19;
+/* left behind for good: far off, or well off and for a while getting no nearer (no way round, or a gap too narrow for it).
+   Only out of sight (drF: the last frame it was drawn in); then it turns up behind you, on your level */
+const LOST_T=12;
+function petLost(d,dt,dist){if(d.drF>=frameNo-2||dist<8){d.lsT=0;d.lsD=dist;return false}if(!(dist>d.lsD-1)){d.lsD=dist;d.lsT=0}d.lsT=(d.lsT||0)+dt;return dist>30||d.lsT>LOST_T}
+function petCatch(d,L){const a0=P.ang+PI+(R()-.5);for(const k of[0,.8,-.8,1.6,-1.6])for(const q of L){const x=P.x+Math.cos(a0+k)*q,y=P.y+Math.sin(a0+k)*q;if(canStand(x,y,Math.max(.25,d.r))&&Math.abs(cliffH(x,y)-cliffH(P.x,P.y))<8&&spireGap(d,fpOf(d),x,y,d.ang)>=0&&bodyClr(d,x,y,d.ang)>=0&&!wallOff({x:P.x,y:P.y},{x,y})){d.x=x;d.y=y;d.rt=null;d.lsT=0;return}}}
+/* on another level of the cliffs from p */
+const petOff=(d,p)=>!!PHG&&!p.climb&&!p.perch&&!p.fall&&land(p.x,p.y)&&Math.abs(cliffH(d.x,d.y)-cliffH(p.x,p.y))>CTH*.5;
+/* its home on another level too */
+const homeOff=(d,h)=>!!PHG&&Math.abs(cliffH(d.x,d.y)-cliffH(h.x,h.y))>CTH*.5;
+/* its way to you there (or to x,y): a heading, or null where there's no more it can do */
+function petClimb(d,x=P.x,y=P.y){const w=routeTo(d,x,y,true,true),e=d.rt&&d.rt[d.rt.length-1];return!d.rt||!d.rtOk&&Math.hypot(e[0]-d.x,e[1]-d.y)<.8?null:w}
 /* how far off you get before it comes along (a young one sooner) */
 const FOLLOW_AT=4,FOLLOW_BABY=2.8;
 /* following: at your side, on the far side of you from any hunter; at home: grazing round its box */
@@ -206,15 +217,17 @@ function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=nul
  if(d.k==='trike'&&!d.baby){const g=trikeGuard(d,dt,me);if(g)return g}/* (35-trike.js) */
  const box=petSpot(d),wait=d.mode==='wait',HR=wait?2.5:PARA_HOME,go=d.mode==='follow'&&me&&me.alive,home=box||{x:d.hx,y:d.hy},lost=!(d.drF>=frameNo-2);
  let ax,ay,run,near;
- if(go){if(dist>30&&lost){const a=P.ang+PI+(R()-.5);for(const r of[3,2.4,3.8]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,Math.max(.3,d.r))&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
+ if(go){if(petLost(d,dt,dist))petCatch(d,[3,2.4,3.8]);
   const h=d.wrO&&live(d.wrO)?d.wrO:null,R0=1.3+d.r;let a;
   /* you have some room to move about before it follows: it stands and watches you go, then sets off gently, quicker the
      further off you are, and stops as it reaches you on the side it came from. With a hunter near it keeps close at once */
+  /* you're up on another level: the way round, by the ramps, however near you look. No way up there: as close as it can get */
+  if(petOff(d,P)){d.flw=1;const w=petClimb(d);if(!w){d.fvl=0;d.st='wander';return[0,0,0,Math.atan2(dy,dx)]}d.fvl=Math.max(2.4,Math.min(s.spd,dist*.7));d.st=d.fvl>3?'chase':'wander';return[w[0],w[1],d.fvl,null]}
   if(!h){if(dist<R0+.35)d.flw=0;else if(dist>(d.baby?FOLLOW_BABY:FOLLOW_AT))d.flw=1;
    if(!d.flw){d.fvl=0;d.st='wander';return[0,0,0,P.mv&&dist>2.6?Math.atan2(dy,dx):null]}
    const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const w=routeTo(d,P.x,P.y);return[w[0],w[1],Math.max(.4,d.fvl),null]}
   d.flw=1;d.fvl=s.spd;a=Math.atan2(P.y-h.y,P.x-h.x);ax=P.x+Math.cos(a)*R0;ay=P.y+Math.sin(a)*R0;run=true;near=.6}
-  else{const hq=near2(home,d),pen=box&&penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
+  else{const hq=near2(home,d),pen=box&&penOf(box);if(hq<=30&&!(pen&&inPen(d))&&homeOff(d,home)){const w=petClimb(d,home.x,home.y);if(w){d.st='wander';d.tx=home.x;d.ty=home.y;return[w[0],w[1],Math.min(s.spd,2.6),null]}}if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
   if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=wait?R()*1.4:1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
   if(!pen&&hq>HR&&near2({x:d.tx,y:d.ty},home)>HR){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>HR+2;near=hq>HR?1.2:.4}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
@@ -308,9 +321,10 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
  let ax,ay,run=0;
  if(d.mode==='follow'){
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
-  if(dist>30&&!(d.drF>=frameNo-2)){/* (drF: the last frame it was drawn in) */const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
+  if(petLost(d,dt,dist))petCatch(d,[2.5,2,3]);
+  if(petOff(d,P)){const w=petClimb(d);if(!w){d.st='wander';return[0,0,0,Math.atan2(dy,dx)]}d.st='chase';return[w[0],w[1],s.spd*(dist>4.5?1.15:.8),null]}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
- else{const pen=penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=d.mode==='wait'?R()*1.2:.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
+ else{const pen=penOf(box);if(!(pen&&inPen(d))&&homeOff(d,box)){const w=petClimb(d,box.x,box.y);if(w){d.st='wander';return[w[0],w[1],s.wsp*1.8,null]}}if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=d.mode==='wait'?R()*1.2:.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
  d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
@@ -451,11 +465,12 @@ function followPick(d){const F=FOLLOW[d.k];if(!F)return null;let c=d.fol;
 /* the middle of the herd o belongs to */
 function herdMid(o){let x=0,y=0,n=0;for(const q of dinos)if(q.g===o.g&&live(q)&&!q.baby&&near2(q,o)<16){x+=q.x;y+=q.y;n++}return n?[x/n,y/n]:[o.x,o.y]}
 /* a way to (x,y): straight on if the line is clear, else along a planned route (refreshed now and then) */
-function routeTo(d,x,y,blocked=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
- if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);if(d.tame)gatePts(d);d.rtT=now;d.rtX=x;d.rtY=y}}
+/* blocked: there's no straight line, whatever it looks like. wide: search further round. d.rtOk: the way it's on gets there */
+function routeTo(d,x,y,blocked=false,wide=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;d.rtOk=true;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
+ if(!d.rt&&!(wide&&now-d.rtT<1)||now-d.rtT>(wide?3:1.5)||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y,wide);{const e=d.rt&&d.rt[d.rt.length-1];d.rtOk=!!e&&Math.hypot(e[0]-x,e[1]-y)<.1}if(d.tame){rampPts(d);gatePts(d)}d.rtT=now;d.rtX=x;d.rtY=y}}
  const R0=d.rt;if(!R0||!R0.length){const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
  while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.6)R0.shift();
- let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
+ let w=R0[0];const mk=R0.findIndex(p=>p[2]);for(let i=mk<0?R0.length-1:mk;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
  const ax=w[0]-d.x,ay=w[1]-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
 /* shadowing: keep the band from the middle of the herd (further back when full). Out of it: walk to the near edge of the
    band; too close: back off; inside: stand and watch (resting when they rest), moving again only once well out of it */

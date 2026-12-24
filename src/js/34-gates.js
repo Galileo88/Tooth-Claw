@@ -51,6 +51,15 @@ function penMove(d,dt,L){const s=d.sp,big=d.r>SMALL_PET;if(!d.pnG&&(d.wt=(d.wt??
  const r=routeTo(d,d.tx,d.ty);return[r[0],r[1],Math.min(s.wsp*(big?1:1.2),.4+q),null]}
 /* on its way home to a pen: to somewhere inside it, not just near the box (the other side of the fence may be nearer) */
 function penHome(d,L,box){if(d.tx!=null&&L.has(Math.floor(d.ty)*N+Math.floor(d.tx)))d.wt=Math.max(d.wt||0,1);else{const p=penSpot(d,L)||[box.x,box.y];d.tx=p[0];d.ty=p[1];d.wt=9}}
+/* up or down a ramp by the middle, lined up with it before it gets there: a long body cutting the corner catches on the cliff.
+   The two points it goes by (marked 1) aren't skipped (09 routeTo) */
+function rampPts(d){const R0=d.rt;if(!R0||!PHG)return;const V=[[d.x,d.y],...R0];
+ for(const r of RMP){if(Math.abs(r.x-d.x)>40||Math.abs(r.y-d.y)>40)continue;let a0=null,a1=0,i0=0,i1=0;
+  for(let i=1;i<V.length;i++){const[x0,y0]=V[i-1],[x1,y1]=V[i],n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)/.25));for(let s=0;s<=n;s++){const ex=x0+(x1-x0)*s/n-r.x,ey=y0+(y1-y0)*s/n-r.y,a=ex*r.nx+ey*r.ny,b=Math.abs(-ex*r.ny+ey*r.nx);if(b>RW2+.9||a<RA0-.6||a>RA1+.6)continue;if(a0===null){a0=a;i0=i}a1=a;i1=i}}
+  if(a0===null||Math.abs(a1-a0)<1)continue;const up=Math.sign(a1-a0),at=(e,q)=>{for(;q>=0;q-=.3){const a=e>0?RA1+q:RA0-q,x=r.x+r.nx*a,y=r.y+r.ny*a;if(canStand(x,y,d.r))return[x,y,1]}return null},
+   on=(d.x-r.x)*r.nx+(d.y-r.y)*r.ny,off=Math.abs(-(d.x-r.x)*r.ny+(d.y-r.y)*r.nx),started=off<RW2+.3&&on>RA0-1.6&&on<RA1+1.6,A=started?null:at(-up,1.7),B=at(up,1.7);
+  V.splice(i0,i1-i0,...[A,B].filter(Boolean));/* (the corner i1 is after it) */}
+ d.rt=V.slice(1)}
 /* through a dino gate by the middle: a route over the tiles runs along one side of it, too near the post for a big pet */
 function gatePts(d){const R0=d.rt;if(!R0||d.r<=SMALL_PET)return;const out=[];let ax=d.x,ay=d.y;
  for(const p of R0){for(const w of walls)if(w.k==='bgate'&&!w.gone&&segX(ax,ay,p[0],p[1],w.ax,w.ay,w.bx,w.by)){const[mx,my]=gateMid(w),X=w.ax===w.bx,s=X?Math.sign(p[0]-ax)||1:Math.sign(p[1]-ay)||1;out.push([mx-(X?s*1.3:0),my-(X?0:s*1.3)],[mx+(X?s*1.3:0),my+(X?0:s*1.3)]);break}
