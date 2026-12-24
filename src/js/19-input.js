@@ -72,11 +72,12 @@ pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',pa
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
 const bAct=$('bAct');bAct.addEventListener('pointerdown',e=>{e.preventDefault();actHeld=true;actQ=true;bAct.classList.add('on')});
 for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListener(ev,()=>{actHeld=false;bAct.classList.remove('on')});
-$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petOrder(d,'follow');else if(state==='play'&&P&&P.riding)rowToggle();else setRun(!runOn)});
-$('bJump').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petOrder(d,'wait');else if(state==='play')jumpQ=true});
+$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else setRun(!runOn)});
+let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
+$('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
+$('bJump').addEventListener('click',e=>{if(infoD&&petBy()===infoD)nameCompy(infoD);infoD=null;e.currentTarget.blur()});
 /* the Rotate button only shows while placing a wall; food is eaten by selecting it and pressing Use */
 $('bEat').addEventListener('click',e=>{const d=petBy();if(placing)rotatePlace();else if(d)petHomeTap(d);e.currentTarget.blur()});
-$('bInfo').addEventListener('click',e=>{const d=petBy();if(d)nameCompy(d);e.currentTarget.blur()});
 $('bCraft').addEventListener('click',e=>{placing?endPlace():openBag();e.currentTarget.blur()});
 $('bPause').addEventListener('click',e=>{pause();e.currentTarget.blur()});$('bTurn').addEventListener('click',e=>{yawT+=PI/4;e.currentTarget.blur()});
 $('cClose').addEventListener('click',closeCraft);$('mClose').addEventListener('click',closeMap);$('mapov').addEventListener('click',e=>{if(e.target.id==='mapov'&&!MZ.moved)closeMap()});

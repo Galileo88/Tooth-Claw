@@ -289,7 +289,7 @@ function pSnd(k,vol=.5){if(!AC||muted)return;sPlay(U(k),vol*vjit(.14),0,pjit('p'
 /* menu clicks: every screen change (pause, title, options, craft, back, Esc, gamepad) and every tap on a menu or HUD
    button clicks, unless that tap already made its own sound (SNDN counts sPlay calls). The bag and map have their own
    sounds; attack, jump, eat, run and the bag buttons are gameplay, so they stay quiet. */
-let SNDN=0,SHOWN='title';const NOCLICK=/^(bAct|bRun|bJump|bEat|bInfo|bBag|bBagD)$/;
+let SNDN=0,SHOWN='title';const NOCLICK=/^(bAct|bRun|bJump|bEat|bBag|bBagD)$/;
 function uiClick(){nSnd('ui_select',.4,undefined,.06)}/* confirming: any button clicked, a screen opened or closed */
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role=button],[role=tab],[role=option],[role=switch],[role=radio],input,select,label,a');
  if(!b||NOCLICK.test(b.id))return;const n=SNDN;setTimeout(()=>{if(SNDN===n)uiClick()},0)},true);
