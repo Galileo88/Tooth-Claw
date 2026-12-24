@@ -18,6 +18,7 @@ Ideas picked for Terrasaura, smallest first.
 - [x] **Pets go up and down ramps** to reach you, or their nest box.
 - [x] **Pets stay on the island they hatch on**, so you build a base on each. Leave by sea and they go home or wait. Only the quetzalcoatlus will cross the sea.
 - [x] **Eggs hatch where they belong.** Warm eggs anywhere but the snow, cold eggs only in the snow, none on the volcano's island.
+- [x] **Keep several of each pet.** 4 of each kind on an island, with a count. A nest box holds up to 4 eggs of one kind. One follower at a time, compys included. A closed pen can be a pet's home. The saddle comes off to use on another. To make room: set one free, or kill it like any other animal.
 - [ ] **More big pets.** Plant eaters only: no predators (so no T. rex or spinosaurus). In this order:
   - [ ] Pachyrhinosaurus: the cold country's triceratops. Nearly the same body, so most of the work is done. Its egg is the first cold one. Needs wild nests (it has none yet), the saddle on its model, and something of its own. Not keeping you warm.
   - [ ] Woolly mammoth: find a calf and win its trust with wheat. (Mammoths don't lay eggs.)

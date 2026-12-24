@@ -131,6 +131,7 @@ function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
  if(o.free){if(!d.mir)petFree(d);return}/* (a friend's game waits to be told) */
  if(o.hm&&penHere(d)){d.hs=1;d.hx=d.x;d.hy=d.y;d.box=null;o={...o,md:'stay'}}
  if(o.md==='follow'){d.mode='follow';if(!d.own)d.fo=pid;petAlone(d,pid)}else if(o.md){const h=o.md==='stay'?petHome(d):null;if(h){d.mode='stay';if(!h.spot){d.hs=0;d.box=h;d.hx=h.x;d.hy=h.y}}else petWait(d);d.tx=d.x;d.ty=d.y;d.wt=0;d.rt=null;d.pnG=d.flw=0}
+ if(o.uns&&d.sad&&!ridden(d)){d.sad=0;paraSet(d)}
  if(o.sad&&MOUNT[d.k]&&!d.baby&&!d.sad){d.sad=1;paraSet(d)}
  /* hit while ridden: it takes the blow, but is never killed under you; badly hurt, it throws its rider and bolts */
  if(o.hurt>0){d.hp=Math.max(4,d.hp-Math.min(60,+o.hurt||0));d.hurt=.12;voxCd(d,'H',.9,30);burst(d.x,d.y,'#c8303a',6,18)}
@@ -146,6 +147,8 @@ function penHere(d){const k=Math.floor(d.y)*N+Math.floor(d.x);if(!d.phO||d.phK!=
 function homeBtn(d){const L=penHere(d),b=tameBox(d);return L&&!(b&&L.has(Math.floor(b.y)*N+Math.floor(b.x)))?'set':petHome(d)?'home':null}
 function petSetHome(d,nm){if(!penHere(d)){toast('Bring it into a closed pen first');return}petAsk(d,nm?{nm,hm:1}:{hm:1});nSnd('ui_select',.4);toast(`This pen is ${d.nm}'s home now`)}
 const petHomeTap=d=>homeBtn(d)==='set'?petSetHome(d):petOrder(d,'stay');
+/* its saddle off again, back in your pack */
+function petUnsaddle(d){if(!d.sad||ridden(d))return;if(room('saddle')<1){packFull();return}petAsk(d,{uns:1});give('saddle',1);hbSync();updInv();nSnd('place_build',.4)}
 /* let go, for good: a wild one of its kind from now on, where it stands. Its saddle is left */
 function petFree(d){if(ridden(d))return;if(d.sad)drops.push({drop:1,k:'saddle',x:d.x+.4,y:d.y+.3,b:0});const S=SP[d.k],w=svDino({k:d.k,x:d.x,y:d.y,a:d.ang,hp:S.hp,g:++gid,hun:.2,b:d.baby?1:0,age:d.age||1});
  if(w){w.hp=Math.max(1,w.sp.hp*Math.min(1,d.hp/d.sp.hp));dinos.push(w)}d.tame=0;d.dead=true;anyDead=true;logEv('set free '+d.k)}
@@ -271,10 +274,11 @@ const myEggs=()=>[P.slots[P.sel],...Object.keys(EGGK),'cmpegg'].filter((e,i,L)=>
    another kind, or a friend's), 'box' (no room in it), or null */
 const boxNo=(p,e)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==NPID)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p)<1?'full':null);
 const nboxEgg=p=>myEggs().find(e=>!boxNo(p,e))||null;
-/* its prompt: what a tap does, and how many you have */
-function boxLabel(p){if(p.eggs>0)return[`Take eggs (${p.eggs})`,''];const e=nboxEgg(p),K=k=>petTally(k,p)+' · ';if(e)return[`${p.inc?'Add':'Put in'} ${KINDS[eggKind(e)][0]} egg`,K(eggKind(e))];
- if(p.inc)return[`${KINDS[boxKind(p)][0][0].toUpperCase()+KINDS[boxKind(p)][0].slice(1)} egg${p.inc>1?'s':''} warming`+(p.inc>1?` (${p.inc})`:''),K(boxKind(p))];
- const m=myEggs()[0],no=m&&boxNo(p,m);return no==='full'?['Nest box: no room',K(eggKind(m))]:no?['Nest box: too '+no,'']:['Nest box: empty','']}
+/* what's in it, as it says everywhere: 2/4 compy eggs */
+const boxTally=(p,k=boxKind(p))=>`${p.inc|0}/${BOX_MAX} ${MOUNT[k]?.full||'compy'} eggs`;
+/* its prompt: what a tap does */
+function boxLabel(p){if(p.eggs>0)return[`Take eggs (${p.eggs})`,''];const e=nboxEgg(p);if(e)return[`Put in ${KINDS[eggKind(e)][0]} egg`,boxTally(p,eggKind(e))+' · '];if(p.inc)return[boxTally(p),''];
+ const m=myEggs()[0],no=m&&boxNo(p,m);return[no==='full'?petTally(eggKind(m),p):no?`Too ${no} here`:'Nest box: empty','']}
 /* its home: the nest box it hatched in (or was last sent to) */
 function tameBox(d){if(d.hs){if(!d.hO||d.hO.x!==d.hx||d.hO.y!==d.hy)d.hO={x:d.hx,y:d.hy,spot:1};return d.hO}if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6&&sameLand(d,p)){d.box=p;break}return d.box}
 /* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box, or in its pen. Ground hunters don't care */
@@ -369,7 +373,7 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
    island. Why not, here at p, or null where it will. One that's already warming goes on, wherever it is */
 const EGG_COLD={};
 function eggBad(p,e){if(islDist(ISD.v,p.x,p.y)<=1)return'hot';const c=islDist(ISD.s,p.x,p.y)<=1;return c&&!EGG_COLD[e]?'cold':!c&&EGG_COLD[e]?'warm':null}
-const EGG_WHY={hot:'The ground is too hot here. No egg will hatch on this island',cold:'It is too cold here for this egg. Hatch it somewhere warmer',warm:'It is too warm here for this egg. Hatch it in the snow'};
+const EGG_WHY={hot:'Too hot here for any egg',cold:'Too cold here for this egg',warm:'Too warm here for this egg'};
 /* the nest box: an egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
 function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;

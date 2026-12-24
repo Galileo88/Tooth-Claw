@@ -336,7 +336,7 @@ body:not(.placing) #bCraft{display:none!important}
 #nameov .lbl{height:auto;margin:0}
 #nmIn{font:inherit;font-size:20px;color:#f3e6c8;background:#1b1611;border:3px solid #0e0b08;box-shadow:inset 0 3px 0 #000,0 2px 0 #4a4239;padding:8px 10px;outline:none;width:100%;box-sizing:border-box}
 #nmIn:focus{border-color:#a07a1c}
-#nameov .nmr{display:flex;gap:10px;justify-content:flex-end}#nmFree{margin-right:auto}#nmFree[hidden]{display:none}#nmFree.on{color:#ff9a7a}#nameov .nmr .sq{min-width:96px;height:44px;font-size:17px;padding:0 14px}
+#nameov .nmr{display:flex;gap:10px;justify-content:flex-end}#nameov .nmx .sq{flex:1 1 auto;padding:0 6px;white-space:nowrap}#nameov .nmx .sq[hidden]{display:none}#nameov .nmx:not(:has(.sq:not([hidden]))){display:none}#nmFree.on{color:#ff9a7a}#nameov .nmr .sq{min-width:88px;height:44px;font-size:17px;padding:0 14px}
 @media(max-height:520px){#nameov{align-items:flex-start;padding-top:12px}#nmIn{font-size:17px;padding:6px 8px}#nameov .nmr .sq{height:38px;font-size:15px}}
 #nameov .nmm{display:flex;flex-wrap:wrap;gap:10px}#nameov .nmm[hidden]{display:none}#nameov .nmm .sq{flex:1;height:44px;font-size:16px;padding:0 6px;white-space:nowrap}#nameov .nmm .sq.on{color:#ffd25e}#nameov .nmm .sq:disabled{opacity:.45}
 #nameov .nmm .small{flex-basis:100%;margin:0;font-size:13px;opacity:.75}#nameov .nmm .small:empty{display:none}
