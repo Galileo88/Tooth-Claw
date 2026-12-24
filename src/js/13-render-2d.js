@@ -28,11 +28,11 @@ function covers(p,s,d,f,X,Y){const q=P.dr;if(state==='title'||!P.alive||!q||q.fn
  const A=q.s.bb[q.d][q.f],B=s.bb[d][f],x0=Math.max(q.X+A[0],X+B[0]),x1=Math.min(q.X+A[2],X+B[2]),y0=Math.max(q.Y+A[1],Y+B[1]),y1=Math.min(q.Y+A[3],Y+B[3]);if(x0>x1||y0>y1)return false;
  const ox=q.f*q.s.fw+q.s.ax-q.X,oy=q.d*q.s.fh+q.s.ay-q.Y,tx=f*s.fw+s.ax-X,ty=d*s.fh+s.ay-Y;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(q.s.m[(y+oy)*q.s.mw+x+ox]&&s.m[(y+ty)*s.mw+x+tx])return true;return false}
-const FL={run:8,idle:16,atk:20,die:24,eat:28},FA={run:0,idle:8,atk:12,die:16,dive:20};/* dive: the elasmosaurus only (neck ahead, underwater) */
+const FL={run:8,idle:16,atk:20,die:24,eat:28,/* the parasaurolophus only, which never eats meat */trot:28},FA={run:0,idle:8,atk:12,die:16,dive:20};/* dive: the elasmosaurus only (neck ahead, underwater) */
 function drawDino(d,X,Y){const s=SPR[d.k],F=d.sp.aq?FA:FL;let f;
  if(d.dying){f=F.die+Math.min(3,Math.floor(d.dying/.12));if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
  else if(d.wind>0&&!(d.wmv&&d.wrun&&d.wind>(d.sp.wind||.4)*.4))f=F.atk;else if(d.wind>0)f=F.run+Math.floor(d.wp*8)%8;else if(d.bite>0)f=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
- else if(d.mv)f=(d.run?F.run:0)+Math.floor(d.wp*8)%8;else f=F.idle+Math.floor(d.it*3.5)%4;
+ else if(d.mv)f=gaitF(d,F)+Math.floor(d.wp*8)%8;else f=F.idle+Math.floor(d.it*3.5)%4;
  const dir=dirV(d.ang);spr(s,dir,f,X,Y,d.hurt>0);d.dr=frameNo;d.df=f;d.dd=dir;d.X=X;d.Y=Y}
 function drawPtero(d,X,Y){const s=SPR.ptero;let f;
  if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;f=13}else f=12+(Math.floor(d.dying*8)%2)}

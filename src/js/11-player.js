@@ -90,6 +90,8 @@ function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.ea
  P.eat=Math.max(0,P.eat-dt)}
 /* in the saddle: what you can use from it goes before getting off (an empty waterskin doesn't) */
 const saddleUse=()=>foodHeld()||held()==='heal'||held()==='flask'&&P.flaskW>0;
+/* riding along with nothing in hand to use up there: the big button has nothing to do till you stop (Get off) */
+const mountIdle=()=>!!P.mnt&&!P.iT&&!saddleUse()&&held()!=='map';
 const heldOverride=t=>t&&(t.k==='dismount'&&saddleUse()||(foodHeld()&&t.k!=='raftctx')||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
    a school within the spear's reach can be jabbed. About half the jabs land one (raw fish); hit or miss, the school
