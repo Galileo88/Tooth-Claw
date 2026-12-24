@@ -202,9 +202,9 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
   cs=e.dino&&CRT&&!e.sp.fly&&!e.sp.aq?(e.isl?(x,y)=>cs1(x,y)&&crtZone(x,y):crtZone(e.x,e.y)?cs1:(x,y)=>cs1(x,y)&&!crtZone(x,y)):cs1;
  /* (a wader may also stand right at the water's edge, its body over the water: the strip between dry ground and the shallows) */
  if(e!==P&&e.dino&&!land(e.x,e.y)){dx*=.5;dy*=.5}if(cs(e.x+dx,e.y))e.x+=dx;if(cs(e.x,e.y+dy))e.y+=dy;
- const er=e===P&&P.mnt?.42:e.r/* mounted, you're as wide as it is */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
+ const er=e===P&&P.mnt?.42:/* mounted, you're as wide as it is */e.tame?Math.min(e.r,.7):e.r/* (a big pet squeezes through its gate) */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
+  for(const p of L){let sr=solidR(p);if(!sr||GATE[p.k]&&(!e.dino||petThrough(e,p))||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
    if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;
    const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+er;
    if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;
@@ -248,7 +248,8 @@ const navD=(D,i,j)=>{const q=nLoc(i,j);return q<0?1e9:D[q]};
 // leaving deep river tiles, peaks and cliff edges blocked.
 const navTile=k=>(T[k]||(FORD&&FORD[k]>=128))&&!BLK[k]&&!(CTB&&CTB[k]);
 function navUpdate(pk){const{cs,cl}=NAV,pi=pk%N,pj=(pk/N)|0,i0=Math.max(0,pi-NR),i1=Math.min(N-1,pi+NR),j0=Math.max(0,pj-NR),j1=Math.min(N-1,pj+NR);NW=[i0,i1,j0,j1];for(const[A,k]of NAV.we||[])A[k]=0;NAV.we=[];
- for(const p of walls){if(Math.abs(p.ax-p.bx)<.01){const k=Math.round(Math.min(p.ay,p.by))*(N+1)+Math.round(p.ax);EX[k]=1;NAV.we.push([EX,k])}else{const k=Math.round(p.ay)*(N+1)+Math.round(Math.min(p.ax,p.bx));EY[k]=1;NAV.we.push([EY,k])}}
+ /* (1: a wall, 2: a small gate, 3: a big one; tilePath lets your pets through the ones they may use) */
+ for(const p of walls){const v=p.k==='gate'?2:p.k==='bgate'?3:1;if(Math.abs(p.ax-p.bx)<.01){const k=Math.round(Math.min(p.ay,p.by))*(N+1)+Math.round(p.ax);EX[k]=v;NAV.we.push([EX,k])}else{const k=Math.round(p.ay)*(N+1)+Math.round(Math.min(p.ax,p.bx));EY[k]=v;NAV.we.push([EY,k])}}
  const wk=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&navTile(j*N+i);cs.fill(0);cl.fill(0);
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i,q=(j-j0)*NWS+(i-i0);if(!navTile(k))continue;cs[q]=1;cl[q]=(!wk(i+1,j)||!wk(i-1,j)||!wk(i,j+1)||!wk(i,j-1))?4:1;
   const L=pg[k];if(L)for(const p of L){const sr=solidR(p);if(!sr||WALL[p.k])continue;cs[q]+=sr>.25?3:1.5;cl[q]+=p.k==='rock'?14:1}}
@@ -271,7 +272,7 @@ function clearLine(x0,y0,x1,y1,r,big,d){
  for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r,creatureWalk))return false;
   if(lastH!==null){const h=rampHeight(cliffH(x,y));if(h>lastH)return false;lastH=h}
   const ti=Math.floor(x),tj=Math.floor(y);
-  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
+  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm'))||d&&d.tame&&GATE[p.k]&&petThrough(d,p))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
 function wadeLine(d,x1,y1){const dx=x1-d.x,dy=y1-d.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));for(let s=1;s<=n;s++){const x=d.x+dx*s/n,y=d.y+dy*s/n;if(!walk(x,y)&&!dSwimOk(d,x,y))return false}return true}
 // Keep a pursuing animal lined up instead of flanking into a ramp wall.
 function aimAlongRamp(d,gx,gy){
@@ -330,7 +331,7 @@ const wTurn=s=>Math.max(.8,Math.min(2.4,s.tr*.45));
    the plains. Then smoothed into straight runs wherever the way is clear. Returns a list of points, or null */
 const AST={g:null,p:null,v:null,c:null,gen:0,n:0};
 /* room to stand at (x,y) for a creature that can't push through trees */
-function ptClear(x,y,r,rocksOnly){const ti=Math.floor(x),tj=Math.floor(y);for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr)continue;if(rocksOnly&&(p.k==='tree'||p.k==='palm'))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*(rocksOnly?.95:.8))return false}}return true}
+function ptClear(x,y,r,rocksOnly,d){const ti=Math.floor(x),tj=Math.floor(y);for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||d&&d.tame&&GATE[p.k]&&petThrough(d,p))continue;if(rocksOnly&&(p.k==='tree'||p.k==='palm'))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*(rocksOnly?.95:.8))return false}}return true}
 function tilePath(d,gx,gy){
  AST.n++;const gen=++AST.gen,s=d.sp,big=wBig(d),si=Math.floor(d.x),sj=Math.floor(d.y),ti=Math.floor(gx),tj=Math.floor(gy);
  if(si===ti&&sj===tj)return[[gx,gy]];
@@ -338,6 +339,7 @@ function tilePath(d,gx,gy){
  /* scratch only for the box searched (start, goal and the 12-tile margin), not the whole world: L = place in the box */
  const bi=Math.min(i0,si,ti),bj=Math.min(j0,sj,tj),BW=Math.max(i1,si,ti)-bi+1,BH=Math.max(j1,sj,tj)-bj+1,L=k=>((k/N|0)-bj)*BW+(k%N-bi);
  if(!AST.g||AST.g.length<BW*BH){const z=Math.max(BW*BH,4096)*2;AST.g=new Float32Array(z);AST.p=new Int32Array(z);AST.v=new Uint32Array(z);AST.c=new Uint32Array(z)}const{g,p,v,c}=AST;
+ const g2=!!d.tame&&petThrough(d,{k:'gate'}),g3=!!d.tame&&petThrough(d,{k:'bgate'}),shut=v=>v&&!(v===2&&g2||v===3&&g3);
  const ok=(i,j)=>creatureWalk(i+.5,j+.5)&&(d.r>.5?canStand(i+.5,j+.5,d.r,creatureWalk):big?canStand(i+.5,j+.5,d.r,creatureWalk)&&ptClear(i+.5,j+.5,d.r,1):ptClear(i+.5,j+.5,d.r));
  const cost=(i,j)=>{let q=1;if(big&&(!walk(i+1.5,j+.5)||!walk(i-.5,j+.5)||!walk(i+.5,j+1.5)||!walk(i+.5,j-.5)))q+=3;
   if(s.open&&tile(i,j)!==2)q+=6;const L=pg[j*N+i];if(L)for(const o of L){const sr=solidR(o);if(!sr||WALL[o.k])continue;q+=o.k==='rock'?(big?12:3):big?.3:1.5}
@@ -351,7 +353,7 @@ function tilePath(d,gx,gy){
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const nk=nj*N+ni,nq=(nj-bj)*BW+(ni-bi);if(c[nq]===gen)continue;
    if(nk!==tk&&!ok(ni,nj))continue;if(di&&dj&&(!ok(i+di,j)||!ok(i,j+dj)))continue;
    const cx=Math.max(i,ni),cy=Math.max(j,nj);
-   if(di&&!dj){if(EX[j*(N+1)+cx])continue}else if(dj&&!di){if(EY[cy*(N+1)+i])continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
+   if(di&&!dj){if(shut(EX[j*(N+1)+cx]))continue}else if(dj&&!di){if(shut(EY[cy*(N+1)+i]))continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
    const rise=CTHt?rampHeight(CTHt[nk])-rampHeight(CTHt[k]):0;
    if(Math.abs(rise)>26||(LOWLAND[d.k]&&rise>0))continue;
    const ng=g[kq]+(di&&dj?1.414:1)*cost(ni,nj)+(PREFERS_FLAT[d.k]?Math.abs(rise)*.15:0);if(v[nq]!==gen||ng<g[nq]){v[nq]=gen;g[nq]=ng;p[nq]=k;push(nk,ng+h(ni,nj))}}}

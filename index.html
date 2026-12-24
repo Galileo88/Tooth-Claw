@@ -2841,6 +2841,12 @@ function gateM(o,T=0){const th=o*1.35,H=T?23.5:15,D=T?20:10.6,RL=T?[3.4,11.7,18]
    chain([b,m,t],[.38,.34,.26],'wood',dp);if(h>.6){const tw=add(m,[0,1.4,0]);seg(add(m,[0,.6,0]),add(tw,scl(dir,.9)),.18,'wood',dp)}}
   const fx=[.55,0,0];for(const y of RL){seg(add(add([0,y,z],scl(dir,.8)),fx),add(add([0,y+.3,z],scl(dir,10.6)),fx),.32,'woodE',dp);for(let k=0;k<7;k+=2){const c=scl(dir,1.5+k*1.45);E(add([c[0],y,z+c[2]],fx),[.3,.45,.45],ID,'cord',dp)}}
   for(let i=0;i+1<RL.length;i++)seg(add(add([0,RL[i],z],scl(dir,1.4)),fx),add(add([0,RL[i+1],z],scl(dir,9.8)),fx),.3,'woodE',dp)}}
+/* one half of the big gate: a stout post at one end (s) and a door of poles a tile long, reaching to the middle */
+function bgateM(o,s){const th=o*1.5,z=11.2*s,dir=[Math.sin(th),0,-s*Math.cos(th)],at=(q,y,x=0)=>[dir[0]*q+x,y,z+dir[2]*q];
+ seg([0,0,z],[0,25,z],2.5,'wood',1,barkPat);ball([0,25.4,z],2.2,'woodE',1);for(const y of[4.6,17.2])seg([0,y,z-1.2],[0,y,z+1.2],2.8,'cord',1);
+ for(let k=0;k<7;k++){const h=hsh3(k,s>0?3:5,2),q=3.4+k*2.85,top=18.6+(h-.5)*2.6;chain([at(q,.8),at(q+(h-.5)*.5,top*.5),at(q+(hsh3(k,2,9)-.5)*.5,top)],[.98,.92,.8],'wood',11);E(at(q+(hsh3(k,2,9)-.5)*.5,top+.1),[.8,.3,.8],ID,'woodL',11)}
+ const f=1.15;for(const y of[4.6,10.8,17.2]){seg(at(1.6,y,f),at(21.2,y+.2,f),.78,'woodE',11);for(let k=0;k<7;k+=2)E(at(3.4+k*2.85,y,f+.1),[.62,.95,.95],ID,'cord',11)}
+ seg(at(2.6,5,f+.3),at(20.4,16.8,f+.3),.72,'woodE',11)}
 /* eggs: an upright oval with speckles; cooked, it is roasted brown. A nest: a low ring of earth with twigs and
    leaves pressed into it, a hollow lined with leaves in the middle. Shell: the broken halves left after hatching */
 const eggPat=pc=>[vn3(pc[0]*.9,pc[1]*.9,pc[2]*.9)>.66?'eggS':null,(hsh3(pc[0]*3|0,pc[1]*3|0,pc[2]*3|0)-.5)*.08];
@@ -3070,6 +3076,8 @@ const ICONM={
  kspike:()=>{for(let i=0;i<4;i++){const x=-5.1+i*3.4,lean=(i-1.5)*.55,h=6.6+(i%2?1.4:0),t=[x+lean*2.2,h,.8];seg([x,0,-.8],t,1.1,'wood',1+i,barkPat);
   chain([t,add(t,[lean*.9,1.8,.4]),add(t,[lean*1.6,3.8,.7])],[1,.6,.08],'woodE',1+i)}seg([-6.6,2.4,-.5],[6.6,2.4,-.5],.6,'band',5)},
  /* gate: two dark posts with knobbed tops framing a door of pale planks, held by two rails and a diagonal brace */
+ kbgate:()=>{for(const s of[-1,1]){seg([s*7.2,0,0],[s*7.2,10.6,0],1.25,'wood',1,barkPat);ball([s*7.2,11,0],1.1,'woodE',1);
+  for(let i=0;i<4;i++){const x=s*(1+i*1.55);seg([x,.5,0],[x,7.6+((i*7)%3-1)*.4,0],.62,'wood',2+(i%2))}for(const y of[2,6.2])seg([s*.6,y,.8],[s*6.8,y,.8],.42,'woodE',4);seg([s*6.4,2.2,1],[s*1,6,1],.4,'woodE',4)}},
  kgate:()=>{for(const s of[-1,1]){seg([s*5.8,0,0],[s*5.8,9.4,0],1.15,'wood',1,barkPat);ball([s*5.8,10,0],1.05,'woodE',1)}
   /* stick door: thin crooked sticks with gaps, cord ties, light crossbars and a brace, like the gate in the world */
   for(let i=0;i<5;i++){const x=-3.8+i*1.9,h=7.2+((i*7)%3-1)*.6,b=[x,.6,0],m=[x+((i*3)%3-1)*.3,3.8,0],t=[x+((i*5)%3-1)*.25,h,0];chain([b,m,t],[.6,.55,.45],'wood',2+(i%3));if(i===1||i===3)seg([m[0],4.4,0],[m[0]+.9,5.6,0],.3,'wood',2)}
@@ -3396,9 +3404,9 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',thrown:'Thrown from your parasaurolophus.',rock:'Hit by a falling rock.',lava:'Walked into lava.',efire:'Burned in a fire.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',saddle:'Saddle',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',kbgate:'Dino gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',saddle:'Saddle',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
-const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
+const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',bgate:'kbgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
 const REC=[
  {id:'shaped',g:'supplies',n:'Shaped bone',d:'Shape two bones into a strong edge for bone equipment.',c:{bone:2}},
@@ -3434,7 +3442,8 @@ const REC=[
  {id:'spike',g:'build',n:'Spike wall',d:'Hurts anything that pushes on it.',c:{log:4}},
  {id:'logw',g:'build',st:'bench',n:'Log wall',d:'Thick logs packed upright and lashed. It doesn\'t hurt what pushes on it, but it takes three times the punishment of a spike wall. Mend it with the stone mallet.',c:{log:5,cord:1}},
  {id:'stonew',g:'build',st:'bench',n:'Stone wall',d:'Fitted stones stacked into a solid wall: the strongest wall there is, five times a spike wall. Mend it with the stone mallet; take it down with a pick.',c:{stone:10,log:2}},
- {id:'gate',g:'build',n:'Gate',d:'Opens for you, not for them.',c:{log:6,stone:2,cord:2}},
+ {id:'gate',g:'build',n:'Gate',d:'Opens for you and for small pets, not for wild animals.',c:{log:6,stone:2,cord:2}},
+ {id:'bgate',g:'build',st:'bench',n:'Dino gate',d:'Two doors, two tiles wide: room for the biggest of your pets, or to ride through. Opens for you, for pets that follow you and for pets going home. Put a nest box inside a fence and your pets have the run of it.',c:{log:12,stone:4,cord:4}},
  {id:'basket',st:'hand',g:'build',n:'Basket',d:'Holds 20 stacks of your things.',c:{fiber:12,wood:4}},
  {id:'lean',st:'hand',g:'build',n:'Lean-to',d:'Save here by day. Sleep here at night.',c:{log:8,fiber:10}},
  {id:'tent',g:'build',n:'Hide tent',d:'A tipi of poles covered in stitched hides. Save here by day. Sleep here at night. Hold to pick it up.',c:{hide:8,log:8,cord:4}},
@@ -3526,7 +3535,7 @@ const JOBS=[
  ()=>{MD.rockR=[0,1,2].map(v=>model([0,1,2,3].map(s=>()=>rockM(v,s,'rstone'))))},
  ()=>{MD.rock=[0,1,2].map(v=>model([0,1,2,3].map(s=>()=>rockM(v,s))));MD.bush=[0,1,2].map(v=>model([d=>bushM(v,d)]));
   MD.stump=model([()=>stumpM(0),()=>stumpM(1)]);MD.cstump=model([()=>stumpM(0,'cbark',1.45)]);MD.dstump=['deadw','deadc','deadb'].map(m=>model([()=>stumpM(0,m,1.05)]));MD.fire=model([()=>fireM(1,'back'),()=>fireM(0,'back')]);MD.fireF=model([()=>fireM(1,'front')]);MD.spit=model([()=>spitM(1),()=>spitM(0)]);
-  MD.spike=model([d=>spikeM(d)]);MD.logw=model([()=>logwM()]);MD.stonew=model([()=>stonewM()]);MD.lean=model([()=>leanM(1)]);MD.tent=model([()=>tentM(1.35)]);MD.bundle=model([()=>bundleM()]);MD.basket=model([0,1/3,2/3,1].map(l=>()=>basketM(1,l)));MD.gate=model([0,.5,1].map(o=>()=>gateM(o)).concat([0,.5,1].map(o=>()=>gateM(o,1))));MD.meat=model([()=>meatM(1)]);MD.bones=model([()=>boneM()]);MD.arrowF=model([()=>arrowM()]);MD.torchP=model([()=>torchPM(),()=>torchPM(1)]);MD.dlog=model([()=>dlogM()]);MD.stick=[0,1,2].map(v=>model([()=>stickM(v)]));MD.stones=[0,1,2].map(v=>model([()=>stonesM(v)]));MD.furI=model([()=>furM()]);MD.cocoI=model([()=>cocoM()]);MD.nest=model([()=>nestM0()]);MD.egg=model([()=>eggM(0)]);MD.shell=model([()=>shellM()])},
+  MD.spike=model([d=>spikeM(d)]);MD.logw=model([()=>logwM()]);MD.stonew=model([()=>stonewM()]);MD.lean=model([()=>leanM(1)]);MD.tent=model([()=>tentM(1.35)]);MD.bundle=model([()=>bundleM()]);MD.basket=model([0,1/3,2/3,1].map(l=>()=>basketM(1,l)));MD.gate=model([0,.5,1].map(o=>()=>gateM(o)).concat([0,.5,1].map(o=>()=>gateM(o,1))));MD.bgate=model([-1,1].flatMap(s=>[0,.25,.5,.75,1].map(o=>()=>bgateM(o,s))));MD.meat=model([()=>meatM(1)]);MD.bones=model([()=>boneM()]);MD.arrowF=model([()=>arrowM()]);MD.torchP=model([()=>torchPM(),()=>torchPM(1)]);MD.dlog=model([()=>dlogM()]);MD.stick=[0,1,2].map(v=>model([()=>stickM(v)]));MD.stones=[0,1,2].map(v=>model([()=>stonesM(v)]));MD.furI=model([()=>furM()]);MD.cocoI=model([()=>cocoM()]);MD.nest=model([()=>nestM0()]);MD.egg=model([()=>eggM(0)]);MD.shell=model([()=>shellM()])},
  ()=>{const ks=Object.keys(ICONM),ic=bake(ks.map(k=>d=>ICONM[k](d)),[-PI/4]);const id=ic.img.getContext('2d').getImageData(0,0,ic.img.width,ic.fh).data;
   ks.forEach((k,i)=>{let x0=ic.fw,y0=ic.fh,x1=0,y1=0;for(let y=0;y<ic.fh;y++)for(let x=0;x<ic.fw;x++)if(id[(y*ic.img.width+i*ic.fw+x)*4+3]){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
    const w=x1-x0+1,h=y1-y0+1,cc=mkC(w,h);cc.getContext('2d').drawImage(ic.img,i*ic.fw+x0,y0,w,h,0,0,w,h);ICO[k]={u:cc.toDataURL(),w,h}});
@@ -4662,7 +4671,7 @@ function placeDecor(){const n=decor.length,K=new Int32Array(n),O=new Uint32Array
  O.sort((a,b)=>K[a]-K[b]||a-b);DS=new Array(n);DK=new Int32Array(n);for(let i=0;i<n;i++){DS[i]=decor[O[i]];DK[i]=K[O[i]]}NC.dirty=1}
 const solidR=p=>p.k==='tablet'?(tabOn(p)?.55:0):p.k==='lmblk'?p.r:p.k==='therm'?.5*p.sz:p.k==='tree'?(p.hp>0?(p.ts==='anc'?.55:.36):0):p.k==='palm'?(p.hp>0?.24:0):p.k==='rock'?(p.amt>0?.36:0):p.k==='fire'?.32:WALL[p.k]?.26:p.k==='lean'?.12:p.k==='basket'?.3:p.k==='cairn'?.42:p.k==='nbox'?.45:p.k==='rack'?.3:p.k==='furnace'?.45:p.k==='bench'?.4:p.k==='seat'?.3:p.k==='fwp'?.42:p.k==='dry'?.3:p.k==='rain'?.4:p.k==='sap'?.12:0;
 const SPIKE_DMG=3;
-const WALL={spike:1,gate:1,logw:1,stonew:1},WHP={spike:40,gate:60,logw:120,stonew:200},WREF={spike:{log:2},gate:{log:3,stone:1,cord:1},logw:{log:2},stonew:{stone:5,log:1}},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
+const WALL={spike:1,gate:1,bgate:1,logw:1,stonew:1},WHP={spike:40,gate:60,bgate:120,logw:120,stonew:200},WREF={spike:{log:2},gate:{log:3,stone:1,cord:1},bgate:{log:6,stone:2,cord:2},logw:{log:2},stonew:{stone:5,log:1}},WD={compy:2,raptor:5,terrorbird:7,imperobator:6,trike:10,pachyrhino:10,rex:25,pachy:12,stego:12,spino:22};
 /* the nearest point of a prop's solid shape: a wall is a line along its edge; a lean-to is the ground under its roof
    (a box from the front posts back to where the roof meets the ground); anything else is its centre */
 function cpt(p,x,y){if(p.k==='lean'){const a=(p.d||0)*PI/4,c=Math.cos(a),s=Math.sin(a),rx=x-p.x,ry=y-p.y,
@@ -4891,9 +4900,9 @@ function move(e,dx,dy){if(e===P&&P.tarW){dx*=.3;dy*=.3}const pin=e===P&&CDG&&!pS
   cs=e.dino&&CRT&&!e.sp.fly&&!e.sp.aq?(e.isl?(x,y)=>cs1(x,y)&&crtZone(x,y):crtZone(e.x,e.y)?cs1:(x,y)=>cs1(x,y)&&!crtZone(x,y)):cs1;
  /* (a wader may also stand right at the water's edge, its body over the water: the strip between dry ground and the shallows) */
  if(e!==P&&e.dino&&!land(e.x,e.y)){dx*=.5;dy*=.5}if(cs(e.x+dx,e.y))e.x+=dx;if(cs(e.x,e.y+dy))e.y+=dy;
- const er=e===P&&P.mnt?.42:e.r/* mounted, you're as wide as it is */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
+ const er=e===P&&P.mnt?.42:/* mounted, you're as wide as it is */e.tame?Math.min(e.r,.7):e.r/* (a big pet squeezes through its gate) */,ti=Math.floor(e.x),tj=Math.floor(e.y),rr=e.r>.5||e===P?2:1;
  for(let j=tj-rr;j<=tj+rr;j++)for(let i=ti-rr;i<=ti+rr;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){let sr=solidR(p);if(!sr||(p.k==='gate'&&!e.dino)||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
+  for(const p of L){let sr=solidR(p);if(!sr||GATE[p.k]&&(!e.dino||petThrough(e,p))||(e===P&&p===P.sit))continue;if(e===P&&p.k==='rock'&&P.jz>=3)continue;
    if(e===P&&(p.k==='tree'||p.k==='palm'))sr*=.55;
    const[qx,qy]=cpt(p,e.x,e.y),ax=e.x-qx,ay=e.y-qy,d=Math.hypot(ax,ay),m=sr+er;
    if(e===P&&href!=null&&d<m&&(p.k==='tree'||p.k==='palm'||p.k==='rock')&&Math.abs(cliffH(p.x,p.y)-href)>CTH*.5)continue;
@@ -4937,7 +4946,8 @@ const navD=(D,i,j)=>{const q=nLoc(i,j);return q<0?1e9:D[q]};
 // leaving deep river tiles, peaks and cliff edges blocked.
 const navTile=k=>(T[k]||(FORD&&FORD[k]>=128))&&!BLK[k]&&!(CTB&&CTB[k]);
 function navUpdate(pk){const{cs,cl}=NAV,pi=pk%N,pj=(pk/N)|0,i0=Math.max(0,pi-NR),i1=Math.min(N-1,pi+NR),j0=Math.max(0,pj-NR),j1=Math.min(N-1,pj+NR);NW=[i0,i1,j0,j1];for(const[A,k]of NAV.we||[])A[k]=0;NAV.we=[];
- for(const p of walls){if(Math.abs(p.ax-p.bx)<.01){const k=Math.round(Math.min(p.ay,p.by))*(N+1)+Math.round(p.ax);EX[k]=1;NAV.we.push([EX,k])}else{const k=Math.round(p.ay)*(N+1)+Math.round(Math.min(p.ax,p.bx));EY[k]=1;NAV.we.push([EY,k])}}
+ /* (1: a wall, 2: a small gate, 3: a big one; tilePath lets your pets through the ones they may use) */
+ for(const p of walls){const v=p.k==='gate'?2:p.k==='bgate'?3:1;if(Math.abs(p.ax-p.bx)<.01){const k=Math.round(Math.min(p.ay,p.by))*(N+1)+Math.round(p.ax);EX[k]=v;NAV.we.push([EX,k])}else{const k=Math.round(p.ay)*(N+1)+Math.round(Math.min(p.ax,p.bx));EY[k]=v;NAV.we.push([EY,k])}}
  const wk=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&navTile(j*N+i);cs.fill(0);cl.fill(0);
  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const k=j*N+i,q=(j-j0)*NWS+(i-i0);if(!navTile(k))continue;cs[q]=1;cl[q]=(!wk(i+1,j)||!wk(i-1,j)||!wk(i,j+1)||!wk(i,j-1))?4:1;
   const L=pg[k];if(L)for(const p of L){const sr=solidR(p);if(!sr||WALL[p.k])continue;cs[q]+=sr>.25?3:1.5;cl[q]+=p.k==='rock'?14:1}}
@@ -4960,7 +4970,7 @@ function clearLine(x0,y0,x1,y1,r,big,d){
  for(let s=1;s<=n;s++){const t=s/n,x=x0+dx*t,y=y0+dy*t;if(!canStand(x,y,r,creatureWalk))return false;
   if(lastH!==null){const h=rampHeight(cliffH(x,y));if(h>lastH)return false;lastH=h}
   const ti=Math.floor(x),tj=Math.floor(y);
-  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
+  for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||(big&&(p.k==='tree'&&p.ts!=='anc'||p.k==='palm'))||d&&d.tame&&GATE[p.k]&&petThrough(d,p))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*.8)return false}}}return true}
 function wadeLine(d,x1,y1){const dx=x1-d.x,dy=y1-d.y,n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.3));for(let s=1;s<=n;s++){const x=d.x+dx*s/n,y=d.y+dy*s/n;if(!walk(x,y)&&!dSwimOk(d,x,y))return false}return true}
 // Keep a pursuing animal lined up instead of flanking into a ramp wall.
 function aimAlongRamp(d,gx,gy){
@@ -5019,7 +5029,7 @@ const wTurn=s=>Math.max(.8,Math.min(2.4,s.tr*.45));
    the plains. Then smoothed into straight runs wherever the way is clear. Returns a list of points, or null */
 const AST={g:null,p:null,v:null,c:null,gen:0,n:0};
 /* room to stand at (x,y) for a creature that can't push through trees */
-function ptClear(x,y,r,rocksOnly){const ti=Math.floor(x),tj=Math.floor(y);for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr)continue;if(rocksOnly&&(p.k==='tree'||p.k==='palm'))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*(rocksOnly?.95:.8))return false}}return true}
+function ptClear(x,y,r,rocksOnly,d){const ti=Math.floor(x),tj=Math.floor(y);for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];if(L)for(const p of L){const sr=solidR(p);if(!sr||d&&d.tame&&GATE[p.k]&&petThrough(d,p))continue;if(rocksOnly&&(p.k==='tree'||p.k==='palm'))continue;const[qx,qy]=cpt(p,x,y);if(Math.hypot(qx-x,qy-y)<sr+r*(rocksOnly?.95:.8))return false}}return true}
 function tilePath(d,gx,gy){
  AST.n++;const gen=++AST.gen,s=d.sp,big=wBig(d),si=Math.floor(d.x),sj=Math.floor(d.y),ti=Math.floor(gx),tj=Math.floor(gy);
  if(si===ti&&sj===tj)return[[gx,gy]];
@@ -5027,6 +5037,7 @@ function tilePath(d,gx,gy){
  /* scratch only for the box searched (start, goal and the 12-tile margin), not the whole world: L = place in the box */
  const bi=Math.min(i0,si,ti),bj=Math.min(j0,sj,tj),BW=Math.max(i1,si,ti)-bi+1,BH=Math.max(j1,sj,tj)-bj+1,L=k=>((k/N|0)-bj)*BW+(k%N-bi);
  if(!AST.g||AST.g.length<BW*BH){const z=Math.max(BW*BH,4096)*2;AST.g=new Float32Array(z);AST.p=new Int32Array(z);AST.v=new Uint32Array(z);AST.c=new Uint32Array(z)}const{g,p,v,c}=AST;
+ const g2=!!d.tame&&petThrough(d,{k:'gate'}),g3=!!d.tame&&petThrough(d,{k:'bgate'}),shut=v=>v&&!(v===2&&g2||v===3&&g3);
  const ok=(i,j)=>creatureWalk(i+.5,j+.5)&&(d.r>.5?canStand(i+.5,j+.5,d.r,creatureWalk):big?canStand(i+.5,j+.5,d.r,creatureWalk)&&ptClear(i+.5,j+.5,d.r,1):ptClear(i+.5,j+.5,d.r));
  const cost=(i,j)=>{let q=1;if(big&&(!walk(i+1.5,j+.5)||!walk(i-.5,j+.5)||!walk(i+.5,j+1.5)||!walk(i+.5,j-.5)))q+=3;
   if(s.open&&tile(i,j)!==2)q+=6;const L=pg[j*N+i];if(L)for(const o of L){const sr=solidR(o);if(!sr||WALL[o.k])continue;q+=o.k==='rock'?(big?12:3):big?.3:1.5}
@@ -5040,7 +5051,7 @@ function tilePath(d,gx,gy){
   for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<i0||nj<j0||ni>i1||nj>j1)continue;const nk=nj*N+ni,nq=(nj-bj)*BW+(ni-bi);if(c[nq]===gen)continue;
    if(nk!==tk&&!ok(ni,nj))continue;if(di&&dj&&(!ok(i+di,j)||!ok(i,j+dj)))continue;
    const cx=Math.max(i,ni),cy=Math.max(j,nj);
-   if(di&&!dj){if(EX[j*(N+1)+cx])continue}else if(dj&&!di){if(EY[cy*(N+1)+i])continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
+   if(di&&!dj){if(shut(EX[j*(N+1)+cx]))continue}else if(dj&&!di){if(shut(EY[cy*(N+1)+i]))continue}else if(EX[(cy-1)*(N+1)+cx]||EX[cy*(N+1)+cx]||EY[cy*(N+1)+cx-1]||EY[cy*(N+1)+cx])continue;
    const rise=CTHt?rampHeight(CTHt[nk])-rampHeight(CTHt[k]):0;
    if(Math.abs(rise)>26||(LOWLAND[d.k]&&rise>0))continue;
    const ng=g[kq]+(di&&dj?1.414:1)*cost(ni,nj)+(PREFERS_FLAT[d.k]?Math.abs(rise)*.15:0);if(v[nq]!==gen||ng<g[nq]){v[nq]=gen;g[nq]=ng;p[nq]=k;push(nk,ng+h(ni,nj))}}}
@@ -5323,7 +5334,7 @@ function paraSet(d){const f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);el
  d.sp=Object.assign({},d.baby?d.sp:SP.para,{hp:Math.round(12+28*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
 function addPara(x,y,own,o={}){const d=addTame(x,y,{nm:'Parasaur',...o});Object.assign(d,{k:'para',own,sp:SP.para,baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
 /* safe at home: beside its nest box, told to stay (or its owner's away) */
-function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&near2(b,d)<PARA_HOME}
+function paraHome(d){const b=tameBox(d);return!!b&&(d.mode==='stay'||!ownerP(d))&&(near2(b,d)<PARA_HOME||inPen(d))}
 /* tell its owner, wherever they're playing from */
 function ownTell(d,s){const p=d.own?ownerP(d):P;if(!p)return;if(!p.remote)toast(s);else NET.conns.find(w=>w.rp===p)?.send({t:'tell',s})}
 /* growing, a step at a time (or all at once, for a night slept through) */
@@ -5414,14 +5425,14 @@ function paraMove(d,dt,pl,dist,dx,dy){const s=d.sp,me=ownerP(d);d.goal=d.tgt=nul
      further off you are, and stops as it reaches you on the side it came from. With a hunter near it keeps close at once */
   if(!h){if(dist<R0+.35)d.flw=0;else if(dist>(d.baby?FOLLOW_BABY:FOLLOW_AT))d.flw=1;
    if(!d.flw){d.fvl=0;d.st='wander';return[0,0,0,P.mv&&dist>2.6?Math.atan2(dy,dx):null]}
-   const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const q=dist||1;return[dx/q,dy/q,Math.max(.4,d.fvl),null]}
+   const v=Math.max(.9,Math.min(s.spd*1.12,.7+(dist-R0)*.9));d.fvl=(d.fvl||0)+(v-(d.fvl||0))*Math.min(1,dt*2.5);d.st=d.fvl>3?'chase':'wander';const w=routeTo(d,P.x,P.y);return[w[0],w[1],Math.max(.4,d.fvl),null]}
   d.flw=1;d.fvl=s.spd;a=Math.atan2(P.y-h.y,P.x-h.x);ax=P.x+Math.cos(a)*R0;ay=P.y+Math.sin(a)*R0;run=true;near=.6}
- else{const hq=near2(home,d);if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
+  else{const hq=near2(home,d),pen=box&&penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if(hq>30&&lost&&nearPD(d.x,d.y)>30&&nearPD(home.x,home.y)>30&&canStand(home.x+1,home.y,.3)){d.x=home.x+1;d.y=home.y}
   if((d.wt-=dt)<=0||d.tx==null){d.wt=8+R()*14;const a=R()*TAU,r=1.2+d.r+R()*2;d.tx=home.x+Math.cos(a)*r;d.ty=home.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,Math.max(.25,d.r)))d.tx=d.x,d.ty=d.y}
-  if(hq>PARA_HOME&&near2({x:d.tx,y:d.ty},home)>PARA_HOME){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>PARA_HOME+2;near=hq>PARA_HOME?1.2:.4}
+  if(!pen&&hq>PARA_HOME&&near2({x:d.tx,y:d.ty},home)>PARA_HOME){d.tx=home.x;d.ty=home.y}ax=d.tx;ay=d.ty;run=hq>PARA_HOME+2;near=hq>PARA_HOME?1.2:.4}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<near){d.st='wander';return[0,0,0,go&&dist<6&&P.mv?Math.atan2(dy,dx):null]}
- d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
+ d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.12:Math.min(s.wsp*(go?2.6:1),.5+q*1.3),null]}
 /* which egg a nest gives you: a parasaurolophus's own egg while you could raise it, otherwise one for the pot */
 const eggOf=(n,inv,pid)=>n.k==='compy'?'cmpegg':n.k==='para'&&!(inv.paraegg>0)&&paraRoom(pid)?'paraegg':'egg';
 /* the egg you'd put in a nest box: the one in your hand, or one you have room for */
@@ -5429,10 +5440,10 @@ function nboxEgg(){const h=P.slots[P.sel],has=k=>P.inv[k]>0;if((h==='paraegg'||h
  return has('paraegg')&&paraRoom(NPID)?'paraegg':has('cmpegg')?'cmpegg':has('paraegg')?'paraegg':null}
 /* its home: the nest box it hatched in (or was last sent to) */
 function tameBox(d){if(d.box&&NBOXES.includes(d.box))return d.box;d.box=null;for(const p of NBOXES)if(p.k==='nbox'&&Math.hypot(p.x-d.hx,p.y-d.hy)<.6){d.box=p;break}return d.box}
-/* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box. Ground hunters don't care */
+/* flyers leave a tame compy alone within PET_SAFE tiles of a living player or its own nest box, or in its pen. Ground hunters don't care */
 const PET_SAFE=5;
 function petSafe(d){if(!d.tame)return false;const near=p=>Math.hypot(p.x-d.x,p.y-d.y)<=PET_SAFE,box=tameBox(d);
- return!!box&&near(box)||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
+ return!!box&&(near(box)||inPen(d))||(PL.length<2?[P]:PL).some(p=>p.alive&&near(p))}
 /* ---------- a tame compy warns you of hunters ----------
    One that comes within WARN_R tiles (a raptor notices you at 8, 11 at night) makes it stop, face the hunter and chirp
    twice, with a ! over its head (warnMarks) for WARN_T seconds; any others near it look the same way. Following you, it
@@ -5512,10 +5523,10 @@ function tameMove(d,dt,pl,dist,dx,dy){const s=d.sp;tameWatch(d,dt);
   /* lost far behind (left on the other side of the island): it turns up beside you, out of sight */
   if(dist>30&&!(d.drF>=frameNo-2)){/* (drF: the last frame it was drawn in) */const a=P.ang+PI+(R()-.5);for(const r of[2.5,2,3]){const x=P.x+Math.cos(a)*r,y=P.y+Math.sin(a)*r;if(canStand(x,y,.25)&&spireGap(d,fpOf(d),x,y,d.ang)>=0){d.x=x;d.y=y;break}}}
   const i=tames().indexOf(d),sa=P.ang+PI+(i-1)*.9,R0=1.5+i*.25;ax=P.x+Math.cos(sa)*R0;ay=P.y+Math.sin(sa)*R0;run=dist>4.5}
- else{if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
+ else{const pen=penOf(box);if(pen){if(inPen(d))return penMove(d,dt,pen);penHome(d,pen,box)}if((d.wt-=dt)<=0||d.tx==null){d.wt=3+R()*5;const a=R()*TAU,r=.9+R()*1.6;d.tx=box.x+Math.cos(a)*r;d.ty=box.y+Math.sin(a)*r;if(!canStand(d.tx,d.ty,.25)){d.tx=box.x;d.ty=box.y}}ax=d.tx;ay=d.ty}
  const ex=ax-d.x,ey=ay-d.y,q=Math.hypot(ex,ey);
  if(q<(d.mode==='follow'?.55:.35)){d.st='wander';return[0,0,0,d.mode==='follow'&&pl&&dist<6?Math.atan2(dy,dx):null]}
- d.st=run?'chase':'wander';return[ex/q,ey/q,run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
+ d.st=run?'chase':'wander';const w=routeTo(d,ax,ay);return[w[0],w[1],run?s.spd*1.15:Math.min(s.wsp*1.8,.6+q*1.4),null]}
 /* the nest box: an egg in it keeps warm for HATCH_T, then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
 function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES)if(p.k==='nbox'&&p.inc){p.it-=dt;if(p.it>0)continue;
@@ -5578,7 +5589,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
 /* the smoothed coastline is only known after r3World: step the start inland until it's dry ground */
 function fixStart(){if(!STARTB)return;for(let r=0;r<4;r+=.2){const x=START[0]+Math.cos(STARTA)*r,y=START[1]+Math.sin(STARTA)*r;if(canStand(x,y,.3)){START=[x,y];return}}}
 /* a fresh player at the start (also the template for a co-op friend's player on the host: every field the game reads) */
-function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,paraegg:0,saddle:0,kfwp:0,klogw:0,kstonew:0,kgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
+function mkP(){const p={...MY_STYLE,feats:{got:{},n:{}},ftIce:0,...survivalDefaults(),x:START[0],y:START[1],wake:STARTB?WAKE_T:0,r:.22,hp:100,sta:100,fresh:0,chill:0,warm:100,ex:false,inv:{wood:0,log:0,stone:0,berry:0,coco:0,raw:0,meat:0,egg:0,cegg:0,hide:0,fiber:0,cord:0,leather:0,bone:0,arrow:0,torch:0,heal:0,kfire:0,kspike:0,kseat:0,kcairn:0,knbox:0,cmpegg:0,paraegg:0,saddle:0,kfwp:0,klogw:0,kstonew:0,kgate:0,kbgate:0,klean:0,kbasket:0,krack:0,ktrap:0,kdry:0,krain:0,jerky:0,dfish:0,ktent:0,kbench:0,fish:0,cfish:0},slots:['hand',null,null,null,null,null,null,null],bag:Array(16).fill(null),sel:0,club:0,knife:0,bclub:0,bknife:0,armor:0,coat:0,helm:0,worn:{head:null,body:null,back:null,feet:null,belt:null},seen:{},known:{},axe:0,pick:0,spear:0,raft:0,raftMade:0,riding:0,map:1,jrV:2,bio:2,bioT:0,tipT:0,tool:'fist',grab:0,shk:0,skn:0,shkP:null,ang:PI/4,fx:.7,fy:.7,wp:0,it:0,mv:false,atk:0,cd:0,iv:0,cook:0,kills:0,alive:true,dying:0,hurt:0};p.ang=STARTA;return p}
 function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved world':'new world');WSEED=sv?sv.seed:(world?.seed??newSeed());LMV=sv?(sv.lmv|0):(world?.layout??WORLD_LAYOUT);reseed(WSEED);
  EDGE_DEEP=false;genMap();volcGen();initGround();genCliffs();r3World();fixStart();genProps();vineClear();driftGen();
  /* A candidate route must use vines that actually survive the step-off check. */
@@ -5625,7 +5636,7 @@ function separate(){const L=dinos.filter(d=>!d.dead&&!d.dying&&!d.sp.fly);
    to clear it, keeping to the side it picked last time (for half a second), so it goes round instead of dithering.
    Big animals push through trees and over-step rocks, so they don't need it */
 function dodge(d,mx,my){if(d.r>.5)return null;const L=.7+d.r*1.6,r=d.r*.85,a0=Math.atan2(my,mx);
- const ok=(a,l=L)=>clearLine(d.x,d.y,d.x+Math.cos(a)*l,d.y+Math.sin(a)*l,r,false);
+ const ok=(a,l=L)=>clearLine(d.x,d.y,d.x+Math.cos(a)*l,d.y+Math.sin(a)*l,r,false,d.tame?d:undefined);/* (a pet sees through a gate it may use) */
  /* going round something: stay on that side until the way it wants to go is clear well ahead (half as far again) */
  if(d.dgT>0){d.dgT-=DT1;if(ok(a0,L*1.6)){d.dgT=0;d.dgA=null;return null}
   for(let k=1;k<=9;k++){const a=a0+d.dgS*k*.28;if(ok(a)){d.dgT=.6;return ease(d,a)}}d.dgS=-d.dgS;d.dgT=.3;return null}
@@ -5654,7 +5665,7 @@ function followPick(d){const F=FOLLOW[d.k];if(!F)return null;let c=d.fol;
 function herdMid(o){let x=0,y=0,n=0;for(const q of dinos)if(q.g===o.g&&live(q)&&!q.baby&&near2(q,o)<16){x+=q.x;y+=q.y;n++}return n?[x/n,y/n]:[o.x,o.y]}
 /* a way to (x,y): straight on if the line is clear, else along a planned route (refreshed now and then) */
 function routeTo(d,x,y,blocked=false){const big=d.r>.5;if(!blocked&&clearLine(d.x,d.y,x,y,big?d.r*.6:d.r*.8,big,d)){d.rt=null;const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
- if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);d.rtT=now;d.rtX=x;d.rtY=y}}
+ if(!d.rt||now-d.rtT>1.5||Math.hypot(d.rtX-x,d.rtY-y)>3){if(AST.n<3){d.rt=tilePath(d,x,y);if(d.tame)gatePts(d);d.rtT=now;d.rtX=x;d.rtY=y}}
  const R0=d.rt;if(!R0||!R0.length){const ax=x-d.x,ay=y-d.y,l=Math.hypot(ax,ay)||1;return[ax/l,ay/l]}
  while(R0.length>1&&Math.hypot(R0[0][0]-d.x,R0[0][1]-d.y)<.6)R0.shift();
  let w=R0[0];for(let i=R0.length-1;i>0;i--)if(clearLine(d.x,d.y,R0[i][0],R0[i][1],big?d.r*.6:d.r*.8,big,d)){w=R0[i];R0.splice(0,i);break}
@@ -5813,7 +5824,7 @@ function wallBetweenNear(d){let b=null,bd=1e9;nearWalls(d.x,d.y,p=>{if(segX(d.x,
 function spikeAvoid(d,ax,ay){if(d.siege||!walls.length)return[ax,ay];nearWalls(d.x,d.y,p=>{if(p.k!=='spike')return false;const c=cpt(p,d.x,d.y),ex=d.x-c[0],ey=d.y-c[1],q=Math.hypot(ex,ey),R=d.r+1.1;
  if(q<R&&q>1e-3){const w=(1-q/R)*2.5;ax+=ex/q*w;ay+=ey/q*w}return false});return[ax,ay]}
 function hitWall(d,p){p.hp-=WD[d.k];if(P)(P.did||(P.did={})).wallHit=1;p.sh=.3;burst(p.x,p.y,p.k==='stonew'?'#a8a8a0':'#a7743f',7,8);nSndAt('wooden_ram',p.x,p.y,20,.8);if(p.k==='spike')damageDino(d,SPIKE_DMG,p.x,p.y,0);
- if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(p.k==='gate'?'Gate broken':'Wall broken')}}
+ if(p.hp<=0&&!p.gone){p.gone=1;NAV.t=0;if(state==='play'&&Math.hypot(p.x-P.x,p.y-P.y)<9)toast(GATE[p.k]?'Gate broken':'Wall broken')}}
 function step(d){footSnd(d);if(d.k==='compy'||(d.baby&&d.age<.8))return;const f=d.k==='rex'||d.k==='bronto'?.55:d.k==='trike'||d.k==='spino'||d.k==='pachyrhino'?.5:.2,a=d.ang+(Math.floor(d.wp*2)%2?1:-1)*PI/2;
  puff(d.x+Math.cos(a)*d.r*f,d.y+Math.sin(a)*d.r*f,'dust');
  if((d.k==='rex'||d.k==='bronto')&&state==='play'){const q=Math.hypot(d.x-P.x,d.y-P.y);if(q<12){shake=Math.max(shake,(d.k==='rex'?.22:.14)*(1-q/12));if(!SNDB.ft_claw)sfx('stomp',1-q/12)}puff(d.x,d.y,'dust')}}
@@ -6806,8 +6817,8 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','saddle','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
- TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','saddle','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','kbgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+ TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',kbgate:'bgate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* what's in your hand when slot item id is selected: fire arrows are held with the bow that shoots them */
 const isTorch=id=>id==='torch'||id==='ttorch',
  toolFor=id=>id&&TOOLS[id]||isTorch(id)?id:id==='farrow'&&(P.bbow||P.bow)?(P.bbow?'bbow':'bow'):'fist';
@@ -6934,7 +6945,7 @@ function act(){const id=held()||'fist';
 let DISC_T=0;const SWING_STA=4;function swingSta(w){if(WSET.needs&&P.ex&&!staInf()&&P.sta<SWING_STA)hurtP(1,'exhaustion');if(P.sta>=SWING_STA){P.sta-=SWING_STA;if(P.sta<=0){P.sta=0;P.ex=true}}else{P.sta=0;P.ex=true;P.cd=w[2]*2}P.staP=1}
 /* what the interact button would do right here: loose items first, then the nearest thing to work, then water, then the raft */
 const torchPickup=p=>p.fuel>0?p.tar?'ttorch':'torch':'wood';
-const LBL={tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',logw:'Take down',stonew:'Take down'};
+const LBL={tree:'Chop',rock:'Mine rock',bush:'Pick berries',raft:'Pack up raft',spike:'Take down',gate:'Take down',bgate:'Take down',logw:'Take down',stonew:'Take down'};
 const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe')&&(p.k!=='rock'||fam(held())==='pick');
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
@@ -7220,7 +7231,7 @@ function gather(p,chop,tool=P.tool){if(p.k==='bush'&&!hasProp(p))return;if(p.k==
   burst(p.x,p.y,berries&&!cut?'#d8263a':'#8a9a3a',cut?10:4,cut?8:6);leaves(p.x,p.y,cut?6:2);
   if(cleared){puff(p.x,p.y,'dust');delProp(p)}else netDirty(p)}
  else if(WALL[p.k]&&tool==='mallet'){/* the stone mallet knocks your own walls back into shape */p.hp=Math.min(WHP[p.k],p.hp+20);burst(p.x,p.y,'#c4c8cc',6,6);ftext(p.x,p.y,'Repaired','#9dff8a')}
- else if(WALL[p.k]){const st=p.k==='stonew';p.hp-=st?(fam(tool)==='pick'?16:3):fam(tool)==='axe'?16:8;burst(p.x,p.y,st?'#a8a8a0':'#a7743f',7,8);if(p.hp<=0&&!p.gone){p.gone=1;p.refund=p.k==='gate'?3:2;NAV.t=0}}
+ else if(WALL[p.k]){const st=p.k==='stonew';p.hp-=st?(fam(tool)==='pick'?16:3):fam(tool)==='axe'?16:8;burst(p.x,p.y,st?'#a8a8a0':'#a7743f',7,8);if(p.hp<=0&&!p.gone){p.gone=1;p.refund=GATE[p.k]?3:2;NAV.t=0}}
  else if(p.k==='raft'){packRaft()}
  else return false;return true}
 /* a felled tree topples away from you (faster as it goes), thumps down with a small bounce, lies a moment, then fades,
@@ -7785,8 +7796,8 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
   if(P.alive&&state!=='title'&&!a.sp.aq){const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy),m=a.r+P.r;if(d<m&&d>1e-3)move(P,dx/d*(m-d),dy/d*(m-d))}}
  if(anyDead){dinos=dinos.filter(d=>!d.dead);anyDead=false}
- if(walls.some(p=>p.gone))for(const p of walls.filter(p=>p.gone)){delProp(p);burst(p.x,p.y,'#a7743f',10,8);puff(p.x,p.y,'dust');if(p.refund){refundWall(p.k)}}
- for(const p of walls)if(p.k==='gate'){const[qx,qy]=cpt(p,P.x,P.y),near=P.alive&&state!=='title'&&Math.hypot(qx-P.x,qy-P.y)<.9;p.open=Math.max(0,Math.min(1,(p.open||0)+(near?dt*5:-dt*3)))}
+ if(walls.some(p=>p.gone)){gatePairs();for(const p of walls.filter(p=>p.gone)){delProp(p);burst(p.x,p.y,'#a7743f',10,8);puff(p.x,p.y,'dust');if(p.refund){refundWall(p.k)}}}
+ gateTick(dt);
  if(P.dying)P.dying+=dt;
  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vz-=p.g*dt;if(p.lf!==undefined){p.vx+=Math.sin(now*5+p.lf)*dt*1.2;p.vz=Math.max(p.vz,-7)}p.z+=p.vz*dt;
   if(p.z<0){p.z=0;p.vz*=-.3;p.vx*=.5;p.vy*=.5}p.l-=dt}
@@ -7998,7 +8009,7 @@ function drawProp(p,X,Y){X+=p.sh>0?(Math.sin(p.sh*70)>0?1:-1):0;let s;
   spr(SPR.fireF,0,0,X,Y);break}
  case'raft':if(SPR.raft)spr(SPR.raft,dirV(p.ang||0),0,X,Y);break;
  case'spike':spr(SPR.spike,((p.d||0)+rot*2)%8,0,X,Y);break;
- case'gate':spr(SPR.gate,((p.d||0)+rot*2)%8,Math.round((p.open||0)*2),X,Y);break}}
+ case'bgate':case'gate':spr(SPR.gate,((p.d||0)+rot*2)%8,Math.round((p.open||0)*2),X,Y);break}}
 /* fade eases in and out, and holds briefly after the overlap ends, so walking past a trunk doesn't flicker */
 let rdt=0;function fadeA(p,on){if(on)p.fh=.45;else p.fh=(p.fh||0)-rdt;const tg=on||p.fh>0?.45:1;p.fa=(p.fa??1)+(tg-(p.fa??1))*Math.min(1,rdt*9);if(p.fa>.985)p.fa=1;return p.fa}
 function covers(p,s,d,f,X,Y){const q=P.dr;if(state==='title'||!P.alive||!q||q.fn!==frameNo||dep(P)>=dep(p)||!s.m||!q.s.m)return false;
@@ -8658,7 +8669,7 @@ function flowTex(){if(TX.fl&&TX.flR===RIV)return TX.fl;if(TX.fl)gl.deleteTexture
   if(f){const v=Math.hypot(f[0],f[1]);D[o]=128+Math.round(f[0]/v*127);D[o+1]=128+Math.round(f[1]/v*127);D[o+2]=Math.round(Math.min(1,v/RIV_SP)*255)}if(FORD)D[o+3]=FORD[k]}
  TX.fl=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,D,true);return TX.fl}
 /* a damaged wall section shows a health bar above it; it goes once the section is mended back to full */
-const WBH={spike:22,gate:22,logw:28,stonew:28};
+const WBH={spike:22,gate:22,bgate:26,logw:28,stonew:28};
 function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)||p.hp<=0)continue;const q=at(p);if(!q)continue;const X=Math.round(q[0])-8,Y=Math.round(q[1]);
  if(X<-20||Y<-20||X>pbW+20||Y>pbH+40)continue;const f=Math.max(0,Math.min(1,p.hp/mx)),w=Math.max(1,Math.round(14*f));
  px.fillStyle='rgba(20,14,10,.85)';px.fillRect(X,Y,16,4);px.fillStyle=f>.6?'#7fd65a':f>.3?'#e8c547':'#e0533c';px.fillRect(X+1,Y+1,w,2)}}
@@ -9002,6 +9013,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'spike':pushM(MD.spike,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
  case'logw':pushM(MD.logw,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
  case'stonew':pushM(MD.stonew,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
+ case'bgate':{if(!MD.bgate)break;const[f,a]=bgateFr(p);pushM(MD.bgate,f,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);break}
  case'gate':pushM(MD.gate,Math.round((p.open||0)*2)+(gateTall(p)?3:0),-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
  case'bundle':pushM(MD.bundle,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),4);break;
  case'basket':pushM(MD.basket,Math.round((p.lid||0)*3),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),5);break;
@@ -9045,7 +9057,7 @@ function drawTillTile(t){
 function ghostM(){R3.gh=null;if(!placing||state!=='play'||!P.alive)return;const r=ghostM0();R3.gh=r;return r}
 function ghostM0(){GHC=[];const r=ghostM1();if(r)r.L=GHC;GHC=null;return r}
 function ghostM1(){const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),fl=ok?16:24;
- if(WALL[placing.id])pushM(MD[placing.id==='gate'?'gate':MD[placing.id]?placing.id:'spike'],0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='lean')pushM(MD.lean,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='tent')pushM(MD.tent,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='basket')pushM(MD.basket,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='furnace'&&MD.furnace)pushM(MD.furnace,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='bench'&&MD.bench)pushM(MD.bench,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rack'&&MD.rack)pushM(MD.rack,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='trap'&&MD.trap)pushM(MD.trap,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='nbox'&&MD.nbox)pushM(MD.nbox,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='cairn'&&MD.cairn)pushM(MD.cairn,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='seat'&&MD.seat)pushM(MD.seat,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='fwp'&&MD.fwp)pushM(MD.fwp,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='dry'&&MD.dry)pushM(MD.dry,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rain'&&MD.rain)pushM(MD.rain,0,-1,0,W,s.dir*PI/4,fl);else{pushM(MD.fire,0,-1,0,W,0,fl);pushM(MD.fireF,0,-1,0,W,0,fl)}
+ if(placing.id==='bgate'){if(MD.bgate)for(const e of[s,s.s2]){const[f,a]=bgateFr({d:e.dir,hg:e.hg,open:0});pushM(MD.bgate,f,-1,0,wpt(e.x,e.y,gz(e.x,e.y)),a,fl)}}else if(WALL[placing.id])pushM(MD[placing.id==='gate'?'gate':MD[placing.id]?placing.id:'spike'],0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='lean')pushM(MD.lean,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='tent')pushM(MD.tent,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='basket')pushM(MD.basket,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='furnace'&&MD.furnace)pushM(MD.furnace,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='bench'&&MD.bench)pushM(MD.bench,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rack'&&MD.rack)pushM(MD.rack,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='trap'&&MD.trap)pushM(MD.trap,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='nbox'&&MD.nbox)pushM(MD.nbox,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='cairn'&&MD.cairn)pushM(MD.cairn,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='seat'&&MD.seat)pushM(MD.seat,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='fwp'&&MD.fwp)pushM(MD.fwp,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='dry'&&MD.dry)pushM(MD.dry,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rain'&&MD.rain)pushM(MD.rain,0,-1,0,W,s.dir*PI/4,fl);else{pushM(MD.fire,0,-1,0,W,0,fl);pushM(MD.fireF,0,-1,0,W,0,fl)}
  return{s,ok}}
 
 /* cloud shadows (see cloudAt in FS_COMP): cover by the weather, easing over about a minute as it changes; they drift
@@ -9703,7 +9715,7 @@ const UNL={
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg,cairn:(s,d)=>d.map2,
- spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,logw:(s,d)=>d.fourSpikes,
+ spike:(s,d)=>d.shelter&&built('spear'),gate:(s,d)=>d.connected,bgate:(s,d)=>d.bench&&built('gate'),logw:(s,d)=>d.fourSpikes,
  stonew:(s,d)=>d.mined&&d.logw,raft:(s,d)=>d.tent&&built('cord'),
  gcanoe:()=>!!TABP[9]?.rd,furnace:s=>s.miron,ingot:s=>s.miron,
  barrow:s=>s.bone&&built('bbow'),barmor:s=>s.bone&&built('larmor')&&built('shaped'),
@@ -9765,6 +9777,7 @@ const RECIPE_HINTS={
  "cairn": "Open the map on day two or later",
  "spike": "Build a shelter and craft a spear",
  "gate": "Place two connected wall sections",
+ "bgate": "Craft a gate",
  "logw": "Have four distinct spike walls standing",
  "stonew": "Mine stone and place a log wall",
  "raft": "Build a hide tent and craft cordage",
@@ -10090,9 +10103,8 @@ function placeSpot(){const a=P.ang,c=Math.cos(a),n=Math.sin(a);
  /* wall runs: aimed within about a tile of the open end of a wall it can join, the piece carries the run
     straight on; R / Y takes the corner there instead. Spike walls join spike walls, log and stone walls join each other,
     gates join anything. Away from any wall it takes the edge you face, and R / Y flips it */
- const sn=wallSnap(qx,qy,c,n);if(sn)return sn;
- let vx=Math.abs(c)>=Math.abs(n);if(placing.rot%2)vx=!vx;return vx?eX:eY}
-const WGRP=k=>k==='spike'?'s':k==='gate'?'g':'w',wJoin=(a,b)=>a==='g'||b==='g'||a===b;
+ const sn=wallSnap(qx,qy,c,n);let vx=Math.abs(c)>=Math.abs(n);if(placing.rot%2)vx=!vx;const s=sn||(vx?eX:eY);return placing.id==='bgate'?bgateSpot(s,eX,eY,c,n):s}
+const WGRP=k=>k==='spike'?'s':GATE[k]?'g':'w',wJoin=(a,b)=>a==='g'||b==='g'||a===b;
 function edgeOf(ax,ay,bx,by,c,n){if(ax===bx){const j=Math.min(ay,by);return{e:'X',i:ax,j,x:ax,y:j+.5,dir:c>=0?0:4,ax,ay:j,bx:ax,by:j+1}}
  const i=Math.min(ax,bx);return{e:'Y',i,j:ay,x:i+.5,y:ay,dir:n>=0?2:6,ax:i,ay,bx:i+1,by:ay}}
 const wallAt=e=>walls.some(w=>!w.gone&&Math.abs(w.x-e.x)<.05&&Math.abs(w.y-e.y)<.05);
@@ -10103,7 +10115,7 @@ function wallSnap(qx,qy,c,n){const g=WGRP(placing.id);let best=null,bd=1.2;
    const corner=cs.filter(e=>!wallAt(e)).sort((a,b)=>Math.hypot(a.x-qx,a.y-qy)-Math.hypot(b.x-qx,b.y-qy))[0],straight=wallAt(st)?null:st;
    const pick=placing.rot%2?(corner||straight):(straight||corner);if(pick){bd=d;best=pick}}}
  return best}
-function placeOk(s){const wl=WALL[placing.id];
+function placeOk(s){const wl=WALL[placing.id];if(s.s2&&!s.one){s.one=1;const a=placeOk(s),b=placeOk(s.s2);s.one=0;return a&&b}/* (a big gate: both halves) */
  /* a fish trap goes in the water right at the shore, one per spot */
  if(placing.id==='trap')return !land(s.x,s.y)&&coastDist(s.x,s.y)<=1&&!TRAPS.some(t=>Math.hypot(t.x-s.x,t.y-s.y)<1.4)&&!RAFTS.some(q=>Math.hypot(q.x-s.x,q.y-s.y)<2);
  if(wl){const ox=s.e==='X'?.25:0,oy=s.e==='Y'?.25:0;if(!walk(s.x-ox,s.y-oy)||!walk(s.x+ox,s.y+oy))return false}else if(!walk(s.x,s.y)||!canStand(s.x,s.y,.3))return false;
@@ -10122,8 +10134,9 @@ function refundWall(k){for(const [id,n] of Object.entries(WREF[k]))give(id,n)}
 function doPlace(){if(!placing)return;const id=placing.id,kid='k'+id;if(!(P.inv[kid]>0)){endPlace();return}
  const s=placeSpot();if(!placeOk(s)){toast('Blocked');P.cd=.3;return}
  logEv('placed '+id);P.inv[kid]--;jrSee('b:'+id);{const D=DID();if(id==='bench')D.bench=1;if(id==='fire')D.fire=1;if(id==='lean'||id==='tent'){D.shelter=1;feat('shelter')}if(id==='tent')D.tent=1;if(WALL[id]){featAdd('walls');D.wall=1;if(id==='spike')D.spikes=(D.spikes|0)+1;if(id==='logw')D.logw=1}}nSnd('place_build',.55);P.cd=.35;
- const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hides:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0});
- if(s.swap&&hasProp(s.swap)){const sk=s.swap.k;delProp(s.swap);refundWall(sk)}
+ const p=addProp(id==='fire'?{k:'fire',x:s.x,y:s.y,v:0,ph:R()*7,...unpackFire(),sh:0,rg:0}:id==='lean'||id==='tent'?{k:'lean',x:s.x,y:s.y,d:s.dir,v:0,sh:0,rg:0,...(id==='tent'?{tent:1}:{})}:id==='basket'?{k:'basket',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,bx:''}:id==='rack'?{k:'rack',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hides:0,lth:0,tt:0,...unpackStation('rack')}:id==='furnace'?{k:'furnace',...unpackStation('furnace'),x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='bench'?{k:'bench',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='trap'?{k:'trap',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,fish:0,tt:0}:id==='seat'?{k:'seat',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0}:id==='cairn'?{k:'cairn',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,nm:cairnName()}:id==='nbox'?{k:'nbox',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,eggs:0,inc:0,it:0}:id==='fwp'?{k:'fwp',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,logs:0}:id==='dry'?{k:'dry',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,hang:[],dm:0,df:0,...unpackStation('dry')}:id==='rain'?{k:'rain',x:s.x,y:s.y,ang:s.dir*PI/4,v:0,sh:0,rg:0,w:0}:{k:id,x:s.x,y:s.y,d:s.dir,ax:s.ax,ay:s.ay,bx:s.bx,by:s.by,v:0,hp:WHP[id],open:0,sh:0,rg:0,...(s.s2?{hg:s.hg}:{})});
+ if(s.s2){const e=s.s2;addProp({k:id,x:e.x,y:e.y,d:e.dir,ax:e.ax,ay:e.ay,bx:e.bx,by:e.by,v:0,hp:WHP[id],open:0,sh:0,rg:0,hg:e.hg});burst(e.x,e.y,'#d9b98a',10,6)}
+ for(const e of[s,s.s2])if(e&&e.swap&&hasProp(e.swap)){const sk=e.swap.k,m=sk==='bgate'&&gateMate(e.swap);delProp(e.swap);if(m)delProp(m);refundWall(sk)}
  if(id==='fire'&&p.fuel>0)DID().lit=1;
  if(WALL[id]){
   const active=walls.filter(w=>!w.gone&&w.hp>0);
@@ -12423,7 +12436,7 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
 /* (also the size a tree works out from where it stands, and the few seconds' progress toward the next berry,
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
-const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','bt','ct','ft2']),
+const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','od','mg','bt','ct','ft2']),
  SV_PP=new Set(['mnt','mst','mex','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
@@ -13898,7 +13911,7 @@ const JRE=[];
 /* things you build: learned the first time you place one (the raft when you make it) */
 [['fire','Light, warmth and cooking. Tap to cook or collect food. Hold Use to pack up the fire.'],['bench','A work table. Stand at it to make better things.'],
  ['spike','Sharp stakes. They hurt anything that pushes on them.'],['logw','A strong wall of logs.'],['stonew','The strongest wall. Mend it with the stone mallet.'],
- ['gate','A gate in your wall. It opens for you, not for animals.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
+ ['gate','A gate in your wall. It opens for you and your compys, not for wild animals.'],['bgate','Two wide doors. Big pets fit through, and you can ride in. Put a nest box in your fence and pets can roam in there.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Load ore and logs, then smelt one or all. Two ore make an ingot. Ancient logs fuel two ingots.'],['rack','Turn hides into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
  ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy or parasaur egg in it and it hatches into a pet. Compys warn you about hunters and dig up small finds.'],
@@ -14136,6 +14149,7 @@ const JPIC=(()=>{const T={};
  D('b_logw',({e,t,cut,l})=>{for(const x of[28,44,60,76,92,108]){t(x,92,x,30,9,9);e(x,28,5,3.4)}cut(()=>{l([[20,46],[118,46]],1.6);l([[20,76],[118,76]],1.6)})});
  D('b_stonew',({e})=>{for(const[r,y]of[[0,82],[1,64],[0,46]])for(let k=0;k<6;k++)e(26+k*17+(r?8:0),y,9,8)});
  D('b_gate',({t,l})=>{t(26,92,26,24,9,8);t(112,92,112,24,9,8);l([[32,36],[106,36]],5);l([[32,82],[106,82]],5);l([[32,82],[106,36]],4);for(const x of[48,64,80,96])l([[x,36],[x,82]],2.6)});
+ D('b_bgate',({t,l})=>{t(16,92,16,20,8,8);t(122,92,122,20,8,8);for(const s of[-1,1]){const x=a=>69+s*a;l([[x(3),38],[x(47),38]],4.6);l([[x(3),80],[x(47),80]],4.6);l([[x(47),80],[x(3),38]],3.6);for(const a of[5,16,27,38])l([[x(a),32],[x(a),86]],2.8)}});
  D('b_basket',({c,l,cut})=>{c([[32,46],[106,46],[98,90],[40,90]]);l([[38,46],[50,22],[88,22],[100,46]],3);cut(()=>{for(const y of[56,66,76])l([[38,y],[100,y]],1.4);for(const x of[50,62,74,86])l([[x,48],[x-2,88]],1.2)})});
  D('b_lean',({l,t,p})=>{p([[24,90],[92,30],[100,36],[40,92]]);t(92,32,96,92,5,5);t(70,48,72,92,4,4);l([[14,93],[124,93]],2)});
  D('b_tent',({p,l,cut})=>{p([[24,92],[69,20],[114,92]]);l([[60,10],[78,32]],3);l([[78,10],[60,32]],3);cut(()=>p([[60,92],[69,60],[78,92]]))});
@@ -14456,7 +14470,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=12;
+const NET_PROTOCOL=13;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -16716,11 +16730,68 @@ function crdFree(d,a,sp,dt){if(d.uW>0){d.uW-=dt;return null}if(d.uT>0){d.uT-=dt;
  if(d.uK>=2&&(G==='scav'||G==='shadow')){d.uK=1;d.uW=2.5+R()*3;return null}
  const b=Math.min(d.r,.35),step=Math.max(.25,Math.min(.5,sp*.2)),L=crdB(d).l;let best=null,bs=-1e9;
  for(let i=0;i<16;i++){const h=a+i*PI/8,c=Math.cos(h),s=Math.sin(h);let q=0;for(let j=1;j<=5;j++){const x=d.x+c*step*j,y=d.y+s*step*j;
-    if(!(canStand(x,y,b,creatureWalk)&&cliffClear(d,x,y)||dSwimOk(d,x,y)&&!land(x,y))||!ptClear(x,y,d.r,wBig(d)))break;q=j}
+    if(!(canStand(x,y,b,creatureWalk)&&cliffClear(d,x,y)||dSwimOk(d,x,y)&&!land(x,y))||!ptClear(x,y,d.r,wBig(d),d))break;q=j}
   if(!q)continue;/* a good long way out, not too far off where it wants to go (less fussy each time), and not into the others */
   let sc=Math.min(q,4)*.5+Math.cos(h-a)*(1.6-d.uK*.5)+R()*.3*d.uK-(i?0:2);/* (straight on is what isn't working) */for(const o of dinos)if(!crdNo(d,o)&&near2(o,d)<L*.6+o.r+1.2&&Math.cos(Math.atan2(o.y-d.y,o.x-d.x)-h)>.6)sc-=.8;
   if(sc>bs){bs=sc;best=h}}
  if(best==null)return a;d.uA=best;d.uT=.45+.3*d.uK;d.rt=d.pr=null;return best}
+/* ---------- gates and pens ----------
+   A gate is a wall section that opens for you and for your pets, and for nothing else. The small one is a tile wide and
+   lets your compys through; the dino gate ('bgate') is two tiles wide, for the biggest. It is two sections side by side
+   (each one tile, like any wall, with its own door and post: p.hg says which end the post is at), placed, opened and
+   lost together (gateMate). A pet goes through while it follows you, or on its way home; one that's home, in its pen,
+   stays in (petThrough).
+   A pen: ground shut in all round by walls, gates, cliffs or water, with a pet's nest box in it (penOf). Pets told to stay
+   have the run of it, and are as safe in all of it as by the box itself */
+const GATE={gate:1,bgate:1},SMALL_PET=.4,PEN_MAX=240;
+const gateMid=p=>p.hg?[p.ax,p.ay]:[p.bx,p.by],gateMate=p=>{const[x,y]=gateMid(p);return walls.find(w=>w!==p&&w.k==='bgate'&&!w.gone&&w.hg!==p.hg&&(w.ax===w.bx)===(p.ax===p.bx)&&gateMid(w)[0]===x&&gateMid(w)[1]===y)||null};
+/* may this creature go through this gate */
+const petThrough=(d,p)=>!!d.tame&&live(d)&&(p.k==='bgate'||d.r<=SMALL_PET)&&(d.mode==='follow'||!inPen(d));
+/* every frame: doors swing open as someone who may pass comes up, away from them, and shut behind them */
+function gateTick(dt){const who=(PL.length?PL:[P]).filter(q=>q.alive);if(!who.includes(P)&&P.alive)who.push(P);
+ const near=p=>{let b=null;for(const q of who){const[x,y]=cpt(p,q.x,q.y);if(Math.hypot(x-q.x,y-q.y)<(q.mnt?1.7:.9))b=q}
+  if(!b)for(const d of dinos){if(!d.tame||!d.mv||Math.abs(d.x-p.x)>3||Math.abs(d.y-p.y)>3)continue;const[x,y]=cpt(p,d.x,d.y);if(Math.hypot(x-d.x,y-d.y)<d.r+(d.r>SMALL_PET?1.1:.6)&&petThrough(d,p)){b=d;break}}return b};
+ for(const p of walls)if(GATE[p.k]&&!(p.k==='bgate'&&p.hg&&gateMate(p))){const m=p.k==='bgate'?gateMate(p):null,b=state==='title'?null:near(p)||m&&near(m);
+  if(b&&!(p.open>0)){const a=(p.d||0)*PI/4;p.od=(b.x-p.x)*Math.cos(a)+(b.y-p.y)*Math.sin(a)>0?-1:1}
+  p.open=Math.max(0,Math.min(1,(p.open||0)+(b?dt*(p.k==='bgate'?3.5:5):-dt*(p.k==='bgate'?2:3))));if(m){m.open=p.open;m.od=p.od}}}
+/* one half gone, the other falls with it (nothing back for it: the half taken down pays for both) */
+function gatePairs(){for(const p of walls)if(p.gone&&p.k==='bgate'&&!p.mg){p.mg=1;const m=gateMate(p);if(m){m.gone=m.mg=1;delete m.refund}}}
+/* which model of the big gate, and which way round: [frame, angle]. The door swings to +x of the angle; turned about, the
+   other half's model is the same door swinging the other way */
+function bgateFr(p){const f=Math.round((p.open||0)*4),post=((p.d|0)%8===0||(p.d|0)%8===6)===!p.hg?-1:1,o=p.od<0;return[f+((o?-post:post)>0?5:0),(p.d||0)*PI/4+(o?PI:0)]}
+/* where a big gate would go: the section you face, or carrying on a wall, and the next one along. Facing a wall that's
+   there already, it takes the place of two sections of it */
+function bgateSpot(first,eX,eY,c,n){const next=(e,x,y)=>edgeOf(x,y,2*x-(x===e.ax&&y===e.ay?e.bx:e.ax),2*y-(x===e.ax&&y===e.ay?e.by:e.ay),c,n),
+  has=(x,y)=>walls.some(w=>!w.gone&&(w.ax===x&&w.ay===y||w.bx===x&&w.by===y)),at=e=>walls.find(w=>!w.gone&&Math.abs(w.x-e.x)<.05&&Math.abs(w.y-e.y)<.05);
+ const face=Math.abs(c)>=Math.abs(n)?eX:eY,s=at(face)&&!GATE[at(face).k]?face:first,A=next(s,s.ax,s.ay),B=next(s,s.bx,s.by);let toB;
+ if(at(s))toB=!!at(B)&&!GATE[at(B).k]||!at(A)||!!GATE[at(A).k];else{const a=has(s.ax,s.ay),b=has(s.bx,s.by);toB=a!==b?a:Math.hypot(B.x-P.x-c*.9,B.y-P.y-n*.9)<=Math.hypot(A.x-P.x-c*.9,A.y-P.y-n*.9)}
+ s.s2=toB?B:A;s.s2.dir=s.dir;/* posts at the outer ends */s.hg=toB?0:1;s.s2.hg=toB?1:0;return s}
+
+/* ---------- pens ---------- */
+const PENS=new WeakMap();
+/* the tiles of the pen a nest box stands in, as a Map from tile to 1, or null where it isn't shut in */
+function penOf(box){if(!box)return null;const c=PENS.get(box);if(c&&now-c.t<3&&now>=c.t)return c.L;const X=new Set(),Y=new Set();
+ for(const w of walls){if(w.gone||Math.abs(w.x-box.x)>PEN_MAX/4||Math.abs(w.y-box.y)>PEN_MAX/4)continue;if(w.ax===w.bx)X.add(Math.min(w.ay,w.by)*(N+1)+w.ax);else Y.add(w.ay*(N+1)+Math.min(w.ax,w.bx))}
+ let L=new Map();const i0=Math.floor(box.x),j0=Math.floor(box.y),Q=[[i0,j0]];L.set(j0*N+i0,1);
+ if(!X.size&&!Y.size)L=null;
+ while(L&&Q.length){const[i,j]=Q.pop(),h=cliffH(i+.5,j+.5);
+  for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v,k=b*N+a;if(L.has(k)||(u?X.has(j*(N+1)+Math.max(i,a)):Y.has(Math.max(j,b)*(N+1)+i))||!walk(a+.5,b+.5)||Math.abs(cliffH(a+.5,b+.5)-h)>8)continue;
+   L.set(k,1);Q.push([a,b]);if(L.size>PEN_MAX){L=null;break}}}
+ PENS.set(box,{t:now,L});return L}
+function inPen(d){const b=tameBox(d),L=b&&penOf(b);return!!L&&L.has(Math.floor(d.y)*N+Math.floor(d.x))}
+/* somewhere in its pen with room for it: clear of the walls and the others */
+function penSpot(d,L){const K=[...L.keys()];for(let t=0;t<14;t++){const k=K[Math.floor(R()*K.length)],x=k%N+.2+R()*.6,y=(k/N|0)+.2+R()*.6;if(canStand(x,y,Math.max(.25,d.r))&&ptClear(x,y,d.r*1.3,false)&&crdRoom(d,x,y))return[x,y]}return null}
+/* a pet at home in its pen: a wander across it, a good rest, and another. Returns its move */
+function penMove(d,dt,L){const s=d.sp,big=d.r>SMALL_PET;if(!d.pnG&&(d.wt=(d.wt??0)-dt)<=0){const p=penSpot(d,L);d.wt=2;if(p){d.tx=p[0];d.ty=p[1];d.pnG=1;d.pnT=0}}
+ d.st='wander';if(!d.pnG)return[0,0,0,null];const q=Math.hypot(d.tx-d.x,d.ty-d.y);d.pnT+=dt;
+ if(q<.35||d.pnT>14||!L.has(Math.floor(d.ty)*N+Math.floor(d.tx))){d.pnG=0;d.wt=(big?8:4)+R()*(big?18:9);return[0,0,0,null]}
+ const r=routeTo(d,d.tx,d.ty);return[r[0],r[1],Math.min(s.wsp*(big?1:1.2),.4+q),null]}
+/* on its way home to a pen: to somewhere inside it, not just near the box (the other side of the fence may be nearer) */
+function penHome(d,L,box){if(d.tx!=null&&L.has(Math.floor(d.ty)*N+Math.floor(d.tx)))d.wt=Math.max(d.wt||0,1);else{const p=penSpot(d,L)||[box.x,box.y];d.tx=p[0];d.ty=p[1];d.wt=9}}
+/* through a dino gate by the middle: a route over the tiles runs along one side of it, too near the post for a big pet */
+function gatePts(d){const R0=d.rt;if(!R0||d.r<=SMALL_PET)return;const out=[];let ax=d.x,ay=d.y;
+ for(const p of R0){for(const w of walls)if(w.k==='bgate'&&!w.gone&&segX(ax,ay,p[0],p[1],w.ax,w.ay,w.bx,w.by)){const[mx,my]=gateMid(w),X=w.ax===w.bx,s=X?Math.sign(p[0]-ax)||1:Math.sign(p[1]-ay)||1;out.push([mx-(X?s*1.3:0),my-(X?0:s*1.3)],[mx+(X?s*1.3:0),my+(X?0:s*1.3)]);break}
+  out.push(p);ax=p[0];ay=p[1]}d.rt=out}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();

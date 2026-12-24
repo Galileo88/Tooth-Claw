@@ -7,7 +7,7 @@ function flowTex(){if(TX.fl&&TX.flR===RIV)return TX.fl;if(TX.fl)gl.deleteTexture
   if(f){const v=Math.hypot(f[0],f[1]);D[o]=128+Math.round(f[0]/v*127);D[o+1]=128+Math.round(f[1]/v*127);D[o+2]=Math.round(Math.min(1,v/RIV_SP)*255)}if(FORD)D[o+3]=FORD[k]}
  TX.fl=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,D,true);return TX.fl}
 /* a damaged wall section shows a health bar above it; it goes once the section is mended back to full */
-const WBH={spike:22,gate:22,logw:28,stonew:28};
+const WBH={spike:22,gate:22,bgate:26,logw:28,stonew:28};
 function wallBars(at){for(const p of walls){const mx=WHP[p.k];if(!mx||!(p.hp<mx)||p.hp<=0)continue;const q=at(p);if(!q)continue;const X=Math.round(q[0])-8,Y=Math.round(q[1]);
  if(X<-20||Y<-20||X>pbW+20||Y>pbH+40)continue;const f=Math.max(0,Math.min(1,p.hp/mx)),w=Math.max(1,Math.round(14*f));
  px.fillStyle='rgba(20,14,10,.85)';px.fillRect(X,Y,16,4);px.fillStyle=f>.6?'#7fd65a':f>.3?'#e8c547':'#e0533c';px.fillRect(X+1,Y+1,w,2)}}
@@ -351,6 +351,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'spike':pushM(MD.spike,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
  case'logw':pushM(MD.logw,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
  case'stonew':pushM(MD.stonew,0,-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
+ case'bgate':{if(!MD.bgate)break;const[f,a]=bgateFr(p);pushM(MD.bgate,f,-1,0,W,a);shadow(p.x,p.y,gz(p.x,p.y),9);break}
  case'gate':pushM(MD.gate,Math.round((p.open||0)*2)+(gateTall(p)?3:0),-1,0,W,(p.d||0)*PI/4);shadow(p.x,p.y,gz(p.x,p.y),9);break;
  case'bundle':pushM(MD.bundle,0,-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),4);break;
  case'basket':pushM(MD.basket,Math.round((p.lid||0)*3),-1,0,W,p.ang||0);shadow(p.x,p.y,gz(p.x,p.y),5);break;
@@ -394,7 +395,7 @@ function drawTillTile(t){
 function ghostM(){R3.gh=null;if(!placing||state!=='play'||!P.alive)return;const r=ghostM0();R3.gh=r;return r}
 function ghostM0(){GHC=[];const r=ghostM1();if(r)r.L=GHC;GHC=null;return r}
 function ghostM1(){const s=placeSpot(),ok=placeOk(s),W=wpt(s.x,s.y,gz(s.x,s.y)),fl=ok?16:24;
- if(WALL[placing.id])pushM(MD[placing.id==='gate'?'gate':MD[placing.id]?placing.id:'spike'],0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='lean')pushM(MD.lean,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='tent')pushM(MD.tent,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='basket')pushM(MD.basket,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='furnace'&&MD.furnace)pushM(MD.furnace,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='bench'&&MD.bench)pushM(MD.bench,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rack'&&MD.rack)pushM(MD.rack,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='trap'&&MD.trap)pushM(MD.trap,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='nbox'&&MD.nbox)pushM(MD.nbox,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='cairn'&&MD.cairn)pushM(MD.cairn,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='seat'&&MD.seat)pushM(MD.seat,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='fwp'&&MD.fwp)pushM(MD.fwp,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='dry'&&MD.dry)pushM(MD.dry,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rain'&&MD.rain)pushM(MD.rain,0,-1,0,W,s.dir*PI/4,fl);else{pushM(MD.fire,0,-1,0,W,0,fl);pushM(MD.fireF,0,-1,0,W,0,fl)}
+ if(placing.id==='bgate'){if(MD.bgate)for(const e of[s,s.s2]){const[f,a]=bgateFr({d:e.dir,hg:e.hg,open:0});pushM(MD.bgate,f,-1,0,wpt(e.x,e.y,gz(e.x,e.y)),a,fl)}}else if(WALL[placing.id])pushM(MD[placing.id==='gate'?'gate':MD[placing.id]?placing.id:'spike'],0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='lean')pushM(MD.lean,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='tent')pushM(MD.tent,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='basket')pushM(MD.basket,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='furnace'&&MD.furnace)pushM(MD.furnace,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='bench'&&MD.bench)pushM(MD.bench,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rack'&&MD.rack)pushM(MD.rack,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='trap'&&MD.trap)pushM(MD.trap,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='nbox'&&MD.nbox)pushM(MD.nbox,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='cairn'&&MD.cairn)pushM(MD.cairn,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='seat'&&MD.seat)pushM(MD.seat,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='fwp'&&MD.fwp)pushM(MD.fwp,0,-1,0,W,s.dir*PI/4+PI/2,fl);else if(placing.id==='dry'&&MD.dry)pushM(MD.dry,0,-1,0,W,s.dir*PI/4,fl);else if(placing.id==='rain'&&MD.rain)pushM(MD.rain,0,-1,0,W,s.dir*PI/4,fl);else{pushM(MD.fire,0,-1,0,W,0,fl);pushM(MD.fireF,0,-1,0,W,0,fl)}
  return{s,ok}}
 
 /* cloud shadows (see cloudAt in FS_COMP): cover by the weather, easing over about a minute as it changes; they drift

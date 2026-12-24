@@ -1,0 +1,57 @@
+/* ---------- gates and pens ----------
+   A gate is a wall section that opens for you and for your pets, and for nothing else. The small one is a tile wide and
+   lets your compys through; the dino gate ('bgate') is two tiles wide, for the biggest. It is two sections side by side
+   (each one tile, like any wall, with its own door and post: p.hg says which end the post is at), placed, opened and
+   lost together (gateMate). A pet goes through while it follows you, or on its way home; one that's home, in its pen,
+   stays in (petThrough).
+   A pen: ground shut in all round by walls, gates, cliffs or water, with a pet's nest box in it (penOf). Pets told to stay
+   have the run of it, and are as safe in all of it as by the box itself */
+const GATE={gate:1,bgate:1},SMALL_PET=.4,PEN_MAX=240;
+const gateMid=p=>p.hg?[p.ax,p.ay]:[p.bx,p.by],gateMate=p=>{const[x,y]=gateMid(p);return walls.find(w=>w!==p&&w.k==='bgate'&&!w.gone&&w.hg!==p.hg&&(w.ax===w.bx)===(p.ax===p.bx)&&gateMid(w)[0]===x&&gateMid(w)[1]===y)||null};
+/* may this creature go through this gate */
+const petThrough=(d,p)=>!!d.tame&&live(d)&&(p.k==='bgate'||d.r<=SMALL_PET)&&(d.mode==='follow'||!inPen(d));
+/* every frame: doors swing open as someone who may pass comes up, away from them, and shut behind them */
+function gateTick(dt){const who=(PL.length?PL:[P]).filter(q=>q.alive);if(!who.includes(P)&&P.alive)who.push(P);
+ const near=p=>{let b=null;for(const q of who){const[x,y]=cpt(p,q.x,q.y);if(Math.hypot(x-q.x,y-q.y)<(q.mnt?1.7:.9))b=q}
+  if(!b)for(const d of dinos){if(!d.tame||!d.mv||Math.abs(d.x-p.x)>3||Math.abs(d.y-p.y)>3)continue;const[x,y]=cpt(p,d.x,d.y);if(Math.hypot(x-d.x,y-d.y)<d.r+(d.r>SMALL_PET?1.1:.6)&&petThrough(d,p)){b=d;break}}return b};
+ for(const p of walls)if(GATE[p.k]&&!(p.k==='bgate'&&p.hg&&gateMate(p))){const m=p.k==='bgate'?gateMate(p):null,b=state==='title'?null:near(p)||m&&near(m);
+  if(b&&!(p.open>0)){const a=(p.d||0)*PI/4;p.od=(b.x-p.x)*Math.cos(a)+(b.y-p.y)*Math.sin(a)>0?-1:1}
+  p.open=Math.max(0,Math.min(1,(p.open||0)+(b?dt*(p.k==='bgate'?3.5:5):-dt*(p.k==='bgate'?2:3))));if(m){m.open=p.open;m.od=p.od}}}
+/* one half gone, the other falls with it (nothing back for it: the half taken down pays for both) */
+function gatePairs(){for(const p of walls)if(p.gone&&p.k==='bgate'&&!p.mg){p.mg=1;const m=gateMate(p);if(m){m.gone=m.mg=1;delete m.refund}}}
+/* which model of the big gate, and which way round: [frame, angle]. The door swings to +x of the angle; turned about, the
+   other half's model is the same door swinging the other way */
+function bgateFr(p){const f=Math.round((p.open||0)*4),post=((p.d|0)%8===0||(p.d|0)%8===6)===!p.hg?-1:1,o=p.od<0;return[f+((o?-post:post)>0?5:0),(p.d||0)*PI/4+(o?PI:0)]}
+/* where a big gate would go: the section you face, or carrying on a wall, and the next one along. Facing a wall that's
+   there already, it takes the place of two sections of it */
+function bgateSpot(first,eX,eY,c,n){const next=(e,x,y)=>edgeOf(x,y,2*x-(x===e.ax&&y===e.ay?e.bx:e.ax),2*y-(x===e.ax&&y===e.ay?e.by:e.ay),c,n),
+  has=(x,y)=>walls.some(w=>!w.gone&&(w.ax===x&&w.ay===y||w.bx===x&&w.by===y)),at=e=>walls.find(w=>!w.gone&&Math.abs(w.x-e.x)<.05&&Math.abs(w.y-e.y)<.05);
+ const face=Math.abs(c)>=Math.abs(n)?eX:eY,s=at(face)&&!GATE[at(face).k]?face:first,A=next(s,s.ax,s.ay),B=next(s,s.bx,s.by);let toB;
+ if(at(s))toB=!!at(B)&&!GATE[at(B).k]||!at(A)||!!GATE[at(A).k];else{const a=has(s.ax,s.ay),b=has(s.bx,s.by);toB=a!==b?a:Math.hypot(B.x-P.x-c*.9,B.y-P.y-n*.9)<=Math.hypot(A.x-P.x-c*.9,A.y-P.y-n*.9)}
+ s.s2=toB?B:A;s.s2.dir=s.dir;/* posts at the outer ends */s.hg=toB?0:1;s.s2.hg=toB?1:0;return s}
+
+/* ---------- pens ---------- */
+const PENS=new WeakMap();
+/* the tiles of the pen a nest box stands in, as a Map from tile to 1, or null where it isn't shut in */
+function penOf(box){if(!box)return null;const c=PENS.get(box);if(c&&now-c.t<3&&now>=c.t)return c.L;const X=new Set(),Y=new Set();
+ for(const w of walls){if(w.gone||Math.abs(w.x-box.x)>PEN_MAX/4||Math.abs(w.y-box.y)>PEN_MAX/4)continue;if(w.ax===w.bx)X.add(Math.min(w.ay,w.by)*(N+1)+w.ax);else Y.add(w.ay*(N+1)+Math.min(w.ax,w.bx))}
+ let L=new Map();const i0=Math.floor(box.x),j0=Math.floor(box.y),Q=[[i0,j0]];L.set(j0*N+i0,1);
+ if(!X.size&&!Y.size)L=null;
+ while(L&&Q.length){const[i,j]=Q.pop(),h=cliffH(i+.5,j+.5);
+  for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v,k=b*N+a;if(L.has(k)||(u?X.has(j*(N+1)+Math.max(i,a)):Y.has(Math.max(j,b)*(N+1)+i))||!walk(a+.5,b+.5)||Math.abs(cliffH(a+.5,b+.5)-h)>8)continue;
+   L.set(k,1);Q.push([a,b]);if(L.size>PEN_MAX){L=null;break}}}
+ PENS.set(box,{t:now,L});return L}
+function inPen(d){const b=tameBox(d),L=b&&penOf(b);return!!L&&L.has(Math.floor(d.y)*N+Math.floor(d.x))}
+/* somewhere in its pen with room for it: clear of the walls and the others */
+function penSpot(d,L){const K=[...L.keys()];for(let t=0;t<14;t++){const k=K[Math.floor(R()*K.length)],x=k%N+.2+R()*.6,y=(k/N|0)+.2+R()*.6;if(canStand(x,y,Math.max(.25,d.r))&&ptClear(x,y,d.r*1.3,false)&&crdRoom(d,x,y))return[x,y]}return null}
+/* a pet at home in its pen: a wander across it, a good rest, and another. Returns its move */
+function penMove(d,dt,L){const s=d.sp,big=d.r>SMALL_PET;if(!d.pnG&&(d.wt=(d.wt??0)-dt)<=0){const p=penSpot(d,L);d.wt=2;if(p){d.tx=p[0];d.ty=p[1];d.pnG=1;d.pnT=0}}
+ d.st='wander';if(!d.pnG)return[0,0,0,null];const q=Math.hypot(d.tx-d.x,d.ty-d.y);d.pnT+=dt;
+ if(q<.35||d.pnT>14||!L.has(Math.floor(d.ty)*N+Math.floor(d.tx))){d.pnG=0;d.wt=(big?8:4)+R()*(big?18:9);return[0,0,0,null]}
+ const r=routeTo(d,d.tx,d.ty);return[r[0],r[1],Math.min(s.wsp*(big?1:1.2),.4+q),null]}
+/* on its way home to a pen: to somewhere inside it, not just near the box (the other side of the fence may be nearer) */
+function penHome(d,L,box){if(d.tx!=null&&L.has(Math.floor(d.ty)*N+Math.floor(d.tx)))d.wt=Math.max(d.wt||0,1);else{const p=penSpot(d,L)||[box.x,box.y];d.tx=p[0];d.ty=p[1];d.wt=9}}
+/* through a dino gate by the middle: a route over the tiles runs along one side of it, too near the post for a big pet */
+function gatePts(d){const R0=d.rt;if(!R0||d.r<=SMALL_PET)return;const out=[];let ax=d.x,ay=d.y;
+ for(const p of R0){for(const w of walls)if(w.k==='bgate'&&!w.gone&&segX(ax,ay,p[0],p[1],w.ax,w.ay,w.bx,w.by)){const[mx,my]=gateMid(w),X=w.ax===w.bx,s=X?Math.sign(p[0]-ax)||1:Math.sign(p[1]-ay)||1;out.push([mx-(X?s*1.3:0),my-(X?0:s*1.3)],[mx+(X?s*1.3:0),my+(X?0:s*1.3)]);break}
+  out.push(p);ax=p[0];ay=p[1]}d.rt=out}

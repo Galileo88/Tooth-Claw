@@ -95,7 +95,7 @@ const JRE=[];
 /* things you build: learned the first time you place one (the raft when you make it) */
 [['fire','Light, warmth and cooking. Tap to cook or collect food. Hold Use to pack up the fire.'],['bench','A work table. Stand at it to make better things.'],
  ['spike','Sharp stakes. They hurt anything that pushes on them.'],['logw','A strong wall of logs.'],['stonew','The strongest wall. Mend it with the stone mallet.'],
- ['gate','A gate in your wall. It opens for you, not for animals.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
+ ['gate','A gate in your wall. It opens for you and your compys, not for wild animals.'],['bgate','Two wide doors. Big pets fit through, and you can ride in. Put a nest box in your fence and pets can roam in there.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Load ore and logs, then smelt one or all. Two ore make an ingot. Ancient logs fuel two ingots.'],['rack','Turn hides into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
  ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy or parasaur egg in it and it hatches into a pet. Compys warn you about hunters and dig up small finds.'],
@@ -333,6 +333,7 @@ const JPIC=(()=>{const T={};
  D('b_logw',({e,t,cut,l})=>{for(const x of[28,44,60,76,92,108]){t(x,92,x,30,9,9);e(x,28,5,3.4)}cut(()=>{l([[20,46],[118,46]],1.6);l([[20,76],[118,76]],1.6)})});
  D('b_stonew',({e})=>{for(const[r,y]of[[0,82],[1,64],[0,46]])for(let k=0;k<6;k++)e(26+k*17+(r?8:0),y,9,8)});
  D('b_gate',({t,l})=>{t(26,92,26,24,9,8);t(112,92,112,24,9,8);l([[32,36],[106,36]],5);l([[32,82],[106,82]],5);l([[32,82],[106,36]],4);for(const x of[48,64,80,96])l([[x,36],[x,82]],2.6)});
+ D('b_bgate',({t,l})=>{t(16,92,16,20,8,8);t(122,92,122,20,8,8);for(const s of[-1,1]){const x=a=>69+s*a;l([[x(3),38],[x(47),38]],4.6);l([[x(3),80],[x(47),80]],4.6);l([[x(47),80],[x(3),38]],3.6);for(const a of[5,16,27,38])l([[x(a),32],[x(a),86]],2.8)}});
  D('b_basket',({c,l,cut})=>{c([[32,46],[106,46],[98,90],[40,90]]);l([[38,46],[50,22],[88,22],[100,46]],3);cut(()=>{for(const y of[56,66,76])l([[38,y],[100,y]],1.4);for(const x of[50,62,74,86])l([[x,48],[x-2,88]],1.2)})});
  D('b_lean',({l,t,p})=>{p([[24,90],[92,30],[100,36],[40,92]]);t(92,32,96,92,5,5);t(70,48,72,92,4,4);l([[14,93],[124,93]],2)});
  D('b_tent',({p,l,cut})=>{p([[24,92],[69,20],[114,92]]);l([[60,10],[78,32]],3);l([[78,10],[60,32]],3);cut(()=>p([[60,92],[69,60],[78,92]]))});

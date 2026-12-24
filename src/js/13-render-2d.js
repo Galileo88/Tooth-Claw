@@ -21,7 +21,7 @@ function drawProp(p,X,Y){X+=p.sh>0?(Math.sin(p.sh*70)>0?1:-1):0;let s;
   spr(SPR.fireF,0,0,X,Y);break}
  case'raft':if(SPR.raft)spr(SPR.raft,dirV(p.ang||0),0,X,Y);break;
  case'spike':spr(SPR.spike,((p.d||0)+rot*2)%8,0,X,Y);break;
- case'gate':spr(SPR.gate,((p.d||0)+rot*2)%8,Math.round((p.open||0)*2),X,Y);break}}
+ case'bgate':case'gate':spr(SPR.gate,((p.d||0)+rot*2)%8,Math.round((p.open||0)*2),X,Y);break}}
 /* fade eases in and out, and holds briefly after the overlap ends, so walking past a trunk doesn't flicker */
 let rdt=0;function fadeA(p,on){if(on)p.fh=.45;else p.fh=(p.fh||0)-rdt;const tg=on||p.fh>0?.45:1;p.fa=(p.fa??1)+(tg-(p.fa??1))*Math.min(1,rdt*9);if(p.fa>.985)p.fa=1;return p.fa}
 function covers(p,s,d,f,X,Y){const q=P.dr;if(state==='title'||!P.alive||!q||q.fn!==frameNo||dep(P)>=dep(p)||!s.m||!q.s.m)return false;
