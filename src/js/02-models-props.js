@@ -136,7 +136,7 @@ function mammothM(an,f,nf,dec){const k=1.25,q=f/nf,st=4.8*k,lf=2*k;
  E(Hc,[4.4*k,5.2*k,4*k],HR,sk,3,furPat);ball(hp([-.6,3.6,0]),2.8*k,sk,3,furPat);
  for(const s of[-1,1])E(hp([-1.3,.8,3.9*s]),[2.6*k,3*k,.75*k],HR,'furD',3);
  smooth([hp([3.6,-1.4,0]),hp([5.2,-4.6,0]),hp([5.6+tr*2,-8.6+tr*2,0]),hp([4.8+tr*4,-12+tr*4,0]),hp([3.6+tr*6,-13.6+tr*7,0])],[1.8*k,1.5*k,1.2*k,.9*k,.6*k],12,'furD',4);
- for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),hp([6.4,-6,2.6*s]),hp([9.4,-6.4,3.2*s]),hp([11.4,-4,3*s]),hp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',9+s);
+ for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),hp([6.4,-6,2.6*s]),hp([9.4,-6.4,3.2*s]),hp([11.4,-4,3*s]),hp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',s<0?9:10);
  for(const s of[-1,1])dec.push({eye:1,p:hp([3,1.2,3.5*s]),c:'#0e0804',b:1.6});
  chain([[-13*k,y0+1*k,0],[-15.5*k,y0-3*k,tA*Math.sin(ts)],[-16*k,y0-5.5*k,tA*1.4*Math.sin(ts-.8)]],[1*k,.6*k,.4*k],sk,2,furPat);
  if(roll)xform(base,dec,Rx(roll),y0,y0+(8*k-y0)*Math.min(1,roll/1.5))}
@@ -178,7 +178,7 @@ function aurochsM(an,f,nf,dec,bull,J=0){const k=bull?1.08:.95,q=f/nf,st=4.6*k,lf
  const hs=J?.18+.5*(1-J):1;
  if(hs>.1)for(const s of[-1,1]){const P0=bull?[[-1.7,1.5,1.2],[-2,2,3.4],[-1.5,3,5.3],[.4,4.4,6],[2.4,5.3,5.2],[3.7,5.6,3.9]]:[[-1.6,1.5,1.05],[-1.7,2.3,2.5],[-1.2,3.5,3.4],[-.1,4.7,3.4],[.8,5.4,2.7]];
   const pts=P0.map(([x,y,z])=>hp([x*(hs<1?.8:1),1.5+(y-1.5)*hs,(z-1)*hs*s+s])),rr=(bull?[.95,.85,.7,.54,.36,.14]:[.55,.48,.38,.27,.12]).map(r=>r*kh*Math.max(.6,hs)),n=pts.length;
-  chain(pts.slice(0,n-1),rr.slice(0,n-1),'aurH',9+s);chain(pts.slice(n-2),rr.slice(n-2),'aurHt',9+s)}
+  chain(pts.slice(0,n-1),rr.slice(0,n-1),'aurH',s<0?9:10);chain(pts.slice(n-2),rr.slice(n-2),'aurHt',s<0?9:10)}
  chain([[-10*k*bl,y0+3*k,0],[-10.9*k*bl,y0+1*k,tsw*.3],[-11.3*k*bl,y0-2.4*k,tsw*.7],[-11.5*k*bl,y0-5.2*k,tsw]],[.65*k,.45*k,.38*k,.34*k],coat,2,lp);
  E([-11.6*k*bl,y0-6.2*k,tsw*1.1],[.55*k,1.2*k,.55*k],ID,'aurK',2);
  leg(0,1);leg(1,1);

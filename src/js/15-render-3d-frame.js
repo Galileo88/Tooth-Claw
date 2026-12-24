@@ -74,9 +74,18 @@ let SCL=1,MROT=null;
 /* how the part of a thing below the surface is drawn: 128 seen dimly through water, with foam round it; 2048 in a tar
    pit, not at all */
 const wetFl=(x,y)=>tarAt(x,y)?2048:128;
-/* LEGS: when set ([frame A data, frame B data or null, t]), the legs (parts 5 and 6) are posed from these frames instead,
-   so a creature biting on the run keeps its stride while the rest of it strikes */
-let LEGS=null;
+/* LEGS: when set ([frame A, frame B or null, t, four]), the legs (parts 5 and 6; and 7 and 8, a two-legged animal's arms, if
+   it goes on all fours) are posed from these frames instead, claws and all, so a creature biting on the run keeps its
+   stride while the rest of it strikes */
+let LEGS=null;const isLeg=p=>p===5||p===6||LEGS[3]&&(p===7||p===8),
+ FOURLEG={trike:1,pachyrhino:1,para:1,stego:1,bronto:1,mammoth:1,aurochs:1,saber:1};
+/* where a leg joins the body in one frame: the top end of its first piece (every leg is built from the hip down; 00 seg) */
+function hipOf(F,pt){const H=F.hip??={};if(H[pt]!==undefined)return H[pt];const D=F.D;for(let i=0;i<F.n;i++){const b=i*16;if(D[b+13]!==pt)continue;const r0=Math.hypot(D[b+3],D[b+4],D[b+5])||1,k=1-.4*Math.hypot(D[b+6],D[b+7],D[b+8])/r0;return H[pt]=[D[b]-D[b+3]*k,D[b+1]-D[b+4]*k,D[b+2]-D[b+5]*k]}return H[pt]=null}
+/* on all fours, the legs' own frames hang from a body that isn't in the same place: it dips its head to charge, or rears up
+   into a bite (a saber-tooth's front legs came right away from its shoulders; Tavis). How far each leg has to go along to stay
+   joined, by part, for body frames A, B, t. The top goes all the way; the foot stays on the ground unless it's lifted well clear */
+function legOff(A,B,t){const o={};for(let p=5;p<9;p++){const a=hipOf(A,p),l=hipOf(LEGS[0],p);if(!a||!l)continue;const b=B&&hipOf(B,p)||a,m=LEGS[1]&&hipOf(LEGS[1],p)||l,u=LEGS[2],d=[0,1,2].map(j=>a[j]+(b[j]-a[j])*t-l[j]-(m[j]-l[j])*u);d.push(l[1]+(m[1]-l[1])*u,Math.max(0,Math.min(1,(d[1]-1.5)/3)));o[p]=d}return o}
+const legW=(o,y)=>o[4]+(1-o[4])*Math.max(0,Math.min(1,(y/o[3]-.12)/.5));
 /* MSWAP: materials swapped while one model is drawn. SKINSW turns a skinned carcass's hide to raw meat; horn, beak,
    bone, plates, crests and frills keep their own colours */
 let MSWAP=null;const SKINSW=(()=>{const keep=new Set(['horn','beak','bone','splate','crest','fril','frilR','mouth']),a=new Float32Array(MAT.length);
@@ -84,9 +93,10 @@ let MSWAP=null;const SKINSW=(()=>{const keep=new Set(['horn','beak','bone','spla
 function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.push({A,W,ang,S:SCL});let B=fb>=0?md.fr[fb]:null;if(!B||B.n!==A.n||!(t>0))B=null;
  const ca=Math.cos(ang),sa=Math.sin(ang),n=A.n,Da=A.D,Db=B&&B.D,sl=A.sl,id=++oid,f0=fl+2*md.blur;growI(nI+n);if(R3.dbg)R3.dbg[id]=R3.cur;
  const HS=decs?headSnap(A,B,t,W,ca,sa):null;
+ const LO=LEGS&&LEGS[3]?legOff(A,B,t):null;
  let m=0;for(let i=0;i<n;i++){if(sel&&(A.trunk[i]?sel===1:sel===2))continue;const b=i*16,o=(nI+m)*20;m++;
-  const lg=LEGS&&(Da[b+13]===5||Da[b+13]===6),PA=lg?LEGS[0]:Da,PB=lg?LEGS[1]:Db,tt=lg?LEGS[2]:t;const v=k=>PB?PA[b+k]+(PB[b+k]-PA[b+k])*tt:PA[b+k];
-  let x=v(0)*SCL,y=v(1)*SCL,z=v(2)*SCL;if(MROT){const M=MROT,x0=x,y0=y;x=M[0]*x0+M[1]*y0+M[2]*z;y=M[3]*x0+M[4]*y0+M[5]*z;z=M[6]*x0+M[7]*y0+M[8]*z}IB[o]=W[0]+ca*x-sa*z;IB[o+1]=W[1]+y;IB[o+2]=W[2]+sa*x+ca*z;const hs=HS&&Da[b+13]===HS[3];
+  const lg=LEGS&&isLeg(Da[b+13]),PA=lg?LEGS[0].D:Da,PB=lg?LEGS[1]&&LEGS[1].D:Db,tt=lg?LEGS[2]:t;const v=k=>PB?PA[b+k]+(PB[b+k]-PA[b+k])*tt:PA[b+k];
+  let x=v(0),y=v(1),z=v(2);if(lg&&LO&&LO[Da[b+13]]){const q=LO[Da[b+13]],w=legW(q,y);x+=q[0]*w;y+=q[1]*w;z+=q[2]*w}x*=SCL;y*=SCL;z*=SCL;if(MROT){const M=MROT,x0=x,y0=y;x=M[0]*x0+M[1]*y0+M[2]*z;y=M[3]*x0+M[4]*y0+M[5]*z;z=M[6]*x0+M[7]*y0+M[8]*z}IB[o]=W[0]+ca*x-sa*z;IB[o+1]=W[1]+y;IB[o+2]=W[2]+sa*x+ca*z;const hs=HS&&Da[b+13]===HS[3];
   /* a pushed tree: rotate about its base; the angle grows up the trunk, so the trunk curves and the crown tips over whole */
   let rk=null;if(LEAN){const A=Math.hypot(LEAN[0],LEAN[1]);if(A>1e-4){const th=A*Math.pow(Math.min(1,Math.max(0,y/LEAN[2])),LEAN[3]??.6),c=Math.cos(th),sn=Math.sin(th),kx=LEAN[1]/A,kz=-LEAN[0]/A;
    rk=(vx,vy,vz)=>{const kv=kx*vx+kz*vz;return[vx*c-kz*vy*sn+kx*kv*(1-c),vy*c+(kz*vx-kx*vz)*sn,vz*c+kx*vy*sn+kz*kv*(1-c)]};
@@ -101,10 +111,10 @@ function pushM2(md,fa,fb,t,W,ang,fl,decs,sel=0){const A=md.fr[fa];if(GHC)GHC.pus
   if(Da[b+15]&&sl[i*4+2]){const top=IB[o+6]*M4V[2]+IB[o+7]*M4V[6]+IB[o+8]*M4V[10]>0;
    IB[o+16]+=top?0:sl[i*4+2]>>1;IB[o+17]+=sl[i*4+3]>>1;IB[o+18]=IB[o+19]=1}}
  nI+=m;
- if(decs){const LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
- for(let di=0;di<A.dec.length;di++){const d=A.dec[di];if(d.mk)continue;const e=Bd&&Bd[di];
+ if(decs){const t0=t,LA=LEAN?Math.hypot(LEAN[0],LEAN[1]):0,Bd=B&&B.dec.length===A.dec.length?B.dec:null,cb0=M4V[2],cb1=M4V[6],cb2=M4V[10],DO=[];
+ for(let di=0;di<A.dec.length;di++){let d=A.dec[di];if(d.mk)continue;let e=Bd&&Bd[di],t=t0;if(LEGS&&isLeg(d.pt)&&LEGS[0].dec.length===A.dec.length){d=LEGS[0].dec[di];e=LEGS[1]&&LEGS[1].dec[di];t=LEGS[2]}
   /* the dot moves with the blended pose, not just the first of the two frames */
-  let p=e?[d.p[0]+(e.p[0]-d.p[0])*t,d.p[1]+(e.p[1]-d.p[1])*t,d.p[2]+(e.p[2]-d.p[2])*t]:d.p,bias=d.b??1.5,vis=true,fac=1;
+  let p=e?[d.p[0]+(e.p[0]-d.p[0])*t,d.p[1]+(e.p[1]-d.p[1])*t,d.p[2]+(e.p[2]-d.p[2])*t]:d.p;if(LO&&isLeg(d.pt)&&LO[d.pt]){const q=LO[d.pt],w=legW(q,p[1]);p=[p[0]+q[0]*w,p[1]+q[1]*w,p[2]+q[2]*w]}let bias=d.b??1.5,vis=true,fac=1;
   if(d.n){let q=e&&e.n?[d.n[0]+(e.n[0]-d.n[0])*t,d.n[1]+(e.n[1]-d.n[1])*t,d.n[2]+(e.n[2]-d.n[2])*t]:d.n;if(MROT)q=mv(MROT,q);
    const wx=ca*q[0]-sa*q[2],wz=sa*q[0]+ca*q[2],ql=Math.hypot(wx,q[1],wz)||1;
    /* on the far side of the part it sits on: hidden, as paint would be */
@@ -296,7 +306,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
  if(traceAnimals()){d.dbgFa=fa;d.dbgFb=fb;d.dbgOk=!!md.fr[fa];d.dbgMd=d.mdk||d.k;{const q=prjW(W);d.dbgX=Math.round(q[0]);d.dbgY=Math.round(q[1]);d.dbgH=+W[1].toFixed(1)}}
  /* biting on the run (the wind-up, the bite and the step back into the stride), or calling on the move: the legs keep going */
  if(!d.sp.aq&&!d.sp.fly&&!d.dying&&((d.wind>0&&d.wmv&&d.wrun)||(d.bite>0&&d.bru>0)||(d.rec>0&&d.mv)||((d.vocOn||d.call>0)&&d.mv))){const[la,lb,lt]=cyc(d.wp*8,8,d.vocOn||d.call>0||d.trot?gaitF(d,FL):FL.run),A0=md.fr[la],B0=md.fr[lb],A1=md.fr[fa];
-  if(A0&&A1&&A0.n===A1.n)LEGS=[A0.D,B0&&B0.n===A0.n?B0.D:null,lt]}
+  if(A0&&A1&&A0.n===A1.n)LEGS=[A0,B0&&B0.n===A0.n?B0:null,lt,FOURLEG[d.k]];
+  /* (a parasaurolophus's honk is built of other parts than its stride: it just goes on running) */else if(d.call>0&&d.mv&&A0)[fa,fb,t]=[la,lb,lt]}
  SCL=d.bsz||1;if(d.fl){const e=d.fl.e;if(e<FLINCH_T){const a=flinchAmt(e)*d.fl.k*.5;LEAN=[d.fl.x*a,d.fl.y*a,(d.sp.hz||20)*(d.bsz||1)*1.1,1.4]}else d.fl=null}const tip=digTilt(d,rdt);
  MROT=tip?Rz(-tip):d.k==='quetz'&&(Math.abs(d.bank||0)+Math.abs(d.pit||0))>.01?m3(Rz(d.pit||0),Rx(d.bank||0)):d.sp.aq&&!d.dying&&Math.abs(d.pch||0)>.01?Rz(d.pch):null;/* a sea creature noses up rising, down diving (dg210) */
  /* the elasmosaurus underwater swims with its neck out ahead: its 'dive' frames, blended in by d.nk (dg210) */
