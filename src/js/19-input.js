@@ -11,7 +11,7 @@ addEventListener('keydown',e=>{if(EDIT)return;if(state==='ending'){endKey(e);ret
  else if(state==='map'&&mapTab==='journal'&&/^(Enter|NumpadEnter|Space|KeyT)$/.test(e.code)){e.preventDefault();if(!e.repeat)jrTurn()}
  else if(state==='map'&&mapTab==='journal'&&/^(KeyQ|KeyE|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){e.preventDefault();const c=e.code;if(c==='KeyQ')jrStepCat(-1);else if(c==='KeyE')jrStepCat(1);else jrMove(/Left|KeyA/.test(c)?-1:/Right|KeyD/.test(c)?1:0,/Up|KeyW/.test(c)?-1:/Down|KeyS/.test(c)?1:0)}
  else if(state==='map'&&/^(Equal|NumpadAdd|Minus|NumpadSubtract|Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code)){const c=e.code;if(c==='Equal'||c==='NumpadAdd')mapZoom(1.6);else if(c==='Minus'||c==='NumpadSubtract')mapZoom(1/1.6);else{const r=BMS()*.12;mapPan(/Left|KeyA/.test(c)?r:/Right|KeyD/.test(c)?-r:0,/Up|KeyW/.test(c)?r:/Down|KeyS/.test(c)?-r:0)}e.preventDefault()}
- else if(e.code==='KeyI')state==='bag'?closeBag():openBag();else if(e.code==='KeyM')state==='map'?closeMap():openMap();else if(e.code==='KeyJ'){if(state==='map')mapTab==='journal'?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab('journal'));else openMap('journal')}else if(e.code==='KeyZ'){if(state==='play'&&!e.repeat)zoomStep()}else if(e.code==='KeyF'&&state==='play'){if(!e.repeat)actQ=true}else if(e.code==='KeyR'){const d=placing||e.repeat?null:petBy();d?petFlip(d):rotatePlace()}else if(e.code==='KeyH'){const d=e.repeat?null:petBy();if(d)petOrder(d,'stay')}else if(e.code==='KeyC')placing?endPlace():state==='craft'?closeCraft():state==='bag'?closeBag():openBag();
+ else if(e.code==='KeyI')state==='bag'?closeBag():openBag();else if(e.code==='KeyM')state==='map'?closeMap():openMap();else if(e.code==='KeyJ'){if(state==='map')mapTab==='journal'?closeMap():(nSnd('ui_switch_tabs',.4),setMapTab('journal'));else openMap('journal')}else if(e.code==='KeyZ'){if(state==='play'&&!e.repeat)zoomStep()}else if(e.code==='KeyF'&&state==='play'){if(!e.repeat)actQ=true}else if(e.code==='KeyR'){const d=placing||e.repeat?null:petBy();d?petFlip(d):rotatePlace()}else if(e.code==='KeyH'){const d=e.repeat?null:petBy();if(d)petHomeTap(d)}else if(e.code==='KeyC')placing?endPlace():state==='craft'?closeCraft():state==='bag'?closeBag():openBag();
  else if(e.code==='Escape'&&placing)endPlace();
  else if(e.code==='Escape'&&state==='craft'&&ivPick){ivPick=null;updInv()}
  else if(e.code==='KeyP'||e.code==='Escape')state==='map'?closeMap():state==='pause'?resume():state==='craft'?closeCraft():state==='bag'?closeBag():pause();
@@ -75,7 +75,7 @@ for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListene
 $('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petOrder(d,'follow');else if(state==='play'&&P&&P.riding)rowToggle();else setRun(!runOn)});
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petOrder(d,'wait');else if(state==='play')jumpQ=true});
 /* the Rotate button only shows while placing a wall; food is eaten by selecting it and pressing Use */
-$('bEat').addEventListener('click',e=>{const d=petBy();if(placing)rotatePlace();else if(d)petOrder(d,'stay');e.currentTarget.blur()});
+$('bEat').addEventListener('click',e=>{const d=petBy();if(placing)rotatePlace();else if(d)petHomeTap(d);e.currentTarget.blur()});
 $('bCraft').addEventListener('click',e=>{placing?endPlace():openBag();e.currentTarget.blur()});
 $('bPause').addEventListener('click',e=>{pause();e.currentTarget.blur()});$('bTurn').addEventListener('click',e=>{yawT+=PI/4;e.currentTarget.blur()});
 $('cClose').addEventListener('click',closeCraft);$('mClose').addEventListener('click',closeMap);$('mapov').addEventListener('click',e=>{if(e.target.id==='mapov'&&!MZ.moved)closeMap()});
@@ -93,7 +93,7 @@ $('mzIn').addEventListener('click',e=>{mapZoom(1.6);e.currentTarget.blur()});$('
  bm.addEventListener('dblclick',e=>mapZoom(2))}$('resume').addEventListener('click',resume);for(const b of document.querySelectorAll('#mTabs .tab'))b.addEventListener('click',()=>{if(mapTab!==b.dataset.mt){nSnd('ui_switch_tabs',.4);setMapTab(b.dataset.mt)}});
 $('jrnl').addEventListener('click',e=>{const c=e.target.closest('[data-jc]'),g=e.target.closest('[data-je]');if(c&&c.dataset.jc!==jrCat){jrCat=c.dataset.jc;jrSel=null;jrDirty=1;nSnd('ui_switch_tabs',.4);jrRender()}else if(g){jrPick(g.dataset.je);nSnd('ui_click',.3)}});
 $('nmOk').addEventListener('click',()=>nameDone(1));
-document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||!NM)return;NM.mode=b.dataset.m;uiSnd('click');nameDone(1)});$('nmCancel').addEventListener('click',()=>nameDone(0));
+document.getElementById('nmMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b||b.disabled||!NM)return;NM.mode=b.dataset.m;NM.set=NM.mode==='stay'&&homeBtn(NM.p)==='set';uiSnd('click');nameDone(1)});$('nmFree').addEventListener('click',()=>nmFree());$('nmCancel').addEventListener('click',()=>nameDone(0));
 $('nmIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameDone(1)}else if(e.key==='Escape'){e.preventDefault();nameDone(0)}e.stopPropagation()});
 const TRAY_HOLD_MS=500;
 const dragAmount=g=>g&&performance.now()-(g.overAt??g.time)>=TRAY_HOLD_MS?'all':undefined;
@@ -261,7 +261,7 @@ function pollPad(dt){if(BOOT.on)return;let g=null;try{let bs=-1;for(const p of n
   if(pr(0)){if(MF)MF.click()}else if(pr(1))menuEsc();else if(pr(9)){if(MENU==='pause')resume();else if(MF)MF.click()}else if(MENU==='options'&&OPT_TAB==='ctl'&&(pr(4)||pr(5)))ctlTab(pr(4)?-1:1)}
  else if(state==='ending')endPad(pr,nav);
  else if(state==='tablet'){if(TB){TB.stx=rx||lx;TB.sty=ry||ly}if(pr(0)||pr(2))tabTurn();else if(pr(1)||pr(9))tabClose()}
- else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const L=['wait','stay','follow'].filter(m=>m!=='stay'||petHome(NM.p)),m=L[L.indexOf(NM.mode)+Math.sign(a)];if(m){NM.mode=m;uiSnd('click');nmModeUI()}}}}
+ else if(state==='name'){if(pr(0)||pr(9))nameDone(1);else if(pr(1))nameDone(0);else if(nav&&NM&&NM.kind==='pet'){const a=+nav.split(',')[0];if(a){const L=['wait','stay','follow'].filter(m=>m!=='stay'||homeBtn(NM.p)),m=L[L.indexOf(NM.mode)+Math.sign(a)];if(m){NM.mode=m;NM.set=m==='stay'&&homeBtn(NM.p)==='set';uiSnd('click');nmModeUI()}}}}
  else if(state==='craft'){if(nav){const[a,c]=nav.split(',').map(Number);craftNav(a,c)}
   if(pr(4))craftTab(-1);else if(pr(5))craftTab(1);
   if(pr(0)){const el=craftNav(0,0);if(isTrayControl(el))beginResult(el,'pad');else useCraftFocus()}else if(pr(2)||pr(3)){const el=craftNav(0,0);if(el)quantityPress(el,pr(3)?'one':'all')}else if(pr(1)&&ivPick){ivPick=null;updInv()}else if(pr(1)||pr(9))closeCraft()}

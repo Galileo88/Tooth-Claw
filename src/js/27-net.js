@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=15;
+const NET_PROTOCOL=16;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -39,7 +39,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','chg','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','chg','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -105,7 +105,7 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed,sad:m.sad,hurt:m.hurt,bolt:m.bolt,fx:m.fx,fy:m.fy},w.pid);return}/* a name, an order or a meal for a pet, or what happened to it as they rode */
+ if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed,sad:m.sad,hm:m.hm,free:m.free,hurt:m.hurt,bolt:m.bolt,fx:m.fx,fy:m.fy},w.pid);return}/* a name, an order or a meal for a pet, or what happened to it as they rode */
  if(m.t==='ig'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)withP(w.rp,()=>ignite(d,w));return}/* their fire arrow set it alight */
  if(m.t==='st'){w.live=1;netApplyP(w.rp,m.s);if(m.e!=null)w.rtt=Math.max(0,Math.round(performance.now()-m.e))}else if(m.t==='bye')netDrop(w)}
 function netDrop(w){if(w.gone)return;w.gone=1;w.station=null;NET.conns=NET.conns.filter(c=>c!==w);if(w.dropped||!w.rp)return;/* (no rp: only asked the world size, never joined) */
@@ -208,7 +208,7 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==
 
 /* ---------- the world, sent and received ---------- */
 /* what a guest needs to draw a creature as the host sees it */
-const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','pX','pY','sad','g','dep','pch','nk'];
+const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','pX','pY','sad','g','dep','pch','nk'];
 const NSMOOTH=['wp','it','alt','eatPh','dep','nk'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
@@ -232,7 +232,7 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
  const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
  for(const pid in NET.others)if(!ps.has(pid))delete NET.others[pid]}
 /* on a guest, in place of the creatures' own updates: ease each one toward where the host last had it */
-const NSTILL=new Set(['hx','hy','sad','hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
+const NSTILL=new Set(['hx','hy','hs','tid','pX','pY','sad','hp','age','apex','tame','g','bsz']),NFAST=new Set(['wp','ph','eatPh','alt','lt','ldT']),NMONO=new Set(['wp','lt','ldT','eatPh','it']);
 function netMirrorTick(dt){const k=Math.min(1,dt*12),tn=performance.now();
  for(const d of NET.mir.values()){if(d.tx==null)continue;d.x+=(d.tx-d.x)*k;d.y+=(d.ty-d.y)*k;let da=d.ta-d.ang;da=Math.atan2(Math.sin(da),Math.cos(da));d.ang+=da*k;
   if(d._nr){const e=Math.min(.12,(tn-d._nat)/1000);for(const f in d._nr){const r=d._nr[f];if(!r)continue;const b=d._nb[f];let v=b+r*e;if(b>=0&&v<0)v=0;d[f]=v}}}}
@@ -360,7 +360,7 @@ function netGTake(){
   o._n=netId();NET.hc.send({t:'da',o:[o._n,o.k||0,nr2(o.x),nr2(o.y),nr2(o.b||0)]})}}
 /* a friend's blow on a creature: seen and felt at once on their screen, dealt on the host (as them) */
 {const dd0=damageDino;damageDino=function(d,dmg,fx,fy,byP,by,tool){
- if(NET.role==='guest'&&d&&d.mir){if(!byP||d.dead||d.dying||d.tame)return;d.hurt=.12;
+ if(NET.role==='guest'&&d&&d.mir){if(!byP||d.dead||d.dying||d.tame&&d.own&&d.own!==NPID)return;d.hurt=.12;
   const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1,fk=Math.min(1,Math.max(.3,dmg/(d.sp.hp*.2)))*Math.min(1,.75/Math.max(.3,d.r));d.fl={e:0,k:fk,x:ax/q,y:ay/q};if(fk>=.6)HITSTOP=Math.max(HITSTOP,.045);
   const hz=d.sp.fly?(d.alt||0)+4:d.sp.hz;burst(d.x,d.y,'#fff3c8',5,hz*.7,1,1);burst(d.x,d.y,'#c8303a',3,hz*.6,1,1);ftext(d.x,d.y,'-'+dmg,'#ffffff',hz+6);
   try{muHit(d)}catch(e){}if(NET.hc)NET.hc.send({t:'dd',event:netId(),i:d.nid,tool,dmg,fx:nr2(fx),fy:nr2(fy)});return}

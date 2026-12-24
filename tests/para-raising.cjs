@@ -12,13 +12,13 @@ require('./game-fixture.cjs')(`
  const box=addProp({k:'nbox',x:S[0]+2,y:S[1],v:0,sh:0,rg:0}),wild=k=>{const s=SP[k],d={k,dino:1,sp:s,r:s.r,hp:s.hp,x:S[0],y:S[1],ang:0,st:'wander',hun:.9,bite:0,wind:0,cd:0,hurt:0,mad:0,scared:0,dying:0,goal:null,tgt:null,gu:0,calm:0,g:++gid,side:1};dinos.push(d);return d};
  // A nest gives one parasaurolophus egg while you could raise it, and eggs for the pot after that.
  const nest={k:'para',x:S[0],y:S[1],eggs:4,sz:1};
- assert.equal(eggOf(nest,P.inv,NPID),'paraegg');P.inv.paraegg=1;assert.equal(eggOf(nest,P.inv,NPID),'egg');assert.equal(eggOf({k:'compy'},P.inv,NPID),'cmpegg');assert.equal(eggOf({k:'trike'},P.inv,NPID),'trikegg');assert.equal(eggOf({k:'stego'},P.inv,NPID),'egg');
+ assert.equal(eggOf(nest,P.inv,NPID),'paraegg');P.inv.paraegg=4;assert.equal(eggOf(nest,P.inv,NPID),'egg');P.inv.paraegg=1;assert.equal(eggOf({k:'compy'},P.inv,NPID),'cmpegg');assert.equal(eggOf({k:'trike'},P.inv,NPID),'trikegg');assert.equal(eggOf({k:'stego'},P.inv,NPID),'egg');
  // Any egg teaches you the box.
  for(const k of ['egg','cmpegg','paraegg'])assert.ok(UNL.nbox({[k]:1},{}),k);assert.ok(!UNL.nbox({},{}));
  // Into the box it goes: the one in your hand first, and it comes back out if you pick the box up.
- assert.equal(nboxEgg(),'paraegg');P.inv.cmpegg=1;P.slots[1]='cmpegg';P.sel=1;assert.equal(nboxEgg(),'cmpegg');P.sel=0;assert.equal(nboxEgg(),'paraegg');
+ assert.equal(nboxEgg(box),'paraegg');P.inv.cmpegg=1;P.slots[1]='cmpegg';P.sel=1;assert.equal(nboxEgg(box),'cmpegg');P.sel=0;assert.equal(nboxEgg(box),'paraegg');
  nboxTap(box);assert.deepEqual([box.inc,box.ik,box.own,P.inv.paraegg,P.inv.cmpegg],[1,'para',NPID,0,1]);assert.equal(kitContents(box).paraegg,1);
- assert.equal(eggOf(nest,P.inv,NPID),'egg','one is warming');P.inv.paraegg=1;const b2=addProp({k:'nbox',x:S[0]+2,y:S[1]+3,v:0,sh:0,rg:0});P.inv.cmpegg=0;nboxTap(b2);assert.ok(!b2.inc&&P.inv.paraegg===1);assert.ok(heard('already have'));
+ P.inv.cmpegg=0;const b2=addProp({k:'nbox',x:S[0]+2,y:S[1]+3,v:0,sh:0,rg:0});said.length=0;
  // It hatches in half a day, as yours; a night asleep counts.
  nboxTick(HATCH_T-1);assert.equal(pets().length,0);nboxTick(2);const d=paraOf(NPID);assert.ok(d&&d.baby&&d.tame);assert.ok(heard('hatched'));assert.ok(!box.inc&&!box.ik&&!box.own);
  assert.equal(tames().length,0,'not a compy');assert.equal(pets().length,1);assert.equal(d.mdk,'para_b');assert.ok(d.hp===12&&d.sp.hp===12);
@@ -37,9 +37,9 @@ require('./game-fixture.cjs')(`
  petDo(d,{md:'follow'},NPID);{const q=[[40,0],[-40,0],[0,40],[0,-40],[32,0],[-32,0],[0,32],[0,-32],[24,24],[-24,24],[24,-24],[-24,-24]].find(([u,v])=>walk(P.x+u,P.y+v)&&sameLand({x:P.x+u,y:P.y+v},P));assert.ok(q);d.x=P.x+q[0];d.y=P.y+q[1]}d.drF=0;frameNo=99;run(.1);assert.ok(near2(d,P)<6,'caught up');
  // Its box moved: another close by will do. None at all: it stays where it is.
  delProp(box);delProp(b2);petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'wait');assert.deepEqual([d.pX,d.pY],[d.x,d.y]);const b3=addProp({k:'nbox',x:d.x+3,y:d.y,v:0,sh:0,rg:0});petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'stay');assert.equal(d.hx,b3.x);
- // Hunters can take it out with you, not at home; you never hurt it yourself.
+ // Hunters can take it out with you, not at home.
  d.x=b3.x+1;d.y=b3.y;const rex=wild('rex');rex.x=d.x+3;rex.y=d.y;assert.ok(!canTake(rex,d));const hp=d.hp;damageDino(d,9,rex.x,rex.y,false,rex);assert.equal(d.hp,hp);
- petDo(d,{md:'follow'},NPID);assert.ok(canTake(rex,d));damageDino(d,9,P.x,P.y,true);assert.equal(d.hp,hp);damageDino(d,9,rex.x,rex.y,false,rex);assert.equal(d.hp,hp-9);
+ petDo(d,{md:'follow'},NPID);assert.ok(canTake(rex,d));damageDino(d,9,P.x,P.y,true);assert.equal(d.hp,hp-9,'your own weapon');damageDino(d,9,rex.x,rex.y,false,rex);assert.equal(d.hp,hp-18);d.hp=hp-9;
  // It keeps you between itself and a hunter.
  [P.x,P.y]=S;d.x=S[0]+2;d.y=S[1];rex.x=S[0]+7;rex.y=S[1];d.wcT=0;run(3);assert.ok(d.x<P.x,'behind you');rex.dead=true;dinos=dinos.filter(q=>q!==rex);
  // Saved and loaded: whose, what it's called, how old.
@@ -50,7 +50,7 @@ require('./game-fixture.cjs')(`
   svMyPets(sv);assert.deepEqual([sv.dinos[0].own,sv.dinos[1].own,sv.props.add[0].own],[NPID,'pX',NPID]);assert.equal(svMake().dev,NPID)}
  // Co-op: one each. A friend's follows only them, waits at home while they're gone, and does only what they ask.
  {const F=Object.assign(mkP(),{remote:1,pid:'pF',pnm:'Fern',alive:true,x:S[0]+10,y:S[1]}),out=[],w={rp:F,pid:'pF',send:m=>out.push(m)};NET.role='host';NET.conns=[w];PL=[P,F];
-  assert.ok(paraRoom('pF'));assert.equal(eggOf(nest,{},'pF'),'paraegg');b3.inc=1;b3.ik='para';b3.own='pF';b3.it=1;nboxTick(2);const f=paraOf('pF');assert.ok(f&&f!==d);assert.equal(out.filter(m=>m.t==='tell').length,1);assert.ok(!heard('hatched'));
+  assert.equal(petRoom('para',b3,'pF'),4);assert.equal(eggOf(nest,{},'pF'),'paraegg');b3.inc=1;b3.ik='para';b3.own='pF';b3.it=1;nboxTick(2);const f=paraOf('pF');assert.ok(f&&f!==d);assert.equal(out.filter(m=>m.t==='tell').length,1);assert.ok(!heard('hatched'));
   f.nid=77;f.x=P.x+.5;f.y=P.y;f.mode='follow';assert.equal(focusP(f),F,'nearest is you, but it is theirs');assert.equal(focusP(d),P);
   petTap(f);assert.equal(state,'play');assert.ok(heard('Fern'));petDo(f,{nm:'Mine',md:'stay'},NPID);assert.notEqual(f.nm,'Mine');assert.equal(f.mode,'follow');
   let n=0;const say=o=>netHostMsg(w,{t:'pet',event:'e'+n++,i:77,...o});
@@ -61,7 +61,7 @@ require('./game-fixture.cjs')(`
   NET.role='guest';b3.inc=1;b3.it=.1;const n0=dinos.length;nboxTick(5);assert.equal(dinos.length,n0);assert.equal(b3.it,.1);
   const s=netDSnap(f);assert.deepEqual([s.own,s.mode,s.nm],['pF','follow','Fig']);NET.role=null;delete b3.inc}
  // Dies for good; then you may raise another.
- petDo(d,{md:'follow'},NPID);d.x=S[0]+9;d.hp=1;said.length=0;damageDino(d,9,0,0,false,wild('raptor'));assert.ok(d.dying>0);assert.ok(heard('Honk has died'));assert.ok(paraRoom(NPID));
+ petDo(d,{md:'follow'},NPID);d.x=S[0]+9;d.hp=1;said.length=0;damageDino(d,9,0,0,false,wild('raptor'));assert.ok(d.dying>0);assert.ok(heard('Honk has died'));assert.equal(petsHere('para',P),0);
  console.log('PASS raising a parasaurolophus: egg, hatching, growing, healing, following, home, hunters, saving and co-op');
 }
 `);

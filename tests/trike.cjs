@@ -9,15 +9,15 @@ require('./game-fixture.cjs')(`
  assert.ok(S,'open ground');P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);P.sel=0;[P.x,P.y]=S;
  // Raising it: one egg from a nest, kept apart from the parasaurolophus's; five days to grow.
  const box=addProp({k:'nbox',x:S[0]+3,y:S[1]+3,v:0,sh:0,rg:0}),nest={k:'trike',x:S[0],y:S[1],eggs:3,sz:1};
- assert.equal(eggOf(nest,P.inv,NPID),'trikegg');P.inv.trikegg=1;assert.equal(eggOf(nest,P.inv,NPID),'egg');assert.equal(eggOf({k:'para'},P.inv,NPID),'paraegg');assert.ok(ICONM.nbox!==undefined||true);assert.ok(NAMES.trikegg&&HB_ALL.includes('trikegg')&&UNL.nbox({trikegg:1},{}));
- assert.equal(nboxEgg(),'trikegg');nboxTap(box);assert.deepEqual([box.inc,box.ik,box.own,P.inv.trikegg],[1,'trike',NPID,0]);assert.equal(kitContents(box).trikegg,1);assert.ok(heard('triceratops egg'));assert.ok(!bigRoom(NPID,'trike')&&paraRoom(NPID));
+ assert.equal(eggOf(nest,P.inv,NPID),'trikegg');P.inv.trikegg=4;assert.equal(eggOf(nest,P.inv,NPID),'egg');P.inv.trikegg=1;assert.equal(eggOf({k:'para'},P.inv,NPID),'paraegg');assert.ok(ICONM.nbox!==undefined||true);assert.ok(NAMES.trikegg&&HB_ALL.includes('trikegg')&&UNL.nbox({trikegg:1},{}));
+ assert.equal(nboxEgg(box),'trikegg');nboxTap(box);assert.deepEqual([box.inc,box.ik,box.own,P.inv.trikegg],[1,'trike',NPID,0]);assert.equal(kitContents(box).trikegg,1);assert.ok(heard('triceratops egg'));assert.deepEqual([petRoom('trike',box),petRoom('para',box)],[3,4]);
  nboxTick(HATCH_T+1);let d=bigOf(NPID,'trike');assert.ok(d&&d.baby&&d.tame&&d.mdk==='trike_b');assert.ok(heard('triceratops hatched'));assert.equal(d.sp.hp,20);assert.ok(!wantsSaddle(d));
  let days=0;for(;days<7*CYCLE&&d.baby;days+=5)petTick(5);assert.ok(Math.abs(days/CYCLE-5)<.05,'days '+days/CYCLE);assert.deepEqual([d.sp.hp,d.sp.dmg,d.r,d.mdk],[130,22,SP.trike.r,null]);assert.equal(SP.trike.dmg,18,'wild ones as they were');assert.ok(paraState(d).includes('Fully grown'));
  // The same saddle.
  assert.ok(UNL.saddle());P.inv.saddle=1;assert.ok(wantsSaddle(d));petTap(d);P.grabFn();P.grab=0;assert.deepEqual([d.sad,d.mdk,P.inv.saddle],[1,'trike_s',0]);assert.ok(canRide(d));
  // One big pet along at a time: the other goes home, or waits if it has none.
  {const p=addPara(S[0]-2,S[1],NPID,{mode:'follow'});petDo(d,{md:'follow'},NPID);assert.equal(d.mode,'follow');assert.equal(p.mode,'stay');assert.equal(p.box,box);assert.ok(heard('is going home'));delProp(box);d.box=p.box=null;petDo(p,{md:'follow'},NPID);assert.equal(d.mode,'wait');assert.ok(heard('will wait here'));
-  const c=addTame(S[0],S[1],{mode:'follow'});petDo(d,{md:'follow'},NPID);assert.equal(c.mode,'follow','compys still come');dinos=[d]}
+  const c=addTame(S[0],S[1],{mode:'follow'});petDo(d,{md:'follow'},NPID);assert.equal(c.mode,'wait','one follower, compys and all');petDo(c,{md:'follow'},NPID);assert.deepEqual([c.mode,d.mode],['follow','wait']);dinos=[d]}
  const fresh=(o={})=>{dinos=[];carcs=[];drops=[];[P.x,P.y]=S;Object.assign(P,{mnt:0,mst:100,mex:false,hp:100,alive:true,holdLock:0,chg:0,chgCd:0,stun:0,kbt:0,iv:0,cd:0,atk:0,grab:0,hurt:0});state='play';const t=addBig('trike',S[0]+1.5,S[1]+.5,NPID,{mode:'follow',nm:'Tank'});t.baby=false;t.age=1;t.sad=1;Object.assign(t,o);paraSet(t);t.hp=t.sp.hp;return t};
  const foe=(k,x,y,o={})=>{const e=svDino({k,x:S[0]+x,y:S[1]+y,a:PI,hp:SP[k].hp,g:++gid,hun:.9});Object.assign(e,o);dinos.push(e);return e};
  const go=(secs,f)=>{for(let i=0;i<secs*20;i++){now+=.05;frameNo++;AST.n=0;P.iv-=.05;for(const q of[...dinos]){q.drF=frameNo;updDino(q,.05)}dinos=dinos.filter(q=>!q.dead);separate();crdApart(.05);if(f&&f(i))break}};
