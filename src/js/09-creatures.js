@@ -504,8 +504,11 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
     if(d.np>=6*WAW()){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
   /* nothing to do: rest, graze and travel (see wander) */
   else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
- const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;if(d.tame&&d.lvE)d.dgT=0;/* (getting out of lava: it has already picked a clear way) */else{const av=spikeAvoid(d,0,0),c=crdSteer(d,Math.atan2(my+av[1],mx+av[0]),sp,dt);/* (its heading swings to the way round, not in one jump) */const a0=Math.atan2(my,mx);d.cS=(d.cS||0)+(angD(c[0],a0)-(d.cS||0))*Math.min(1,dt*7);const ca=a0+d.cS;mx=Math.cos(ca);my=Math.sin(ca);d.cV=(d.cV??1)+(c[1]-(d.cV??1))*Math.min(1,dt*6);sp*=d.cV;const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}
-   const h=d.st==='chase'&&dist<s.reach+d.r+P.r+.4||d.dgT>0&&d.uT>0?Math.atan2(my,mx):crdFree(d,Math.atan2(my,mx),sp,dt);if(h===null){sp=0;d.st='stand'}else{mx=Math.cos(h);my=Math.sin(h)}}
+ const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;if(d.tame&&d.lvE)d.dgT=0;/* (getting out of lava: it has already picked a clear way) */else{/* round the others (crdSteer), or out of where it's wedged (crdFree); the turn off its way is eased in and out */
+   let a0=Math.atan2(my,mx);if(G==='shadow'||G==='scav'){/* keeping its distance, waiting its turn: it curves round, no darting to and fro */const p=d.mA==null||now-d.mAt>.3?d.ang:d.mA;a0=d.mA=p+angD(a0,p)*Math.min(1,dt*4);d.mAt=now;mx=Math.cos(a0);my=Math.sin(a0)}
+   const av=spikeAvoid(d,0,0),c=crdSteer(d,Math.atan2(my+av[1],mx+av[0]),sp,dt),h=d.st==='chase'&&dist<s.reach+d.r+P.r+.4?a0:crdFree(d,a0,sp,dt);
+   if(h===null){sp=0;d.st='stand'}else{const w=angD(d.uT>0?h:c[0],a0);d.cS=angD((d.cS||0)+angD(w,d.cS||0)*Math.min(1,dt*(d.uT>0?9:4.5)),0);if(Math.abs(d.cS)<.02)d.cS=0;
+    mx=Math.cos(a0+d.cS);my=Math.sin(a0+d.cS);d.cV=(d.cV??1)+(c[1]-(d.cV??1))*Math.min(1,dt*4);sp*=d.cV;const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}}
   tg=Math.atan2(my,mx);if(d.tame&&!d.lvE){const h=eruTurn(d,tg);if(h===null){sp=0;d.st='stand'}else if(h!==tg){tg=h;mx=Math.cos(h);my=Math.sin(h)}}
   move(d,mx*sp*dt,my*sp*dt)}
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*(wd?.08:d.mv?.18:.25);d.run=wd?d.wv>s.wsp*1.45:sp>s.wsp*(d.run?1.25:1.5);if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
