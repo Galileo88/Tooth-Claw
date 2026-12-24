@@ -117,7 +117,7 @@ function testGroups(){
  return groups}
 function renderTestItems(){
  $('testNote').textContent='Temporary world. Tap an item to add it to your bag. No saves.';
- $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+Object.entries(testGroups()).map(([name,ids])=>
+ $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+'<h3>Pets</h3><div class="testGroup"><button class="mb" data-test-para style="padding-left:34px">Parasaurolophus to ride</button></div>'+Object.entries(testGroups()).map(([name,ids])=>
   '<h3>'+name+'</h3><div class="testGroup">'+ids.map(k=>
    '<button class="mb" data-test-item="'+k+'">'+hsIcon(k)+hbName(k)+'</button>').join('')+'</div>').join('')}
 function takeTestItem(k){
@@ -135,6 +135,7 @@ function takeTestItem(k){
 $('ngTest').addEventListener('click',()=>ngGo(true));
 $('testGrid').addEventListener('click',e=>{
  if(e.target.closest('[data-test-erupt]')){if(eruTest())resume();return}
+ if(e.target.closest('[data-test-para]')){const d=paraTest();if(d){resume();toast(P.mnt?`You're already riding ${d.nm}`:`${d.nm} is beside you, saddled and ready to ride`)}else $('testNote').textContent='No room for it here. Go to open ground and try again.';return}
  const b=e.target.closest('[data-test-item]');if(b)takeTestItem(b.dataset.testItem)});
 $('testPlay').addEventListener('click',resume);
 function ngSync(){ngSeedSync();if(!NG.ws)NG.ws=Object.assign({},NEWWS);cgSync($('ngWS'),1);

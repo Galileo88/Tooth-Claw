@@ -13,6 +13,10 @@ require('./game-fixture.cjs')(`
  assert.ok(VOLC);const far=Math.hypot(P.x-VOLC.x,P.y-VOLC.y);assert.ok(far>VOLC.rb&&far<VOLC.rb+22,'near the volcano: '+far);assert.ok(walk(P.x,P.y)&&land(P.x,P.y));assert.deepEqual([P.x,P.y],[START[0],START[1]]);
  assert.ok($('testGrid').innerHTML.includes('data-test-erupt'));assert.ok(eruTest());assert.ok(!eruOn()&&eruNear());for(let i=0;i<60;i++){clk+=.05;eruTick(.05)}assert.ok(eruOn()&&ERU.fl.length>=2,'under way in 2 seconds');assert.ok(eruTest()&&!eruOn(),'and again');
  {const p=P;P=mkP();assert.equal(eruTest(),false,'only in a test world');P=p;eruReset()}
+ // A grown parasaurolophus of yours, saddled, beside you at the press of a button; pressed again, it's the same one, back and well.
+ assert.ok($('testGrid').innerHTML.includes('data-test-para'));{const d=paraTest();assert.ok(d&&!d.baby&&d.sad&&d.own===NPID&&d.hp===d.sp.hp&&near2(d,P)<8&&walk(d.x,d.y));assert.ok(canRide(d));
+  mountUp(d);assert.equal(P.mnt,1,'you can ride it');assert.equal(paraTest(),d,'riding: it stays under you');assert.equal(P.mnt,1);dismount();assert.ok(!P.mnt);d.hp=3;d.x+=30;assert.equal(paraTest(),d);assert.ok(d.hp===d.sp.hp&&near2(d,P)<8);assert.equal(dinos.filter(q=>q.own).length,1);
+  dinos=[];const p=P;P=mkP();assert.equal(paraTest(),null,'only in a test world');P=p}
  const ids=Object.values(testGroups()).flat();
  for(const r of REC)assert.ok(ids.includes(KIT['k'+r.id]?'k'+r.id:r.id),r.id);
  assert.ok(!$('testGrid').innerHTML.includes('undefined'));
