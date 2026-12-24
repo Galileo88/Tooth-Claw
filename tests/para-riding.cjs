@@ -76,6 +76,9 @@ require('./game-fixture.cjs')(`
   netApplyP(F,{...netPState(F),mnt:0});say({bolt:1,fx:F.x-2,fy:F.y});assert.ok(!ridden(f)&&f.bolt>0);
   /* on their own screen the host's older idea of where it is doesn't tug it about */
   assert.ok(RIDEK.has('wp')&&netDSnap(f).sad===1);NET.role=null;NET.conns=[];PL=[P]}
+ // Bitten just before you get on (Tavis: a terror bird, then its legs stopped moving): the honk's pose doesn't stay on.
+ {const d=fresh(),bird=svDino({k:'raptor',x:d.x+1,y:d.y,a:0,hp:20,g:9,hun:0});damageDino(d,3,bird.x,bird.y,false,bird);assert.ok(d.call>0,'it honks');d.eatT=.3;d.bite=.2;mountUp(d);assert.equal(P.mnt,1);const w=d.wp;tick(20,1,0);assert.ok(d.mv&&d.wp!==w);assert.ok(RIDE_DROP.every(k=>!(d[k]>0)),'nothing left on');
+  /* and one still coming as you ride */d.call=.9;tick(1,1,0);assert.equal(d.call,0)}
  console.log('PASS riding: saddle, on and off, speed, stamina, limits, thrown, saving and co-op');
 }
 `);
