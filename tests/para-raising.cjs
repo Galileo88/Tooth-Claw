@@ -32,7 +32,7 @@ require('./game-fixture.cjs')(`
  petTap(d);assert.equal(state,'name');assert.ok($('nmHome').textContent.includes('Fully grown'));nameDone(0);
  // Follows you and keeps up; told to stay it goes home and stays about it; far behind and out of sight it catches up.
  const run=(s,f)=>{for(let i=0;i<s*20;i++){now+=.05;if(f)f();const m=paraMove(d,.05,true,near2(d,P),P.x-d.x,P.y-d.y);if(m[3]!=null)d.ang=m[3];if(m[2]){d.ang=Math.atan2(m[1],m[0]);move(d,m[0]*m[2]*.05,m[1]*m[2]*.05)}}};
- [P.x,P.y]=S;d.x=S[0]+1;d.y=S[1];run(4,()=>{P.x=Math.min(S[0]+12,P.x+.2)});run(2);assert.ok(near2(d,P)<3.2,'keeps up '+near2(d,P));
+ [P.x,P.y]=S;d.x=S[0]+1;d.y=S[1];{/* as the game moves it, round the nest box in its way */const go=(n,f)=>{for(let i=0;i<n;i++){now+=.05;frameNo++;d.drF=frameNo;if(f)f();updDino(d,.05)}};go(80,()=>{P.x=Math.min(S[0]+12,P.x+.2)});go(60);assert.ok(near2(d,P)<3.2,'keeps up '+near2(d,P))}
  petDo(d,{md:'stay'},NPID);assert.equal(d.box,box);run(12);assert.ok(near2(d,box)<PARA_HOME,'home '+near2(d,box));assert.ok(paraHome(d));
  petDo(d,{md:'follow'},NPID);d.x=P.x+40;d.drF=0;frameNo=99;run(.1);assert.ok(near2(d,P)<6,'caught up');
  // Its box moved: another close by will do. None at all: it can only follow.
