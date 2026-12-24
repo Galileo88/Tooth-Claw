@@ -168,7 +168,7 @@ function petOrder(d,m,nm){if(m==='stay'&&!petHome(d)){toast('It has no home to g
  petAsk(d,nm?{nm,md:m}:{md:m});nSnd('ui_select',.4);toast(d.nm+(m==='follow'?' will follow you':m==='wait'?' will wait here':near2(d,petSpot(d)||d)<PARA_HOME?' will stay home':' is going home'))}
 const petFlip=d=>petOrder(d,d.mode==='follow'?'wait':'follow');
 /* the keys for them, for the prompt */
-function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad',hb=homeBtn(d),home=hb==='set'||d.mode!=='stay'&&hb,hl=hb==='set'?'set home':'go home';return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: '+hl:' · H: '+hl:'')}
+function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad',hb=homeBtn(d),home=hb==='set'||d.mode!=='stay'&&hb,hl=hb==='set'?'set home':'go home';return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: '+hl:' · H: '+hl:'')+(pad?home?'':' · hold X: info':' · T: info')}
 /* how it's getting on, for the naming panel */
 function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*MOUNT[d.k].grow/CYCLE;
  return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+'.'}

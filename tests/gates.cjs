@@ -55,7 +55,7 @@ require('./game-fixture.cjs')(`
  {pen(6,6);for(const p of[...NBOXES])delProp(p);now+=10;const d=pet(X+2,Y+3,{x:X,y:Y},'follow');d.box=null;dinos=[d];nameCompy(d);assert.equal(state,'name');assert.equal(homeBtn(d),'set');assert.ok($('nmHome').textContent.includes('1/4'));NM.mode='wait';nameDone(1);assert.equal(state,'play');assert.equal(d.mode,'wait')}
  // Beside a pet the buttons are its orders: Use rides (or names a compy), Jump waits, Run follows, and Go home where it has one.
  {pen(6,6);const box=NBOXES[0],d=pet(X+2,Y+3,box,'follow',{sad:1});paraSet(d);d.box=box;dinos=[d];[P.x,P.y]=[X+2,Y+3-d.r-.5];P.tool=null;P.inv.saddle=0;P.iT=iTarget();P.stillT=1;assert.equal(petBy(),d);assert.ok(canRide(d));
-  assert.equal(P.iT.label,'Ride Fern');assert.equal(P.iT.hint,'R: wait · H: go home');petOrder(d,'wait');assert.equal(d.mode,'wait');assert.equal(iTarget().hint,'R: follow · H: go home');petFlip(d);assert.equal(d.mode,'follow');petOrder(d,'stay');assert.equal(d.mode,'stay');
+  assert.equal(P.iT.label,'Ride Fern');assert.equal(P.iT.hint,'R: wait · H: go home · T: info');petOrder(d,'wait');assert.equal(d.mode,'wait');assert.equal(iTarget().hint,'R: follow · H: go home · T: info');petFlip(d);assert.equal(d.mode,'follow');petOrder(d,'stay');assert.equal(d.mode,'stay');
   P.stillT=0;assert.equal(petBy(),null,'moving: Run and Jump again');P.stillT=1;P.mnt=1;assert.equal(petBy(),null);P.mnt=0;d.own='someone';P.iT=iTarget();assert.equal(petBy(),null,"not a friend's");
   const c=addTame(X+2,Y+3,{mode:'follow'});dinos=[c];[P.x,P.y]=[X+2.7,Y+3];P.iT=iTarget();assert.equal(petBy(),c);assert.equal(P.iT.label,c.nm)}
  // Saved with which end its posts are; how far open isn't kept.

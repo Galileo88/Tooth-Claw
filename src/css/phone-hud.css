@@ -17,12 +17,12 @@
  body.touch .hs .n{font-size:11px;right:0;bottom:-3px}
  body.touch #bBag{padding:0 7px;border-width:6px;border-image-width:6px}
  body.touch #btns{width:146px;height:146px;bottom:max(6px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
- body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bJump{width:70px;height:70px;border-width:7px;border-image-width:7px}
+ body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bInfo,body.touch #bJump{width:70px;height:70px;border-width:7px;border-image-width:7px}
  body.touch #bAct{font-size:20px}
  body.touch #bAct.long{font-size:13px}
  body.touch #bRun{right:76px;bottom:0}
  body.touch #bCraft{right:0;bottom:76px}
- body.touch #bEat{right:76px;bottom:76px}body.touch #bJump{right:0;bottom:76px}
+ body.touch #bEat{right:76px;bottom:76px}body.touch #bJump{right:0;bottom:76px}body.touch #bInfo{right:0;bottom:152px}
  body.touch #base{width:80px;height:80px;margin:-40px 0 0 -40px}
  body.touch #knob{width:42px;height:42px;margin:-21px 0 0 -21px}
 }
