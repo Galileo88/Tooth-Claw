@@ -5649,7 +5649,7 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
   else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(hasProp(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
    else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
    else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
- else if(d.tame)[mx,my,sp,tg]=(d.k==='para'?paraMove:tameMove)(d,dt,pl,dist,dx,dy);
+ else if(d.tame)[mx,my,sp,tg]=eruPet(d,dt,()=>(d.k==='para'?paraMove:tameMove)(d,dt,pl,dist,dx,dy));
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
  else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=d.burn>0?s.spd*.9:s.wsp*1.7;/* (on fire: it runs) */d.st='wander'}
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
@@ -5716,7 +5716,9 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
     if(d.np>=6*WAW()){d.bored=6+R()*6;d.st='wander';d.np=0;d.ld=undefined;d.wt=0}}}
   /* nothing to do: rest, graze and travel (see wander) */
   else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
- const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;{const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}const av=avoid(d),ka=Math.min(1,dt*5);d.ax=(d.ax||0)+(av[0]-(d.ax||0))*ka;d.ay=(d.ay||0)+(av[1]-(d.ay||0))*ka;mx+=d.ax;my+=d.ay;q=Math.hypot(mx,my)||1;mx/=q;my/=q;move(d,mx*sp*dt,my*sp*dt);tg=Math.atan2(my,mx)}
+ const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;if(d.tame&&d.lvE)d.dgT=0;/* (getting out of lava: it has already picked a clear way) */else{{const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}const av=avoid(d),ka=Math.min(1,dt*5);d.ax=(d.ax||0)+(av[0]-(d.ax||0))*ka;d.ay=(d.ay||0)+(av[1]-(d.ay||0))*ka;mx+=d.ax;my+=d.ay;q=Math.hypot(mx,my)||1;mx/=q;my/=q}
+  tg=Math.atan2(my,mx);if(d.tame&&!d.lvE){const h=eruTurn(d,tg);if(h===null){sp=0;d.st='stand'}else if(h!==tg){tg=h;mx=Math.cos(h);my=Math.sin(h)}}
+  move(d,mx*sp*dt,my*sp*dt)}
  const mvd=Math.hypot(d.x-ox,d.y-oy);d.mv=mvd>dt*(wd?.08:d.mv?.18:.25);d.run=wd?d.wv>s.wsp*1.45:sp>s.wsp*(d.run?1.25:1.5);if(dt>0){d.vx=(d.x-ox)/dt;d.vy=(d.y-oy)/dt}
  if(sp){if(mvd<sp*dt*.3){d.stk=(d.stk||0)+dt;const ch=d.st==='chase'||d.st==='hunt'||d.st==='fight';if(d.stk>(ch?.3:.5)){d.stk=0;if(ch){d.sd=R()<.5?-1:1;d.sst=.45+R()*.3;d.nt=d.sst}else if(d.st==='flee')d.side=-d.side;else d.wt=0}}else d.stk=0}
  if(d.mv){const pw=d.wp;d.wp+=mvd/(d.run?s.rcyc:s.cyc);if(Math.floor(pw*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;
@@ -16402,6 +16404,21 @@ function eruHurt(d,n,x,y,lava){if(!live(d))return;const ax=d.x-x,ay=d.y-y,q=Math
  if(d.hp>0){voxCd(d,'H',.9,30);return}
  apexDied(d);d.dying=.001;d.wind=0;vox(d,'D',45);if(d.tame){ownTell(d,`${d.nm} was killed by the ${lava?'lava':'eruption'}`);if(d.sad){d.sad=0;d.mdk=null}logEv('tame '+d.k+' died in the eruption: '+d.nm)}
  if(lava)for(let i=0;i<5;i++)puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'smoke',5);else mkCarc(d,null)}
+/* a pet and the lava. Whatever it was doing (go: its usual move), it gets out of the way of hot lava first, by the
+   shortest clear way (d.lvE while it does). Not by d.scared, as wild animals do: your compys are a little scared of your
+   own campfire and torch, and mind you all the same. Returns a move, as tameMove */
+const eruHot=d=>ERU.fl.length&&VOLC&&eruCool()<=.8&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<VOLC.rb+26;
+function eruPet(d,dt,go){const r=d.r+.4,l=eruHot(d)&&eruLava(d.x,d.y,r);if(!l){d.lvE=0;d.lvT=0;return go()}
+ if((d.lvT=(d.lvT||0)-dt)<=0||!d.lvE){d.lvT=.35;d.lvA=Math.atan2(d.y-l[1],d.x-l[0]);const b=Math.min(d.r,.35);let bq=1e9,ba=0;
+  /* clear of trunks and rocks if it can, or else just somewhere it can put its feet */
+  for(const line of[1,0]){for(let i=0;i<16;i++){const a=d.lvA+(i%2?1:-1)*Math.ceil(i/2)*TAU/16;for(let q=.5;q<Math.min(bq,6);q+=.5){const x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(!canStand(x,y,b)||line&&!clearLine(d.x,d.y,x,y,d.r*.85,false))break;if(!eruLava(x,y,r)){bq=q;ba=a;break}}}
+   if(bq<1e9)break}
+  if(bq<1e9)d.lvA=ba}
+ d.lvE=1;d.dg=null;d.st='flee';return[Math.cos(d.lvA),Math.sin(d.lvA),d.sp.spd*1.1,null]}
+/* the way a pet is about to step (after it has gone round trees and rocks): never into hot lava. It turns aside to go
+   round it, or waits (null) */
+function eruTurn(d,a){if(!eruHot(d))return a;const r=d.r+.5,at=(a,q)=>[d.x+Math.cos(a)*q,d.y+Math.sin(a)*q],hot=a=>[.4,.9].some(q=>eruLava(...at(a,q),r));if(!hot(a))return a;
+ for(const k of[.5,-.5,1,-1,1.5,-1.5]){const b=a+k*(d.side||1);if(!hot(b)&&canStand(...at(b,.7),Math.min(d.r,.35)))return b}return null}
 /* the lava has reached something built: it goes up, with everything in it */
 function eruBurn(p){if(p.gone||!hasProp(p)||NDEL.has(p))return;const nm=(p.tent?'tent':(REC.find(r=>r.id===p.k)?.n||{farm:'farmland',lean:'lean-to',torch:'torch'}[p.k]||'wall')).toLowerCase(),x=p.x,y=p.y;
  if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();if(P.sit===p)P.sit=null;if(NM&&NM.p===p)nameDone(0);
