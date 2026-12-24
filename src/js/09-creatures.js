@@ -133,6 +133,12 @@ let MEP=null;const meP=()=>P.remote?MEP:P;
 const wantsSaddle=d=>d.k==='para'&&!d.baby&&!d.sad,canRide=d=>d.k==='para'&&d.own===NPID&&!d.baby&&!!d.sad&&live(d)&&!(d.bolt>0);
 /* its rider, or null */
 function ridden(d){if(!d.own||d.baby||!live(d))return null;const p=d.own===NPID?meP():netOthers().find(p=>p.pid===d.own);return p&&p.mnt&&p.alive?p:null}
+/* Test World: a grown one of yours, saddled and well, on clear ground beside you (the one you have, if you have one).
+   Returns it, or null where there's no room for it */
+function paraTest(){if(!P?.testWorld||!P.alive)return null;let d=paraOf(NPID);if(d&&P.mnt)return d;let at=null;const l=cliffH(P.x,P.y);
+ for(const q of[1.25,1.45,2.2,3,4,5.5,7]){for(let i=0;i<16&&!at;i++){const a=P.ang+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=P.x+Math.cos(a)*q,y=P.y+Math.sin(a)*q;if(land(x,y)&&canStand(x,y,SP.para.r)&&pStand(x,y,l)&&cliffH(x,y)===l&&clearLine(P.x,P.y,x,y,.3,false))at=[x,y]}if(at)break}
+ if(!at)return null;if(!d)d=addPara(at[0],at[1],NPID,{mode:'follow'});
+ Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;P.mst=100;P.mex=false;return d}
 function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=1;P.x=d.x;P.y=d.y;
  if(!pStand(d.x,d.y)){P.mnt=0;P.x=x;P.y=y;toast('Not enough room to get on here');return}
  P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;endPlace();petAsk(d,{md:'follow'});nSnd('move_items_inventory',.4);voxCd(d,'C',2,22)}
