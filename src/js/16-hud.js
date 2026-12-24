@@ -975,9 +975,9 @@ function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!petHome(NM.p);for(
 function nboxTap(p){faceTo(p);
  if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
  if(p.inc){const h=Math.max(1,Math.round(p.it/CYCLE*24)),pa=MOUNT[p.ik];toast(p.it<=0?pa?`The egg is ready, but its owner already has a ${pa.full}`:`The egg is ready, but you already have ${TAME_MAX} compys`:`The ${pa?pa.short:'compy'} egg is warming: about ${h} hour${h>1?'s':''} to go`);return}
- const eg=nboxEgg(),ek=EGGK[eg];if(ek&&!bigRoom(NPID,ek)){toast(`You already have a ${MOUNT[ek].full}`);return}
+ const eg=nboxEgg(),ek=EGGK[eg];if(eg&&eggBad(p,eg)){toast(EGG_WHY[eggBad(p,eg)]);return}if(ek&&!bigRoom(NPID,ek)){toast(`You already have a ${MOUNT[ek].full}`);return}
  if(eg){P.inv[eg]--;p.inc=1;p.it=HATCH_T;if(ek){p.ik=ek;p.own=NPID}else{delete p.ik;delete p.own}netDirty(p);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,'Egg in','#fff3c8',8);toast(`The ${ek?MOUNT[ek].short:'compy'} egg is in the nest box. It will hatch in about half a day`);return}
- toast('Bring a compy, parasaur or triceratops egg from a wild nest to hatch here')}
+ toast(eggBad(p,'cmpegg')==='hot'?EGG_WHY.hot:eggBad(p,'cmpegg')?'It is too cold here for compy, parasaur and triceratops eggs':'Bring a compy, parasaur or triceratops egg from a wild nest to hatch here')}
 /* tap/click on a hotbar slot, a backpack item, or the backpack itself */
 /* pick up from any slot (backpack or hotbar), then put down on any slot: the two items swap places */
 const ivGet=(w,i)=>w==='box'?(BOX?getBox(BOX)[i]:null):(w==='hb'?P.slots:P.bag)[i];

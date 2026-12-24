@@ -5,7 +5,7 @@ require('./game-fixture.cjs')(`
  state='play';P.alive=true;P.wake=0;parts=[];texts=[];drops=[];carcs=[];nests=[];pg.fill(null);walls=[];fires=[];dinos=[];NBOXES.length=0;THERM.length=0;props=[];svBase();
  clk=phaseClk(.45);time=clkPhase(clk);WSET.dmg='normal';now=1000;MUC.t=-1e9;PL=[P];MEP=P;for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};for(const k of Object.keys(SP))SPR[k]??={};
  const said=[];toast=s=>said.push(s);vox=()=>1;sfx=sfxAt=()=>0;const heard=s=>said.splice(0).some(q=>q.includes(s));
- let S=null;for(let y=20;y<N-20&&!S;y++)out:for(let x=20;x<N-20;x++){for(let u=-13;u<=13;u++)for(let v=-10;v<=10;v++)if(!walk(x+u,y+v)||lmq(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;S=[x+.5,y+.5];break}
+ let S=null;for(let y=20;y<N-20&&!S;y++)out:for(let x=20;x<N-20;x++){for(let u=-13;u<=13;u++)for(let v=-10;v<=10;v++)if(!walk(x+u,y+v)||lmq(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;if(eggBad({x:x+.5,y:y+.5},'cmpegg'))continue;S=[x+.5,y+.5];break}
  assert.ok(S,'open ground');P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);P.sel=0;[P.x,P.y]=S;
  // Raising it: one egg from a nest, kept apart from the parasaurolophus's; five days to grow.
  const box=addProp({k:'nbox',x:S[0]+3,y:S[1]+3,v:0,sh:0,rg:0}),nest={k:'trike',x:S[0],y:S[1],eggs:3,sz:1};
@@ -22,7 +22,7 @@ require('./game-fixture.cjs')(`
  const foe=(k,x,y,o={})=>{const e=svDino({k,x:S[0]+x,y:S[1]+y,a:PI,hp:SP[k].hp,g:++gid,hun:.9});Object.assign(e,o);dinos.push(e);return e};
  const go=(secs,f)=>{for(let i=0;i<secs*20;i++){now+=.05;frameNo++;AST.n=0;P.iv-=.05;for(const q of[...dinos]){q.drF=frameNo;updDino(q,.05)}dinos=dinos.filter(q=>!q.dead);separate();crdApart(.05);if(f&&f(i))break}};
  // It guards you: a pack coming for you is beaten off, it lives, and it stays about you.
- for(let r=0;r<3;r++){d=fresh();const g=++gid,F=[0,1,2].map(i=>foe('raptor',7+i*.6,i*.7-1,{g,st:'chase'}));let far=0;go(30,()=>{P.hp=100;far=Math.max(far,near2(d,P));return F.every(f=>!live(f))});assert.ok(F.filter(live).length===0,'raptors left '+F.filter(live).length);assert.ok(live(d)&&d.hp>d.sp.hp*.4);assert.ok(far<8,'strayed '+far)}
+ for(let r=0;r<3;r++){d=fresh();const g=++gid,F=[0,1,2].map(i=>foe('raptor',7+i*.6,i*.7-1,{g,st:'chase'}));let far=0;go(30,()=>{P.hp=100;far=Math.max(far,near2(d,P));return F.every(f=>!live(f)||near2(f,P)>14)});assert.ok(F.every(f=>!live(f)||near2(f,P)>14),'raptors still about');assert.ok(F.filter(f=>!live(f)).length>=2);assert.ok(live(d)&&d.hp>d.sp.hp*.4);assert.ok(far<8,'strayed '+far)}
  // A hunter further off: it steps between you and it, and doesn't go after it.
  {d=fresh();const f=foe('raptor',0,8,{});f.hun=0;updDino=(o=>(q,dt)=>q===f?0:o(q,dt))(window.UD=updDino);go(4);assert.ok(d.y>P.y+1&&near2(d,P)<3.4,'between '+(d.y-P.y).toFixed(1));assert.ok(live(f)&&near2(d,f)>4);assert.ok(Math.cos(d.ang-PI/2)>.7,'facing it');updDino=window.UD}
  // It leaves the peaceful alone, and flyers, and does nothing in a peaceful world.

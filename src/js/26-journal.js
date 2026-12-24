@@ -98,7 +98,7 @@ const JRE=[];
  ['gate','A gate in your wall. It opens for you and your compys, not for wild animals.'],['bgate','Two wide doors. Big pets fit through, and you can ride in. Put a nest box in your fence and pets can roam in there.'],['basket','Keeps your things safe.'],['lean','A shelter. Save here in the day and sleep here at night.'],
  ['tent','A cosy tent made of hides. Save and sleep here.'],['furnace','Load ore and logs, then smelt one or all. Two ore make an ingot. Ancient logs fuel two ingots.'],['rack','Turn hides into leather.'],['dry','Hang raw meat or fish on it to make jerky or dried fish.'],
  ['rain','Catches rain for you to drink.'],['seat','Sit on it by the fire to rest faster.'],['fwp','Stack logs here. A campfire next to it feeds itself.'],
- ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy, parasaur or triceratops egg in it and it hatches into a pet. Compys warn you about hunters and dig up small finds.'],
+ ['cairn','A pile of stones. Give it a name and it shows on your map.'],['nbox','Put a compy, parasaur or triceratops egg in it and it hatches into a pet, which stays on that island. Not in the snow, nor on the volcano island. Compys warn you about hunters and dig up small finds.'],
  ['trap','Set it in shallow water and it catches fish for you.'],['raft','Paddle across the sea to the other islands. Watch out for kronosaurus!'],
  ['gcanoe','A great canoe for the open sea. Launch it from a beach, load it with food and water, then sail.']]
  .forEach(([k,d])=>{const r=REC.find(r=>r.id===k);JRE.push({id:'b:'+k,g:'build',k,n:r?r.n:k,d,src:{ico:'k'+k}})});

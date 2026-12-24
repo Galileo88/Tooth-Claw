@@ -6,7 +6,7 @@ require('./game-fixture.cjs')(`
  clk=phaseClk(.45);time=clkPhase(clk);WSET.dmg='normal';now=1000;MUC.t=-1e9;PL=[P];for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
  for(const k of ['para','compy'])SPR[k]??={};
  const said=[];toast=s=>said.push(s);vox=()=>1;sfx=sfxAt=()=>0;const heard=s=>said.splice(0).some(q=>q.includes(s));
- let S=null;for(let y=10;y<N-10&&!S;y++)out:for(let x=10;x<N-10;x++){for(let u=-6;u<=14;u++)for(let v=-6;v<=6;v++)if(!walk(x+u,y+v)||lmq(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;S=[x+.5,y+.5];break}
+ let S=null;for(let y=10;y<N-10&&!S;y++)out:for(let x=10;x<N-10;x++){for(let u=-6;u<=14;u++)for(let v=-6;v<=6;v++)if(!walk(x+u,y+v)||lmq(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;if(eggBad({x:x+.5,y:y+.5},'cmpegg'))continue;S=[x+.5,y+.5];break}
  assert.ok(S,'open ground');
  P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);P.sel=0;[P.x,P.y]=S;
  const box=addProp({k:'nbox',x:S[0]+2,y:S[1],v:0,sh:0,rg:0}),wild=k=>{const s=SP[k],d={k,dino:1,sp:s,r:s.r,hp:s.hp,x:S[0],y:S[1],ang:0,st:'wander',hun:.9,bite:0,wind:0,cd:0,hurt:0,mad:0,scared:0,dying:0,goal:null,tgt:null,gu:0,calm:0,g:++gid,side:1};dinos.push(d);return d};
@@ -34,7 +34,7 @@ require('./game-fixture.cjs')(`
  const run=(s,f)=>{for(let i=0;i<s*20;i++){now+=.05;if(f)f();const m=paraMove(d,.05,true,near2(d,P),P.x-d.x,P.y-d.y);if(m[3]!=null)d.ang=m[3];if(m[2]){d.ang=Math.atan2(m[1],m[0]);move(d,m[0]*m[2]*.05,m[1]*m[2]*.05)}}};
  [P.x,P.y]=S;d.x=S[0]+1;d.y=S[1];{/* as the game moves it, round the nest box in its way */const go=(n,f)=>{for(let i=0;i<n;i++){now+=.05;frameNo++;d.drF=frameNo;if(f)f();updDino(d,.05)}};go(80,()=>{P.x=Math.min(S[0]+12,P.x+.2)});go(60);assert.ok(near2(d,P)<3.2,'keeps up '+near2(d,P))}
  petDo(d,{md:'stay'},NPID);assert.equal(d.box,box);run(12);assert.ok(near2(d,box)<PARA_HOME,'home '+near2(d,box));assert.ok(paraHome(d));
- petDo(d,{md:'follow'},NPID);d.x=P.x+40;d.drF=0;frameNo=99;run(.1);assert.ok(near2(d,P)<6,'caught up');
+ petDo(d,{md:'follow'},NPID);{const q=[[40,0],[-40,0],[0,40],[0,-40],[32,0],[-32,0],[0,32],[0,-32],[24,24],[-24,24],[24,-24],[-24,-24]].find(([u,v])=>walk(P.x+u,P.y+v)&&sameLand({x:P.x+u,y:P.y+v},P));assert.ok(q);d.x=P.x+q[0];d.y=P.y+q[1]}d.drF=0;frameNo=99;run(.1);assert.ok(near2(d,P)<6,'caught up');
  // Its box moved: another close by will do. None at all: it stays where it is.
  delProp(box);delProp(b2);petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'wait');assert.deepEqual([d.pX,d.pY],[d.x,d.y]);const b3=addProp({k:'nbox',x:d.x+3,y:d.y,v:0,sh:0,rg:0});petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'stay');assert.equal(d.hx,b3.x);
  // Hunters can take it out with you, not at home; you never hurt it yourself.

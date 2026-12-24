@@ -658,7 +658,16 @@ let VOLC=null,CRT=null;
    the frozen islets round it), in tiles: less than 0 on it, more than 0 off it, at most 60 either way. Ash and snow fall
    by these, thinning out over the sea. Kept for every other tile */
 const ISD={v:null,s:null,w:0};
-function islGen(){const w=ISD.w=Math.ceil(N/2),vi=ISL.findIndex(q=>q.th===2),mk=on=>{const o=new Float32Array(w*w),n=new Float32Array(w*w);
+/* which piece of land a place is on, by number (0: at sea): everything the sea goes all the way round, its rivers and lakes
+   with it. LAND: a number for every tile */
+let LAND=null;
+function landGen(){LAND=new Uint16Array(N*N);const st=new Int32Array(N*N);let id=0;for(let s=0;s<N*N;s++){if(LAND[s]||OCN[s])continue;id++;let n=0;st[n++]=s;LAND[s]=id;
+  while(n){const k=st[--n],i=k%N;if(i&&!LAND[k-1]&&!OCN[k-1]){LAND[k-1]=id;st[n++]=k-1}if(i<N-1&&!LAND[k+1]&&!OCN[k+1]){LAND[k+1]=id;st[n++]=k+1}if(k>=N&&!LAND[k-N]&&!OCN[k-N]){LAND[k-N]=id;st[n++]=k-N}if(k<N*(N-1)&&!LAND[k+N]&&!OCN[k+N]){LAND[k+N]=id;st[n++]=k+N}}}}
+/* the land something is on, or wading or rowing just off (3 tiles): 0 out at sea */
+function landOf(p){if(!LAND)return 0;const x=Math.floor(p.x),y=Math.floor(p.y),at=(i,j)=>i<0||j<0||i>=N||j>=N?0:LAND[j*N+i],h=at(x,y);if(h)return h;
+ for(let q=1;q<=3;q++)for(let u=-q;u<=q;u++){const l=at(x+u,y-q)||at(x+u,y+q)||at(x-q,y+u)||at(x+q,y+u);if(l)return l}return 0}
+const sameLand=(a,b)=>{const l=landOf(a);return!l||l===landOf(b)};
+function islGen(){landGen();const w=ISD.w=Math.ceil(N/2),vi=ISL.findIndex(q=>q.th===2),mk=on=>{const o=new Float32Array(w*w),n=new Float32Array(w*w);
   for(let j=0;j<w;j++)for(let i=0;i<w;i++){/* any of its four tiles; a lake on the island counts as the island */let q=false;for(let c=0;c<4&&!q;c++){const x=i*2+(c&1),y=j*2+(c>>1);if(x<N&&y<N){const k=y*N+x;q=(T[k]>0||HM[k]>=.3)&&on(k)}}o[j*w+i]=q?0:60;n[j*w+i]=q?60:0}
   /* there and back over the grid, each cell from the ones already done */
   for(const D of[o,n]){const f=(k,m,c)=>{if(D[m]+c<D[k])D[k]=D[m]+c};
