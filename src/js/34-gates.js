@@ -3,13 +3,13 @@
    lets your compys through; the dino gate ('bgate') is two tiles wide, for the biggest. It is two sections side by side
    (each one tile, like any wall, with its own door and post: p.hg says which end the post is at), placed, opened and
    lost together (gateMate). A pet goes through while it follows you, or on its way home; one that's home, in its pen,
-   stays in (petThrough).
-   A pen: ground shut in all round by walls, gates, cliffs or water, with a pet's nest box in it (penOf). Pets told to stay
-   have the run of it, and are as safe in all of it as by the box itself */
+   stays in (petThrough), and so does one told to stay where it is.
+   A pen: ground shut in all round by walls, gates, cliffs or water, round a pet's nest box or the spot it was told to stay on (penOf). It has the
+   run of the place, and is as safe in all of it as by its box */
 const GATE={gate:1,bgate:1},SMALL_PET=.4,PEN_MAX=240;
 const gateMid=p=>p.hg?[p.ax,p.ay]:[p.bx,p.by],gateMate=p=>{const[x,y]=gateMid(p);return walls.find(w=>w!==p&&w.k==='bgate'&&!w.gone&&w.hg!==p.hg&&(w.ax===w.bx)===(p.ax===p.bx)&&gateMid(w)[0]===x&&gateMid(w)[1]===y)||null};
 /* may this creature go through this gate */
-const petThrough=(d,p)=>!!d.tame&&live(d)&&(p.k==='bgate'||d.r<=SMALL_PET)&&(d.mode==='follow'||!inPen(d));
+const petThrough=(d,p)=>!!d.tame&&live(d)&&(p.k==='bgate'||d.r<=SMALL_PET)&&(d.mode==='follow'||!inPen(d)&&!(d.mode==='wait'&&near2(petSpot(d),d)<4));
 /* every frame: doors swing open as someone who may pass comes up, away from them, and shut behind them */
 function gateTick(dt){const who=(PL.length?PL:[P]).filter(q=>q.alive);if(!who.includes(P)&&P.alive)who.push(P);
  const near=p=>{let b=null;for(const q of who){const[x,y]=cpt(p,q.x,q.y);if(Math.hypot(x-q.x,y-q.y)<(q.mnt?1.7:.9))b=q}
@@ -32,7 +32,7 @@ function bgateSpot(first,eX,eY,c,n){const next=(e,x,y)=>edgeOf(x,y,2*x-(x===e.ax
 
 /* ---------- pens ---------- */
 const PENS=new WeakMap();
-/* the tiles of the pen a nest box stands in, as a Map from tile to 1, or null where it isn't shut in */
+/* the tiles of the pen round a place (a nest box, or a spot), as a Map from tile to 1, or null where it isn't shut in */
 function penOf(box){if(!box)return null;const c=PENS.get(box);if(c&&now-c.t<3&&now>=c.t)return c.L;const X=new Set(),Y=new Set();
  for(const w of walls){if(w.gone||Math.abs(w.x-box.x)>PEN_MAX/4||Math.abs(w.y-box.y)>PEN_MAX/4)continue;if(w.ax===w.bx)X.add(Math.min(w.ay,w.by)*(N+1)+w.ax);else Y.add(w.ay*(N+1)+Math.min(w.ax,w.bx))}
  let L=new Map();const i0=Math.floor(box.x),j0=Math.floor(box.y),Q=[[i0,j0]];L.set(j0*N+i0,1);
@@ -41,7 +41,7 @@ function penOf(box){if(!box)return null;const c=PENS.get(box);if(c&&now-c.t<3&&n
   for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+u,b=j+v,k=b*N+a;if(L.has(k)||(u?X.has(j*(N+1)+Math.max(i,a)):Y.has(Math.max(j,b)*(N+1)+i))||!walk(a+.5,b+.5)||Math.abs(cliffH(a+.5,b+.5)-h)>8)continue;
    L.set(k,1);Q.push([a,b]);if(L.size>PEN_MAX){L=null;break}}}
  PENS.set(box,{t:now,L});return L}
-function inPen(d){const b=tameBox(d),L=b&&penOf(b);return!!L&&L.has(Math.floor(d.y)*N+Math.floor(d.x))}
+function inPen(d){const b=petSpot(d),L=b&&penOf(b);return!!L&&L.has(Math.floor(d.y)*N+Math.floor(d.x))}
 /* somewhere in its pen with room for it: clear of the walls and the others */
 function penSpot(d,L){const K=[...L.keys()];for(let t=0;t<14;t++){const k=K[Math.floor(R()*K.length)],x=k%N+.2+R()*.6,y=(k/N|0)+.2+R()*.6;if(canStand(x,y,Math.max(.25,d.r))&&ptClear(x,y,d.r*1.3,false)&&crdRoom(d,x,y))return[x,y]}return null}
 /* a pet at home in its pen: a wander across it, a good rest, and another. Returns its move */

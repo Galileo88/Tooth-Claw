@@ -338,7 +338,7 @@ body:not(.placing) #bCraft{display:none!important}
 #nmIn:focus{border-color:#a07a1c}
 #nameov .nmr{display:flex;gap:10px;justify-content:flex-end}#nameov .nmr .sq{min-width:96px;height:44px;font-size:17px;padding:0 14px}
 @media(max-height:520px){#nameov{align-items:flex-start;padding-top:12px}#nmIn{font-size:17px;padding:6px 8px}#nameov .nmr .sq{height:38px;font-size:15px}}
-#nameov .nmm{display:flex;flex-wrap:wrap;gap:10px}#nameov .nmm[hidden]{display:none}#nameov .nmm .sq{flex:1;height:44px;font-size:16px;padding:0 10px}#nameov .nmm .sq.on{color:#ffd25e}#nameov .nmm .sq:disabled{opacity:.45}
+#nameov .nmm{display:flex;flex-wrap:wrap;gap:10px}#nameov .nmm[hidden]{display:none}#nameov .nmm .sq{flex:1;height:44px;font-size:16px;padding:0 6px;white-space:nowrap}#nameov .nmm .sq.on{color:#ffd25e}#nameov .nmm .sq:disabled{opacity:.45}
 #nameov .nmm .small{flex-basis:100%;margin:0;font-size:13px;opacity:.75}#nameov .nmm .small:empty{display:none}
 @media(max-height:520px){#nameov .nmm .sq{height:36px;font-size:14px}}
 /* on touch screens the HUD's slot sizing (body.touch.hs) must not reach into the menus: menu slots keep the

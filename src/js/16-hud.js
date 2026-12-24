@@ -749,7 +749,7 @@ function raftHold(dt){if(!RH)return;const ok=state==='play'&&P.alive&&!placing&&
  if(!holdDown()){if(!RH.done)raftAct();RH=null;return}
  if(RH.done)return;RH.t+=dt;if(RH.t>=HOLD_T){RH.done=1;packRaft();P.cd=.3;P.holdLock=1}}
 const holdDown=()=>!!(keys.KeyF||GP.act||actHeld||mouseL);
-/* your saddled parasaurolophus: a tap gets on, holding asks for its orders */
+/* your saddled parasaurolophus: a tap gets on, holding opens its name panel */
 function petHold(dt){const d=BH.p;if(state!=='play'||!P.alive||placing||P.mnt||!P.iT||P.iT.d!==d||!canRide(d)){BH=null;return}
  if(!holdDown()){if(!BH.done)mountUp(d);BH=null;return}
  if(BH.done)return;BH.t+=dt;if(BH.t>=HOLD_T){BH.done=1;P.holdLock=1;BH=null;nameCompy(d)}}
@@ -959,16 +959,17 @@ let NM=null;
 function cairnName(){const used=new Set(props.filter(q=>q.k==='cairn').map(q=>q.nm));let i=1;while(used.has('Cairn '+i))i++;return'Cairn '+i}
 function nameCairn(p,first){openName(p,'cairn',first)}
 function nameCompy(d){openName(d,'pet')}
-/* the naming panel: a cairn's name; or a compy's name, and whether it follows you or stays home */
-function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
+/* the naming panel: a cairn's name; or a pet's name, and its orders: wait, go home or follow. Tapping an
+   order gives it there and then */
+function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode,pen:kind==='pet'&&!!penOf({x:p.x,y:p.y})};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
  $('nmLbl').textContent=kind==='pet'?p.k==='para'?'Your parasaurolophus':'Your compy':'Name this cairn';$('nmMode').hidden=kind!=='pet';nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
- nSnd('ui_select',.4);setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
+ nSnd('ui_select',.4);if(kind!=='pet'||!document.body.classList.contains('touch'))setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
- if(ok){if(NM.kind==='pet'){petAsk(p,{nm:v||p.nm,md:NM.mode});toast(p.mode==='follow'?`${p.nm} will follow you`:`${p.nm} will stay at home`)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`)}nSnd('ui_select',.4)}
+ if(ok){if(NM.kind==='pet'){petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
 function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hb=!!petHome(NM.p);for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb}
- $('nmHome').textContent=(NM.p.k==='para'?paraState(NM.p)+' ':'')+(hb?'':'Its nest box is gone: it can only follow you')}
+ $('nmHome').textContent=(NM.p.k==='para'?paraState(NM.p)+' ':'')+(!hb?'No nest box near, so it has no home to go to.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
  if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}

@@ -42,6 +42,22 @@ require('./game-fixture.cjs')(`
  // Told to follow, with you round the far side of the fence, it goes out by the gate and round to you. Told to stay, back in by it.
  for(const kind of['para','compy']){const b=pen(6,6),d=kind==='para'?pet(X+4,Y+4.5,b,'follow'):addTame(X+4,Y+4.5,{mode:'follow',hx:b.x,hy:b.y});d.box=b;dinos=[d];[P.x,P.y]=[X+9.5,Y+3];let op=0;go(25,()=>{op=Math.max(op,gate().open)});assert.equal(op,1,kind+': opened for it');assert.ok(!inPen(d)&&near2(d,P)<4.6,kind+' came round: '+near2(d,P).toFixed(1));
   go(3);assert.equal(gate().open,0);d.mode='stay';go(30);assert.ok(inPen(d),kind+' went home: '+(d.x-X).toFixed(1)+','+(d.y-Y).toFixed(1));go(3);assert.equal(gate().open,0,'and shut')}
+ // Stay here: with no nest box anywhere, let off inside a pen it stays in as you walk out, has the run of it, and is safe.
+ // Out in the open it keeps to the spot. Follow and go home work from there.
+ for(const kind of['para','compy']){const b=pen(6,6);delProp(b);now+=10;const mk=(x,y)=>{const d=kind==='para'?pet(x,y,b,'follow'):addTame(x,y,{mode:'follow',hx:b.x,hy:b.y});d.box=null;return d};let d=mk(X+2,Y+3);dinos=[d];[P.x,P.y]=[X+1,Y+3.2];
+  petDo(d,{md:'wait'},NPID);assert.equal(d.mode,'wait');assert.equal(petHint(d).split(',')[0],'waiting here');let out=0,op=0;const seen=new Set();go(90,i=>{if(P.x>X-6)P.x-=.05;if(!inPen(d))out++;if(i>200&&gate().open>0)op++;seen.add(Math.floor((d.x-X)/2)+','+Math.floor((d.y-Y)/2))});assert.equal(out,0,kind+' stays in');assert.equal(op,0,'gate shut');assert.ok(seen.size>=4,kind+' goes about '+seen.size);
+  const rex=svDino({k:kind==='para'?'rex':'raptor',x:X-2,y:Y+3,a:0,hp:100,g:8,hun:1});assert.ok(!canTake(rex,d),kind+' safe');assert.ok(petSafe(d));
+  petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'wait','no home: stays');petDo(d,{md:'follow'},NPID);go(20);assert.ok(!inPen(d)&&near2(d,P)<4.6,kind+' follows out: '+near2(d,P).toFixed(1));
+  d=mk(X-6,Y+3);dinos=[d];[P.x,P.y]=[X-7,Y+3];petDo(d,{md:'wait'},NPID);let far=0;go(60,()=>{P.x=Math.min(X+14,P.x+.1);far=Math.max(far,Math.hypot(d.x-d.pX,d.y-d.pY))});assert.ok(far<3,kind+' keeps to the spot '+far.toFixed(1));assert.equal(gate().open,0);
+  /* saved, and sent to friends */const s=svDinos().out[0],e=svDino(JSON.parse(JSON.stringify(s)));assert.deepEqual([e.mode,+e.pX.toFixed(1),+e.pY.toFixed(1)],['wait',+d.pX.toFixed(1),+d.pY.toFixed(1)]);assert.ok(NDF.includes('pX')&&NDF.includes('pY'));
+  const h=addProp({k:'nbox',x:X+4.5,y:Y+1.5,v:0,sh:0,rg:0});now+=10;petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'stay');go(30);assert.ok(inPen(d),kind+' went home');delProp(h);go(.2);assert.equal(d.mode,'wait','box gone: stays put')}
+ // The panel: an order tapped is given there and then; going home needs a nest box.
+ {pen(6,6);for(const p of[...NBOXES])delProp(p);now+=10;const d=pet(X+2,Y+3,{x:X,y:Y},'follow');d.box=null;dinos=[d];nameCompy(d);assert.equal(state,'name');assert.ok($('nmHome').textContent.includes('No nest box'));NM.mode='wait';nameDone(1);assert.equal(state,'play');assert.equal(d.mode,'wait')}
+ // Beside a pet the buttons are its orders: Use rides (or names a compy), Jump waits, Run follows, and Go home where it has one.
+ {pen(6,6);const box=NBOXES[0],d=pet(X+2,Y+3,box,'follow',{sad:1});paraSet(d);d.box=box;dinos=[d];[P.x,P.y]=[X+2,Y+3-d.r-.5];P.tool=null;P.inv.saddle=0;P.iT=iTarget();P.stillT=1;assert.equal(petBy(),d);assert.ok(canRide(d));
+  assert.equal(P.iT.label,'Ride Fern');assert.equal(P.iT.hint,'R: wait · H: go home');petOrder(d,'wait');assert.equal(d.mode,'wait');assert.equal(iTarget().hint,'R: follow · H: go home');petFlip(d);assert.equal(d.mode,'follow');petOrder(d,'stay');assert.equal(d.mode,'stay');
+  P.stillT=0;assert.equal(petBy(),null,'moving: Run and Jump again');P.stillT=1;P.mnt=1;assert.equal(petBy(),null);P.mnt=0;d.own='someone';P.iT=iTarget();assert.equal(petBy(),null,"not a friend's");
+  const c=addTame(X+2,Y+3,{mode:'follow'});dinos=[c];[P.x,P.y]=[X+2.7,Y+3];P.iT=iTarget();assert.equal(petBy(),c);assert.equal(P.iT.label,c.nm)}
  // Saved with which end its posts are; how far open isn't kept.
  {pen(6,6);const s=JSON.parse(JSON.stringify(svPick(gate(),SV_PT)));assert.equal(s.k,'bgate');assert.equal(s.hg,0);assert.ok(!('od' in s))}
  console.log('PASS gates: placing, taking down, who gets through, pens, and pets going out and home');

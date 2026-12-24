@@ -35,8 +35,8 @@ require('./game-fixture.cjs')(`
  [P.x,P.y]=S;d.x=S[0]+1;d.y=S[1];{/* as the game moves it, round the nest box in its way */const go=(n,f)=>{for(let i=0;i<n;i++){now+=.05;frameNo++;d.drF=frameNo;if(f)f();updDino(d,.05)}};go(80,()=>{P.x=Math.min(S[0]+12,P.x+.2)});go(60);assert.ok(near2(d,P)<3.2,'keeps up '+near2(d,P))}
  petDo(d,{md:'stay'},NPID);assert.equal(d.box,box);run(12);assert.ok(near2(d,box)<PARA_HOME,'home '+near2(d,box));assert.ok(paraHome(d));
  petDo(d,{md:'follow'},NPID);d.x=P.x+40;d.drF=0;frameNo=99;run(.1);assert.ok(near2(d,P)<6,'caught up');
- // Its box moved: another close by will do. None at all: it can only follow.
- delProp(box);delProp(b2);petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'follow');const b3=addProp({k:'nbox',x:d.x+3,y:d.y,v:0,sh:0,rg:0});petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'stay');assert.equal(d.hx,b3.x);
+ // Its box moved: another close by will do. None at all: it stays where it is.
+ delProp(box);delProp(b2);petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'wait');assert.deepEqual([d.pX,d.pY],[d.x,d.y]);const b3=addProp({k:'nbox',x:d.x+3,y:d.y,v:0,sh:0,rg:0});petDo(d,{md:'stay'},NPID);assert.equal(d.mode,'stay');assert.equal(d.hx,b3.x);
  // Hunters can take it out with you, not at home; you never hurt it yourself.
  d.x=b3.x+1;d.y=b3.y;const rex=wild('rex');rex.x=d.x+3;rex.y=d.y;assert.ok(!canTake(rex,d));const hp=d.hp;damageDino(d,9,rex.x,rex.y,false,rex);assert.equal(d.hp,hp);
  petDo(d,{md:'follow'},NPID);assert.ok(canTake(rex,d));damageDino(d,9,P.x,P.y,true);assert.equal(d.hp,hp);damageDino(d,9,rex.x,rex.y,false,rex);assert.equal(d.hp,hp-9);
