@@ -11,7 +11,7 @@ require('./game-fixture.cjs')(`
   }
   assert.ok(!giants.some(p=>frozenZone(p.x,p.y)||[9,10,11].includes(tile(p.x|0,p.y|0))));
   for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};
-  texts=[];parts=[];dinos=[];
+  texts=[];parts=[];drops=[];dinos=[];
   svBase();
   Object.assign(P.inv,{raw:2,fish:2,grain:4,berry:6,fiber:3,egg:1,alog:7,log:1,stone:8});
   P.flask=1;P.flaskW=2;updInv();
