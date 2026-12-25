@@ -279,7 +279,15 @@ LATE.push(()=>{MD.lmskel=model([d=>skelM(d)]);MD.lmtusk=model([0,1,2].map(v=>d=>
 let LMV=1;const lmNoGo=(x,y)=>LMV>0&&crtZone(x,y);
 let LMPOOL=[],LMQ=null;const POOLC={spring:40,tar:80},POOLR={spring:2.7,tar:3.4};
 const lmq=(x,y)=>{if(!LMQ)return 0;const i=Math.floor(x),j=Math.floor(y);return i<0||j<0||i>=N||j>=N?0:LMQ[j*N+i]};
-const tarAt=(x,y)=>lmq(x,y)===80&&!land(x,y),springAt=(x,y)=>lmq(x,y)===40&&!land(x,y);
+/* LMSD: how far each tile is from a pool's own water, as SDT is from any water (tiles; below 0 in it). The pools' shores and
+   their edges go by this: by SDT, an ordinary pond beside a tar pit got a tar shore of its own (Tavis) */
+let LMSD=null;
+function lmShore(){LMSD=new Float32Array(N*N).fill(8.5);if(!LMQ)return;for(let j=6;j<N-6;j++)for(let i=6;i<N-6;i++){const k=j*N+i;if(!LMQ[k]||T[k])continue;LMSD[k]=SDT[k];
+  for(let v=-6;v<=6;v++)for(let u=-6;u<=6;u++){const q=k+v*N+u;if(LMQ[q]&&!T[q])continue;const a=Math.abs(u),b=Math.abs(v),d=Math.max(a,b)+.414*Math.min(a,b)-.5;if(d<LMSD[q])LMSD[q]=d}}}
+const lmsd=(i,j)=>i<0||j<0||i>=N||j>=N?8.5:LMSD[j*N+i];
+const inPool=(x,y)=>{if(!LMSD)return true;const fx=x-.5,fy=y-.5,i=Math.floor(fx),j=Math.floor(fy),ax=fx-i,ay=fy-j;return(lmsd(i,j)*(1-ax)+lmsd(i+1,j)*ax)*(1-ay)+(lmsd(i,j+1)*(1-ax)+lmsd(i+1,j+1)*ax)*ay+SHN(x,y)<=0};
+/* poolMk: water on ground marked as a pool's, whoever's water it is. Only for placing the story's things, whose places must never change */
+const poolMk=(x,y)=>lmq(x,y)>0&&!land(x,y),tarAt=(x,y)=>lmq(x,y)===80&&!land(x,y)&&inPool(x,y),springAt=(x,y)=>lmq(x,y)===40&&!land(x,y)&&inPool(x,y);
 function lmPools(){LMPOOL=[];LMQ=new Uint8Array(N*N);const PR=mkR((WSEED^0x51ab3)|0),D=Math.min(46,10+20*Math.sqrt(WSC/1.5));
  LMPLAN.slice(0,LMN).forEach(([t,isl,bio],pi)=>{if(t!=='tar'&&t!=='spring')return;const R0=POOLR[t];let at=null;
   for(const q of isl){if(at)break;const s=ISL[q],cx=s.x*N,cy=s.y*N,RR=s.r*N*1.2;

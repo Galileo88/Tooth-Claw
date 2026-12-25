@@ -162,6 +162,9 @@ float nAt(vec2 g){return ntw(8.*(g.x-g.y)+float(uN*8),8.*(g.x+g.y));}
    isn't stretched up the slope; the two cross over halfway up, and on level ground both are the plain pattern */
 float nC(vec2 q,vec2 a,vec2 b,float t,bool s){return s?mix(nAt(q+a),nAt(q+b),t):nAt(q);}
 float fAt(vec2 g,float ox,float oy,float sx,float sy){float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g.x+g.y);return ntw(Xw*sx+ox,Yw*sy+oy);}
+/* the same, from a landmark pool's own water only (23 LMSD) */
+float lsd(int i,int j){if(i<0||j<0||i>=uN||j>=uN)return 8.5;return texelFetch(tSD,ivec2(i,j),0).g;}
+float SDp(vec2 p){vec2 f=p-.5,fl=floor(f),a=f-fl;int i=int(fl.x),j=int(fl.y);return mix(mix(lsd(i,j),lsd(i+1,j),a.x),mix(lsd(i,j+1),lsd(i+1,j+1),a.x),a.y)+SHN(p);}
 float sdAt(vec2 g){ivec4 t=TTf(int(floor(g.x)),int(floor(g.y)));return t.b>0?SDw(g):(t.r>0?9.:-9.);}
 float lineCov(float v,float w,float fw){return clamp(.5+(w-v)/max(fw*.8,1e-6),0.,1.);}
 float cov1(vec2 q,ivec2 L,float dy){return shp(max(0.,1.-abs(q.x-float(L.x)-.5)))*shp(max(0.,1.-abs(q.y-dy-float(L.y)-.5)));}
@@ -290,7 +293,10 @@ void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g
 
   /* foam along the waterline: solid white on sea beaches, a soft fringe on lakes */
   if(sea){col=fm(col,GPc(14,8),.9*aaE(sd,-.14,fsd));if(sd>-.24&&sd<-.14&&vn(vec2(Xw*.2,Yw*.4))>.5)col=fm(col,GPc(14,9),.8);}}
- if(t4.a==40||t4.a==80){col=poolCol(t4.a,g,sd,col,L);wetK=1.;}
+ /* 41, 81: an ordinary pond's tile within reach of a pool: its water stays a pond's, and its shore is the pool's only as far as the
+    pool's own shore comes */
+ if(t4.a>=40&&t4.a<=81){float sp=SDp(g);int pk=t4.a<80?40:80;if(sd<0.){if(sp<=0.)col=poolCol(pk,g,sd,col,L);}
+  else{col=poolCol(pk,g,max(sp,.001),col,L);wetK=mix(1.,wetK,clamp(sp-2.,0.,1.));}}
  if(wetK<1.)col=mix(col*wetK,GPc(13,4)*.7,.12);
  /* higher ground reads lighter: each cliff level lifts the ground's colour a step toward a pale warm haze
     (uLift per level, eased up the ramps with the height itself), so a plateau stands apart from the ground below */
@@ -578,7 +584,9 @@ function r3World(){if(!R3.ok)return;tcReset();try{r3Cliffs()}catch(e){console.er
  /* which water is open sea (joined to the edge of the map), so surf only rolls in there and lakes stay calm */
  if(!SEAO||SEAO.length!==N*N)seaMask();const OP=SEAO;
  for(let k=0;k<N*N;k++){tt[k*4]=T[k];tt[k*4+1]=MIX[k];tt[k*4+2]=NEAR[k];tt[k*4+3]=OP[k]?255:LMQ?LMQ[k]:0}
- for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.R32F,gl.RED,gl.FLOAT,SDT);
+ const sd=new Float32Array(N*N*2);for(let k=0;k<N*N;k++){sd[k*2]=SDT[k];sd[k*2+1]=LMSD?LMSD[k]:8.5}
+ if(LMQ&&LMSD)for(let j=6;j<N-6;j++)for(let i=6;i<N-6;i++){const k=j*N+i;if(T[k]||OP[k]||LMQ[k]||LMSD[k]>4.5)continue;let q=0;for(let v=-6;v<=6&&!q;v++)for(let u=-6;u<=6;u++){const c=k+v*N+u;if(LMQ[c]&&!T[c]){q=LMQ[c];break}}if(q)tt[k*4+3]=q+1}
+ for(const k of['tt','sd','fog'])if(TX[k])gl.deleteTexture(TX[k]);TX.fog=mkTex(N,N,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,fogMap(),true);TX.tt=mkTex(N,N,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,tt);TX.sd=mkTex(N,N,gl.RG32F,gl.RG,gl.FLOAT,sd);
  /* the ground mesh, in chunks of GCH x GCH tiles at half-tile steps, each built only when it first comes into view
     (and dropped again when it hasn't been seen for a while), so a big world costs no more than what's on screen;
     every full chunk shares one 16-bit index list */

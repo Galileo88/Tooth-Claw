@@ -213,9 +213,9 @@ const TABN=10,TABP=[],TABAT=['start','skel','spring','look','rook','tar','tusk',
 const tabOn=p=>!!p&&(p.ti===0||!!(TABP[p.ti-1]&&TABP[p.ti-1].rd)),storyN=()=>TABP.filter(p=>p.rd).length;
 function tabGen(r){TABP.length=0;const used=[];
  /* pool: beside a tar pit or spring, the ground round the pool counts as part of the landmark: only its water is out (dg280) */
- const free=(x,y,loose,pool)=>{if(x<6||y<6||x>N-6||y>N-6||!walk(x,y)||(pool?tarAt(x,y)||springAt(x,y):lmq(x,y))||lmNoGo(x,y))return false;if(used.some(u=>Math.hypot(u[0]-x,u[1]-y)<6))return false;
+ const free=(x,y,loose,pool)=>{if(x<6||y<6||x>N-6||y>N-6||!walk(x,y)||(pool?poolMk(x,y):lmq(x,y))||lmNoGo(x,y))return false;if(used.some(u=>Math.hypot(u[0]-x,u[1]-y)<6))return false;
   if(LMPOOL.some(p=>Math.hypot(p.x-x,p.y-y)<p.r+1.2))return false;if(LIFEP&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<5)return false;
-  for(let a=0;a<8;a++){const u=x+Math.cos(a*.785)*1.2,v=y+Math.sin(a*.785)*1.2;if(!walk(u,v)||pool&&(tarAt(u,v)||springAt(u,v)))return false}return loose||pool||lmFit(x,y,.8,.8,0)>=0};
+  for(let a=0;a<8;a++){const u=x+Math.cos(a*.785)*1.2,v=y+Math.sin(a*.785)*1.2;if(!walk(u,v)||pool&&poolMk(u,v))return false}return loose||pool||lmFit(x,y,.8,.8,0)>=0};
  const ring=(cx,cy,r0,r1,a0,da,loose,pool)=>{for(let t=0;t<900;t++){const a=a0==null?r()*TAU:a0+(r()-.5)*da,d=r0+r()*(r1-r0),x=Math.floor(cx+Math.cos(a)*d)+.5,y=Math.floor(cy+Math.sin(a)*d)+.5;if(free(x,y,loose,pool))return[x,y]}return null};
  /* of a kind with more than one, the one on the main island, else not the Screaming Rocks, nearest the start */
  const pick=t=>{const L=LMS.filter(L=>L.t===t);if(!L.length)return null;const A=L.filter(L=>L.isl===0),B=L.filter(L=>L.isl!==4),C=A.length?A:B.length?B:L;
