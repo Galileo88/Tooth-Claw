@@ -22,7 +22,9 @@ function tcModel(p){if(p.k==='palm'){const st=MD.palm;if(!st)return null;const c
  const st=mset(p.ts||'tree');if(!st)return null;return{md:st[p.v%st.length],f0:0,palm:0,co:0}}
 /* one tree's shapes into A from shape index o: as pushM2 would write frame f0, plus the offsets to frames f0+1 and
    f0+3, the base it bends about, its height, sway phase and palm/hidden flags */
-function tcPack(A,o,p,m,hid){const md=m.md,F0=md.fr[m.f0],F1=md.fr[m.f0+1],F3=md.fr[m.f0+3],n=F0.n,S=treeS(p),ang=treeA(p),ca=Math.cos(ang),sa=Math.sin(ang),W=wpt(p.x,p.y,gz(p.x,p.y)),
+/* how many shapes to keep room for: a palm's most, with all its coconuts, as they come and go */
+const tcRoom=m=>m.palm?Math.max(...[0,4,8,12].map(f=>m.md.fr[f]?m.md.fr[f].n:0)):m.md.fr[m.f0].n;
+function tcPack(A,o,p,m,hid,room=0){const md=m.md,F0=md.fr[m.f0],F1=md.fr[m.f0+1],F3=md.fr[m.f0+3],n=F0.n,S=treeS(p),ang=treeA(p),ca=Math.cos(ang),sa=Math.sin(ang),W=wpt(p.x,p.y,gz(p.x,p.y)),
   h=(md.h||40)*S,id=p.tcid||(p.tcid=200000+(++TCN%600000)),f0=2*md.blur,D0=F0.D,D1=F1.D,D3=F3.D,sl=F0.sl;
  for(let i=0;i<n;i++){const b=i*16,q=(o+i)*TCF;
   const put=(D,c,ax)=>{const x=D[b]*S,y=D[b+1]*S,z=D[b+2]*S;A[q+c]=ca*x-sa*z;A[q+c+1]=y;A[q+c+2]=sa*x+ca*z;
@@ -35,20 +37,22 @@ function tcPack(A,o,p,m,hid){const md=m.md,F0=md.fr[m.f0],F1=md.fr[m.f0+1],F3=md
   A[q]+=W[0];A[q+1]+=W[1];A[q+2]+=W[2];
   const pt=D0[b+13];A[q+12]=D0[b+12];A[q+13]=id*16+(md.cg[pt]??pt);A[q+14]=id*16+(md.sg[pt]??pt);A[q+15]=D0[b+14]+f0;
   A[q+16]=sl[i*4];A[q+17]=sl[i*4+1];A[q+18]=sl[i*4+2];A[q+19]=sl[i*4+3];
-  A[q+23]=p.ph||0;A[q+36]=h;A[q+46]=W[0];A[q+47]=W[1];A[q+48]=W[2];A[q+49]=m.palm+(hid?2:0)}}
+  A[q+23]=p.ph||0;A[q+36]=h;A[q+46]=W[0];A[q+47]=W[1];A[q+48]=W[2];A[q+49]=m.palm+(hid?2:0)}
+ /* the room it isn't using is hidden: a palm that burned down out of your reach left its coconuts hanging there (Tavis) */
+ for(let i=n;i<room;i++)A[(o+i)*TCF+49]=m.palm+2}
 /* build a chunk: its standing trees (those that can't be packed are left to be drawn by hand) */
 function tcBuild(ci,cj){const recs=[];let tot=0;
  for(let j=cj*TCS;j<Math.min(N,(cj+1)*TCS);j++)for(let i=ci*TCS;i<Math.min(N,(ci+1)*TCS);i++){const L=pg[j*N+i];if(L)for(const p of L){if(!tcTree(p)||p.hp<=0||p.fT)continue;
-  const m=tcModel(p);if(!m)continue;const n=m.md.fr[m.f0].n;if(m.md.fr[m.f0+1].n!==n||m.md.fr[m.f0+3].n!==n)continue;recs.push({p,m,o:tot,n,dyn:false,co:m.co});tot+=n}}
+  const m=tcModel(p);if(!m)continue;const n=m.md.fr[m.f0].n;if(m.md.fr[m.f0+1].n!==n||m.md.fr[m.f0+3].n!==n)continue;const room=tcRoom(m);recs.push({p,m,o:tot,n:room,dyn:false,co:m.co});tot+=room}}
  const c={ci,cj,recs,n:tot,ok:false,buf:null,vao:null,A:null};if(!tot){c.ok=true;return c}
- const A=new Float32Array(tot*TCF);for(const r of recs){const d=tcDyn(r.p);r.dyn=d;tcPack(A,r.o,r.p,r.m,d)}
+ const A=new Float32Array(tot*TCF);for(const r of recs){const d=tcDyn(r.p);r.dyn=d;tcPack(A,r.o,r.p,r.m,d,r.n)}
  c.A=A;c.buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferData(gl.ARRAY_BUFFER,A,gl.STATIC_DRAW);
  const pr=PG.objc,at=(name,size,off,buf=c.buf,stride=TCF,div=1)=>{const l=pr.a[name];if(l===undefined)return;gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,stride*4,off*4);gl.vertexAttribDivisor(l,div)};
  c.vao=gl.createVertexArray();gl.bindVertexArray(c.vao);at('aQ',2,0,VB.q,2,0);
  at('iC',3,0);at('iA0',3,3);at('iA1',3,6);at('iA2',3,9);at('iM',4,12);at('iT',4,16);at('jC',4,20);at('jA0',3,24);at('jA1',3,27);at('jA2',3,30);at('kC',4,33);at('kA0',3,37);at('kA1',3,40);at('kA2',3,43);at('iB',4,46);
  gl.bindVertexArray(null);for(const r of recs)r.p.tcr=r,r.ch=c;c.ok=true;return c}
 /* rewrite one tree's shapes in its chunk (shown/hidden, or a palm's coconuts changed) */
-function tcPut(r){const c=r.ch;if(!c||!c.buf)return;tcPack(c.A,r.o,r.p,r.m,r.dyn);gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferSubData(gl.ARRAY_BUFFER,r.o*TCF*4,c.A,r.o*TCF,r.n*TCF)}
+function tcPut(r){const c=r.ch;if(!c||!c.buf)return;tcPack(c.A,r.o,r.p,r.m,r.dyn,r.n);gl.bindBuffer(gl.ARRAY_BUFFER,c.buf);gl.bufferSubData(gl.ARRAY_BUFFER,r.o*TCF*4,c.A,r.o*TCF,r.n*TCF)}
 /* propM asks: is this tree drawn by the cache this frame? (it still lays its blob shadow) */
 function tcSkip(p){const r=p.tcr;if(!r||!r.ch||!r.ch.ok||r.ch.fr!==TCFR)return false;/* only if its chunk is being drawn this frame */const d=tcDyn(p);let ch=d!==r.dyn;
  if(p.k==='palm'){const co=Math.min(3,p.co|0);if(co!==r.m.co){r.m=tcModel(p)||r.m;ch=true}}

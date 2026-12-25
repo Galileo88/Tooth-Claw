@@ -175,6 +175,8 @@ function iTarget(){if(!P.alive||placing)return null;if(P.fly){const d=mountOf(P)
   if(bh){const sd=bh.sand?'coco':'tseed',has=P.inv[sd]>0;return{k:'hole',p:bh,label:has?(bh.sand?'Plant coconut':'Plant tree seed'):(bh.sand?'Hole: needs a coconut':'Hole: needs a tree seed')}}}
  /* a wild mammoth calf, with grain in your hand (37) */
  {const c=calfBy();if(c)return{k:'calf',d:c,label:'Feed calf',hint:`${c.tru|0}/${CALF_N}`}}
+ /* something dropped, before a pet: a compy waits right beside what it dug up. With no room for it, the pet first */
+ const dr=dropNear();if(dr&&room(dr.k||'raw')>0)return{k:'loose',p:dr,label:dropLabel(dr)};
  /* your compys: tap one to name it, or give it orders: follow, stay here or go home */
  {let bt=null,bd=.75;for(const d of dinos)if(d.tame&&live(d)&&!(wingd(d)&&d.st!=='forage')){const q=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(q<bd){bd=q;bt=d}}if(bt){const mine=bt.own===NPID;if(armed())return{k:'pet',d:bt,label:petHit({k:'pet',d:bt})?'Attack '+bt.nm:bt.nm,hint:petKeys(bt)};if(canFeed(bt))return{k:'pet',d:bt,feed:1,label:'Feed '+bt.nm,hint:petKeys(bt)};return canRide(bt)?{k:'pet',d:bt,label:'Ride '+bt.nm,hint:petKeys(bt)}:mine&&wantsSaddle(bt)&&P.inv.saddle>0?{k:'pet',d:bt,label:'Saddle '+bt.nm,hint:petKeys(bt)}:{k:'pet',d:bt,label:bt.nm,hint:petHint(bt)+(petKeys(bt)?' · '+petKeys(bt):'')}}}
  /* the nest box: take the eggs your compys laid, put a compy egg in to hatch, or see how it's coming along */
@@ -204,6 +206,7 @@ function iTarget(){if(!P.alive||placing)return null;if(P.fly){const d=mountOf(P)
  const camp=nearCamp(P.x,P.y,1.15),lp=!P.swim&&nearLean();
  if(lp&&(!camp||Math.hypot(lp.x-P.x,lp.y-P.y)<Math.hypot(camp.x-P.x,camp.y-P.y)))
   return{k:'lean',p:lp,label:isNight()?'Sleep':'Save',hint:'hold: pick up'};
+ if(dr&&!lt)return{k:'loose',p:dr,label:dropLabel(dr)};
  if(lt)return{k:'loose',p:lt,label:'Pick up '+(lt.k==='mtr'?'meteorite':lt.k==='arrow'?'arrow':lt.k==='stick'?'stick':lt.k==='dlog'?'driftwood':lt.k==='coco'?'coconut':'stones')};
  if(camp)return{k:'fire',p:camp,label:'Use campfire',hint:'hold: pick up'};
  /* chopping and mining are only offered with the right tool in hand: an axe for trees and palm trunks, a pick for rock */
@@ -407,7 +410,13 @@ let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).
  else{ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room')}nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
-function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.er){/* (left by an eruption: 32) */delProp(p);give('stone',1);pickSnd('stone');burst(p.x,p.y,'#c4c8cc',4,4);return}if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
+/* what lies about that isn't part of the island: a compy's find, meat off a flyer, a saddle. Picked up by hand like the rest
+   (Tavis: they floated, and jumped into the pack as you walked over) */
+const DROPN={raw:'meat',bseed:'seeds',wseed:'seeds',tseed:'seeds',berry:'berries',coco:'coconut',stone:'stones',miron:'meteorite',egg:'egg'};
+const dropLabel=o=>'Pick up '+(DROPN[o.k||'raw']||(NAMES[o.k]||'').toLowerCase());
+function dropNear(){let b=null,bd=.95;for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<bd){bd=q;b=o}}return b}
+function pickDrop(o){const k=o.k||'raw';if(o.got)return;if(room(k)<1){packFull();return}if(netClaim('drop',o))return;o.got=1;give(k,1);pickSnd(k==='miron'||k==='stone'?'stone':undefined);if(k==='miron'&&!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}}
+function pickLoose(p){if(p.drop){pickDrop(p);return}if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.er){/* (left by an eruption: 32) */delProp(p);give('stone',1);pickSnd('stone');burst(p.x,p.y,'#c4c8cc',4,4);return}if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
@@ -716,8 +725,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* food doesn't cook by itself at a fire: cooking is a fire recipe in the craft menu */P.cf=null;P.cook=0;
  /* things left lying (meat off a kill you didn't take, ...) rot away after ten minutes when you're not about, and there are
     never more than DROP_MAX: they were kept for ever, a list every frame walks, growing the longer you played */
- for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<.65){if(room(o.k||'raw')<1||netClaim('drop',o))continue;o.got=1;give(o.k||'raw',1);pickSnd(o.k==='miron'||o.k==='stone'?'stone':undefined);if(o.k==='miron'&&!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}continue}
-  o.age=(o.age||0)+dt;if(o.age>600&&q>15)o.got=2}
+ for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);o.age=(o.age||0)+dt;if(o.age>600&&q>15)o.got=2}
  if(drops.length>DROP_MAX){let n=drops.length-DROP_MAX;for(const o of drops){if(n<=0)break;if(!o.got&&Math.hypot(o.x-P.x,o.y-P.y)>15){o.got=2;n--}}}
  /* what interact would do here; the on-screen reminder only shows after a short pause */
  P.stillT=P.mv?0:(P.stillT||0)+dt;P.iT=state==='play'&&!P.climb&&!P.fall?iTarget():null;/* no prompts on a vine or in a fall */
