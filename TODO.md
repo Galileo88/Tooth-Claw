@@ -12,7 +12,7 @@ Ideas picked for Terrasaura, smallest first.
   - Affects movement, the camera, saving and multiplayer.
 - [x] **Raise a triceratops that defends you.** One big pet comes along at a time; the others wait at home.
   - [x] Dino gate: two doors, two tiles wide, joins any wall. Opens for you, for pets following you and for pets going home. Pets told to stay wander about in a fenced area with a nest box in it, and are safe there.
-  - [x] Raise one: an egg from a wild nest, whose parents defend it. 5 days to grow. No feeding.
+  - [x] Raise one: an egg from a wild nest, whose parents defend it. 3 days to grow, like every pet. No feeding.
   - [x] Ride it, about as fast as you sprint but for longer. Use is a horn charge.
   - [x] On foot, it steps between you and a predator, and charges if it comes close. It beats a raptor pack; a T. rex is a close fight. It backs off when badly hurt, mends and comes back, and it's gone if it dies.
 - [x] **Pets go up and down ramps** to reach you, or their nest box.
@@ -26,7 +26,7 @@ Ideas picked for Terrasaura, smallest first.
   - [x] Quetzalcoatlus: the only pet that can go anywhere. One of your own, ever, and it isn't kept: grown, it lives wild and comes when you play the bone flute.
     - [x] Ride it: Fly, steer, Flap for speed, Land anywhere but water and forest. Bone flute calls it (not in a storm, nor with a hunter near). Send it away, or walk off and it leaves.
     - [x] Its egg: one nest at the Screaming Rocks, back 4 days after it's taken. A warm egg. One quetzalcoatlus each, ever, eggs counted; lose a young one and you can start again.
-    - [x] Raising it, 7 days: a hatchling that hops after you and trips, then a flapper, then a fledgling that runs and glides, then its first flight, by day in the open with you beside it. Then it can be saddled. The flute can be made once you've hatched one, and calls a young one over too.
+    - [x] Raising it, 3 days: a hatchling that hops after you and trips, then a flapper, then a fledgling that runs and glides, then its first flight, by day in the open with you beside it. Then it can be saddled. The flute can be made once you've hatched one, and calls a young one over too.
     - [x] The giant at the Screaming Rocks chases you off in the air. You can't land there while it lives, and it can't make you fall.
   - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.

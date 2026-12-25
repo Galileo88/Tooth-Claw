@@ -98,11 +98,11 @@ const PARA_HOME=6;
    that shoves, how far it throws what it hits (tiles) and how long that's dazed; or call: it
    trumpets instead (37). r: how wide it is as a pet, to fit a Dino gate. egg: none for one that has calves. P.mnt says which you're on (its place in MKIND) */
 const MOUNT={para:{egg:'paraegg',nm:'Parasaur',short:'parasaur',full:'parasaurolophus',grow:GROW,hp:[12,28],sp:{},walk:2.9,run:5,sta:45,hit:13,low:.35,wide:.42,up:19,fwd:.6},
- trike:{egg:'trikegg',nm:'Trike',short:'triceratops',full:'triceratops',grow:5*CYCLE,hp:[20,110],sp:{dmg:22,spd:3.7},walk:2.6,run:4.2,sta:75,hit:60,low:.2,wide:.6,up:27,fwd:-1,chg:{dmg:26}},
- pachyrhino:{egg:'prhegg',nm:'Pachyrhino',short:'pachyrhino',full:'pachyrhinosaurus',grow:5*CYCLE,hp:[22,118],sp:{dmg:13,spd:3.5},walk:2.5,run:4,sta:80,hit:60,low:.2,wide:.55,up:23.3,fwd:-.9,chg:{dmg:11,far:2.4,daze:3}},
- mammoth:{egg:null,nm:'Mammoth',short:'mammoth',full:'woolly mammoth',grow:5*CYCLE,hp:[40,150],sp:{dmg:24,spd:3.2},r:.85,walk:2.2,run:3.7,sta:90,hit:70,low:.15,wide:.65,up:36.6,fwd:-4,chg:{call:1}},
+ trike:{egg:'trikegg',nm:'Trike',short:'triceratops',full:'triceratops',grow:GROW,hp:[20,110],sp:{dmg:22,spd:3.7},walk:2.6,run:4.2,sta:75,hit:60,low:.2,wide:.6,up:27,fwd:-1,chg:{dmg:26}},
+ pachyrhino:{egg:'prhegg',nm:'Pachyrhino',short:'pachyrhino',full:'pachyrhinosaurus',grow:GROW,hp:[22,118],sp:{dmg:13,spd:3.5},walk:2.5,run:4,sta:80,hit:60,low:.2,wide:.55,up:23.3,fwd:-.9,chg:{dmg:11,far:2.4,daze:3}},
+ mammoth:{egg:null,nm:'Mammoth',short:'mammoth',full:'woolly mammoth',grow:GROW,hp:[40,150],sp:{dmg:24,spd:3.2},r:.85,walk:2.2,run:3.7,sta:90,hit:70,low:.15,wide:.65,up:36.6,fwd:-4,chg:{call:1}},
  /* (it flies: 38) */
- quetz:{egg:'qtzegg',nm:'Quetz',short:'quetzalcoatlus',full:'quetzalcoatlus',grow:7*CYCLE,hp:[20,60],sp:{carn:0,wsp:1.4,cyc:1.3,rcyc:1.3},r:.8,walk:1.7,run:1.7,sta:60,hit:40,low:.2,wide:.6,up:29,fwd:0}},
+ quetz:{egg:'qtzegg',nm:'Quetz',short:'quetzalcoatlus',full:'quetzalcoatlus',grow:GROW,hp:[20,60],sp:{carn:0,wsp:1.4,cyc:1.3,rcyc:1.3},r:.8,walk:1.7,run:1.7,sta:60,hit:40,low:.2,wide:.6,up:29,fwd:0}},
  MKIND=['','para','trike','pachyrhino','mammoth','quetz'],EGGK={paraegg:'para',trikegg:'trike',prhegg:'pachyrhino',qtzegg:'quetz'},horned=k=>!!(MOUNT[k]&&MOUNT[k].chg),/* the charge of the one you're on, or null */chgOf=()=>P.mnt&&mountCfg().chg||null;
 /* the player (here in the world) a pet belongs to */
 const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;

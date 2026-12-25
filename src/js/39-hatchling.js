@@ -3,12 +3,12 @@
    later). Each player can have one quetzalcoatlus, ever, eggs counted. Hatched in a nest box, it's a pet like the others while
    it's young (09: follows, waits, has a home, stays on its island, can be lost), with its own way of getting about, by age:
    1 hatchling: hops after you, and trips now and then; 2 flapper: stops to beat its wings; 3 fledgling: runs, flaps and
-   glides a little way, landing clumsily. At seven days it's ready: with you by it, in the open, on a clear day, it takes off,
+   glides a little way, landing clumsily. A day of each, and it's ready: with you by it, in the open, on a clear day, it takes off,
    circles over you and comes down again, and from then on it's the grown one that comes to the flute (38).
    d.ya is what it's up to besides walking (1 flapping, 2 tripped, 3 gliding, 4 running to take off, 5 stumbling as it lands), d.yt
    for how long, d.yT how long that lasts, d.yd which way, d.yn how long till it thinks of something, d.ff on its first flight */
 const QEGG_T=4,wingd=d=>d.k==='quetz'&&!d.baby,young=d=>d.k==='quetz'&&!!d.baby&&!!d.tame;
-const qyStage=d=>d.age<2/7?1:d.age<4/7?2:3,QYN=['','Hatchling','Flapper','Fledgling'];
+const qyStage=d=>d.age<1/3?1:d.age<2/3?2:3,QYN=['','Hatchling','Flapper','Fledgling'];
 /* how many of a kind you can keep (on each land; the quetzalcoatlus, anywhere) */
 const petMax=k=>k==='quetz'?1:PET_MAX;
 /* player pid's: living in the wild, in the world, or an egg that's warming */
@@ -16,7 +16,7 @@ function qzCount(pid=NPID){let n=0;for(const d of dinos)if(d.tame&&d.k==='quetz'
  for(const b of NBOXES)if(b.k==='nbox'&&b.inc&&boxKind(b)==='quetz'&&b.own===pid)n+=b.inc;return n}
 /* what its size and age make of it: on foot, nobody's hunter, its stride long enough for hops */
 const qyBig=a=>.25+.75*a;
-function qySet(d){d.mdk=d.age<.33?'quetz_b':d.age<.72?'quetz_y':'quetz_f';Object.assign(d.sp,{fly:0,carn:0,dmg:0,tr:7,wsp:1.3,spd:3.7+.8*d.age,cyc:Math.max(.8,1.3*d.bsz),rcyc:Math.max(1.05,1.6*d.bsz)})}
+function qySet(d){d.mdk=d.age<.33?'quetz_b':d.age<.67?'quetz_y':'quetz_f';Object.assign(d.sp,{fly:0,carn:0,dmg:0,tr:7,wsp:1.3,spd:3.7+.8*d.age,cyc:Math.max(.8,1.3*d.bsz),rcyc:Math.max(1.05,1.6*d.bsz)})}
 /* your own game, each frame: hatching one teaches you the flute; once it has flown it's yours for good (P.qzn), with or without a saddle (P.qzs) */
 function qyMine(){const d=P&&!P.remote?bigOf(NPID,'quetz'):null;if(!d)return;P.qzh=1;if(!d.baby){if(!P.qzn)P.qzn=d.nm;P.qzs=d.sad?1:0}}
 /* is there a clear, level way of L tiles from it along a? */

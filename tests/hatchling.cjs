@@ -22,20 +22,20 @@ require('./game-fixture.cjs')(`
  nboxTick(HATCH_T+1);let d=mine();assert.ok(d&&d.baby&&young(d)&&!box.inc);assert.equal(d.mdk,'quetz_b');assert.ok(d.bsz<.3&&!d.sp.fly);assert.equal(qzCount(),1);rideTick(.05);assert.ok(P.qzh&&!P.qzn&&UNL.flute({},{}),'the flute can be made');
  // A hatchling is an ordinary pet: orders, a home, one follower, an attack button, a name.
  assert.equal(homeBtn(d),'home');assert.ok(petKeys(d).includes('follow'));{const t=addBig('trike',S[0]-2,S[1],NPID,{mode:'follow'});petOrder(d,'follow');assert.ok(t.mode!=='follow'&&d.mode==='follow');t.dead=true;dinos=dinos.filter(q=>q!==t)}
- assert.ok(paraState(d).startsWith('Hatchling. Flies in about 7 days'));assert.ok(!canRide(d)&&!wantsSaddle(d));
+ assert.ok(paraState(d).startsWith('Hatchling. Flies in about 3 days'));assert.ok(!canRide(d)&&!wantsSaddle(d));
  // It hops after you, and now and then trips; and never leaves the ground for the rest of the game.
  const seen=n=>{const A=new Set();let hop=0;calm();d.x=S[0]+2;d.y=S[1];d.ya=0;for(let r=0;r<n;r++){const x=r%2?-1:1;tick(50,x,0,()=>{A.add(d.ya|0);hop=Math.max(hop,qyPose(d).z);assert.ok(Number.isFinite(d.x+d.y+d.ang+d.wp+qyPose(d).t));assert.ok(near2(d,P)<12)});tick(110,0,0,()=>{A.add(d.ya|0);hop=Math.max(hop,qyPose(d).z);assert.ok(land(d.x,d.y)&&Math.hypot(d.x-S[0],d.y-S[1])<22)})}return[A,hop]};
  {const[A,h]=seen(26);assert.ok(A.has(2),'trips');assert.ok(!A.has(3)&&!A.has(4),'no gliding yet');assert.ok(h>2,'hops '+h)}
  // It grows: flapping on the third day, trying to fly on the fifth.
- d.age=2.2/7;petTick(3.1);said.length=0;seen(1);assert.equal(qyStage(d),2);{const[A]=seen(10);assert.ok(A.has(1)&&!A.has(3)&&!A.has(2),'flaps, on the ground')}assert.ok(paraState(d).startsWith('Flapper'));
- d.age=4.5/7;petTick(3.1);{calm();d.ys=2;tick(2);assert.ok(heard('trying to fly'));const[A,h]=seen(16);assert.ok(A.has(4)&&A.has(3)&&A.has(5),'runs, glides and stumbles '+[...A]);assert.ok(h>25,'off the ground '+h)}assert.equal(d.mdk,'quetz_y');
+ d.age=1.2/3;petTick(3.1);said.length=0;seen(1);assert.equal(qyStage(d),2);{const[A]=seen(10);assert.ok(A.has(1)&&!A.has(3)&&!A.has(2),'flaps, on the ground')}assert.ok(paraState(d).startsWith('Flapper'));
+ d.age=2.05/3;petTick(3.1);{calm();d.ys=2;tick(2);assert.ok(heard('trying to fly'));const[A,h]=seen(16);assert.ok(A.has(4)&&A.has(3)&&A.has(5),'runs, glides and stumbles '+[...A]);assert.ok(h>25,'off the ground '+h)}assert.equal(d.mdk,'quetz_f');
  // In a small pen it stays in the pen, glides and all.
  {calm();dinos=[d];const L=[];for(let u=-3;u<=3;u++)for(const v of[-3,3]){L.push([u,v]);if(Math.abs(u)<3)L.push([v,u])}const W=L.map(([u,v])=>addProp({k:'spike',x:S[0]+u,y:S[1]+v,hp:40,v:0,sh:0,rg:0,d:0}));d.x=S[0];d.y=S[1];if(penHere(d)){petDo(d,{hm:1},NPID);P.x=S[0]+6;tick(1200,0,0,()=>assert.ok(Math.abs(d.x-S[0])<3.4&&Math.abs(d.y-S[1])<3.4,'in its pen'))}for(const w of W)delProp(w);d.hs=0}
  // Hurt or hunted it stops playing about; and, young, it can die: then you can raise another.
  {const s0=svDinos().out.find(o=>o.k==='quetz');assert.ok(s0&&s0.b&&s0.t);const e=svDino(JSON.parse(JSON.stringify(s0)));assert.ok(e.baby&&young(e)&&!e.sp.fly&&e.st==='wander'&&!(e.alt>0)&&e.mdk===d.mdk,'saved and loaded');damageDino(e,999,S[0],S[1],false,{x:1,y:1,k:'rex',sp:SP.rex,g:77,r:1});assert.ok(e.dying>0);assert.ok(Number.isFinite(qyPose(e).z))}
  // The flute calls a young one over, wherever it was told to stay; not over the sea.
  {calm();dinos=[d];d.x=S[0]+9;d.y=S[1];petOrder(d,'wait');P.inv.flute=1;P.slots[1]='flute';P.sel=1;playFlute();assert.equal(d.mode,'follow');assert.ok(heard('on its way'));P.sel=0;P.tune=0}
- // Seven days old, it waits for you, daylight, clear weather and open sky; then off it goes, round over you, and down.
+ // Three days old, it waits for you, daylight, clear weather and open sky; then off it goes, round over you, and down.
  {calm();dinos=[d];petTick(3*CYCLE);assert.ok(d.age===1&&d.baby,'waiting');d.x=S[0]+2.5;d.y=S[1];d.ya=0;WX.storm=1;tick(60);assert.ok(d.baby&&heard('ready to fly'));assert.ok(paraState(d).includes('storm'));WX.storm=0;clk=phaseClk(.8);time=clkPhase(clk);tick(60);assert.ok(d.baby&&paraState(d).includes('daylight'));clk=phaseClk(.45);time=clkPhase(clk);P.x=S[0]-12;d.mode='wait';d.pX=d.x;d.pY=d.y;assert.ok(paraState(d).includes('beside'));[P.x,P.y]=S;
   let up=0,secs=0,over=0;tick(1500,0,0,()=>{secs+=.05;if(d.st==='soar'){up=1;over=Math.max(over,near2(d,P))}return up&&d.st==='forage'&&!d.ff});assert.ok(heard('can fly'),'after '+secs+' '+d.st+' '+d.ya);assert.ok(secs>14&&secs<45,'took '+secs);assert.ok(over<16,'stays overhead '+over);assert.ok(near2(d,P)<9&&!d.baby&&!qzNo(d.x,d.y));assert.deepEqual([P.qzn,P.qzs,d.sad|0],[d.nm,0,0]);assert.ok(wingd(d)&&homeBtn(d)===null);
   // Unsaddled it still comes and goes; the saddle makes it yours to ride, and stays on.

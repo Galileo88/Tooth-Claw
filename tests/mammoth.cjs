@@ -25,7 +25,7 @@ require('./game-fixture.cjs')(`
  let d=bigOf(NPID,'mammoth');assert.ok(d&&d.baby&&Math.abs(d.age-.35)<.02&&d.mode==='follow'&&d.nm==='Mammoth','yours');assert.ok(c.dead);assert.equal(p0.mode,'wait','one follower');assert.ok(heard('calf is yours'));go(5);assert.ok(!(m.mad>0)&&P.hp===100);assert.equal(d.mdk,'mammoth_b');assert.equal(petTally('mammoth',d),'Mammoths 1/4');
  // No more than four.
  {const L=[1,2,3].map(()=>addBig('mammoth',S[0],S[1]+3,NPID,{mode:'wait'})),w=addBaby(m,.2);assert.equal(calfNo(w),'Mammoths 4/4');w.tru=3;assert.equal(calfFed(w,NPID),null);assert.ok(live(w));for(const q of L)q.dead=true;w.dead=true;dinos=dinos.filter(q=>!q.dead)}
- let days=0;for(;days<7*CYCLE&&d.baby;days+=5)petTick(5);assert.ok(Math.abs(days/CYCLE-3.25)<.1,'the rest of five days '+days/CYCLE);assert.deepEqual([d.sp.hp,d.sp.dmg,d.r],[190,24,.85]);assert.equal(SP.mammoth.r,1.12);
+ let days=0;for(;days<7*CYCLE&&d.baby;days+=5)petTick(5);assert.ok(Math.abs(days/CYCLE-1.95)<.06,'the rest of three days '+days/CYCLE);assert.deepEqual([d.sp.hp,d.sp.dmg,d.r],[190,24,.85]);assert.equal(SP.mammoth.r,1.12);
  P.inv.saddle=1;P.sel=0;assert.ok(wantsSaddle(d));petTap(d);P.grabFn();P.grab=0;assert.deepEqual([d.sad,d.mdk],[1,'mammoth_s']);assert.ok(canRide(d));
  const fresh=(o={})=>{calm();dinos=[];carcs=[];drops=[];[P.x,P.y]=S;const t=addBig('mammoth',S[0]+1.5,S[1]+.5,NPID,{mode:'follow',nm:'Tusk'});t.baby=false;t.age=1;t.sad=1;Object.assign(t,o);paraSet(t);t.hp=t.sp.hp;return t};
  const foe=(k,x,y,o={})=>{const e=svDino({k,x:P.x+x,y:P.y+y,a:PI,hp:SP[k].hp,g:++gid,hun:.9});Object.assign(e,o);dinos.push(e);return e};
