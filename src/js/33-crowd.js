@@ -59,7 +59,7 @@ function crdSteer(d,a0,v,dt){d.cT=(d.cT||0)-dt;if(d.cT>0&&d.cA0!=null&&Math.abs(
    a step aside, not a jump. The bigger one moves less */
 function crdApart(dt){const L=[];for(const d of dinos){d.cP=0;d.cFx=d.cFy=d.cFt=0;if(!d.dead&&!d.dying&&!d.sp.fly&&!d.sp.aq&&!d.pool&&d.k!=='archelon')L.push(d)}
  for(let i=0;i<L.length;i++){const a=L[i],A=crdB(a);for(let j=i+1;j<L.length;j++){const b=L[j],B=crdB(b),dx=a.x-b.x,dy=a.y-b.y,m=(A.l+B.l)*.62+.2;if(dx>m||dx<-m||dy>m||dy<-m)continue;
-  if(crdPair(a,b)||lvlGap(a,b))continue;const g=crdBetween(a,b)+.04;if(g>=0)continue;let nx=CN[0],ny=CN[1],ta=CN[2],tb=CN[3],q=Math.hypot(nx,ny);const cq=Math.hypot(dx,dy)||1;
+  if(crdPair(a,b)||lvlGap(a,b)||a.st==='chase'&&b.own&&ridden(b)||b.st==='chase'&&a.own&&ridden(a))continue;const g=crdBetween(a,b)+.04;if(g>=0)continue;let nx=CN[0],ny=CN[1],ta=CN[2],tb=CN[3],q=Math.hypot(nx,ny);const cq=Math.hypot(dx,dy)||1;
   /* out the way they touch, leaning towards their middles (all there is to go on where one lies right across the other) */
   if(q>1e-3){nx/=q;ny/=q}else nx=ny=0;const cw=q<(A.w+B.w)*.35?1:.35;nx+=dx/cq*cw;ny+=dy/cq*cw;q=Math.hypot(nx,ny);if(q<1e-3)continue;nx/=q;ny/=q;
   const ma=a.r*a.r,mb=b.r*b.r,wa=mb/(ma+mb),s=Math.min(1.3,-g*3);a.cP=Math.max(a.cP,-g);b.cP=Math.max(b.cP,-g);a.cPx=nx;a.cPy=ny;b.cPx=-nx;b.cPy=-ny;
