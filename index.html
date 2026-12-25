@@ -7651,6 +7651,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* an action roots the player for its swing, so you can't glide around mid-chop */
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
  if(P.fly){flyPlayer(dt,ix,iy,moving);return}/* (on your quetzalcoatlus, in the air: 38) */
+ if(moving&&P.mnt&&FLYCAM)[ix,iy]=fixedStick(dt,ix,iy);/* (the view fixed behind you: 38) */
  if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
@@ -12455,12 +12456,12 @@ const WS_ROWS=[['needs','Hunger/Thirst',[[0,'Off'],[1,'On']]],['temp','Temperatu
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
 /* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
    (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
-/* fcam: how the view behaves flying (38 FLYCAM); on this device, not the world's, so a friend's world doesn't lock it */
+/* fcam: how the view behaves riding (38 FLYCAM); on this device, not the world's, so a friend's world doesn't lock it */
 const CG_X={fcam:['Camera',[['free','Free'],['fixed','Fixed']]],size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
 const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
 const CG_SURV=['Survival',['needs','temp','sleep']],CG_FRIENDS=['Friends',['pvp','nm']];
 const CG_NG=[[['Island',['dif','size','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['You',['look','death']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
-const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['Flying',['fcam']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
+const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['Mounted',['fcam']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
 const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v1H2zM1 1h2v1H1zM0 2h2v1H0zM0 3h1v1H0zM0 4h2v1H0zM1 5h2v1H1zM2 6h2v1H2z"/></svg>';
 const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
 function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
@@ -12593,8 +12594,8 @@ if(launch){AUTOSTART=true;AUTOTEST=launch.mode==='test';
  if(!AUTOTEST){NEWDEATH=launch.death;NEWWS=Object.assign({},NEWWS,launch.ws)}}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / bag slot','Drop a stack'],['Craft slot','Click for one, hold for all'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['R / H / T (by a pet)','Wait or follow / go home / info'],['F / Click (on a triceratops)','Horn charge'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['V (flying)','Fixed or free view'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['Y (placing)','Rotate piece'],['A (craft slot)','Tap for one, hold for all'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['R3 (by a pet)','Wait or follow'],['X (on a triceratops)','Horn charge'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['R3 (flying)','Fixed or free view'],['Start','Pause']],
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / bag slot','Drop a stack'],['Craft slot','Click for one, hold for all'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['R / H / T (by a pet)','Wait or follow / go home / info'],['F / Click (on a triceratops)','Horn charge'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['V (riding)','Fixed or free view'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['Y (placing)','Rotate piece'],['A (craft slot)','Tap for one, hold for all'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['R3 (by a pet)','Wait or follow'],['X (on a triceratops)','Horn charge'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['R3 (riding)','Fixed or free view'],['Start','Pause']],
  tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['By a pet','Buttons change to Follow or Wait, Go home and Info'],['On a big pet','Use charges or trumpets'],['Hotbar','Tap a slot'],['Hold a bag slot','Drop the stack'],['Craft slot','Tap for one, hold for all'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Rotate camera'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
@@ -17259,25 +17260,29 @@ function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4
 /* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
 function flySafe(){P.fly=0;if(P.flX!=null){P.x=P.flX;P.y=P.flY}}
 /* you, in the air: called instead of the rest of updPlayer */
-/* ---------- the view while you fly ----------
-   Free (as on the ground: it stays as you turned it), or fixed: it stays behind you (FLYCAM, picked in Options, World; V; the right
-   stick pressed). Free, the stick points where to go on screen, and it feels like working against the animal. Fixed, the stick
-   steers: up is straight on, over to a side turns that way, harder the further over; in either, let go and it
-   flies straight on. The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
+/* ---------- the view while you ride, on the ground or in the air ----------
+   Free (as on foot: it stays as you turned it), or fixed: it stays behind you (FLYCAM, picked in Options, World; V; the right
+   stick pressed). Free, the stick points where to go on screen, and flying feels like working against the animal. Fixed, the stick
+   steers: up is straight on, over to a side turns that way, harder the further over; let go and it
+   flies straight on (either way), or on the ground stops, and then you can look all round. The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
 let FLYCAM=0;try{FLYCAM=localStorage.getItem('tcFlyCam')==='1'?1:0}catch(e){}
 const FC_R=PI/4,FC_T=1.3;
 function camSet(v){FLYCAM=v?1:0;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}}
-function camTog(){if(state!=='play'||!P||!P.fly)return;camSet(!FLYCAM);uiSnd('click')}
+function camTog(){if(state!=='play'||!P||!P.mnt)return;camSet(!FLYCAM);uiSnd('click')}
 /* the heading to steer for, fixed: from the stick as pushed (screen way) */
 function fixedWay(d,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14);return d.ang+Math.sign(s)*FC_T*Math.min(1,q/1.3)/2.6}
+/* the same on the ground (11 updPlayer): the stick turned into one that points the way it should go, bit by bit. Pushed right back it
+   comes about quicker */
+const GR_T=2.1;
+function fixedStick(dt,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14),w=P.ang+Math.sign(s)*GR_T*Math.min(1.4,q/1.3)*dt,c=Math.cos(yaw),n=Math.sin(yaw),x=Math.cos(w),y=Math.sin(w),a=c*x-n*y,b=n*x+c*y,m=Math.hypot(ix,iy)/Math.hypot((a-b)*8,(a+b)*4);return[(a-b)*8*m,(a+b)*4*m]}
 /* the edge of the world turns it back, whatever the stick says: off it at the angle it came, like the old screensaver, in one
    smooth turn (d.edA: the way it'll be going). Null when it's nowhere near */
 const EDGE_M=v=>5+v*.8;/* (sooner the faster it's going) */
 function edgeTurn(d){if(d.edA!=null){if(Math.abs(angD(d.edA,d.ang))>.1)return d.edA;d.edA=null}const c=Math.cos(d.ang),s=Math.sin(d.ang),m=EDGE_M(d.fv||FLY_V),x=d.x<m&&c<0||d.x>N-m&&c>0,y=d.y<m&&s<0||d.y>N-m&&s>0;
  if(!x&&!y)return null;/* (skimming along it: enough of an angle to get clear) */const k=v=>Math.sign(v)*Math.max(.12,Math.abs(v));return d.edA=Math.atan2(y?-k(s):s,x?-k(c):c)}
-/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land it holds still */
-function flyYaw(dt){const d=FLYCAM&&P&&P.fly?mountOf(P):null;if(!d||d.st==='descend'||!(dt>0))return;const e=angD(yawT,-.75*PI-d.ang),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
- let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-6*dt));yawT+=Math.max(-2.6*dt,Math.min(2.6*dt,n-e))}
+/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land, or standing about, it holds still */
+function flyYaw(dt){const d=FLYCAM&&P&&P.mnt?mountOf(P):null;if(!d||(P.fly?d.st==='descend':!P.mv&&!(P.chg>0))||!(dt>0))return;const e=angD(yawT,-.75*PI-(P.fly?d.ang:P.ang)),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
+ let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-9*dt));yawT+=Math.max(-3.1*dt,Math.min(3.1*dt,n-e))}
 function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
  let a=d.ang;if(moving){if(FLYCAM)a=fixedWay(d,ix,iy);else{const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}}
  if(d.st==='soar'){const g=giantTurn(dt),e=edgeTurn(d);if(e!=null)a=e;else if(g!=null)a=g}else d.edA=null;
