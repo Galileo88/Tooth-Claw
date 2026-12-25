@@ -8,7 +8,7 @@
                       player on the island (thicker near the volcano), lava runs down the mountain and out over the ground
      half a day after the ash thins out and the sky clears; the lava glows for about a day, then it's black rock till the
                       next time
-   A falling rock shows where it's coming down (a dark spot growing on the ground) for ERU_T seconds. It hurts whoever is
+   A falling rock shows where it's coming down (its shadow, wide and faint, drawing in and darkening) for ERU_T seconds. It hurts whoever is
    still there, wild animals too (never a pet), and may set a tree or the grass alight for a while; fire doesn't spread. Rocks
    can hit a camp: one thing each, ERU_CAMP at most in one eruption; what was in it is left in a bundle. Beds are spared.
    Lava doesn't care what's in its way: anything built there burns, with all that's in it, and pets can burn too. (The day
@@ -135,7 +135,14 @@ function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
  eruStrike(x,y);
  if(!k.host)return;
  for(const d of dinos)if(live(d)&&!d.tame&&!d.mir&&!d.sp.aq&&!d.sp.fly&&!d.apex&&Math.hypot(d.x-x,d.y-y)<ERU_R+d.r)eruHurt(d,ERU_DMG,x,y,0);
- if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)drops.push({drop:1,k:'stone',x,y,b:R()*7})}
+ if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)eruStone(x,y)}
+/* what's left of one: stones lying on the ground like any others, to pick up by hand (Tavis: they used to float, and jump into the
+   pack). er: picked up, they're gone, not back in the morning as the island's own are. Past ERU_ST of them, the oldest
+   that nobody is near goes, so they don't pile up from one eruption to the next */
+const ERU_ST=40;
+function eruStone(x,y){for(let t=0;t<9;t++){const a=t*2.4,q=t?.45+t*.08:0,u=x+Math.cos(a)*q,v=y+Math.sin(a)*q;if(!walk(u,v)||rampZone(u,v)||eruLava(u,v,.3)||looseBlocked({x:u,y:v}))continue;
+  const L=props.filter(p=>p.er);if(L.length>=ERU_ST){const o=L.find(p=>PL.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>22));if(!o)return null;delProp(o)}
+  const p={k:'stones',x:u,y:v,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:1};addProp(p);return p}return null}
 /* it landed at x,y: are you still there? */
 function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||P.fly||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
  const n=ERU_DMG*DIFK[WSET.dmg]*helmetFactor(P.helm);flash=1;shake=Math.max(shake,.6);rumble(.9,.6,260);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);ftext(P.x,P.y,'Hit!','#ffb08a',26);
@@ -210,7 +217,7 @@ function eruAsh(dt,PI2,MZ){const n=eruAshN(),nl=1-.45*dark(),wx=Math.cos(WX.wd)*
   if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=mk0(true);if(p)ASHP[i]=p;continue}f.o=f.q<ashK(f.x,f.y)}
   if(!f.o)continue;
   const W=wpt(f.x,f.y,f.h),[X,Y]=prjW(W),s=f.b?2:1;PI2.push(Math.round(X),Math.round(Y),s,s,-(dot3(R3.b,W)+MZ),-1,0,0,f.c[0],f.c[1],f.c[2],.8*nl)}}
-/* the rocks, the dark spot each is coming down on, the fires, and the marks they leave */
+/* the rocks, the shadow each is coming down on, the fires, and the marks they leave */
 /* what a rock leaves: not a round shadow but a burst of char, a ragged middle with streaks thrown out from it, no two alike,
    and embers in it that die down in a few seconds. Gone after a minute */
 function eruChar(s){const h=i=>{const v=Math.sin(s.x*127.1+s.y*311.7+i*74.7)*43758.5453;return v-Math.floor(v)},k=Math.min(1,s.l/20),age=60-s.l,at=(a,q)=>{const x=s.x+Math.cos(a)*q/TU,y=s.y+Math.sin(a)*q/TU;return wpt(x,y,gz(x,y))},a0=h(0)*TAU;
@@ -218,11 +225,12 @@ function eruChar(s){const h=i=>{const v=Math.sin(s.x*127.1+s.y*311.7+i*74.7)*437
  put(a0,0,5.4+h(1)*1.2,.6);for(let i=0;i<6;i++)put(a0+i*1.05+h(i+2)*.6,4.4+h(i+6)*2.4,2.4+h(i+10)*2,.42);
  for(let i=0;i<9;i++){const a=a0+(i+h(i+20)*.7)*TAU/9,l=1.8+h(i+30)*h(i+31)*4;put(a,6+l,l,.42,.42+.3*h(i+40));if(h(i+50)<.75)put(a+.15,8+l*2+h(i+60)*4,.8+h(i+70)*.8,.5)}
  const e=1-age/9;if(e>0)for(let i=0;i<7;i++){const f=e*(.75+.25*Math.sin(now*7+i*2.1))-h(i+80)*.35;if(f<=0)continue;const W=at(a0+i*2.4,h(i+90)*8);DSC.push(W[0],W[1]+.6,W[2],.8+h(i+100)*.7,1,.3+.45*f,.08+.2*f*f,Math.min(1,f*1.6),1,0,0,0)}}
+const eruShade=k=>{const h=(eruPos(k)[2]-k.g)/340;return[ERU_R*TU*(1+1.7*h),.03,.02,.03,.56-.4*h]};
 function eruDraw(){if(!ERS.rk.length&&!ERS.fire.length&&!ERS.spot.length)return;const see=(x,y)=>Math.hypot(x-R3.fx,y-R3.fy)<R3.vr+4;
  for(const s of ERS.spot)if(see(s.x,s.y))eruChar(s);
- for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g);/* its shadow: a dot that opens out as it comes down, to just the ground it will hurt you on. A clean edge, so you can see it grow and see when you're clear */
-  DSC.push(W[0],W[1]+.7,W[2],2+(ERU_R*TU-2)*u,.03,.02,.03,.3+.22*u,1,0,0,0);
-  const[x,y,za]=eruPos(k);if(MD.erock){SCL=k.s;MROT=m3(Ry(k.sp+k.t*3),Rz(k.sp*2+k.t*5));pushM(MD.erock,0,-1,0,wpt(x,y,za+4),0);MROT=null;SCL=1}}
+ for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g);/* its shadow: wide and faint while it's high up, drawing in and darkening as it comes down, to just the ground it will hurt you on as it lands. A clean edge, so you can see when you're clear */
+  const[x,y,za]=eruPos(k);DSC.push(W[0],W[1]+.7,W[2],...eruShade(k),1,0,0,0);
+  if(MD.erock){SCL=k.s;MROT=m3(Ry(k.sp+k.t*3),Rz(k.sp*2+k.t*5));pushM(MD.erock,0,-1,0,wpt(x,y,za+4),0);MROT=null;SCL=1}}
  for(const f of ERS.fire)if(see(f.x,f.y)){const g=gz(f.x,f.y),k=f.l<4?2:f.l<9?1:0;if(f.tr){flameAt(wpt(f.x,f.y,g+20),k,f.ph,14);flameAt(wpt(f.x+.35,f.y-.2,g+11),Math.max(1,k),f.ph+2,14);flameAt(wpt(f.x-.3,f.y+.25,g+3),Math.max(1,k),f.ph+5,10)}else{flameAt(wpt(f.x,f.y,g+1),Math.max(1,k),f.ph);flameAt(wpt(f.x+.35,f.y+.2,g+1),2,f.ph+3)}}}
 /* what of it lights the night: fires, rocks as they near the ground, the running lava */
 function eruLights(L){for(const f of ERS.fire)L.push({x:f.x,y:f.y,up:f.tr?16:6,r:(f.tr?84:54)*Math.min(1,.3+f.l/8)});
