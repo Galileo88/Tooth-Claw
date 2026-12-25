@@ -2,7 +2,7 @@
    Two grown pets of a kind (the same player's) in one closed pen: feed them both and they lay, up to LAY_N eggs, in a nest box
    there, where the eggs start to warm (09 nboxTick). Only where there's room for more of the kind, and then both rest for
    a day. Nothing else needs feeding. Plant-eaters take wheat, compys raw meat. d.fed: it has eaten; d.layT: seconds of rest left */
-const FEED={compy:'raw',para:'grain',trike:'grain'},LAY_N=2,layRest=()=>CYCLE;
+const FEED={compy:'raw',para:'grain',trike:'grain',pachyrhino:'grain'},LAY_N=2,layRest=()=>CYCLE;
 /* the others it could lay with: grown, its kind, whose it is, in its pen. L: the pen's tiles */
 const mates=(d,L)=>dinos.filter(o=>o!==d&&o.tame&&live(o)&&!o.baby&&o.k===d.k&&(o.own||'')===(d.own||'')&&L.has(Math.floor(o.y)*N+Math.floor(o.x))&&!(o.layT>0));
 /* the nest boxes in there that would take its eggs, any already warming its kind first */

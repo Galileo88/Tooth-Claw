@@ -204,7 +204,7 @@ function trikeM(an,f,nf,dec,J=0,V=0,SAD=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP
   else{const H=[-8*k,16.6*k+Y,5*k*s],P=[-8*k+ff[0],ff[1],5.4*k*s],A=add(P,[-.6*k,3*k,0]),[K,A2]=limb2(H,A,8.6*k,6.8*k,[1,0,.2*s]);
    seg(H,K,3.8*k,sk,5+i,TP);seg(K,A2,2.7*k,sk,5+i,TP);seg(A2,add(P,[.6*k,1*k,0]),2.1*k,sk,5+i,TP);E(add(P,[.9*k,1*k,0]),[2.9*k,1.2*k,2.6*k],ID,sk,5+i);
    for(const z of[-1,0,1])dec.push({p:add(P,[3.4*k,.5*k,z*1.1*k]),c:'#e8dcc0',b:1.4})}}
- if(SAD){const o=[-1.2*k,24.9*k+Y,0];saddleM(o,1.08*k);const G=[];for(let i=0;i<=14;i++){const a=i/14*TAU;G.push([-1*k,17*k+Y+Math.cos(a)*8.9*k,Math.sin(a)*9.1*k])}chain(G,G.map(()=>.55*k),'belt',1)}
+ if(SAD){const o=[-1.2*k,24.9*k+Y,0];saddleM(o,1.08*k);const G=[];for(let i=0;i<=14;i++){const a=i/14*TAU;G.push([-1*k,17*k+Y+Math.cos(a)*8.9*k,Math.sin(a)*9.1*k])}chain(G,G.map(()=>.55*k),'belt',1);reinBand((V?10.4:9)*k,15*k+Y,(V?7.4:7.9)*k,(V?7.2:7.7)*k,.6*k)}
  if(J)juvLegs(base,dec,8*k,13*k,-8*k,16.6*k,1-.36*J);
  if(roll)xform(base,dec,Rx(roll),17*k,17*k+(8*k-17*k)*Math.min(1,roll/1.5))}
 /* quetzalcoatlus: a giant pterosaur. A small body, a long stiff neck and a huge pointed beak; rust-red along the back
@@ -407,6 +407,10 @@ function saddleM(o,k=1){const at=(x,y,z)=>[o[0]+x*k,o[1]+y*k,o[2]+z*k];
  E(at(0,-1.4,0),[5.2*k,2*k,6.3*k],ID,'hideD',1);E(at(0,.4,0),[4.2*k,1.1*k,3.6*k],ID,'leather',1);
  E(at(-3.7,1.3,0),[1*k,1.5*k,3*k],Rz(.3),'armL',1);E(at(3.7,1.2,0),[.9*k,1.5*k,2.2*k],Rz(-.3),'armL',1);
  for(const s of[-1,1]){seg(at(-3,.5,3.2*s),at(3,.4,3.4*s),.34*k,'cord',1);seg(at(.6,-.8,5*s),at(.8,-6.2,6.9*s),.5*k,'belt',1)}}
+/* the band round its shoulders that the reins are tied to: at x, about a middle y high, ry and rz to its skin. REIN: where the
+   reins meet it, from the rider (humanM 'ride') */
+const REIN=[12.7,1.5,2.7];
+function reinBand(x,y,ry,rz,w){const G=[];for(let i=0;i<=14;i++){const a=i/14*TAU;G.push([x,y+Math.cos(a)*ry,Math.sin(a)*rz])}chain(G,G.map(()=>w),'leather',1)}
 function paraM(an,f,nf,dec,J=0,SAD=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J?babyPat(paraPat):paraPat,q=f/nf;
  /* strides: how far a foot reaches, how high it lifts, and its share of each step on the ground. How far one step carries it
     (SP.para cyc, tcyc, rcyc) is reach / share, so the feet stay put on the ground */
@@ -443,7 +447,7 @@ function paraM(an,f,nf,dec,J=0,SAD=0){const k=1.1,kh=k*(1+.55*J),hn=1-.75*J,PP=J
    seg(top,kn,3.6*k,sk,5+i,PP);seg(kn,an2,2.4*k,sk,5+i,PP);seg(an2,lv(add(fp,[.4*k,.9*k,0])),1.7*k,sk,5+i,PP);E(lv(add(fp,[1*k,.8*k,0])),[2.5*k,1*k,2.1*k],FR0,sk,5+i)}}
  if(J)juvLegs(base,dec,7.8*k,y0-5*k,-6*k,y0-1.5*k,1-.36*J);
  if(SAD){const o=[.4*k,y0+7.2*k,0];saddleM(o,k);/* and its girth, round the belly */
-  const G=[];for(let i=0;i<=12;i++){const a=i/12*TAU;G.push([1.2*k,y0-.4*k+Math.cos(a)*8.2*k,Math.sin(a)*7*k])}chain(G,G.map(()=>.6*k),'belt',1)}
+  const G=[];for(let i=0;i<=12;i++){const a=i/12*TAU;G.push([1.2*k,y0-.4*k+Math.cos(a)*8.2*k,Math.sin(a)*7*k])}chain(G,G.map(()=>.6*k),'belt',1);reinBand(11.6*k,y0-2.4*k,5.1*k,4.3*k,.6*k)}
  if(pitch)rotP(base,d0,dec,Rz(pitch),[-6*k,y0,0]);
  if(roll)xform(base,dec,Rx(roll),y0,y0+(8*k-y0)*Math.min(1,roll/1.5))}
 /* pachycephalosaurus: a stocky two-legged plant-eater with a great bony dome on its head ringed with knobs, a short
@@ -870,9 +874,9 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
   const L=key([[0,-9.6,8.4,1.4],[.4,-9.4,8.2,1.5],[.66,-5.4,6.2,3.4],[.8,-7.6,7.4,3.9],[.92,-9.8,8.6,1.6],[1,-9.6,8.4,1.4]],q);
   feet=[{x:L[1],y:L[2],p:-1.35},{x:L[1],y:L[2],p:-1.35}];fz=L[3];
   bob=.35*Math.sin(TAU*(q-.1));hp=-.6;hup=2.6;hy=0}
- /* riding: astride, knees bent round its sides, both hands forward on the saddle; leaning into it at a run */
+ /* riding: astride, knees bent round its sides, both hands on the reins (below); leaning into it at a run */
  else if(an==='ride'){const run=f>=4,w=Math.sin((f%4)/4*TAU);feet=[{x:run?-.6:.9,y:2.6,p:.1},{x:run?-.6:.9,y:2.6,p:.1}];fz=6.8;lean=run?.46+.05*w:.1+.025*w;bob=run?.3*w:.1*w;
-  aL=aR=run?.72-.06*w:.62;bL=bR=run?.5:.62;abL=abR=-.02;hp=run?-.34:0;hy=run?0:.12*w}
+  aL=aR=run?-.12-.06*w:.34;bL=bR=run?1.02:.8;abL=abR=-.2;hp=run?-.34:0;hy=run?0:.12*w}
  /* shaking a palm: feet planted apart, both hands on the trunk at chest height, rocking it back and forth */
  else if(an==='shake'){const w=Math.sin(q*TAU);feet=[{x:1.7,y:0,p:0},{x:-1.5,y:0,p:-.25}];lean=.2+.14*w;bob=-.5-.25*Math.cos(q*TAU*2);
   aL=aR=1.3+.12*w;bL=bR=.5-.3*w;abL=abR=.14;tw=.06*w;hp=-.15}
@@ -1009,13 +1013,13 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
    for(let i=0;i<4;i++){const x=6.2-i*1.05;E(at([x,.7,(1.55+i*.2)*s]),[.3,.7,.3],HY,'bone',3)}/* upper teeth hanging down */
    seg(at([-.9,1.1,4*s]),at([2.3,-2.7,3.05*s]),.5,K,3);ball(at([2.4,-2.85,2.95*s]),.55,K,3);/* the lower jaw bone down the cheek */
    for(let i=0;i<2;i++)E(at([1.5+i*.75,-1.6-i*.9,3.5*s]),[.2,.42,.2],HY,'bone',3)}/* its teeth */}
- const rowing=thr&&thr.row!=null,SHs=[];let GT=null;
+ const rowing=thr&&thr.row!=null,SHs=[],RHD=[];let GT=null;
  /* two-handed tools (grip): the right arm first, then the left hand reaches the handle that far further down it (dg222) */
  for(const s of(grip?[1,-1]:[-1,1])){let i=s<0?0:1,a=s>0?aR:aL,b=s>0?bR:bL,ab=s>0?abR:abL,sw=W8?2.9:3.7,sh=up([.2+Math.sin(tw)*sw*s,18.3+y0+br*.12,sw*s*Math.cos(tw)]),ca=Math.cos(ab),sa=Math.sin(ab),
   el=add(sh,[Math.sin(a+lean)*4.1*ca,-Math.cos(a+lean)*4.1*ca,(.25+4.1*sa)*s]),ha=a+b+lean,hd=add(el,[Math.sin(ha)*3.8*ca,-Math.cos(ha)*3.8*ca,(-.2*(b>1?1:0)+3.8*sa*.6)*s]),pid=s<0?7:8;
   if(rowing){SHs.push(sh);continue}
   if(s<0&&GT)[el,hd]=reach2(sh,GT,-.5);
-  seg(sh,el,W8?1.1:1.25,'skin',pid);seg(el,hd,W8?.88:1.05,'skin',pid);ball(hd,1.25,'skin',pid);
+  seg(sh,el,W8?1.1:1.25,'skin',pid);seg(el,hd,W8?.88:1.05,'skin',pid);ball(hd,1.25,'skin',pid);RHD[i]=hd;
   if(W8&&!arm&&!coat)seg(add(el,scl(sub(hd,el),.53)),add(el,scl(sub(hd,el),.76)),1.08,'belt',pid);
   /* armour: a pad over each shoulder (bone plates for bone armour) and a leather bracer on each forearm */
   /* the coat goes over the armour: its fur mantle and sleeves hide the shoulder pads */
@@ -1028,6 +1032,10 @@ else if(an==='skin'){const w=Math.sin(q*TAU);feet=[{x:2.4,y:0,p:0},{x:-1.4,y:0,p
    seg(add(el,scl(sub(hd,el),.3)),add(el,scl(sub(hd,el),.82)),W8?1.08:1.25,'armL',pid)}
   if(coat)seg(sh,add(sh,scl(sub(el,sh),.85)),W8?1.4:1.6,'furL',pid);
   if(s>0){const b0=PR.length;tool(wk0,hd,ha,thr);if(ty){const M=Ry(ty);for(let i=b0;i<PR.length;i++){const p=PR[i];p.c=add(hd,mv(M,sub(p.c,hd)));p.R=m3(M,p.R)}}/* ty: the tool turned about the hand (the axe's side swing, dg221) */if(grip){const d0=scl([Math.sin(ha),-Math.cos(ha),0],grip);GT=add(hd,ty?mv(Ry(ty),d0):d0)}if(an==='eat'){const T=EATH[W8?1:0];T[f]=[hd[0],hd[1],hd[2],ha]}}}
+ /* the reins you hold: from both hands forward and down to the band round its shoulders (reinBand), which is in much the
+    same place in front of you on every mount (09 MOUNT up, fwd), and a loop hanging between your hands */
+ if(an==='ride'){const G=[RHD[0],RHD[1]].map(h=>add(h,[.5,-.2,0]));for(const i of[0,1])chain([G[i],add(lrp(G[i],[REIN[0],REIN[1],REIN[2]*(i?1:-1)],.5),[0,-.5,0]),[REIN[0],REIN[1],REIN[2]*(i?1:-1)]],[.6,.6,.6],'leather',9);
+  chain([G[0],add(lrp(G[0],G[1],.5),[-.6,-2.2,0]),G[1]],[.55,.55,.55],'leather',9)}
  if(rowing)rowArms(SHs[1],SHs[0],thr.row);
  if(an==='row'){for(let i=base;i<PR.length;i++)PR[i].c[2]+=ROWZ;for(const d of dec)d.p[2]+=ROWZ}
  if(fall)xform(base,dec,Rz(fall),1.4,1.4);

@@ -21,7 +21,7 @@ Ideas picked for Terrasaura, smallest first.
 - [x] **Keep several of each pet.** 4 of each kind on an island, with a count. A nest box holds up to 4 eggs of one kind. One follower at a time, compys included. A closed pen can be a pet's home. The saddle comes off to use on another. To make room: set one free, or kill it like any other animal.
 - [x] **Breeding.** Two grown pets of a kind in a closed pen: feed them grain (raw meat for compys) and they lay up to 2 eggs in a nest box there, if there's room for more. Then they rest a day. Not the quetzalcoatlus: its eggs only come from rookeries, 4 in the whole world.
 - [ ] **More big pets.** Plant eaters only: no predators (so no T. rex or spinosaurus). In this order:
-  - [ ] Pachyrhinosaurus: the cold country's triceratops. Nearly the same body, so most of the work is done. Its egg is the first cold one. Needs wild nests (it has none yet), the saddle on its model, and something of its own. Not keeping you warm.
+  - [x] Pachyrhinosaurus: the cold country's triceratops. Its egg comes from wild nests in the snow and only hatches there. It guards you and you can ride it. It hits softer than a triceratops, but its charge throws a whole pack aside and leaves them dazed for 3 seconds. Not keeping you warm.
   - [ ] Woolly mammoth: find a calf and win its trust with wheat. (Mammoths don't lay eggs.)
   - [ ] Quetzalcoatlus: ride it, flying and landing. The only pet that can go anywhere.
   - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).

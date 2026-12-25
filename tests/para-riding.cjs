@@ -16,7 +16,7 @@ require('./game-fixture.cjs')(`
   P.inv.saddle=0;P.iT=null;assert.equal(iTarget().label,'Fern');P.inv.saddle=1;assert.equal(iTarget().label,'Saddle Fern');petTap(d);P.grabFn();P.grab=0;assert.deepEqual([d.sad,P.inv.saddle,d.mdk],[1,0,'para_s']);assert.ok(canRide(d));assert.equal(iTarget().label,'Ride Fern');
   const e=svDino(JSON.parse(JSON.stringify(svDinos().out.find(o=>o.k==='para'))));assert.deepEqual([e.sad,e.mdk],[1,'para_s'],'saved');assert.equal(svPlayer().mnt,undefined)}
  // The journal learns the saddle once you have one.
- P.jr=[];P.inv.saddle=1;for(let i=0;i<3;i++)jrTick(.3);assert.ok(jrHas('g:saddle'));assert.ok(jrPage(JRI['g:saddle']).includes('Your parasaurolophus'));P.inv.saddle=0;
+ P.jr=[];P.inv.saddle=1;for(let i=0;i<3;i++)jrTick(.3);assert.ok(jrHas('g:saddle'));assert.ok(jrPage(JRI['g:saddle']).includes('Any pet you can ride'));P.inv.saddle=0;
  // A tap gets on, holding asks for its orders. On, it's where you are; off, you stand clear of it.
  {const d=fresh();tick(1);interact();assert.ok(BH&&BH.k==='pet');basketHold(.05);assert.equal(P.mnt,1);assert.equal(BH,null);tick(1);assert.ok(near2(d,P)<1e-6);assert.equal(iTarget().k,'dismount');
   P.cd=0;P.holdLock=0;interact();assert.equal(P.mnt,0);assert.ok(near2(d,P)>.7&&near2(d,P)<1.6);assert.ok(pStand(P.x,P.y));
