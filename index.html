@@ -14146,7 +14146,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
 
 /* ---------- the pictures ---------- */
 const JRA={};
-const icoImg=k=>{const I=ICO[k];if(!I)return null;if(!I.im){I.im=new Image();I.im.src=I.u}return I.im};
+const icoImg=k=>{const I=ICO[k];if(!I)return null;if(!I.im){I.im=new Image();/* (not ready the first time it's asked for: the page is drawn again once it is) */I.im.onload=()=>{jrDirty=1;if(state==='map'&&mapTab==='journal')jrRender()};I.im.src=I.u}return I.im};
 /* painted on the rock exactly like the achievement paintings: a flat side-on outline in one pigment (red ochre for
    creatures, materials and places, yellow ochre for plants and food, white clay for the apex animals), with rough
    edges and worn, uneven colour. Things not yet seen have no picture */
@@ -14536,7 +14536,7 @@ function jrPage(e){if(!e)return'';
  else if(e.g==='plant'){const B=[];for(const b in PD)if(PD[b].some(([k])=>k===e.k))B.push(BION[b]);if(e.k==='tree'||e.k==='bush')B.push('tall grass');
   if(B.length)rows+=`<div class="jr"><b>Grows in</b><span>${[...new Set(B)].join(', ')}</span></div>`;if(e.gives)rows+=`<div class="jr"><b>Gives</b><span>${e.gives.split(',').map(it).join(', ')}</span></div>`}
  else if(e.g==='gear'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
-  rows+=`<div class="jr"><b>Worn on</b><span>Your ${e.k==='saddle'?'parasaurolophus or triceratops':(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
+  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
  else if(e.g==='build'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
   if(r)rows+=`<div class="jr"><b>Made at</b><span>${r.st==='bench'?'The craft bench':r.st==='hand'?'Anywhere, by hand':'The craft bench'}</span></div>`}
  else if(e.g==='tool'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
@@ -14576,7 +14576,7 @@ const MENU_WARM=[
  ()=>laidOut('mapov',()=>{MZ.cx=P.x;MZ.cy=P.y;mapStats();drawBigMap()}),
  ()=>laidOut('mapov',()=>{
   const c=$('mapov').classList;c.add('jrn');jrDirty=1;
-  try{jrRender();if(window.wallReady)wallReady($('jrnl'))}finally{c.remove('jrn');jrDirty=1}}),
+  try{for(const e of JRE)if(e.src.ico)icoImg(e.src.ico);/* (its icons, loaded ahead) */jrRender();if(window.wallReady)wallReady($('jrnl'))}finally{c.remove('jrn');jrDirty=1}}),
  ()=>laidOut('bag',renderBag),
  ()=>laidOut('craft',()=>{craftMode='bench';cSel=null;renderCraft();cSel=null}),
  ()=>laidOut('pause',pauseInfo)];
