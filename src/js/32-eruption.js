@@ -120,11 +120,18 @@ function eruBurn(p){if(p.gone||!hasProp(p)||NDEL.has(p))return;const nm=(p.tent?
  if(BOX===p)closeBag();if(CFIRE===p&&state==='craft')closeCraft();if(P.sit===p)P.sit=null;if(NM&&NM.p===p)nameDone(0);
  const f=[nr2(x),nr2(y),0];ERS.fire.push({x,y,tr:0,l:ERU_FIRE*.5,ph:R()*9,p:null});mtrSend({t:'efi',f});delProp(p);if(p.k!=='farm'&&p.k!=='torch')eruTell({x,y},`The lava burned your ${nm}`,'Lava has burned something at one of your camps')}
 function eruThrow(x,y,hit){const wet=!land(x,y),tr=wet||hit?null:near2p(x,y,1.3).find(p=>(p.k==='tree'&&p.ts!=='anc'||p.k==='palm')&&p.hp>0&&p!==LIFEP),b=tile(Math.floor(x),Math.floor(y)),
-  f=tr?[tr.x,tr.y,1]:!wet&&!hit&&(b===2||b===3||b===5||b===15)&&R()<.3?[x,y,0]:null,m={t:'ebl',x:nr2(x),y:nr2(y),d:nr2(R()*TAU),s:nr2(.8+R()*.5),f:f&&f.map(nr2)};
+  f=tr?[tr.x,tr.y,1]:!wet&&!hit&&(b===2||b===3||b===5||b===15)&&R()<.3?[x,y,0]:null,m={t:'ebl',x:nr2(x),y:nr2(y),d:nr2(VOLC?Math.atan2(y-VOLC.y,x-VOLC.x)+(R()-.5)*.28:R()*TAU)/* (the way it's flying: out from the crater) */,s:nr2(.8+R()*.5),f:f&&f.map(nr2)};
  mtrSend(m);eruFall(m);const k=ERS.rk[ERS.rk.length-1];k.host=1;k.hit=hit||null;k.tree=tr||null}
-function eruFall(m){ERS.rk.push({x:m.x,y:m.y,d:m.d,s:m.s||1,f:m.f||null,t:0,g:gz(m.x,m.y),w:!land(m.x,m.y),sp:R()*9})}
-/* where it is u of the way down (0-1): in from one side and from high above the screen, gathering speed */
-const eruPos=k=>{const u=Math.min(1,k.t/ERU_T),v=1-u*(.7+.3*u);return[k.x-Math.cos(k.d)*5.5*v,k.y-Math.sin(k.d)*5.5*v,k.g+340*v]};
+function eruFall(m){const k={x:m.x,y:m.y,d:m.d,s:m.s||1,f:m.f||null,t:0,g:gz(m.x,m.y),w:!land(m.x,m.y),sp:R()*9},V=VOLC,D=V?Math.hypot(m.x-V.x,m.y-V.y):0,h=Math.sin(m.x*12.99+m.y*78.23)*43758.55,q=h-Math.floor(h);
+ /* where its flight starts (ox, oy from where it lands; its height is eruPos's). Near the volcano that's the crater itself (lob);
+    further off you see the last of a longer flight, and the further it's come the faster it's going along. No two quite alike (q) */
+ if(V&&D>2&&D<ERU_LOB){const a=q*TAU;k.ox=V.x+Math.cos(a)*V.rim*.3-m.x;k.oy=V.y+Math.sin(a)*V.rim*.3-m.y;k.z0=V.lvH+4-k.g;k.up=70+q*40}
+ else{const l=ERU_T*(V?Math.max(2.2,Math.min(4.6,D/5)):2.4)*(.86+.28*q);k.ox=-Math.cos(m.d)*l;k.oy=-Math.sin(m.d)*l;k.z0=240+q*40;k.up=0}/* (just above the top of the screen, so most of its fall is seen) */
+ ERS.rk.push(k)}
+const ERU_LOB=15;
+/* where it is u of the way through (0-1), as anything thrown flies (Tavis: they came down straight slants, from anywhere): along at
+   a steady speed, and only down faster and faster */
+const eruPos=(k,t=k.t)=>{const u=Math.max(0,Math.min(1,t/ERU_T)),v=1-u;return[k.x+k.ox*v,k.y+k.oy*v,k.g+(k.up?k.z0*v+4*k.up*u*v:k.z0*v*(1+.8*u))]};
 function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
  if(k.w){for(let i=0;i<34;i++){const a=R()*TAU,v=R()*1.4;parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:60+R()*110,g:220,l:.7+R()*.5,col:R()<.6?'#f2fdff':'#b4e6f2',s:R()<.5?2:1,pt:1})}for(let i=0;i<5;i++)parts.push({x:x+(R()-.5),y:y+(R()-.5),z:4,vx:0,vy:0,vz:16+R()*10,g:0,l:1.6,L:2,pf:'steam',pt:1});if(dd<30)nSndAt('meteor_cool',x,y,25,.5)}
  else{for(let i=0;i<18;i++){const a=i/18*TAU,v=2+R();parts.push({x,y,z:1,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vz:6+R()*10,g:40,l:.35+R()*.25,col:R()<.5?'#6a5f58':'#8f8378',s:R()<.4?2:1,pt:1})}
@@ -187,7 +194,9 @@ function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;cons
  else if(a>-CYCLE&&a<0&&(ERS.wt-=dt)<=0){ERS.wt=70+R()*90;if(state==='play'&&eruHere()>.1)eruRumble((.3+.25*R())*eruHere())}/* now and then, far off, the day before */
  if(ERS.q>0){ERS.q-=dt;shake=Math.max(shake,ERS.qk*Math.min(1,ERS.q*1.5)*.6)}
  /* the rocks on their way */
- for(const k of ERS.rk){k.t+=dt;const[x,y,za]=eruPos(k);if(k.t<ERU_T){if(R()<dt*60)MTP.push({x,y,za,vx:(R()-.5)*.5,vy:(R()-.5)*.5,vz:R()*14,g:0,l:.25+R()*.35,L:.7,s:1,bs:R()<.5?3:2,sp:1,st:1});if(R()<dt*22)parts.push({x,y,z:za-gz(x,y),vx:0,vy:0,vz:6,g:0,l:.9,L:.9,pf:'smoke',pt:1})}else{k.done=1;eruLand(k)}}
+ for(const k of ERS.rk){k.t+=dt;if(k.t<ERU_T){/* embers and smoke all along the way it came since the last frame, so they draw its curve behind it */
+  for(let n=dt*110;n>0;n--)if(R()<n){const[x,y,za]=eruPos(k,k.t-R()*dt);MTP.push({x,y,za,vx:(R()-.5)*.35,vy:(R()-.5)*.35,vz:R()*10-6,g:14,l:.3+R()*.5,L:.8,s:1,bs:R()<.5?3:2,sp:1,st:1})}
+  for(let n=dt*32;n>0;n--)if(R()<n){const[x,y,za]=eruPos(k,k.t-R()*dt);parts.push({x,y,z:za-gz(x,y),vx:0,vy:0,vz:5,g:0,l:1.2,L:1.2,pf:'smoke',pt:1})}}else{k.done=1;eruLand(k)}}
  if(ERS.rk.some(k=>k.done))ERS.rk=ERS.rk.filter(k=>!k.done);
  /* fires burn down; a tree that burnt is a stump till it grows back, three days or so on */
  for(const f of ERS.fire){f.l-=dt;if(Math.hypot(f.x-P.x,f.y-P.y)<40){if(R()<dt*7)parts.push({x:f.x+(R()-.5)*.4,y:f.y+(R()-.5)*.4,z:f.tr?14+R()*16:6,vx:(R()-.5)*.25,vy:(R()-.5)*.25,vz:14+R()*14,g:-6,l:.7+R()*.7,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});if(R()<dt*3)puff(f.x,f.y,'smoke',f.tr?34:12)}
@@ -225,7 +234,7 @@ function eruChar(s){const h=i=>{const v=Math.sin(s.x*127.1+s.y*311.7+i*74.7)*437
  put(a0,0,5.4+h(1)*1.2,.6);for(let i=0;i<6;i++)put(a0+i*1.05+h(i+2)*.6,4.4+h(i+6)*2.4,2.4+h(i+10)*2,.42);
  for(let i=0;i<9;i++){const a=a0+(i+h(i+20)*.7)*TAU/9,l=1.8+h(i+30)*h(i+31)*4;put(a,6+l,l,.42,.42+.3*h(i+40));if(h(i+50)<.75)put(a+.15,8+l*2+h(i+60)*4,.8+h(i+70)*.8,.5)}
  const e=1-age/9;if(e>0)for(let i=0;i<7;i++){const f=e*(.75+.25*Math.sin(now*7+i*2.1))-h(i+80)*.35;if(f<=0)continue;const W=at(a0+i*2.4,h(i+90)*8);DSC.push(W[0],W[1]+.6,W[2],.8+h(i+100)*.7,1,.3+.45*f,.08+.2*f*f,Math.min(1,f*1.6),1,0,0,0)}}
-const eruShade=k=>{const h=(eruPos(k)[2]-k.g)/340;return[ERU_R*TU*(1+1.7*h),.03,.02,.03,.56-.4*h]};
+const eruShade=k=>{const u=Math.min(1,k.t/ERU_T),h=(1-u)*(1+.65*u);return[ERU_R*TU*(1+1.7*h),.03,.02,.03,.56-.4*h]};
 function eruDraw(){if(!ERS.rk.length&&!ERS.fire.length&&!ERS.spot.length)return;const see=(x,y)=>Math.hypot(x-R3.fx,y-R3.fy)<R3.vr+4;
  for(const s of ERS.spot)if(see(s.x,s.y))eruChar(s);
  for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g);/* its shadow: wide and faint while it's high up, drawing in and darkening as it comes down, to just the ground it will hurt you on as it lands. A clean edge, so you can see when you're clear */
