@@ -267,8 +267,6 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
 function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
 /* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
    smoothed ground, so a cliff edge passing underneath doesn't jolt it */
-/* where Land would bring you down: a ring of light dots turning slowly on the ground */
-function landMark(){const d=mountOf(P),q=d&&d.lnd;if(!q||d.st!=='soar'&&d.st!=='descend')return;const g=gz(q[0],q[1]),n=12;for(let i=0;i<n;i++){const a=now*.7+i*TAU/n,W=wpt(q[0]+Math.cos(a)*.95,q[1]+Math.sin(a)*.95,g+1);DB.push(W[0],W[1],W[2],1,.95,.74,i%2?1:2,i%2?1:2)}}
 let FCZ=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),z=d?(flyH(d,g)-g)*.66+(d.alt||0)*.66:0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
 /* a flame sprite at a world point, drawn in front of whatever it's on (near: world units toward the camera) */
 function flameAt(W,tier,ph,near=0){const fl=SPR.flame[tier][Math.floor(now*12+ph*7)%8],b=R3.b;BBB.push(W[0]+b[0]*near,W[1]+b[1]*near,W[2]+b[2]*near,...bbRect(fl))}
@@ -467,7 +465,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);if(P.fly){/* a plain dark spot right under you, whatever the sun does: where Land would bring you down */const st=SUN.st;SUN.st=0;shadow(P.x,P.y,gz(P.x,P.y),15,[.03,.05,.06],.5);SUN.st=st;landMark()}else shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);/* (flying, the only shadow is your mount's) */if(!P.fly)shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  // Behind the loading screen: work that would otherwise wait for the first steps and make them stutter.
  // Pack the ground sprites of the whole world, not only those nearby, and find the cliff tops birds land on.

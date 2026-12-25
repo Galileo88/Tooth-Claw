@@ -30,7 +30,7 @@ function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.
  if(dt>0){const air=d.st==='soar'||d.st==='descend'&&d.alt>QLA*.7,tw=air?Math.max(-.6,Math.min(.6,angD(d.ang,a0)/dt*Math.max(sp,3)*.1)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-z0)/dt/90)):0,k=Math.min(1,dt*3);d.bank=(d.bank||0)+(tw-(d.bank||0))*k;d.pit=(d.pit||0)+(pw-(d.pit||0))*k}
  if(d.flap>0){d.flap=Math.max(0,d.flap-dt);d.wp+=dt*1.6}}
 /* the nearest place it could come down, from right under it out to LAND_R tiles, ahead of it first; or null (d.lnd, looked for a
-   few times a second while you fly, and marked on the ground: 15 landMark) */
+   few times a second while you fly: it lights the Land button) */
 const LAND_R=4.5;
 function qzNear(d){if(!qzNo(d.x,d.y))return[d.x,d.y];for(let q=1;q<=LAND_R;q+=.7)for(let i=0;i<14;i++){const a=d.ang+(i%2?1:-1)*Math.ceil(i/2)*TAU/14,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(!qzNo(x,y))return[x,y]}return null}
 /* start down, onto where it is now or to a spot nearby: once round, drifting across to it on the way */

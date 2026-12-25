@@ -280,7 +280,7 @@ function netHit(p,d){const w=NET.conns.find(c=>c.rp===p);if(w){if(!d.nid)d.nid=+
 /* ---------- drawing the other players ---------- */
 function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host'?PL.slice(1):Object.values(NET.others);
  for(const p of L){if(p._x==null)continue;const sx=p.x,sy=p.y,sa=p.ang,srx=p.rx,sry=p.ry,sra=p.ra;p.x=p._x;p.y=p._y;if(p._ang!=null)p.ang=p._ang;if(p._rx!=null){p.rx=p._rx;p.ry=p._ry;p.ra=p._ra}
-  netAnim(p);withP(p,()=>{try{playerM()}catch(e){}});shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy;p.ang=sa;p.rx=srx;p.ry=sry;p.ra=sra}}
+  netAnim(p);withP(p,()=>{try{playerM()}catch(e){}});if(!p.fly)shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy;p.ang=sa;p.rx=srx;p.ry=sry;p.ra=sra}}
 /* a friend of the other look (man or woman): their models are built when first needed, one at a time */
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
