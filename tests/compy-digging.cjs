@@ -15,8 +15,13 @@ require('./game-fixture.cjs')(`
  assert.ok(saw.has('go')&&saw.has('dig'),[...saw].join());assert.ok(drops.length>=1);const o=drops[0];assert.ok(Math.hypot(o.x-c.x,o.y-c.y)<1);assert.ok(Math.hypot(o.x-S[0],o.y-S[1])<6.5);assert.equal(c.dg.st,'wait');assert.equal(DIGC.t,0);assert.ok(DIGC.n>=DIG_GAP*.8&&DIGC.n<=DIG_GAP*1.2);
  // It waits by it, then comes along; picked up, it comes at once.
  run(1);assert.equal(c.st,'stand');for(const q of drops)q.got=1;run(.1);assert.ok(!c.dg);
- // Walked over, it goes in your pack.
- {const p0=drops[0];p0.got=0;const k=p0.k,n0=P.inv[k]||0;drops=[p0];P.x=p0.x;P.y=p0.y;P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);updPlayer(.02);assert.equal((P.inv[k]||0),n0+1,k)}
+ // It lies there till you pick it up by hand, and the button is for it, not for the compy waiting beside it.
+ {const p0=drops[0];p0.got=0;const k=p0.k,n0=P.inv[k]||0;drops=[p0];P.x=p0.x;P.y=p0.y;P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);P.grab=P.cd=P.atk=0;P.skn=0;c.x=p0.x+.4;c.y=p0.y;
+  for(let i=0;i<20;i++)updPlayer(.02);assert.equal((P.inv[k]||0),n0,'not by walking over it');assert.ok(P.iT&&P.iT.k==='loose'&&P.iT.p===p0,JSON.stringify(P.iT&&P.iT.label));assert.ok(/^Pick up [a-z]/.test(P.iT.label),P.iT.label);
+  P.bag.fill('bow');P.slots=['hand',...Array(7).fill('bow')];if(room(k)<1){assert.equal(iTarget().k,'pet','no room: the compy');pickDrop(p0);assert.ok(!p0.got,'still there')}P.slots=['hand',...Array(7).fill(null)];P.bag=Array(16).fill(null);
+  P.cd=0;interact();assert.ok(P.grab>0,'reaches down');for(let i=0;i<40;i++)updPlayer(.02);assert.equal((P.inv[k]||0),n0+1,k);assert.ok(!drops.length);assert.ok(!P.iT||P.iT.p!==p0)}
+ // Everything that can be dropped says what it is.
+ for(const[k,l]of[[undefined,'meat'],['saddle','saddle'],['bone','bone'],['miron','meteorite'],['tseed','seeds'],['berry','berries'],['stone','stones'],['egg','egg'],['coco','coconut']])assert.equal(dropLabel({k}),'Pick up '+l);
  // Three share one clock, and only one digs at a time.
  c=fresh();addTame(S[0]+2,S[1],{mode:'follow'});addTame(S[0],S[1]+1,{mode:'follow'});run(100);assert.ok(Math.abs(DIGC.t-100)<.2,'one clock '+DIGC.t);ready();let most=0;run(12,()=>{most=Math.max(most,dinos.filter(d=>d.dg).length)});assert.equal(most,1);assert.ok(drops.length>=1&&drops.length<=2);
  // Two players with a compy each still share it (a compy follows whoever is nearest).
