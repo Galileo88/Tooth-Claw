@@ -267,7 +267,8 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
 function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
 /* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
    smoothed ground, so a cliff edge passing underneath doesn't jolt it */
-let FCZ=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),z=d?(flyH(d,g)-g)*.66+(d.alt||0)*.66:0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
+/* (from behind, it looks further ahead: you sit a little below the middle of the screen) */
+let FCZ=0,FCB=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),h=d?flyH(d,g)-g+(d.alt||0):0;FCB+=((FLYCAM&&d?1:0)-FCB)*(1-Math.exp(-2.2*rdt));const z=d?h*(.66+.34*FCB)+30*FCB*Math.min(1,(d.alt||0)/40):0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
 /* a flame sprite at a world point, drawn in front of whatever it's on (near: world units toward the camera) */
 function flameAt(W,tier,ph,near=0){const fl=SPR.flame[tier][Math.floor(now*12+ph*7)%8],b=R3.b;BBB.push(W[0]+b[0]*near,W[1]+b[1]*near,W[2]+b[2]*near,...bbRect(fl))}
 /* a creature set alight by a fire arrow: flames along its back, more of them on a big one */
@@ -434,7 +435,7 @@ function cloudTick(dt){if(!(dt>0))return;const tc=state==='title'?.4:Math.max(CL
 const camW=[0,0,0];let camInit=false;
 function updYaw(dt){const y0=yaw;let rate=0;
  if(state==='play'){if(keys.KeyQ)rate+=keys.ShiftLeft||keys.ShiftRight?-1:1;rate+=(GP.turn||0)+(GP.rx||0)}
- if(state==='title')yawT+=dt*.07;yawT+=rate*dt*2.1;
+ if(state==='title')yawT+=dt*.07;yawT+=rate*dt*2.1;if(state==='play')flyYaw(dt);
  /* ease out, but never slower than 0.9 rad/s: the last sliver of a turn finishes in a frame instead of creeping
     through sub-pixel steps, which is what made details tick and jitter as the view came to rest */
  {const d=yawT-yaw,ad=Math.abs(d);if(ad<1e-6)yaw=yawT;else yaw+=Math.sign(d)*Math.min(ad,Math.max(ad*(1-Math.exp(-14*dt)),.9*dt))}

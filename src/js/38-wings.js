@@ -59,6 +59,16 @@ function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4
 /* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
 function flySafe(){P.fly=0;if(P.flX!=null){P.x=P.flX;P.y=P.flY}}
 /* you, in the air: called instead of the rest of updPlayer */
+/* ---------- the view while you fly ----------
+   Free (as on the ground: it stays as you turned it), or fixed: it stays behind you (FLYCAM, the button over Land; V; the right
+   stick pressed). Only the view: it flies the same either way, the stick pointing where to go on screen (Tavis: it should feel
+   like working against the animal). The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
+let FLYCAM=0;try{FLYCAM=localStorage.getItem('tcFlyCam')==='1'?1:0}catch(e){}
+const FC_R=PI/4;
+function camTog(){if(state!=='play'||!P||!P.fly)return;FLYCAM^=1;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}uiSnd('click')}
+/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land it holds still */
+function flyYaw(dt){const d=FLYCAM&&P&&P.fly?mountOf(P):null;if(!d||d.st==='descend'||!(dt>0))return;const e=angD(yawT,-.75*PI-d.ang),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
+ let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-6*dt));yawT+=Math.max(-2.6*dt,Math.min(2.6*dt,n-e))}
 function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
  let a=null;if(moving){const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}
  if(d.st==='soar'){const g=giantTurn(dt);if(g!=null)a=g}
