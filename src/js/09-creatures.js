@@ -17,7 +17,7 @@ function swimStep(e,dx,dy){if(swimOkD(e,e.x+dx,e.y))e.x+=dx;if(swimOkD(e,e.x,e.y
    (one already in may swim out); dg224 */
 const inLagoon=(x,y)=>!!CRT&&(x-CRT.x)**2+(y-CRT.y)**2<(CRT.Rn*.52)**2;
 function swimOkD(d,x,y){if(!swimOk(x,y,d.sp,d.bsz||1))return false;if(!CRT)return true;if(d.isl)return inLagoon(x,y);return!inLagoon(x,y)||inLagoon(d.x,d.y)&&Math.hypot(x-CRT.x,y-CRT.y)>Math.hypot(d.x-CRT.x,d.y-CRT.y)}
-const nudge=(e,dx,dy)=>e.sp.fly?0:e.sp.aq?swimStep(e,dx,dy):move(e,dx,dy);
+const nudge=(e,dx,dy)=>e.sp.fly||e.own&&ridden(e)?0:/* (one that's ridden goes where its rider goes: rideBump) */e.sp.aq?swimStep(e,dx,dy):move(e,dx,dy);
 function shoreSpot(x,y){for(let rr=0;rr<=4.5;rr+=.5)for(let a=0;a<16;a++){const px=x+Math.cos(a/16*TAU)*rr,py=y+Math.sin(a/16*TAU)*rr;if(canStand(px,py,.25))return[px,py]}return null}
 /* big grazers (open:1) need room: plains with few trees, and open ground all round, so they never get boxed in */
 function treesNear(x,y,r){let n=0;for(let j=Math.floor(y-r);j<=Math.floor(y+r);j++)for(let i=Math.floor(x-r);i<=Math.floor(x+r);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
@@ -218,11 +218,24 @@ const strideOf=d=>d.trot?d.sp.tcyc||d.sp.rcyc:d.run?d.sp.rcyc:d.sp.cyc,gaitF=(d,
    clock (updDino) is stopped while you ride, and a pose left on would hold for good, the legs sliding along */
 /* (on a mammoth, Use's trumpet lifts its trunk for as long as P.chg lasts) */
 const RIDE_DROP=['call','frz','tw','wind','bite','bru','rec','toss','eatT','eW','pivT'];
-function rideTick(dt){if(!P)return;if(!P.remote)P.wht=held()==='grain'?1:0;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=mountOf(P);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
+function rideTick(dt){if(!P)return;for(const p of PL.length?PL:[P])p.rm=null;if(!P.remote)P.wht=held()==='grain'?1:0;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=mountOf(P);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
  if(!P.mnt&&P.mst<100)P.mst=Math.min(100,P.mst+dt*6);/* it gets its breath back while you're off */
- for(const d of dinos){const p=ridden(d);if(!p)continue;if(d.k==='quetz'){qzRide(d,p,dt);continue}for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru'||k==='call')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
+ for(const d of dinos){const p=ridden(d);if(!p)continue;if(d.k==='quetz'){qzRide(d,p,dt);continue}for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru'||k==='call')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);p.rm=d;if(dt>0){d.vx=Math.max(-5,Math.min(5,(d.x-x)/dt));d.vy=Math.max(-5,Math.min(5,(d.y-y)/dt))}/* (so the others see it coming and go round: 33) */const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
   if(horned(d.k)){d.run=d.mv&&v>(d.run?1.1:1.4);d.trot=d.mv&&v>(d.trot?2.9:3.2)}else{d.run=d.mv&&!!p.run;d.trot=d.mv&&!d.run&&v>(d.trot?1.35:1.6)}if(p.chg>0&&MOUNT[d.k].chg?.call)d.call=p.chg;else if(p.chg>0){d.bite=.18;d.bru=.3}/* (charging: head down) */d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
   if(d.mv){const w=d.wp;d.wp+=Math.min(q,.6)/strideOf(d);if(Math.floor(w*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;rideTrees(d)}}
+/* you, riding, against the other animals: they and your mount keep out of each other, and since your mount is wherever you are, it's
+   you that gives way, more the smaller it is beside them (separate and crdApart, 33, move them). Bodies, nose to tail; a hunter
+   that's after you may come right up to its side. One step at a time, never a jump. Ones standing about in your way move over */
+function rideBump(dt){if(!(dt>0))return;
+ /* a hunter after a rider stops at the mount's hide, and is walked back by it (the host's job, for everyone's mounts) */
+ if(!netMirr())for(const m of dinos){if(!m.own||m.dying||!ridden(m)||m.alt>4)continue;const B=crdB(m),c=Math.cos(m.ang),s=Math.sin(m.ang);
+  for(const a of dinos){if(a.st!=='chase'||a===m||a.tame||a.dying||a.sp.fly||a.sp.aq||a.r<.3||Math.abs(a.x-m.x)>5||Math.abs(a.y-m.y)>5||lvlGap(a,m))continue;const ov=B.w+a.r*.85-crdPt(a.x,a.y,m.x,m.y,c,s,B);if(!(ov>0))continue;const nx=a.x-CQ[0],ny=a.y-CQ[1],l=Math.hypot(nx,ny);if(l<1e-3)continue;const k=Math.min(ov,6*dt)/l;nudge(a,nx*k,ny*k)}}
+ const M=P.mnt&&!P.fly&&P.alive&&dt>0?mountOf(P):null;if(!M)return;rideAt(M,P);let px=0,py=0;const c=Math.cos(P.ang),s=Math.sin(P.ang),mm=M.r*M.r;
+ for(const a of dinos){if(a===M||a.dead||a.dying||a.sp.fly||a.sp.aq||a.pool||a.r<.3)continue;const dx=P.x-a.x,dy=P.y-a.y,q=Math.hypot(dx,dy);if(q>6||lvlGap(a,P))continue;
+  if(P.mv&&a.wOn&&!(a.wv>.1)&&!a.path&&a.r<M.r*1.3&&q<M.r+a.r+2.2&&-(dx*c+dy*s)>q*.6){a.cMv=1;a.cMx=c;a.cMy=s;a.cMo=M}
+  const w=a.r*a.r/(a.r*a.r+mm);let ov=(a.r+M.r)*.92-q,nx=q>1e-3?dx/q:-c,ny=q>1e-3?dy/q:-s;if(a.st!=='chase'){const g=-crdBetween(M,a);if(g>ov){const l=Math.hypot(CN[0],CN[1]);ov=g;if(l>1e-3){nx=nx*.35+CN[0]/l;ny=ny*.35+CN[1]/l;const k=Math.hypot(nx,ny)||1;nx/=k;ny/=k}}}
+  if(ov>0){px+=nx*ov*w;py+=ny*ov*w}}
+ const l=Math.hypot(px,py);if(l>1e-4){const k=Math.min(1,4*dt/l);move(P,px*k,py*k);rideAt(M,P)}}
 /* the trees it pushes through bend out of its way (08 move does this for the rest); on every screen in co-op */
 function rideTrees(d){for(const p of near2p(d.x,d.y,d.r+1))if(p.k==='tree'&&p.ts!=='anc'||p.k==='palm'){const s=solidR(p);if(!s)continue;const[x,y]=cpt(p,d.x,d.y);if(Math.hypot(d.x-x,d.y-y)<(s+d.r)*.85){bendTree(p,d);if(d.mv&&Math.hypot(d.x-P.x,d.y-P.y)<24)folSnd(d,1)}}}
 /* where you sit: how high above the ground its saddle is as it moves, and how far forward */
@@ -555,7 +568,7 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
   if(d.wind<=0&&d.k==='bronto'&&!w){d.wo=null;d.wrun=0;d.bite=.2;/* straight into the slam and settle frames */bStomp(d);d.cd=s.cool}
   else if(d.wind<=0){d.bite=.3;d.bru=wr||wq?.3:0;d.rec=wr||wq?.5:0;d.wrun=0;d.bq=wq?q:null;if(w){d.wt2=null;if(hasProp(w))hitWall(d,w)}else if(q){d.wo=null;if(live(q)&&near2(q,d)<s.reach+d.r+q.r+.35)bite(d,q)}
    else if(d.wf){const mx=d.x+Math.cos(d.ang)*(d.r+s.reach*.5),my=d.y+Math.sin(d.ang)*(d.r+s.reach*.5);gulp(d,d.wf);d.wf=null;burst(mx,my,'#e6fbff',9,3,1.3);if(state==='play')nSndAt('ocean_dino_bite',mx,my,16,.8)}
-   else if(pl&&dist<s.reach+d.r+P.r+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
+   else if(pl&&dist<s.reach+d.r+pR(d)+.1&&!wallBetween(d))hitPlayer(d);d.cd=s.cool}}
  else if(d.tame)[mx,my,sp,tg]=eruPet(d,dt,()=>(MOUNT[d.k]?paraMove:tameMove)(d,dt,pl,dist,dx,dy));
  else if(d.frz>0){/* frozen stock-still, watching the danger, until it bolts */d.frz-=dt;d.st='freeze';const f=d.frzBy;tg=f&&(f===P||live(f))?Math.atan2(f.y-d.y,f.x-d.x):d.ang;if(d.frz<=0)merBolt(d,f===P?null:f)}
  else if(d.scared>0){const ax=d.x-d.fx,ay=d.y-d.fy,q=Math.hypot(ax,ay)||1;mx=ax/q;my=ay/q;sp=d.burn>0?s.spd*.9:s.wsp*1.7;/* (on fire: it runs) */d.st='wander'}
@@ -615,7 +628,7 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
    else if(d.cd<=0&&dist<biteFrom(d,dist,dx,dy)){d.wind=s.wind;d.wt2=d.wo=d.wf=null;tg=Math.atan2(dy,dx);
     /* a brachiosaurus plants its feet to rear up and stomp: it doesn't walk on through the wind-up */
     if(d.k==='bronto'){d.wrun=0;d.wmv=0}else{d.wrun=1;const m=pressIn(d,dist,dx,dy,1);if(m)[mx,my,sp]=m;d.wmv=!!m||d.mv}}
-   else if(dist<s.reach+d.r+P.r){tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,.85);if(m)[mx,my,sp]=m}
+   else if(dist<s.reach+d.r+pR(d)){tg=Math.atan2(dy,dx);const m=pressIn(d,dist,dx,dy,.85);if(m)[mx,my,sp]=m}
    else{/* (no chase target yet, as when it comes straight off a hunt that got stuck: pick one now) */if((d.nt=(d.nt||0)-dt)<=0||d.gx==null){d.nt=.18+R()*.08;steer(d)}const gx=d.gx-d.x,gy=d.gy-d.y,gl=Math.hypot(gx,gy)||1;mx=gx/gl;my=gy/gl;
     if(d.sst>0){d.sst-=dt;const ux=mx;mx=mx*.35-my*d.sd;my=my*.35+ux*d.sd}
     if(d.los&&dist>2.2&&d.k!=='trike'){mx+=-dy/dist*.4*d.side;my+=dx/dist*.4*d.side}sp=d.k==='raptor'?stalkSp(d,dist):s.spd;
@@ -626,7 +639,7 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
   else{d.st='wander';d.siege=null;d.wOn=wd=true;d.burst=d.stalk=0;d.stT=0;const f=wander(d,dt,!wasW);if(f!==null)tg=f}}
  const ox=wd?wx0:d.x,oy=wd?wy0:d.y;if(sp){let q=Math.hypot(mx,my)||1;mx/=q;my/=q;if(d.tame&&d.lvE)d.dgT=0;/* (getting out of lava: it has already picked a clear way) */else{/* round the others (crdSteer), or out of where it's wedged (crdFree); the turn off its way is eased in and out */
    let a0=Math.atan2(my,mx);if(G==='shadow'||G==='scav'){/* keeping its distance, waiting its turn: it curves round, no darting to and fro */const p=d.mA==null||now-d.mAt>.3?d.ang:d.mA;a0=d.mA=p+angD(a0,p)*Math.min(1,dt*4);d.mAt=now;mx=Math.cos(a0);my=Math.sin(a0)}
-   const av=spikeAvoid(d,0,0),c=crdSteer(d,Math.atan2(my+av[1],mx+av[0]),sp,dt),h=d.st==='chase'&&dist<s.reach+d.r+P.r+.4?a0:crdFree(d,a0,sp,dt);
+   const av=spikeAvoid(d,0,0),c=crdSteer(d,Math.atan2(my+av[1],mx+av[0]),sp,dt),h=d.st==='chase'&&dist<s.reach+d.r+pR(d)+.4?a0:crdFree(d,a0,sp,dt);
    if(h===null){sp=0;d.st='stand'}else{const w=angD(d.uT>0?h:c[0],a0);d.cS=angD((d.cS||0)+angD(w,d.cS||0)*Math.min(1,dt*(d.uT>0?9:4.5)),0);if(Math.abs(d.cS)<.02)d.cS=0;
     mx=Math.cos(a0+d.cS);my=Math.sin(a0+d.cS);d.cV=(d.cV??1)+(c[1]-(d.cV??1))*Math.min(1,dt*4);sp*=d.cV;const dg=dodge(d,mx,my);if(dg){mx=dg[0];my=dg[1]}}}
   tg=Math.atan2(my,mx);if(d.tame&&!d.lvE){const h=eruTurn(d,tg);if(h===null){sp=0;d.st='stand'}else if(h!==tg){tg=h;mx=Math.cos(h);my=Math.sin(h)}}
@@ -644,7 +657,10 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
 /* closing in on you to bite: straight at you, up to where its jaws are on you (BITE_IN of its reach in from the tip) and
    no further (and it picks its chase path afresh when it next needs one). f: share of its running speed. Returns [mx,my,speed], or null when it's already there or a wall's between */
 const BITE_IN=.15;
-function pressIn(d,dist,dx,dy,f){d.nt=0;const s=d.sp,cl=d.r+P.r+s.reach*(1-BITE_IN),gap=dist-cl;
+/* how far out from your middle you begin, to a hunter at d: on your mount, its hide on that side, nose, flank or tail (P.rm: your
+   mount, rideTick) */
+const pR=d=>{const M=P.rm;if(!M||!P.mnt||P.fly)return P.r;const B=crdB(M),q=crdPt(d.x,d.y,P.x,P.y,Math.cos(P.ang),Math.sin(P.ang),B)-B.w;return Math.max(P.r,Math.hypot(d.x-P.x,d.y-P.y)-Math.max(0,q))};
+function pressIn(d,dist,dx,dy,f){d.nt=0;const s=d.sp,cl=d.r+pR(d)+s.reach*(1-BITE_IN),gap=dist-cl;
  /* the speed eases off as it gets there and matches yours if you're edging away, so it settles in one smooth step
     instead of twitching between standing and running */
  const vr=((P.vx||0)*dx+(P.vy||0)*dy)/dist,sp=Math.min(s.spd*(d.brst>0?1.15:1)*f,Math.max(0,vr+Math.sqrt(Math.max(0,gap)*s.spd*8)));
@@ -652,7 +668,7 @@ function pressIn(d,dist,dx,dy,f){d.nt=0;const s=d.sp,cl=d.r+P.r+s.reach*(1-BITE_
  const mx=dx/dist,my=dy/dist;if(wallAhead(d,mx,my))return null;return[mx,my,sp]}
 /* how close you have to be for the hunter to start its bite: in reach, or near enough that it will have run the rest
    of the way in by the time the bite lands (less if you're getting away, more if you're coming at it) */
-function biteFrom(d,dist,dx,dy){const s=d.sp,rch=s.reach+d.r+P.r,cl=d.r+P.r+s.reach*(1-BITE_IN),vr=((P.vx||0)*dx+(P.vy||0)*dy)/dist;
+function biteFrom(d,dist,dx,dy){const s=d.sp,rch=s.reach+d.r+pR(d),cl=d.r+pR(d)+s.reach*(1-BITE_IN),vr=((P.vx||0)*dx+(P.vy||0)*dy)/dist;
  return Math.max(rch,cl+Math.max(0,Math.min(s.spd*1.4,s.spd-vr))*s.wind*.9)}
 /* a raptor hunting from tall grass creeps in slowly and quietly, then bursts out: when it's close (STALK_D), when it has
    crept for STALK_T, when it's hit, or when it leaves the grass. The pack goes together. Returns the speed to move at */
@@ -748,7 +764,7 @@ function stegoTail(d,dt,pl,dist){const s=d.sp;let T=null,td=1e9;
  if(pl&&dist<(d.prov>0?7:4.2)&&land(P.x,P.y)){T=P;td=dist}
  for(const o of dinos){if(o===d||!live(o)||!o.sp.carn||o.k==='compy'||o.sp.fly||o.sp.aq)continue;const q=near2(o,d);if(q<5&&q<td){T=o;td=q}}
  if(!T){d.tw=0;return null}
- const a=Math.atan2(T.y-d.y,T.x-d.x),rel=Math.atan2(Math.sin(a-d.ang),Math.cos(a-d.ang)),tr=T===P?P.r:T.r,reach=STEGO_TIP+tr;d.st='guard';
+ const a=Math.atan2(T.y-d.y,T.x-d.x),rel=Math.atan2(Math.sin(a-d.ang),Math.cos(a-d.ang)),tr=T===P?pR(d):T.r,reach=STEGO_TIP+tr;d.st='guard';
  if(d.tw>0){d.tw-=dt;if(d.tw<=0){d.bite=.3;d.cd=s.cool;nSndAt('steg_tail',d.x,d.y,18,.9);voxCd(d,'T',1.2,24);const q=Math.hypot(T.x-d.x,T.y-d.y),r2=Math.atan2(Math.sin(a-d.ang),Math.cos(a-d.ang));
    const be=PI-Math.abs(r2);if(be<.85&&q>.45&&q<reach+.15-.3*Math.min(1,be/.75)){if(T===P){if(!wallBetween(d))stegoHit(d)}else bite(d,T)}}return[0,0,0,null]}
  if(Math.abs(rel)>PI-.6&&Math.hypot(T.x-d.x,T.y-d.y)<reach-.1&&d.cd<=0){d.tw=s.wind;return[0,0,0,null]}
@@ -1197,7 +1213,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   return}
  else if(d.st==='stalk'){d.alt=0;d.stT+=dt;talt=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;
   if(!T||!day||qSafe(T)||d.stT>25||underTrees(T.x,T.y)||Math.hypot(T.x-d.x,T.y-d.y)>12||d.hp<s.hp*.5){d.st='takeoff';d.tgt=null}
-  else{const ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||1,rch=s.reach+(T===P?P.r:T.r);turn(d,Math.atan2(ay,ax),dt,2.5);
+  else{const ax=T.x-d.x,ay=T.y-d.y,q=Math.hypot(ax,ay)||1,rch=s.reach+(T===P?pR(d):T.r);turn(d,Math.atan2(ay,ax),dt,2.5);
    if(d.eat>0){d.eat-=dt;d.mv=false;if(d.eat<=0){d.st='takeoff';d.tgt=null}}
    else if(q<rch){d.mv=false;if(d.cd<=0&&!(d.bite>0)){d.bite=.45;d.cd=s.cool;d.snapT=.22}}
    else{const mx=ax/q,my=ay/q;if(qOpen(d.x+mx*.5,d.y+my*.5)){move(d,mx*s.wsp*dt,my*s.wsp*dt)}else{d.st='takeoff';d.tgt=null}d.wp+=s.wsp*dt/1.3}
