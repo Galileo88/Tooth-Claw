@@ -5755,7 +5755,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
  /* a maximum of each kind round the player */
  {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame&&!d.isl)c++;/* (Apex Island's own don't count against the rest) */const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
  for(let t=0;t<(at?1:120);t++){const a=R()*TAU,d=far+R()*(SPN-far),x=at?at[0]:P.x+Math.cos(a)*d,y=at?at[1]:P.y+Math.sin(a)*d;
-  if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1,scale)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
+  if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1,scale)||s.aq&&!ISLSP&&!at&&t<90&&seaCove(x,y)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
   for(let m=0;m<n;m++){const sa=m/n*TAU+R(),sr=m?s.r*2.6+.8:0;let ax=x+Math.cos(sa)*sr,ay=y+Math.sin(sa)*sr;if(!canSpawn(s,ax,ay,0,scale)){ax=x+(R()-.5)*3;ay=y+(R()-.5)*3;if(!canSpawn(s,ax,ay,0,scale)){ax=x;ay=y}}
    const e={k,sp:s,x:ax,y:ay,r:s.r,hp:s.hp,g,dino:1,st:'wander',tx:ax,ty:ay,wt:R()*3,wp:R(),it:R()*5,ang:a0+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,side:R()<.5?-1:1,ph:R()*9,
     hun:!HUN[k]?0:k==='rex'?.65+R()*.3:k==='raptor'&&dark()>.5?.7+R()*.25:.3+R()*.55,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0};
@@ -6547,7 +6547,9 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   /* a landing broken off part-way: hand the hang of the air pose back to the height, gently */
   if(d.qlift>0){const m=Math.min(d.qlift,dt*40);d.qlift-=m;d.alt+=m}sp=s.spd*.7;tx=d.x+Math.cos(d.ang)*6;ty=d.y+Math.sin(d.ang)*6;talt=d.cruise;d.flap=1;if(d.alt>d.cruise-10){d.st='soar';d.flap=(Math.ceil(d.wp)-d.wp)/1.6+dt;d.ft=8+R()*10;d.cx=d.x;d.cy=d.y;d.cd=30+R()*30;d.wt=0;d.rt=25+R()*25;d.lt=null;d.qfl=0;d.fm=null}}
  const qa0=d.ang,qz0=d.alt;
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* over the tallest trees, and round the Tree of Life (38) */
+ if(d.st==='soar'){talt=Math.max(talt,skyTop(d,dt,sp));const a=Math.atan2(ty-d.y,tx-d.x),b=skyRound(d,a,sp+2);if(b!==a){tx=d.x+Math.cos(b)*6;ty=d.y+Math.sin(b)*6;tr=Math.max(tr,1.9)}}
+ turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(d.st==='soar')skyOut(d,dt);
  d.alt+=Math.max(-dt*26,Math.min(dt*(d.st==='takeoff'?22:14),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);
  /* banked into the turn (steeper the tighter and faster it turns), nose up when climbing, down when gliding down */
  if(dt>0){const air=d.alt>4&&!d.dying&&!(d.st==='takeoff'&&d.lt<QLT)&&!(d.st==='descend'&&d.alt<QLA),tw=air?Math.max(-.62,Math.min(.62,angD(d.ang,qa0)/dt*sp*.34)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-qz0)/dt/70)):0,k=Math.min(1,dt*1.8);
@@ -6575,6 +6577,7 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
  /* a Leedsichthys lives on the schools of fish (dg203): hungry, it makes for the nearest school it can reach and
     cruises through it mouth open (updSwim, leedsFeed); fed, it cruises on until it's hungry again. It never hunts
     anything else (hurt, it swims off: d.scared, from damageDino) */
+ if(d.lvP)return;/* (on its way out of a crowded cove: 40) */
  if(k==='leeds'){if(G==='fish'){if(d.tgt&&d.tgt.f.length&&schools.includes(d.tgt)&&d.hun>.05)return;setG(d,null)}
   if(d.hun<.3||d.gu>0)return;const sc=leedsSchool(d);if(sc)setG(d,'fish',sc,40);return}
  /* an elasmosaurus keeps clear of a kronosaurus going by, but one that comes for it (hunting it, or that bit it in the
@@ -6597,14 +6600,14 @@ function thinkSea(d,dist,pl){const k=d.k,G=d.goal;
     swims in and wrecks it, eating trap and catch alike */
  if((d.trapR=(d.trapR??R()*30)-(now-(d.trapN??now)))<=0){d.trapR=30;if(R()<1/8){let bt=null,bd=16;for(const t of TRAPS)if(t.fish>0){const q=Math.hypot(t.x-d.x,t.y-d.y);if(q<bd){bd=q;bt=t}}if(bt){setG(d,'trap',bt,25);d.trapN=now;return}}}
  d.trapN=now;
- let bs=null,bd=k==='krono'?14:12;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd){bd=q;bs=sc}}
+ let bs=null,bd=k==='krono'?14:12;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&!seaTaken(sc,d)){bd=q;bs=sc}}
  if(bs){setG(d,'fish',bs,12);return}
  /* a kronosaurus only goes for an elasmosaurus when it is very hungry */
  if(k==='krono'&&d.hun>.92)for(const o of dinos)if((o.k==='elasmo'||o.k==='leeds')&&live(o)&&near2(o,d)<14){setG(d,'prey',o,14);return}}
 /* ---------- the Leedsichthys and the fish (dg203) ----------
    A school it can reach: some spot within 3.5 tiles of it has room for the great fish (the schools keep near the coasts) */
 function leedsSpot(sc){for(const q of[0,1.5,3,3.5])for(let a=0;a<(q?8:1);a++){const x=sc.x+Math.cos(a*PI/4)*q,y=sc.y+Math.sin(a*PI/4)*q;if(swimOk(x,y,SP.leeds))return[x,y]}return null}
-function leedsSchool(d,R0=30){let b=null,bd=R0;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&leedsSpot(sc)){bd=q;b=sc}}return b}
+function leedsSchool(d,R0=30){let b=null,bd=R0;for(const sc of schools){if(!sc.f.length)continue;const q=Math.hypot(sc.x-d.x,sc.y-d.y);if(q<bd&&leedsSpot(sc)&&!seaTaken(sc,d)){bd=q;b=sc}}return b}
 /* swim through the school: head for the fish (or as near as there's room), mouth first; every fish that comes within
    the gape is swallowed, one at a time, with a little splash. Fish don't flee it (updFish), it's too slow to bother */
 function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+Math.sin(d.ang)*d.r*1.2;d.st='wander';
@@ -6616,7 +6619,7 @@ function leedsFeed(d,sc,dt){const s=d.sp,mx=d.x+Math.cos(d.ang)*d.r*1.2,my=d.y+M
 /* where one turns up: never just anywhere. Each check (manage, every few seconds) with none about, it comes in from the
    open water beside a school it can reach, out of sight of you, and makes for the fish */
 function leedsArrive(){const far=18*SPF/15;for(const sc of schools){if(!sc.f.length)continue;const pd=Math.hypot(sc.x-P.x,sc.y-P.y);if(pd<far||pd>SPN)continue;
-  for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far)continue;
+  for(let t=0;t<12;t++){const a=R()*TAU,r=6+R()*6,x=sc.x+Math.cos(a)*r,y=sc.y+Math.sin(a)*r;if(Math.hypot(x-P.x,y-P.y)<far||seaCove(x,y))continue;
    if(spawnGroup('leeds',1,0,[x,y])){const L=dinos[dinos.length-1];L.hun=.5+R()*.3;L.ang=Math.atan2(sc.y-y,sc.x-x);if(leedsSpot(sc))setG(L,'fish',sc,40);return true}}}return false}
 /* where a long sea animal's body is, for your blows and arrows (dg208): a line from its tail to the tip of its head
    (tiles from its middle: [ahead, behind, half its thickness], measured off the models), not a circle round its middle,
@@ -6795,7 +6798,7 @@ function updBirds(dt){const nt=flyNight(),nd=dark()>NIGHT_OFF;
    b.fl-=dt;if(dz>4||fk.st==='flee'||sv<1.2)b.fl=Math.max(b.fl,.3);else if(b.fl<-1.5&&R()<dt*.8)b.fl=.6+R()*1.2;
    b.wp+=dt*(fk.st==='flee'?4.6:3.2)}}
  if(flocks.some(fk=>nearPD(fk.x,fk.y)>DESP+4))flocks=flocks.filter(fk=>nearPD(fk.x,fk.y)<=DESP+4)}
-function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimLine(d,tx,ty)){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
+function pickSwim(d){d.wt=3+R()*5;for(let t=0;t<10;t++){const a=R()*TAU,r=3+R()*9,tx=d.x+Math.cos(a)*r,ty=d.y+Math.sin(a)*r;if(swimLine(d,tx,ty)&&(t>6||d.isl||!seaCove(tx,ty)||seaCove(d.x,d.y))){d.tx=tx;d.ty=ty;return}}d.tx=d.x;d.ty=d.y}
 function wake(d){const a=d.ang+PI+(R()-.5)*1.2,r=d.r*(.9+R()*.8);parts.push({x:d.x+Math.cos(a)*r,y:d.y+Math.sin(a)*r,z:0,vx:0,vy:0,vz:0,g:0,l:.45+R()*.4,col:R()<.5?'#e6fbff':'#9fdcea',s:R()<.3?2:1,pt:1})}
 /* A clear destination can still sit beyond a bump in the shoreline.
    Check the first part of the turn too, and keep turning the same way
@@ -6840,14 +6843,14 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
    if(d.pass>0){d.pass-=dt;gx=d.x+Math.cos(d.ang)*6;gy=d.y+Math.sin(d.ang)*6;sp=s.spd}
    else if(dist<rch+1.5&&Math.abs(angD(Math.atan2(dy,dx),d.ang))>1.3)d.pass=.9+R()*.7;
    else if(dist<rch+lead){d.chT=0;if(d.cd<=0&&atSurf(d)&&!(d.nk>.3)&&Math.abs(angD(Math.atan2(dy,dx),d.ang))<1)d.wind=s.wind}/* an elasmosaurus strikes once its neck is up (dg215) *//* it bites you only once it has risen to the surface (dg210) */else if((d.chT+=dt)>7*WAW()){d.bored=8+R()*6;d.st='wander';d.wt=0}}
-  else{d.st='wander';d.wt-=dt;if(d.wt<=0)pickSwim(d);gx=d.tx;gy=d.ty;const q=Math.hypot(gx-d.x,gy-d.y);
+  else{d.st='wander';if(!seaLeave(d,dt)){d.wt-=dt;if(d.wt<=0)pickSwim(d)}gx=d.tx;gy=d.ty;const q=Math.hypot(gx-d.x,gy-d.y);
    /* (a kronosaurus or an elasmosaurus cruises on to the next spot rather than pulling up at each one) */
-   if(q<d.r+1&&d.k!=='leeds'){pickSwim(d);gx=d.tx;gy=d.ty}if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
+   if(q<d.r+1&&d.k!=='leeds'&&!d.lvP){pickSwim(d);gx=d.tx;gy=d.ty}if(Math.hypot(gx-d.x,gy-d.y)>.6)sp=s.wsp}}
  const ox=d.x,oy=d.y;
  if(sp&&d.k==='leeds'){/* the great fish (dg206): it only ever swims forward along the way it faces, turning toward where it wants to
     go (around anything in the way, looking a body length ahead) and slowing in a tight turn, so it sweeps round in an
     arc instead of sliding sideways or spinning on the spot like the smaller swimmers */
-  const a0=swimHeading(d,Math.atan2(gy-d.y,gx-d.x),d.r+2);
+  const a0=swimHeading(d,seaSteer(d,Math.atan2(gy-d.y,gx-d.x),sp,dt),d.r+2);
   turn(d,a0,dt,s.tr);const df=Math.abs(((a0-d.ang)%TAU+TAU*1.5)%TAU-PI),v=sp*Math.max(.35,Math.cos(Math.min(df,1.35)));
   const nx=d.x+Math.cos(d.ang)*v*dt,ny=d.y+Math.sin(d.ang)*v*dt;if(swimOkD(d,nx,ny)){d.x=nx;d.y=ny}else{d.wt=0}
   sp=0;tg=null}
@@ -6855,7 +6858,7 @@ function updSwim(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.scared-=dt;d.mad-=dt;d
     forward along the way it faces, turning toward where it wants to go along an arc about its own size (never tighter
     than about 1.6 body radii at speed), easing off a little in a tight turn rather than stopping, and speeding up and
     slowing down gradually (d.cvel). Looking ahead (further the faster it goes), it bears off round anything in the way */
- if(d.k!=='leeds'&&(sp||tg!==null||d.cvel>.05)){const v0=d.cvel||0,Rt=d.r*1.6*(d.bsz||1),want=sp?Math.atan2(gy-d.y,gx-d.x):tg!==null?tg:d.ang,a0=swimHeading(d,want,d.r+1.2+v0*.5);
+ if(d.k!=='leeds'&&(sp||tg!==null||d.cvel>.05)){const v0=d.cvel||0,Rt=d.r*1.6*(d.bsz||1),want=sp?Math.atan2(gy-d.y,gx-d.x):tg!==null?tg:d.ang,a0=swimHeading(d,sp&&!(d.wind>0)?seaSteer(d,want,v0,dt):want,d.r+1.2+v0*.5);
   const df=Math.abs(angD(a0,d.ang)),vt=sp*Math.max(.45,Math.cos(Math.min(df,1.3)));d.cvel=v0+Math.max(-2.2*dt,Math.min(1.6*dt,vt-v0));
   turn(d,a0,dt,Math.min(s.tr,Math.max(.55,(d.cvel+.3)/Rt)));
   const nx=d.x+Math.cos(d.ang)*d.cvel*dt,ny=d.y+Math.sin(d.ang)*d.cvel*dt;if(swimOkD(d,nx,ny)){d.x=nx;d.y=ny}else{d.wt=0;d.cvel*=.5}
@@ -6874,10 +6877,10 @@ const LEANW=(p,h,palm)=>{const w=state==='title'?null:windL(p,palm);if(!(p.lx||p
 const treeA=p=>p.ts==='dead'?p.ph*2.7:p.ta??(p.ta=hsh3(Math.floor(p.x*71),Math.floor(p.y*83),13)*TAU);
 const treeS=p=>p.sz??(p.sz=.72+.56*(hsh3(Math.floor(p.x*97),Math.floor(p.y*89),7)+hsh3(Math.floor(p.y*61),Math.floor(p.x*53),11))/2);
 function crownH(p){if(p.chH==null){const st=p.k==='palm'?MD.palm:mset(p.ts||'tree'),md=st&&st[p.v%st.length];p.chH=(md&&md.h?md.h/HU:40)*treeS(p)}return p.chH}
-function canopyAt(x,y,r){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
+function canopyAt(x,y,r,noLife){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
  if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}
  /* the Tree of Life's crown (31) reaches over 4 tiles out from its trunk */
- if(LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
+ if(!noLife&&LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
 const underTrees=(x,y)=>canopyAt(x,y,1.3)>0;
 function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.max(0,(d.bite||0)-dt);if(d.carry>0)d.carry-=dt;
  if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(20+d.dying*70));if(!d.down){d.x+=Math.cos(d.ang)*dt*1.5;d.y+=Math.sin(d.ang)*dt*1.5}
@@ -6929,8 +6932,9 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
   if(pl&&!WPEACE()&&d.cd<=0&&pd<11*WAW()&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
  /* keep over the treetops: look along the heading and clear the tallest crown ahead (climbing harder when far below it) */
  {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5,6,7.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
- d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* (and round the volcano: 38) */const sky=d.st==='soar'||d.st==='climb'||d.st==='perchgo';let ta=Math.atan2(ty-d.y,tx-d.x);if(sky&&VOLC&&Math.abs(d.x-VOLC.x)<24&&Math.abs(d.y-VOLC.y)<24){const b=skyRound(d,ta,sp);if(b!==ta){ta=b;tr=Math.max(tr,2.2)}}
+ turn(d,ta,dt,tr);
+ d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(sky&&VOLC&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<14)skyOut(d,dt);
  /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
  if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
  else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
@@ -16905,7 +16909,8 @@ function eruGlow(){if(!eruOn()||!VOLC)return;const a=eruA(),k=Math.min(1,a/6)*Ma
    crdRoom, crdShift: somewhere with room to stop, and moving over when there isn't
    crdGap: how far apart a herd walks (its places are in wSlot) */
 /* the body as a line down its middle (from b behind to f in front) with a half-width w; the thin end of a tail doesn't count */
-function crdB(d){const f=fpOf(d);if(d._cbf===f&&d._cbr===d.r&&d._cb)return d._cb;d._cbf=f;d._cbr=d.r;const w=f?Math.max(.12,f.W):d.r*.8;
+function crdB(d){if(d.sp.aq&&d.sp.body){/* a sea animal's: SP.body, and room for its flippers */const z=d.bsz||1;if(d._cb&&d._cbr===z)return d._cb;d._cbr=z;const[F,B,W0]=d.sp.body.map(v=>v*z),W=W0+.4*z;return d._cb={w:W,f:Math.max(0,F-W),b:Math.max(0,B*.9-W),l:F+B*.9}}
+ const f=fpOf(d);if(d._cbf===f&&d._cbr===d.r&&d._cb)return d._cb;d._cbf=f;d._cbr=d.r;const w=f?Math.max(.12,f.W):d.r*.8;
  return d._cb={w,f:f?Math.max(0,f.F-w):0,b:f?Math.max(0,f.B*.82-w):0,l:f?f.F+f.B*.82:d.r*2}}
 /* bodies that never touch each other this way: fliers with walkers, one on a cliff above, the dead */
 const crdNo=(d,o)=>o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq||!!o.pool;
@@ -16954,8 +16959,8 @@ function crdSteer(d,a0,v,dt){d.cT=(d.cT||0)-dt;if(d.cT>0&&d.cA0!=null&&Math.abs(
 
 /* bodies ease apart. Their middles never get closer than separate() allows; this does the rest of the body, more slowly:
    a step aside, not a jump. The bigger one moves less */
-function crdApart(dt){const L=[];for(const d of dinos){d.cP=0;d.cFx=d.cFy=d.cFt=0;if(!d.dead&&!d.dying&&!d.sp.fly&&!d.sp.aq&&!d.pool&&d.k!=='archelon')L.push(d)}
- for(let i=0;i<L.length;i++){const a=L[i],A=crdB(a);for(let j=i+1;j<L.length;j++){const b=L[j],B=crdB(b),dx=a.x-b.x,dy=a.y-b.y,m=(A.l+B.l)*.62+.2;if(dx>m||dx<-m||dy>m||dy<-m)continue;
+function crdApart(dt){const L=[];for(const d of dinos){d.cP=0;d.cFx=d.cFy=d.cFt=0;if(!d.dead&&!d.dying&&!d.sp.fly&&!d.pool&&d.k!=='archelon')L.push(d)}
+ for(let i=0;i<L.length;i++){const a=L[i],A=crdB(a);for(let j=i+1;j<L.length;j++){const b=L[j],B=crdB(b),dx=a.x-b.x,dy=a.y-b.y,m=(A.l+B.l)*.62+.2;if(dx>m||dx<-m||dy>m||dy<-m||!a.sp.aq!==!b.sp.aq)continue;
   if(crdPair(a,b)||lvlGap(a,b)||a.st==='chase'&&b.own&&ridden(b)||b.st==='chase'&&a.own&&ridden(a))continue;const g=crdBetween(a,b)+.04;if(g>=0)continue;let nx=CN[0],ny=CN[1],ta=CN[2],tb=CN[3],q=Math.hypot(nx,ny);const cq=Math.hypot(dx,dy)||1;
   /* out the way they touch, leaning towards their middles (all there is to go on where one lies right across the other) */
   if(q>1e-3){nx/=q;ny/=q}else nx=ny=0;const cw=q<(A.w+B.w)*.35?1:.35;nx+=dx/cq*cw;ny+=dy/cq*cw;q=Math.hypot(nx,ny);if(q<1e-3)continue;nx/=q;ny/=q;
@@ -16969,7 +16974,7 @@ function crdPush(d,nx,ny,s,t,B){d.cFx+=nx*s;d.cFy+=ny*s;const side=-Math.sin(d.a
 function crdEase(d,dt){const k=Math.min(1,dt*5);d.cGx=(d.cGx||0)+(d.cFx-(d.cGx||0))*k;d.cGy=(d.cGy||0)+(d.cFy-(d.cGy||0))*k;d.cGt=(d.cGt||0)+(d.cFt-(d.cGt||0))*k;
  const q=Math.hypot(d.cGx,d.cGy);if(q<.02&&!d.cP){d.cGx=d.cGy=d.cGt=0;return}if(d.own&&ridden(d))return;const m=Math.min(1,1.3/(q||1))*dt;nudge(d,d.cGx*m,d.cGy*m);
  /* standing still: it steps its feet as it shifts, and turns the end that's touching away */
- if(!d.mv&&q>.06){d.wp+=q*m/(d.sp.cyc||.6);d.pivT=.18;if(Math.abs(d.cGt)>.05&&!(d.wind>0)&&!(d.bite>0))turn(d,d.ang+Math.sign(d.cGt)*.5,dt,Math.min(d.sp.tr,.6)*Math.min(1,Math.abs(d.cGt)))}}
+ if(!d.mv&&q>.06&&!d.sp.aq){d.wp+=q*m/(d.sp.cyc||.6);d.pivT=.18;if(Math.abs(d.cGt)>.05&&!(d.wind>0)&&!(d.bite>0))turn(d,d.ang+Math.sign(d.cGt)*.5,dt,Math.min(d.sp.tr,.6)*Math.min(1,Math.abs(d.cGt)))}}
 
 /* room to stop at x, y: clear of the others, where they are and where they're going to stand */
 function crdRoom(d,x,y){const D=crdB(d);for(const o of dinos){if(crdNo(d,o)||d.mom===o||o.mom===d||Math.abs(o.x-x)>14||Math.abs(o.y-y)>14)continue;const O=crdB(o),m=D.w+O.w+D.l*.3;
@@ -17204,6 +17209,20 @@ const FOREST={3:1,5:1};
 function qzNo(x,y,up){const T=tile(Math.floor(x),Math.floor(y));if(!land(x,y))return'It can\'t land on water';if(FOREST[T]||canopyAt(x,y,2)>0)return up?'It needs open sky to take off':'Too many trees to land';
  if(up)return WX.storm>.5?'It won\'t take off in a storm':null;
  const g=gz(x,y);if(!canStand(x,y,.7)||tarAt(x,y)||!ptClear(x,y,.75,false))return'No room to land here';for(let i=0;i<8;i++){const u=x+Math.cos(i*PI/4)*.9,v=y+Math.sin(i*PI/4)*.9;if(!walk(u,v)||Math.abs(gz(u,v)-g)>6)return'No room to land here'}return null}
+/* ---------- big trees in its way (yours and the wild ones) ----------
+   Anything it can clear, it rises over: how high it must be to pass over the tallest crown on its way (looking further ahead the
+   faster it goes), looked for a few times a second. The ancient trees stand up to twice as high as it flies */
+function skyTop(d,dt,v){if((d.skT=(d.skT||0)-dt)<=0){d.skT=.16;let c=0;const L=3+v*1.5;for(let q=0;q<=L;q+=2.2)c=Math.max(c,canopyAt(d.x+Math.cos(d.ang)*q,d.y+Math.sin(d.ang)*q,2.2,true));d.sky=c>0?c+13:0}return d.sky||0}
+/* the Tree of Life and the volcano it can't: it bends its way round them, whichever side it's nearer to passing. skyTall: what's too
+   tall, and how near its middle anything may fly: a wing's tip off the leaves, or off the slope where it stands as high as they fly */
+function skyTall(){const L=[];if(LIFEP)L.push([LIFEP.x,LIFEP.y,6.9]);if(VOLC)L.push([VOLC.x,VOLC.y,VOLC.fr??=volcFR()]);return L}
+function volcFR(){let m=VOLC.rim;for(let i=0;i<48;i++){const a=i*TAU/48,c=Math.cos(a),s=Math.sin(a);let d=VOLC.rb*1.3;while(d>m&&volcXY(VOLC.x+c*d,VOLC.y+s*d)<42)d-=.1;m=Math.max(m,d)}return m+1.6}
+/* a: the way it means to go, v: how fast; gives the way to go instead */
+function skyRound(d,a,v){let R=0,dx=0,dy=0,q=1e9;for(const[x,y,z]of skyTall()){const l=Math.hypot(x-d.x,y-d.y);if(l<z+3+v*.7&&l-z<q-R){R=z;q=l;dx=x-d.x;dy=y-d.y}}
+ if(!R)return a;const b=Math.atan2(dy,dx),R0=R+.7,w=q>R0?Math.asin(R0/q):PI/2+Math.min(.9,(R0-q)*.9),u=angD(a,b);if(Math.abs(u)>=w)return a;
+ const h=angD(d.ang,b),s=Math.abs(h)>.12?Math.sign(h):u<0?-1:1;return b+s*(w+.04)}
+/* and never through one, however it was turned: eased back out to the edge */
+function skyOut(d,dt){for(const[x,y,R]of skyTall()){const dx=d.x-x,dy=d.y-y,q=Math.hypot(dx,dy);if(q>=R-.3||q<1e-3)continue;const m=Math.min(R-.3-q,dt*3);d.x+=dx/q*m;d.y+=dy/q*m}}
 /* one step of it off the ground, whoever is flying it. c: {a: the way to go (null: round in a wide circle), v: how fast, flap} */
 function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.hurt-=dt;const f1=()=>{d.flap=Math.max(d.flap||0,dt*2)};
  if(d.st==='takeoff'){/* the wild one's: a few quick strides, a crouch, the vault, and up */const t=d.lt=(d.lt||0)+dt,mx=Math.cos(d.ang),my=Math.sin(d.ang),v=d.sp.wsp*1.8,fwd=f=>{const x=d.x+mx*f*dt,y=d.y+my*f*dt;if(canStand(d.x+mx*.7,d.y+my*.7,.4)&&Math.abs(gz(d.x+mx*.7,d.y+my*.7)-gz(d.x,d.y))<6){d.x=x;d.y=y}};d.flap=0;d.qlift=0;d.bank=d.pit=0;
@@ -17215,11 +17234,12 @@ function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.
  else if(d.st==='descend'){/* round once, tight and down, onto the spot it was over */const L=d.ld,u=Math.min(1,(L.t+=dt)/L.T),s=Math.min(1,(L.v*L.t+(L.w-L.v)*L.t*L.t/(2*L.T))/L.len),h=L.a+L.s*s*TAU;
   const m=sm(Math.min(1,u*1.12));d.x=L.cx+L.r*L.s*Math.sin(h)+L.dx*m;d.y=L.cy-L.r*L.s*Math.cos(h)+L.dy*m;d.ang=angD(h,0);d.alt=L.h*Math.pow(1-u,1.35);d.qlift=37*sm(qLandU(d.alt));d.mv=true;if(d.alt<14)f1();
   if(u>=1){d.x=L.x;d.y=L.y;d.st='forage';d.alt=0;d.qlift=37;d.ldT=0;d.ld=null;d.mv=false;d.flap=0;puff(d.x,d.y,'dust');puff(d.x,d.y,'dust')}}
- else if(d.st==='soar'){d.mv=true;d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*5);d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
+ else if(d.st==='soar'){d.mv=true;{const v=c.v||FLY_V,a=c.a==null?d.ang:c.a,b=skyRound(d,a,v);if(b!==a)c.a=b}d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*5);d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
   if(c.flap)f1();else if((d.ft=(d.ft??5)-dt)<=0){d.ft=5+R()*6;d.wp=Math.floor(d.wp);d.flap=(2+Math.floor(R()*2))/1.6}
-  d.alt+=Math.max(-14*dt,Math.min(14*dt,(c.h||FLY_H)-d.alt))}
+  /* up over what's ahead in good time, beating its wings to climb; gently down again behind it */
+  const tz=Math.max(c.h||FLY_H,skyTop(d,dt,sp)),e=tz-d.alt,vz=Math.max(-13,Math.min(46,e*2.4));d.vz=(d.vz||0)+(vz-(d.vz||0))*Math.min(1,dt*(vz>(d.vz||0)?7:3));d.alt+=d.vz*dt;if(e>9)f1()}
  else{/* down */d.alt=0;d.gb=null;d.bank=d.pit=0;d.flap=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;return}
- if(sp){d.x+=Math.cos(d.ang)*sp*dt;d.y+=Math.sin(d.ang)*sp*dt}d.x=Math.max(2,Math.min(N-2,d.x));d.y=Math.max(2,Math.min(N-2,d.y));flyBase(d,dt);
+ if(sp){d.x+=Math.cos(d.ang)*sp*dt;d.y+=Math.sin(d.ang)*sp*dt}d.x=Math.max(2,Math.min(N-2,d.x));d.y=Math.max(2,Math.min(N-2,d.y));if(d.st==='soar')skyOut(d,dt);flyBase(d,dt);
  if(dt>0){const air=d.st==='soar'||d.st==='descend'&&d.alt>QLA*.7,tw=air?Math.max(-.6,Math.min(.6,angD(d.ang,a0)/dt*Math.max(sp,3)*.1)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-z0)/dt/90)):0,k=Math.min(1,dt*3);d.bank=(d.bank||0)+(tw-(d.bank||0))*k;d.pit=(d.pit||0)+(pw-(d.pit||0))*k}
  if(d.flap>0){d.flap=Math.max(0,d.flap-dt);d.wp+=dt*1.6}}
 /* the nearest place it could come down, from right under it out to LAND_R tiles, ahead of it first; or null (d.lnd, looked for a
@@ -17227,8 +17247,8 @@ function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.
 const LAND_R=4.5;
 function qzNear(d){if(!qzNo(d.x,d.y))return[d.x,d.y];for(let q=1;q<=LAND_R;q+=.7)for(let i=0;i<14;i++){const a=d.ang+(i%2?1:-1)*Math.ceil(i/2)*TAU/14,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(!qzNo(x,y))return[x,y]}return null}
 /* start down, onto where it is now or to a spot nearby: once round, drifting across to it on the way */
-function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V),w=1.2,len=TAU*r;d.ld={x:to?to[0]:d.x,y:to?to[1]:d.y,dx:to?to[0]-d.x:0,dy:to?to[1]-d.y:0,a:d.ang,s,r,cx:d.x-Math.sin(d.ang)*r*s,cy:d.y+Math.cos(d.ang)*r*s,v,w,len,T:2*len/(v+w),t:0,h:d.alt};d.st='descend';d.flap=0;d.tw=0}
-const qzUp=d=>{d.st='takeoff';d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
+function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V),w=1.2,len=TAU*r;d.ld={x:to?to[0]:d.x,y:to?to[1]:d.y,dx:to?to[0]-d.x:0,dy:to?to[1]-d.y:0,a:d.ang,s,r,cx:d.x-Math.sin(d.ang)*r*s,cy:d.y+Math.cos(d.ang)*r*s,v,w,len,T:2*len/(v+w),t:0,h:d.alt};d.st='descend';d.flap=0;d.tw=d.vz=0}
+const qzUp=d=>{d.st='takeoff';d.vz=0;d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
 /* ---------- with you on its back ---------- */
 const onWings=()=>P.mnt===MKIND.indexOf('quetz');
 function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
@@ -17404,6 +17424,46 @@ function giantTurn(dt){const k=giantSky(P.x,P.y);if(k&&!(now-(P.gaM||-99)<14)){P
 const QYT=[0,.06,.4,.72,1];
 function qyTest(n){if(!P?.testWorld||!P.alive||P.mnt)return null;const s=qzSpot(P);if(!s)return null;for(const d of dinos)if(d.tame&&d.k==='quetz'&&d.own===NPID){d.dead=true;anyDead=true}P.qzn=null;P.qzs=0;
  const d=addBig('quetz',s[0],s[1],NPID,{mode:'follow',a:Math.atan2(P.y-s[1],P.x-s[0])});d.age=QYT[n]||.06;paraSet(d);d.hp=d.sp.hp;d.yn=2;d.yq=3;petAlone(d);return d}
+/* ---------- room in the sea ----------
+   The big sea animals used to pile up: every one near a school of fish made for it, the schools keep to the coast, and only a
+   small circle round each one's middle kept them apart. Now:
+   their bodies count nose to tail (SP.body), as the land animals' do: seaSteer picks a way that keeps clear, a little early,
+     and crdApart (33) eases apart any that touch
+   a school has one big animal at it (seaTaken); the others find another, or cruise on
+   a cove holds one (seaCove, seaLeave): any more swim back out to open water, unless they're after something there
+   The ones in Apex Island's lagoon (d.isl) live there, so they only keep apart. */
+/* how open the water is round x,y: how many of 16 ways are clear of land for SEA_L tiles. Kept for every 3 tiles, as asked for */
+const SEA_L=14,SEA_IN=7;let SEAG=null,SEAGT=null;
+function seaOpen(x,y){if(SEAGT!==T||!SEAG){SEAG=new Map;SEAGT=T}const i=Math.floor(x/3),j=Math.floor(y/3),k=j*4096+i;let n=SEAG.get(k);if(n!=null)return n;n=0;
+ for(let a=0;a<16;a++){const c=Math.cos(a*PI/8),s=Math.sin(a*PI/8);let ok=1;for(let q=1.5;q<=SEA_L;q+=1.5){const u=Math.floor(i*3+1.5+c*q),v=Math.floor(j*3+1.5+s*q);if(u<0||v<0||u>=N||v>=N)break;if(T[v*N+u]){ok=0;break}}n+=ok}SEAG.set(k,n);return n}
+const seaCove=(x,y)=>seaOpen(x,y)<=SEA_IN,seaBig=d=>!!(d.sp.aq&&d.sp.body)&&live(d);
+/* busy with something it won't leave for the sake of room */
+const seaKeen=d=>d.st==='chase'||d.goal==='prey'||d.goal==='trap'||d.goal==='feed'||d.wind>0||d.scared>0;
+/* another big one already at this school, or with the cove it's in to itself */
+function seaTaken(sc,d){for(const o of dinos){if(o===d||!seaBig(o)||o.isl)continue;if(o.goal==='fish'&&o.tgt===sc)return true;if(!d.isl&&near2(o,sc)<SEA_L&&seaCove(sc.x,sc.y)&&seaCove(o.x,o.y)&&!(o.lvP))return true}return false}
+/* whoever else is in this cove with it, that it should make way for: the one busy there, else the bigger, else the first come */
+function seaFull(d){if(d.isl||!seaCove(d.x,d.y))return null;const rk=o=>(seaKeen(o)?1e3:0)+(o.goal==='fish'?100:0)+o.r*10-(o.g||0)*1e-4;
+ for(const o of dinos)if(o!==d&&seaBig(o)&&!o.isl&&!o.lvP&&near2(o,d)<SEA_L+4&&seaCove(o.x,o.y)&&rk(o)>rk(d))return o;return null}
+/* the way out: over the water a big body fits in, to the nearest place that's open. A few points to swim by, or null */
+function seaWay(d){const S=1.5,M=34,key=(i,j)=>(j+M)*(2*M+1)+i+M,from=new Map([[key(0,0),null]]),Q=[[0,0]];
+ for(let h=0;h<Q.length;h++){const[i,j]=Q[h],x=d.x+i*S,y=d.y+j*S;if(h&&seaOpen(x,y)>=11&&!dinos.some(o=>o!==d&&seaBig(o)&&Math.hypot(o.x-x,o.y-y)<6)){const p=[];let c=[i,j];while(c){p.push([d.x+c[0]*S,d.y+c[1]*S]);c=from.get(key(...c))}p.reverse();
+   /* only the corners that matter */const w=[];let a=0;while(a<p.length-1){let b=p.length-1;while(b>a+1&&!swimLine({...d,x:p[a][0],y:p[a][1]},...p[b]))b--;w.push(p[b]);a=b}return w}
+  for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const a=i+u,b=j+v,k=key(a,b);if(Math.abs(a)>M||Math.abs(b)>M||from.has(k)||!swimOkD(d,d.x+a*S,d.y+b*S))continue;from.set(k,[i,j]);Q.push([a,b])}}return null}
+/* thought about now and then by one just swimming about: true while it's on its way out (d.tx, d.ty: where to) */
+function seaLeave(d,dt){if(seaKeen(d)){d.lvP=null;return false}
+ if(!d.lvP&&(d.lvT=(d.lvT??R()*2)-dt)<=0){d.lvT=1.5+R();if(seaFull(d)){d.lvP=seaWay(d);d.lvE=45;if(!d.lvP)d.lvT=12}}
+ const L=d.lvP;if(!L)return false;if((d.lvE-=dt)<=0||!L.length){d.lvP=null;d.wt=0;return false}
+ if(Math.hypot(L[0][0]-d.x,L[0][1]-d.y)<(L.length>1?1.8:2.6)){L.shift();if(!L.length){d.lvP=null;d.wt=0;d.lvT=4;return false}}d.tx=L[0][0];d.ty=L[0][1];return true}
+/* the way it wants to go, bent to keep clear of the others' bodies (thought about a few times a second, held to in between).
+   They turn in wide arcs, so it looks well ahead: where each will be, and where it will be itself, nose and tail */
+const SEAA=[0,.3,-.3,.6,-.6,1,-1,1.5,-1.5,2.1,-2.1];
+function seaSteer(d,a0,v,dt){if((d.sT=(d.sT||0)-dt)>0&&d.sA!=null&&Math.abs(angD(a0,d.sA))<.6)return a0+(d.sO||0);d.sT=.2+R()*.06;d.sA=a0;
+ const D=crdB(d),L=[];v=Math.max(v,.8);for(const o of dinos){if(o===d||!seaBig(o)||crdPair(d,o))continue;const q=near2(o,d);if(q>v*4.5+8)continue;const O=crdB(o);L.push([o,O,D.w+O.w+.3,o.vx||0,o.vy||0,Math.cos(o.ang),Math.sin(o.ang)])}
+ if(!L.length){d.sO=0;return a0}const tr=Math.min(d.sp.tr,1.1),was=d.sO||0;
+ const hit=a=>{let c=0;for(const[o,O,w,vx,vy,co,so]of L){let h=d.ang,x=d.x,y=d.y;const p0=w-crdPt(x,y,o.x,o.y,co,so,O);for(let k=1;k<=8;k++){const st=.55,t=k*st;h+=Math.max(-tr*st,Math.min(tr*st,angD(a,h)));const ch=Math.cos(h),sh=Math.sin(h);x+=ch*v*st;y+=sh*v*st;const ox=o.x+vx*t,oy=o.y+vy*t;
+    const e=Math.max(w-crdPt(x,y,ox,oy,co,so,O),w-crdPt(x+ch*D.f,y+sh*D.f,ox,oy,co,so,O),w-crdPt(x-ch*D.b,y-sh*D.b,ox,oy,co,so,O)-.15);if(e>Math.max(0,p0)+.03){c+=(1.1-t/5)*(1+Math.min(1,e/w))*(o.r>=d.r*.95?1:.6);break}}}return c};
+ let best=1e9,bo=0;for(const f of SEAA){let c=(1-Math.cos(f))*.55+Math.abs(f-was)*.1;if(c>=best)continue;const a=a0+f;if(f&&!swimOkD(d,d.x+Math.cos(a)*(d.r+1.5),d.y+Math.sin(a)*(d.r+1.5)))c+=1.2;c+=hit(a);if(c<best){best=c;bo=f}}
+ d.sO=bo;return a0+bo}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();

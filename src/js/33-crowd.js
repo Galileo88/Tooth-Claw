@@ -8,7 +8,8 @@
    crdRoom, crdShift: somewhere with room to stop, and moving over when there isn't
    crdGap: how far apart a herd walks (its places are in wSlot) */
 /* the body as a line down its middle (from b behind to f in front) with a half-width w; the thin end of a tail doesn't count */
-function crdB(d){const f=fpOf(d);if(d._cbf===f&&d._cbr===d.r&&d._cb)return d._cb;d._cbf=f;d._cbr=d.r;const w=f?Math.max(.12,f.W):d.r*.8;
+function crdB(d){if(d.sp.aq&&d.sp.body){/* a sea animal's: SP.body, and room for its flippers */const z=d.bsz||1;if(d._cb&&d._cbr===z)return d._cb;d._cbr=z;const[F,B,W0]=d.sp.body.map(v=>v*z),W=W0+.4*z;return d._cb={w:W,f:Math.max(0,F-W),b:Math.max(0,B*.9-W),l:F+B*.9}}
+ const f=fpOf(d);if(d._cbf===f&&d._cbr===d.r&&d._cb)return d._cb;d._cbf=f;d._cbr=d.r;const w=f?Math.max(.12,f.W):d.r*.8;
  return d._cb={w,f:f?Math.max(0,f.F-w):0,b:f?Math.max(0,f.B*.82-w):0,l:f?f.F+f.B*.82:d.r*2}}
 /* bodies that never touch each other this way: fliers with walkers, one on a cliff above, the dead */
 const crdNo=(d,o)=>o===d||o.dying||o.dead||o.sp.fly||!o.sp.aq!==!d.sp.aq||!!o.pool;
@@ -57,8 +58,8 @@ function crdSteer(d,a0,v,dt){d.cT=(d.cT||0)-dt;if(d.cT>0&&d.cA0!=null&&Math.abs(
 
 /* bodies ease apart. Their middles never get closer than separate() allows; this does the rest of the body, more slowly:
    a step aside, not a jump. The bigger one moves less */
-function crdApart(dt){const L=[];for(const d of dinos){d.cP=0;d.cFx=d.cFy=d.cFt=0;if(!d.dead&&!d.dying&&!d.sp.fly&&!d.sp.aq&&!d.pool&&d.k!=='archelon')L.push(d)}
- for(let i=0;i<L.length;i++){const a=L[i],A=crdB(a);for(let j=i+1;j<L.length;j++){const b=L[j],B=crdB(b),dx=a.x-b.x,dy=a.y-b.y,m=(A.l+B.l)*.62+.2;if(dx>m||dx<-m||dy>m||dy<-m)continue;
+function crdApart(dt){const L=[];for(const d of dinos){d.cP=0;d.cFx=d.cFy=d.cFt=0;if(!d.dead&&!d.dying&&!d.sp.fly&&!d.pool&&d.k!=='archelon')L.push(d)}
+ for(let i=0;i<L.length;i++){const a=L[i],A=crdB(a);for(let j=i+1;j<L.length;j++){const b=L[j],B=crdB(b),dx=a.x-b.x,dy=a.y-b.y,m=(A.l+B.l)*.62+.2;if(dx>m||dx<-m||dy>m||dy<-m||!a.sp.aq!==!b.sp.aq)continue;
   if(crdPair(a,b)||lvlGap(a,b)||a.st==='chase'&&b.own&&ridden(b)||b.st==='chase'&&a.own&&ridden(a))continue;const g=crdBetween(a,b)+.04;if(g>=0)continue;let nx=CN[0],ny=CN[1],ta=CN[2],tb=CN[3],q=Math.hypot(nx,ny);const cq=Math.hypot(dx,dy)||1;
   /* out the way they touch, leaning towards their middles (all there is to go on where one lies right across the other) */
   if(q>1e-3){nx/=q;ny/=q}else nx=ny=0;const cw=q<(A.w+B.w)*.35?1:.35;nx+=dx/cq*cw;ny+=dy/cq*cw;q=Math.hypot(nx,ny);if(q<1e-3)continue;nx/=q;ny/=q;
@@ -72,7 +73,7 @@ function crdPush(d,nx,ny,s,t,B){d.cFx+=nx*s;d.cFy+=ny*s;const side=-Math.sin(d.a
 function crdEase(d,dt){const k=Math.min(1,dt*5);d.cGx=(d.cGx||0)+(d.cFx-(d.cGx||0))*k;d.cGy=(d.cGy||0)+(d.cFy-(d.cGy||0))*k;d.cGt=(d.cGt||0)+(d.cFt-(d.cGt||0))*k;
  const q=Math.hypot(d.cGx,d.cGy);if(q<.02&&!d.cP){d.cGx=d.cGy=d.cGt=0;return}if(d.own&&ridden(d))return;const m=Math.min(1,1.3/(q||1))*dt;nudge(d,d.cGx*m,d.cGy*m);
  /* standing still: it steps its feet as it shifts, and turns the end that's touching away */
- if(!d.mv&&q>.06){d.wp+=q*m/(d.sp.cyc||.6);d.pivT=.18;if(Math.abs(d.cGt)>.05&&!(d.wind>0)&&!(d.bite>0))turn(d,d.ang+Math.sign(d.cGt)*.5,dt,Math.min(d.sp.tr,.6)*Math.min(1,Math.abs(d.cGt)))}}
+ if(!d.mv&&q>.06&&!d.sp.aq){d.wp+=q*m/(d.sp.cyc||.6);d.pivT=.18;if(Math.abs(d.cGt)>.05&&!(d.wind>0)&&!(d.bite>0))turn(d,d.ang+Math.sign(d.cGt)*.5,dt,Math.min(d.sp.tr,.6)*Math.min(1,Math.abs(d.cGt)))}}
 
 /* room to stop at x, y: clear of the others, where they are and where they're going to stand */
 function crdRoom(d,x,y){const D=crdB(d);for(const o of dinos){if(crdNo(d,o)||d.mom===o||o.mom===d||Math.abs(o.x-x)>14||Math.abs(o.y-y)>14)continue;const O=crdB(o),m=D.w+O.w+D.l*.3;

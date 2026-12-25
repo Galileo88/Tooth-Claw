@@ -442,7 +442,7 @@ function spawnGroup(k,n,far,at,scale=1){const s=SP[k];if(!SPR[k])return false;fa
  /* a maximum of each kind round the player */
  {let c=0;for(const d of dinos)if(d.k===k&&!d.dead&&!d.baby&&!d.tame&&!d.isl)c++;/* (Apex Island's own don't count against the rest) */const cp=k==='rex'?1:Math.round((CAP[k]||99)*GM);if(!ISLSP){if(c>=cp)return false;n=Math.min(n,cp-c)}}
  for(let t=0;t<(at?1:120);t++){const a=R()*TAU,d=far+R()*(SPN-far),x=at?at[0]:P.x+Math.cos(a)*d,y=at?at[1]:P.y+Math.sin(a)*d;
-  if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1,scale)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
+  if(x<2||y<2||x>N-2||y>N-2||!canSpawn(s,x,y,1,scale)||s.aq&&!ISLSP&&!at&&t<90&&seaCove(x,y)||(!s.fly&&nearFire(x,y,6))||(gap&&!roomFor(x,y,gap)))continue;const g=++gid,a0=R()*TAU;
   for(let m=0;m<n;m++){const sa=m/n*TAU+R(),sr=m?s.r*2.6+.8:0;let ax=x+Math.cos(sa)*sr,ay=y+Math.sin(sa)*sr;if(!canSpawn(s,ax,ay,0,scale)){ax=x+(R()-.5)*3;ay=y+(R()-.5)*3;if(!canSpawn(s,ax,ay,0,scale)){ax=x;ay=y}}
    const e={k,sp:s,x:ax,y:ay,r:s.r,hp:s.hp,g,dino:1,st:'wander',tx:ax,ty:ay,wt:R()*3,wp:R(),it:R()*5,ang:a0+(R()-.5),wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,side:R()<.5?-1:1,ph:R()*9,
     hun:!HUN[k]?0:k==='rex'?.65+R()*.3:k==='raptor'&&dark()>.5?.7+R()*.25:.3+R()*.55,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0};
@@ -1234,7 +1234,9 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   /* a landing broken off part-way: hand the hang of the air pose back to the height, gently */
   if(d.qlift>0){const m=Math.min(d.qlift,dt*40);d.qlift-=m;d.alt+=m}sp=s.spd*.7;tx=d.x+Math.cos(d.ang)*6;ty=d.y+Math.sin(d.ang)*6;talt=d.cruise;d.flap=1;if(d.alt>d.cruise-10){d.st='soar';d.flap=(Math.ceil(d.wp)-d.wp)/1.6+dt;d.ft=8+R()*10;d.cx=d.x;d.cy=d.y;d.cd=30+R()*30;d.wt=0;d.rt=25+R()*25;d.lt=null;d.qfl=0;d.fm=null}}
  const qa0=d.ang,qz0=d.alt;
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* over the tallest trees, and round the Tree of Life (38) */
+ if(d.st==='soar'){talt=Math.max(talt,skyTop(d,dt,sp));const a=Math.atan2(ty-d.y,tx-d.x),b=skyRound(d,a,sp+2);if(b!==a){tx=d.x+Math.cos(b)*6;ty=d.y+Math.sin(b)*6;tr=Math.max(tr,1.9)}}
+ turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(d.st==='soar')skyOut(d,dt);
  d.alt+=Math.max(-dt*26,Math.min(dt*(d.st==='takeoff'?22:14),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);
  /* banked into the turn (steeper the tighter and faster it turns), nose up when climbing, down when gliding down */
  if(dt>0){const air=d.alt>4&&!d.dying&&!(d.st==='takeoff'&&d.lt<QLT)&&!(d.st==='descend'&&d.alt<QLA),tw=air?Math.max(-.62,Math.min(.62,angD(d.ang,qa0)/dt*sp*.34)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-qz0)/dt/70)):0,k=Math.min(1,dt*1.8);
