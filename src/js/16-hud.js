@@ -132,7 +132,7 @@ function paintNeed(cv,kind,stops,value,title,warning='',zs=0){
  if(zs>=2)g.drawImage(art.z,11,0);
  if(zs===3)g.drawImage(art.z,12,5)}
 function drawSurvival(){
- const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ const mode=(WSET.needs?1:0)+(WSET.temp?2:0)+(WSET.sleep?4:0);
  if(hudC.survivalMode!==mode){
   const box=$('survival'),icons=hudC.needIcons={};
   hudC.survivalMode=mode;box.hidden=!mode;box.replaceChildren();
@@ -141,15 +141,15 @@ function drawSurvival(){
    cv.setAttribute('role','img');box.appendChild(cv);icons[key]=cv}
   if(WSET.needs){add('food');add('water')}
   if(WSET.temp)add('temperature');
-  if(WSET.needs)add('sleep');
+  if(WSET.sleep)add('sleep');
   requestAnimationFrame(()=>hudFit())}
  if(!mode)return;
  hudC.needArt??=makeSurvivalIcons();
  const icons=hudC.needIcons;
  if(WSET.needs){
   drawNeed(icons.food,'Hunger','food',P.fullness);
-  drawNeed(icons.water,'Thirst','water',P.hydration);
-  drawSleep(icons.sleep,P.awakeDays)}
+  drawNeed(icons.water,'Thirst','water',P.hydration)}
+ if(WSET.sleep)drawSleep(icons.sleep,P.awakeDays);
  if(WSET.temp)drawTemperature(icons.temperature,P.heat-P.chill)}
 function drawVitals(){
  if(!P)return;

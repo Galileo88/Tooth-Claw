@@ -6,7 +6,10 @@ require('./game-fixture.cjs')(`
  for(const dif of ['peace','easy','normal','hard']){
   wsTake({dif,...WPRE[dif]});
   assert.equal(WSET.needs,+(dif==='normal'||dif==='hard'));
-  assert.equal(WSET.temp,WSET.needs)}
+  assert.equal(WSET.temp,WSET.needs);assert.equal(WSET.sleep,WSET.needs);assert.equal(wsMatch(WSET),dif)}
+ /* Sleep has its own switch; a world from before it had one goes by Hunger/Thirst */
+ for(const n of[0,1]){const o={...WDEF(),needs:n};delete o.sleep;wsTake(o);assert.equal(WSET.sleep,n)}
+ for(const[n,z]of[[0,1],[1,0]]){wsTake({...WDEF(),needs:n,sleep:z});P=mkP();restTick(3*CYCLE);assert.equal(restCap(),z?50:100);spendNeeds(CYCLE*.5,1);assert.equal(P.fullness<100,!!n)}
  for(const day of ['short','normal','long']){
   wsTake({...WDEF(),day});P=mkP();spendNeeds(CYCLE,1);
   assert.equal(P.fullness,50);assert.equal(P.hydration,0);
@@ -45,7 +48,7 @@ require('./game-fixture.cjs')(`
   assert.equal(moon.width,zs?18:14)}
  assert.ok(survivalTip({dataset:{}},hbName('coco')).includes('Water +25%'));
  wsTake({...WDEF(),temp:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,3);
- wsTake({...WDEF(),needs:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,1);
+ wsTake({...WDEF(),needs:0,sleep:0});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,1);
  assert.equal(hudC.needIcons.temperature.title,'Comfortable');
  wsTake(WDEF());
  P.flask=1;P.flaskW=3;useFlask();assert.equal(P.hydration,40);

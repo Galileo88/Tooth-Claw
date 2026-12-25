@@ -3408,13 +3408,13 @@ let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
    the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
    you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
    compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
-const WDEF=()=>({legacyCold:0,needs:1,temp:1,dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237); lmq: a ? on the map where each landmark not yet found is (dg303) */
+const WDEF=()=>({legacyCold:0,needs:1,temp:1,sleep:1,dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237); lmq: a ? on the map where each landmark not yet found is (dg303) */
 /* dmg: how hard creatures hit you (none: nothing attacks you at all); aw: predators, how far off they notice you and how long they keep after you */
 const DIFK={none:0,low:.6,normal:1,high:1.4},AWK={calm:.75,normal:1,alert:1.3},DAYLEN={short:720,normal:1440,long:2880};
 const WPEACE=()=>WSET.dmg==='none',WAW=()=>AWK[WSET.aw]||1,staInf=()=>!!WSET.inf;
 /* difficulty presets the map and compass (each can still be changed on its own) */
 /* the difficulties are presets of damage, predators, map and compass; change any of those and it's Custom */
-const WPRE={peace:{needs:0,temp:0,dmg:'none',aw:'normal',map:'rev',comp:1,lmq:0},easy:{needs:0,temp:0,dmg:'low',aw:'calm',map:'rev',comp:1,lmq:1},normal:{needs:1,temp:1,dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0},hard:{needs:1,temp:1,dmg:'high',aw:'alert',map:'exp',comp:0,lmq:0}},WPK=['needs','temp','dmg','aw','map','comp','lmq'];
+const WPRE={peace:{needs:0,temp:0,sleep:0,dmg:'none',aw:'normal',map:'rev',comp:1,lmq:0},easy:{needs:0,temp:0,sleep:0,dmg:'low',aw:'calm',map:'rev',comp:1,lmq:1},normal:{needs:1,temp:1,sleep:1,dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0},hard:{needs:1,temp:1,sleep:1,dmg:'high',aw:'alert',map:'exp',comp:0,lmq:0}},WPK=['needs','temp','sleep','dmg','aw','map','comp','lmq'];
 const wsMatch=T=>{for(const d in WPRE)if(WPK.every(k=>String(WPRE[d][k])===String(T[k])))return d;return'custom'};
 let SPRINT_INF=(()=>{try{return localStorage.getItem('dinoIsleSprint')==='1'}catch(e){return false}})();
 let W=1,H=1,DPR=1,S=3,pbW=8,pbH=8,now=0,state='title',ready=false,ovI=null,ov32=null,LVb=null,WMb=null,frameNo=0;
@@ -7789,17 +7789,17 @@ function survivalTip(el,txt){
 const lowNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=10;
 const emptyNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=0;
 function restCap(){
- const d=WSET.needs?P.awakeDays||0:0;
+ const d=WSET.sleep?P.awakeDays||0:0;
  return d>=3-1e-9?50:d>=2-1e-9?75:100}
 function restTick(dt){
- if(!WSET.needs)return;
+ if(!WSET.sleep)return;
  const old=restCap(),before=P.awakeDays||0;P.awakeDays=Math.min(3,(P.awakeDays||0)+dt/CYCLE);
  const cap=restCap();
  if(before<1.6&&P.awakeDays>=1.6&&cap===100)toast('Sleep tonight to keep full health and stamina');
  if(old!==cap)toast('Sleep needed. Health and stamina limited to '+cap+'%');
  P.hp=Math.min(P.hp,cap);P.sta=Math.min(P.sta,cap)}
 function syncSurvival(){
- if(!WSET.needs)P.awakeDays=0;
+ if(!WSET.sleep)P.awakeDays=0;
  if(!WSET.temp){P.heat=0;if(!WSET.legacyCold)P.chill=0}
  if(!WSET.needs||!WSET.temp)P.survivalDays=0}
 function spendNeeds(dt,effort){
@@ -7899,7 +7899,7 @@ function clkPhase(c){for(const[a,b,d]of DSEG){if(c<d)return a+(b-a)*c/d;c-=d}ret
    in a running world) */
 function wsDay(rescale){const L=DAYLEN[WSET.day]||1440;if(L!==CYCLE){if(rescale)clk=clk*L/CYCLE;CYCLE=L}const q=L/1440;DSEG[0][2]=DSEG[2][2]=600*q;DSEG[1][2]=DSEG[3][2]=120*q}
 function wsApply(rescale){wsDay(rescale);if(P)syncSurvival();document.body.classList.toggle('nocomp',!WSET.comp);try{FOG.dirty=1}catch(e){}}
-function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(o&&o.temp==null)Object.assign(WSET,{needs:0,temp:0,legacyCold:1});if(o&&o.lmq==null&&WPRE[o.dif])WSET.lmq=WPRE[o.dif].lmq;/* a world from before 'Landmarks on map': its difficulty's (dg303) */if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
+function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(o&&o.temp==null)Object.assign(WSET,{needs:0,temp:0,sleep:0,legacyCold:1});else if(o&&o.sleep==null)WSET.sleep=WSET.needs;/* (from before Sleep had its own switch: it went with Hunger/Thirst) */if(o&&o.lmq==null&&WPRE[o.dif])WSET.lmq=WPRE[o.dif].lmq;/* a world from before 'Landmarks on map': its difficulty's (dg303) */if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
 function phaseClk(t){let c=0;for(const[a,b,d]of DSEG){if(t<b)return c+(t-a)/(b-a)*d;c+=d}return 0}
 /* morning fog: it gathers in the last few minutes of the night, is thickest through sunrise and burns off over the
    first few minutes of the day. Some mornings are clear, the rest vary in how thick it gets */
@@ -9806,7 +9806,7 @@ function paintNeed(cv,kind,stops,value,title,warning='',zs=0){
  if(zs>=2)g.drawImage(art.z,11,0);
  if(zs===3)g.drawImage(art.z,12,5)}
 function drawSurvival(){
- const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ const mode=(WSET.needs?1:0)+(WSET.temp?2:0)+(WSET.sleep?4:0);
  if(hudC.survivalMode!==mode){
   const box=$('survival'),icons=hudC.needIcons={};
   hudC.survivalMode=mode;box.hidden=!mode;box.replaceChildren();
@@ -9815,15 +9815,15 @@ function drawSurvival(){
    cv.setAttribute('role','img');box.appendChild(cv);icons[key]=cv}
   if(WSET.needs){add('food');add('water')}
   if(WSET.temp)add('temperature');
-  if(WSET.needs)add('sleep');
+  if(WSET.sleep)add('sleep');
   requestAnimationFrame(()=>hudFit())}
  if(!mode)return;
  hudC.needArt??=makeSurvivalIcons();
  const icons=hudC.needIcons;
  if(WSET.needs){
   drawNeed(icons.food,'Hunger','food',P.fullness);
-  drawNeed(icons.water,'Thirst','water',P.hydration);
-  drawSleep(icons.sleep,P.awakeDays)}
+  drawNeed(icons.water,'Thirst','water',P.hydration)}
+ if(WSET.sleep)drawSleep(icons.sleep,P.awakeDays);
  if(WSET.temp)drawTemperature(icons.temperature,P.heat-P.chill)}
 function drawVitals(){
  if(!P)return;
@@ -12449,16 +12449,16 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
 /* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
-let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);if(L.needs==null&&WPRE[L.dif])Object.assign(o,{needs:WPRE[L.dif].needs,temp:WPRE[L.dif].temp});Object.assign(o,L);if(L.lmq==null&&WPRE[L.dif])o.lmq=WPRE[L.dif].lmq;/* picked before there was this setting: its difficulty's */const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
+let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);if(L.needs==null&&WPRE[L.dif])Object.assign(o,{needs:WPRE[L.dif].needs,temp:WPRE[L.dif].temp});Object.assign(o,L);if(L.sleep==null)o.sleep=o.needs;if(L.lmq==null&&WPRE[L.dif])o.lmq=WPRE[L.dif].lmq;/* picked before there was this setting: its difficulty's */const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
 /* world settings: one a row on New Game and in Options (dg201b); the 4th element marks a row that spans every column */
-const WS_ROWS=[['needs','Hunger/Thirst',[[0,'Off'],[1,'On']]],['temp','Temperature',[[0,'Off'],[1,'On']]],['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],['lmq','Landmarks on map',[[0,'Off'],[1,'On']]],
+const WS_ROWS=[['needs','Hunger/Thirst',[[0,'Off'],[1,'On']]],['temp','Temperature',[[0,'Off'],[1,'On']]],['sleep','Sleep',[[0,'Off'],[1,'On']]],['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],['lmq','Landmarks on map',[[0,'Off'],[1,'On']]],
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
 /* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
    (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
 /* fcam: how the view behaves flying (38 FLYCAM); on this device, not the world's, so a friend's world doesn't lock it */
 const CG_X={fcam:['Camera',[['free','Free'],['fixed','Fixed']]],size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
 const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
-const CG_SURV=['Survival',['needs','temp']],CG_FRIENDS=['Friends',['pvp','nm']];
+const CG_SURV=['Survival',['needs','temp','sleep']],CG_FRIENDS=['Friends',['pvp','nm']];
 const CG_NG=[[['Island',['dif','size','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['You',['look','death']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
 const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['Flying',['fcam']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
 const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v1H2zM1 1h2v1H1zM0 2h2v1H0zM0 3h1v1H0zM0 4h2v1H0zM1 5h2v1H1zM2 6h2v1H2z"/></svg>';
@@ -14698,7 +14698,7 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
  const T=Math.round(h.getBoundingClientRect().top);
  const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
- const layout=vitalLayout(H,innerHeight,WSET.needs||WSET.temp?3:2);
+ const layout=vitalLayout(H,innerHeight,WSET.needs||WSET.temp||WSET.sleep?3:2);
  v.style.setProperty('--bar-height',layout.bar+'px');v.style.gap=layout.gap+'px';
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
@@ -17681,7 +17681,7 @@ body.pad .seg.kf,body.pad .tab.kf{filter:brightness(1.35)}
 #options .mpanel{width:1060px!important}
 /* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
    outline isn't cut off (dg202) */
-#options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
+#options [data-op]{height:calc(min(370px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
 #options [data-op=ctl]{display:flex;flex-direction:column;gap:8px}#options [data-op=ctl] #ctlRows{flex:1;min-height:0;overflow-y:auto}
 #optPl{display:flex;flex-direction:column;gap:6px}#optPl .lbl{margin:4px 0 0}#optPl .msub{font-size:16px;color:#d9cfb8}
 #optPl .cocodein{font-size:22px!important;letter-spacing:2px!important;padding:5px}#optPl .mb{height:40px;font-size:18px}
@@ -17766,7 +17766,7 @@ body.pad #coPCcopy{display:none}
 .tog.on::before{content:'On';right:auto;left:11%;color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
 .tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
 .tog.on i{left:53%;background-color:#c68b52}
-#ngWS,#optWS{min-height:0}
+#ngWS{min-height:0}#optWS{flex:none}/* (never squeezed, or its last row runs under the note: it scrolls instead) */
 #ngNote{margin:auto 0;padding:0 6px;text-align:center;line-height:1.25}
 #options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
 /* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
@@ -17779,7 +17779,8 @@ body.pad #coPCcopy{display:none}
 .pkv .vm{display:flex;align-items:flex-end;gap:calc(var(--ch,46px)*.08);height:calc(var(--ch,46px)*.42);margin-right:calc(var(--ch,46px)*.3)}
 .pkv .vm i{width:calc(var(--ch,46px)*.16);background:#4d4237;box-shadow:0 2px 0 #1b1611}.pkv .vm i:nth-child(1){height:45%}.pkv .vm i:nth-child(2){height:72%}.pkv .vm i:nth-child(3){height:100%}
 .pkv .vm i.on{background:#e8a96c}
-#optWSn{margin:0}
+#optWSn{margin:0;flex:none}
+@media(max-height:460px) and (orientation:landscape){#options [data-op=game]{gap:5px}#optWS .cgrid{--ch:28px;--cgap:2px;--cgt:3px}#optWSn{font-size:13px!important;line-height:1}}
 /* Player */
 #optPl .ccol{gap:6px}#optPl .cl{font-size:var(--cls,20px);margin-top:4px}#optPl .msub.small{font-size:16px}
 #optPl .cline{display:flex;gap:8px}#optPl .cline>.cocodein,#optPl .cline>.pcw{flex:1;min-width:0}
