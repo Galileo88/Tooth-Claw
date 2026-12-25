@@ -51,6 +51,12 @@ mat('crest',['#4a1a10','#7e2a16','#b4441e','#dc6a2c','#f49a4a'],'#220a06');
 mat('qtz',['#4a3c36','#6e5c52','#94806f','#b8a490','#d6c6b0'],'#22180f');
 mat('qtzS',['#4a2412','#72361a','#9a4e24','#bc6a34','#d68a4c'],'#22100a');
 mat('qtzB',['#6e6a62','#a09a8e','#cfc8b8','#ece6d8','#fbf8f0'],'#2a2620');
+/* its young: pale down, streaked darker along the back; and its egg */
+mat('qdn',['#6e5840','#97795a','#bd9c76','#dcc19c','#f2e2c6'],'#2a1c10');
+mat('qdnS',['#5a3a22','#7e5534','#a2744a','#c09468','#d8b48a'],'#26160a');
+mat('qdnB',['#8a7e6c','#b8ac98','#dcd2c0','#f2ebde','#fdfaf2'],'#2e2820');
+mat('qegg',['#2a6e74','#46989a','#6cc2bc','#a2e2d8','#dcf8f0'],'#10343a');
+mat('qeggS',['#3a1c10','#5a2e1a','#7e4428','#a0603c','#bc7e54'],'#1e0e08');
 mat('qtzw',['#3a2422','#58372f','#7a4f42','#9a6a56','#b8866c'],'#1c100c');
 mat('qtzU',['#7a5446','#8e6352','#a2745f','#b6866e','#c89a80'],'#1c100c');
 mat('qtzb',['#6a5630','#a08850','#ccb474','#eadaa0'],'#2a2010');

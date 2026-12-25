@@ -43,7 +43,7 @@ function svFog(){const S=FOG.seen;if(!S)return null;const o=[];let v=S[0]>>4,n=0
 function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new Uint8Array(N*N);let k=0;
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
-function svDinos(){const L=dinos.filter(d=>!(d.tame&&d.k==='quetz')&&/* (it comes when it's called: 38) */!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
+function svDinos(){const L=dinos.filter(d=>!(d.tame&&wingd(d))&&!(d.wildT>0)&&/* (it comes when it's called: 38) */!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
  const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy);o.tid=d.tid;if(d.hs)o.hs=1;if(d.fo)o.fo=d.fo;if(d.fed)o.fed=1;if(d.layT>0)o.ly=svNum(d.layT);if(d.mode==='wait'){o.px=svNum(d.pX);o.py=svNum(d.pY)}if(d.own){o.own=d.own;if(d.sad)o.sad=1}}
   if(d.baby){o.b=1;if(d.tru)o.tr=d.tru;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
@@ -60,7 +60,7 @@ function restoreSwimmer(d){
 function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.y,q=o.k==='quetz';
  const e={k:o.k,sp:s,x,y,r:s.r,hp:o.hp,g:o.g,dino:1,st:'wander',tx:x,ty:y,wt:R()*3,wp:R(),it:R()*5,ang:o.a,wind:0,bite:0,cd:0,hurt:0,mad:0,scared:0,spk:0,dying:0,
   side:R()<.5?-1:1,ph:R()*9,hun:o.hun,goal:null,tgt:null,gt:0,guard:0,prov:0,calm:0,gu:0,th:R()*.5,ft:0,vx:0,vy:0};
- if(s.fly){Object.assign(e,{st:'soar',cruise:q?110+R()*25:54+R()*20,cx:x,cy:y,wx:x,wy:y,cr:q?9+R()*5:3.5+R()*3,ca:R()*TAU,cw:(R()<.5?-1:1)*(q?.22:.55+R()*.3),cd:q?20+R()*20:25+R()*25});
+ if(s.fly&&!(o.t&&o.b)){Object.assign(e,{st:'soar',cruise:q?110+R()*25:54+R()*20,cx:x,cy:y,wx:x,wy:y,cr:q?9+R()*5:3.5+R()*3,ca:R()*TAU,cw:(R()<.5?-1:1)*(q?.22:.55+R()*.3),cd:q?20+R()*20:25+R()*25});
   if(o.f)for(const k in o.f)if(o.f[k]!=null)e[k]=o.f[k];e.alt=e.alt??e.cruise;e.wx=e.cx;e.wy=e.cy;if(q)e.wt=0;else e.flap=0}
  if(o.b){if(o.tr)e.tru=o.tr;e.baby=true;e.age=o.age;babySet(e);e.hp=o.hp}
  if(o.il)e.isl=1;

@@ -33,7 +33,7 @@ const PFS=[...PF,...FRS([['actd',8]])];
 /* empty hands also have 8 on a mount: 4 at a stand or walk, 4 at a run */
 const PFR=[...PF,...FRS([['ride',8]])];PO.ride=PF.length;
 const framesFor=t=>t.endsWith('spear')?PFS:t==='fist'?PFR:PF;
-const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28},PTF_PERCH=14;
+const FRA=FRS([['swim',8],['idle',4],['atk',4],['die',4]]),PTF=FRS([['fly',8],['glide',2],['dive',2],['die',2],['perch',2]]),QTF=FRS([['fly',8],['glide',2],['walk',8],['idle',4],['atk',4],['die',2],['launch',7]]),QF={glide:8,walk:10,idle:18,atk:22,die:26,launch:28,flap:35},/* its young have one more: standing, beating its wings */QYF=QTF.concat(FRS([['flap',8]])),PTF_PERCH=14;
 const SPC={
  compy:{k:.46,m:'cmp',s:'cmpS',b:'cmpB',hd:1.15,neck:1.2,tail:1.15,leg:1.05,body:.9,arm:1,eye:'#100c08',str:0,spot:1},
  raptor:{k:1,m:'rap',s:'rapS',b:'rapB',hd:.92,neck:1.12,tail:.95,leg:1.14,body:.8,arm:1.1,eye:'#ffd23a',str:1,quill:1},
@@ -217,9 +217,11 @@ function trikeM(an,f,nf,dec,J=0,V=0,SAD=0){const k=1,kh=k*(1+.55*J),hn=1-.8*J,TP
    down to match; the underside is a lighter brown, lifted so it shows lighter even facing away from the sun */
 const qtzSide=U=>(pc,nc)=>dot3(nc,U)<0?['qtzU',.3]:[null,-.62];
 /* colour by which way the skin faces: D is "up the back" for the pose (tilted on the ground, where the neck rises) */
-const qtzPat=D=>(pc,nc)=>{const d=dot3(nc,D),sp=(hsh3(Math.floor(pc[0]*.6),Math.floor(pc[1]*.6),Math.floor(pc[2]*.6))-.5)*.08;
- if(d<.05)return['qtzB',sp];if(d>.74+.16*(vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)-.5))return['qtzS',sp];return[null,sp]};
-function quetzM(an,f,nf,dec,SAD=0){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.05+1.45*Math.pow(1-t,2.2))*k;
+const qtzPat=(D,Y)=>(pc,nc)=>{const d=dot3(nc,D),sp=(hsh3(Math.floor(pc[0]*.6),Math.floor(pc[1]*.6),Math.floor(pc[2]*.6))-.5)*.08;
+ if(d<.05)return[Y?'qdnB':'qtzB',sp];if(d>.74+.16*(vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)-.5))return[Y?'qdnS':'qtzS',sp];return[null,sp]};
+/* J: how young. 1: newly hatched, all head and feet, a stub of a beak and stubby wings, in down; .5: half grown, the wings
+   coming; 0: grown */
+function quetzM(an,f,nf,dec,SAD=0,J=0){const k=2,q=f/nf,base=PR.length,dn=J>.7,sk=dn?'qdn':'qtz',fat=1+.2*J,hS=1+.95*J,nkR=t=>(1.05+1.45*Math.pow(1-t,2.2))*k*(1+.3*J);
  /* Every pose, on the ground or in the air, is built from the same parts in the same order (torso, neck, head, tail,
     two hind legs, two wings), so any two frames blend smoothly into each other: walking into the take-off crouch,
     the vault into the first wingbeats, and the landing flare back down into standing. Each pose just places them.
@@ -250,6 +252,8 @@ function quetzM(an,f,nf,dec,SAD=0){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=
      0: a deep crouch, head pulled low; 1: the vault, shoving off the folded wings, hind legs trailing */
   else if(an==='launch'){bob=[-4.2,3][f]*k;hx=[-2.5,2][f]*k;hy=[-5.5,3][f]*k;hd=[.35,-.3][f];
    const fr=[[2.8,0],[-2.8,0]][f],hi=[[1.6,0],[-4.8,3.8]][f];F=[fr,fr,hi,hi].map(v=>v.map(x=>x*k))}
+  /* on its hind legs, wings beating: up on its toes at the bottom of each beat */
+  else if(an==='flap'){bob=(.6-1.1*Math.cos(q*TAU))*k;hy=-.5*k*Math.cos(q*TAU+.6);hd=-.12;F=[[0,0],[0,0],[1.6*k,0],[.4*k,0]]}
   const Y=bob;TOR=[[[.5*k,15.5*k+Y,0],Rz(.6)],[[3*k,18.3*k+Y,0],Rz(.9)]];Hc=[13*k+hx,31*k+Y+hy,0];HR=Rz(-.35-hd);
   NK=[[2.8*k,18.4*k+Y,0],[5.4*k+hx*.3,24.6*k+Y+hy*.4,0],[8.8*k+hx*.7,29.4*k+Y+hy*.8,0]];TL=[[-3.5*k,13*k+Y,0],[-6.5*k,12*k+Y,0]];
   for(const i of[2,3]){const s=i%2?1:-1,ff=F[i],H=[-2*k,12.5*k+Y,2.2*k*s],P=[-1*k+ff[0],ff[1],2.6*k*s],A=add(P,[-.4*k,1.6*k,0]),[K,A2]=limb2(H,A,6*k,6.2*k,[1,0,.2*s]);
@@ -260,14 +264,17 @@ function quetzM(an,f,nf,dec,SAD=0){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=
    const g=LEGS[s<0?0:1],hp0=add(g.H,[.5*k,2.5*k,-.4*k*s]);
    WINGS.push({s,S:H,El:K,W:A2,Hn:add(P,[.6*k,.5*k,0]),Tp:fT,Fm:add(lrp(A2,fT,.45),[.3*k,0,.3*k*s]),bil:0,cs:.15,
     mem:{LE:u=>lrp(fT,K,u),TE:u=>lrp(hp0,g.K,u),sag:u=>scl([0,-.6*k,.5*k*s],Math.sin(PI*u)),th:()=>.3*k,ex:.2*k,pat:false}})}
+  if(an==='flap'){WINGS=[];const a=Math.sin(q*TAU),up=Math.max(0,Math.cos(q*TAU));for(const s of[-1,1]){const o=v=>[0,Math.sin(v),s*Math.cos(v)],S=[3.4*k,19.4*k+Y,2.5*k*s],El=add(add(S,scl(o(.25+.62*a),5*k)),[-1.6*k,0,0]),W=add(add(El,scl(o(.2+.85*Math.sin(q*TAU-.5)),8.6*k)),[2*k,0,0]),Tp=add(W,add(scl(o(.05+1.1*Math.sin(q*TAU-1.1)),17*k*(1-.25*up)),[-(8+5*up)*k,-1*k,0]));
+   WINGS.push({s,S,El,W,Hn:add(W,[.8*k,-.1*k,0]),Tp,Fm:add(lrp(W,Tp,.45),[.6*k,0,0]),bil:-Math.cos(q*TAU)*1.4*k,cs:1})}}
   if(an==='launch'&&f===1)post=()=>{xform(base,dec,Rz(.42),0,3*k);/* the nose-up pitch turns about the feet, which swings the raised body back; carry it forward again so the torso holds its place over the planted feet and the vault reads as going forward, not back */const dx=7.6*k;for(let i=base;i<PR.length;i++){const c=PR[i].c;PR[i].c=[c[0]+dx,c[1],c[2]]}for(const d of dec)d.p=[d.p[0]+dx,d.p[1],d.p[2]]}}
+ if(J){const n=1-.42*J,b0=NK[0];Hc=lrp(b0,Hc,n);NK=NK.map(p=>lrp(b0,p,n));if(!WINGS[0].mem)for(const w of WINGS){w.Tp=lrp(w.W,w.Tp,1-.38*J);w.Fm=add(lrp(w.W,w.Tp,.45),[.4*k,0,0])}}
  /* ---- the parts, always the same ones in the same order ---- */
- const pat=air?qtzPat([0,1,0]):qtzPat(nrm([-.7,.72,0])),hp=v=>add(Hc,mv(HR,scl(v,k)));
- E(TOR[0][0],[5.2*k,2.7*k,2.75*k],TOR[0][1],sk,1,pat);E(TOR[1][0],[3.2*k,2.5*k,3*k],TOR[1][1],sk,1,pat);
+ const pat=air?qtzPat([0,1,0],dn):qtzPat(nrm([-.7,.72,0]),dn),hp=v=>add(Hc,mv(HR,scl(J&&v[0]>2?[2+(v[0]-2)*(1-.62*J),v[1],v[2]]:v,k*hS)));
+ E(TOR[0][0],[5.2*k,2.7*k*fat,2.75*k*fat],TOR[0][1],sk,1,pat);E(TOR[1][0],[3.2*k,2.5*k*fat,3*k*fat],TOR[1][1],sk,1,pat);
  tube([...NK,hp([-1.6,-.2,0])],nkR,sk,2,pat,.3,12);
- E(Hc,[3*k,1.5*k,1.3*k],HR,sk,2,air?pat:qtzPat(mv(HR,[0,1,0])));tube([hp([2,-.3,0]),hp([7,-1.2,0]),hp([12,-2,0])],t=>(1.05-.95*t)*k,'qtzb',2,null,.15,12);
- chain([hp([-1,1.1,0]),hp([-3,2.8,0]),hp([-4,3.5,0])],[.7*k,.4*k,.1*k],'crest',2);
- for(const s of[-1,1])dec.push({eye:1,p:hp([.8,.6,1.2*s]),c:'#140a06',b:1.3});
+ E(Hc,[3*k*hS,1.5*k*hS*(1+.16*J),1.3*k*hS*(1+.16*J)],HR,sk,2,air?pat:qtzPat(mv(HR,[0,1,0]),dn));tube([hp([2,-.3,0]),hp([7,-1.2,0]),hp([12,-2,0])],t=>(1.05-.95*t)*k*(1+.5*J),'qtzb',2,null,.15,12);
+ {const c=1-.72*J;chain([hp([-1,1.1,0]),hp([-1-2*c,1.1+1.7*c,0]),hp([-1-3*c,1.1+2.4*c,0])],[.7*k,.4*k,.1*k],dn?'qdnS':'crest',2)}
+ for(const s of[-1,1])dec.push({eye:1,p:hp([.8,.6,1.2*s]),c:'#140a06',b:1.3+.9*J});
  /* the saddle, set along the back however the body is tipped, its girth, and the band at the root of the neck the reins are tied
     to. The dot (never drawn) says where the saddle's middle is, for its rider (38, 15 playerM) */
  {const[T0,TR0]=TOR[0],on=v=>add(T0,mv(TR0,v));dec.push({mk:'seat',p:on([.6*k,3.1*k,0]),c:'#000000'});

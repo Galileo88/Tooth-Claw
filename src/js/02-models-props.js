@@ -448,6 +448,8 @@ function bgateM(o,s){const th=o*1.5,z=11.2*s,dir=[Math.sin(th),0,-s*Math.cos(th)
    leaves pressed into it, a hollow lined with leaves in the middle. Shell: the broken halves left after hatching */
 const eggPat=pc=>[vn3(pc[0]*.9,pc[1]*.9,pc[2]*.9)>.66?'eggS':null,(hsh3(pc[0]*3|0,pc[1]*3|0,pc[2]*3|0)-.5)*.08];
 function eggM(ck){E([0,4,0],[3.1,4.1,3.1],ID,ck?'cook':'egg',1,ck?null:eggPat)}
+/* the quetzalcoatlus's: tall and blue-green, blotched dark at the big end */
+function qeggM(){E([0,5.4,0],[3.9,5.9,3.9],ID,'qegg',1,pc=>[vn3(pc[0]*.7,pc[1]*.7,pc[2]*.7)>.74-.034*pc[1]?'qeggS':null,(hsh3(pc[0]*3|0,pc[1]*3|0,pc[2]*3|0)-.5)*.08])}
 function shellM(){E([.4,1.3,.2],[3,1.6,3],Rx(.3),'egg',1,eggPat);E([-3.3,1.1,-1.5],[2.1,1.3,2],m3(Rz(.9),Rx(-.4)),'egg',2,eggPat)}
 function nestM0(){const r=mkR(55);E([0,.4,0],[9.5,1.2,9.5],ID,'mud',1);E([0,1.1,0],[6.4,.7,6.4],ID,'leaf',2);
  for(let i=0;i<15;i++){const a=i/15*TAU+r()*.2,rr=8.4+r()*1.2;E([Math.cos(a)*rr,1.8+r()*.7,Math.sin(a)*rr],[3.2+r(),2.1+r()*.6,2.6+r()],Ry(-a+r()*.4),'mud',3)}

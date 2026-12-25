@@ -537,7 +537,7 @@ function lmBuild(L,LR){const base={lm:L.id,x:L.x,y:L.y,ang:L.ang},blk=(p,pts,r)=
   /* its vine: up the +x face from the foot (h0) to the cap (h1); at the top you stand on the cap (tx, ty) */
   const b=lmPt(p,17,0),t=lmPt(p,5,0),c=Math.cos(L.ang),s=Math.sin(L.ang),g=gz(L.x,L.y);
   SVINES.push({x:b[0],y:b[1],nx:c,ny:s,h0:gz(b[0],b[1]),h1:g+LOOKT/HU,spire:p,tx:t[0],ty:t[1]})}
- else if(L.t==='rook'){const p=add({k:'lmrook',eg:ROOKE.slice(),egD:1,vis:180});ROOKS.push(p)}}
+ else if(L.t==='rook'){const p=add({k:'lmrook',eg:ROOKE.slice(),egD:1,qe:1,qeD:0,vis:180});ROOKS.push(p)}}
 const ROOKE=[2,3,1,2];
 
 /* ---------- drawing (propM) ---------- */
@@ -547,7 +547,8 @@ function lmDraw(p,W){switch(p.k){
  case'lmlook':{const q=lookMd(p);if(q){pushM(q[0],q[1],-1,0,W,p.ang);shadow(p.x,p.y,gz(p.x,p.y),26)}}break;
  case'lmtar':if(MD.lmtar)pushM(MD.lmtar,0,-1,0,W,p.ang);tarBubs(p);break;
  case'lmrook':if(MD.lmrook){pushM(MD.lmrook,0,-1,0,W,p.ang);if(MD.egg){const c=Math.cos(p.ang),s=Math.sin(p.ang);
-  ROOKN.forEach(([x,z],i)=>{const n=Math.min(3,p.eg[i]|0);for(let e=0;e<n;e++){const a=e/3*TAU+i,u=x+Math.cos(a)*(n>1?4:0),v=z+Math.sin(a)*(n>1?4:0);
+  ROOKN.forEach(([x,z],i)=>{const n=Math.min(3,rookEggs(p,i));if(i===QEGG_N&&qeggHere(p)&&MD.qegg){SCL=1.3;pushM(MD.qegg,0,-1,0,[W[0]+c*x-s*z,W[1]+3.2,W[2]+s*x+c*z],0);SCL=1}
+   for(let e=0;e<n;e++){const a=e/3*TAU+i,u=x+Math.cos(a)*(n>1?4:0),v=z+Math.sin(a)*(n>1?4:0);
    SCL=1.3;pushM(MD.egg,0,-1,0,[W[0]+c*u-s*v,W[1]+3.4,W[2]+s*u+c*v],a);SCL=1}})}}break}}
 
 /* ---------- in play ---------- */
@@ -616,7 +617,7 @@ function poolDino(d,dt){const o=d.pool;o.t+=dt;
 
 /* ---------- the rookery: home of an apex quetzalcoatlus (bigger, far tougher, hunting anyone in its territory) and of a
    few pterodactyls that go for anything coming near their nests. Eggs come back each couple of days ---------- */
-function rookTick(p){if(dayN>=(p.egD|0)+2){p.egD=dayN;p.eg=p.eg.map((e,i)=>Math.min(ROOKE[i],e+1))}
+function rookTick(p){qeggTick(p);if(dayN>=(p.egD|0)+2){p.egD=dayN;p.eg=p.eg.map((e,i)=>Math.min(ROOKE[i],e+1))}
  const d=Math.hypot(P.x-p.x,P.y-p.y);if(d>70)return;
  if(now>(ROOKT.get(p)||0)){ROOKT.set(p,now+60);
   if(!p.nq&&!P.apexK&&!dinos.some(o=>o.apex&&o.k==='quetz'&&live(o))&&d>14){for(const o of dinos)if(o.k==='quetz'&&!o.apex&&Math.hypot(o.x-P.x,o.y-P.y)>40)o.dead=true;
@@ -647,14 +648,15 @@ function lookOut(p){if(!lmLooked(p.lm))(P.lmR||(P.lmR=[])).push(p.lm);fogReveal(
 function tarEdge(){if(P.swim||P.inTar||P.riding||!LMPOOL.some(p=>p.t==="tar"&&Math.abs(p.x-P.x)<p.r+3&&Math.abs(p.y-P.y)<p.r+3))return null;
  for(let a=0;a<8;a++){const x=P.x+Math.cos(a*PI/4)*.85,y=P.y+Math.sin(a*PI/4)*.85;if(tarAt(x,y))return{a:a*PI/4,x,y}}return null}
 function lmTarget(){{const tb=tabNear();if(tb)return{k:'lmtab',p:tb,label:'Look at the stone'}}/* the stone first, whatever you hold (dg306) */{const g=gcTarget();if(g)return g}{const e=tarEdge();if(e)return{k:'lmtar',a:e.a,x:e.x,y:e.y,label:P.inv.wood>0?'Dip stick in tar':'Tar: needs a stick'}}
- for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
-  for(let i=0;i<ROOKN.length;i++){if(!(p.eg[i]>0))continue;const w=lmPt(p,ROOKN[i][0],ROOKN[i][1]);if(Math.hypot(w[0]-P.x,w[1]-P.y)<.95)return{k:'lmegg',p,i,label:'Take pterosaur egg'}}}
+ {let b=null,bq=.95;for(const p of ROOKS){if(Math.abs(p.x-P.x)>4||Math.abs(p.y-P.y)>4)continue;
+  for(let i=0;i<ROOKN.length;i++){const q=i===QEGG_N&&qeggHere(p);if(!q&&!rookEggs(p,i))continue;const w=lmPt(p,ROOKN[i][0],ROOKN[i][1]);const z=Math.hypot(w[0]-P.x,w[1]-P.y);if(z<bq){bq=z;b=q?{k:'lmegg',p,i,q,label:'Take quetzalcoatlus egg'}:{k:'lmegg',p,i,label:'Take pterosaur egg'}}}}if(b)return b}
  if(held()==='gcanoe'&&P.gcanoe>0&&!P.riding)return{k:'gcl',label:'Launch it from a beach'};/* only a hint, when nothing else is here */
  return null}
 function lmUse(t){const p=t.p;if(t.k==='lmtab'){tabOpen(p);return}
  if(t.k==='lmtar'){P.ang=t.a;if(!(P.inv.wood>0)){if(now-(P.tarNT||-9)>3){P.tarNT=now;toast('Bring sticks to dip in the tar')}return}
   grab(()=>{if(!(P.inv.wood>0))return;if(room('tstick')<1&&P.inv.wood>1){packFull();return}P.inv.wood--;give('tstick',1);burst(t.x,t.y,'#141016',7,3,.6);
    if(AC&&!muted)sPlay(sPick('ptar',TSTEPS),TSTEPV*vjit(.1),0,pjit('ptar',.06),0,.9);if(!P.tstT){P.tstT=1;toast('A tar stick! Sticky and black.')}});return}
+ if(t.k==='lmegg'&&t.q){grab(()=>qeggTake(p),p);return}
  if(t.k==='lmegg'){grab(()=>{if(!(p.eg[t.i]>0))return;if(room('egg')<1){packFull();return}p.eg[t.i]--;give('egg',1);DID().pegg=1;rookAngry(p)},p)}}
 
 /* ---------- on the map ---------- */

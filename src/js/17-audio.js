@@ -387,6 +387,7 @@ function loopTick(){if(!AC)return;if(!NPW){NPW=1;sBuf(NPACKF)}if(AC.state!=='run
 const FLAP={quetz:[40,2.2,.62,1.3],ptero:[12,.4,1.2,.7]};/* quetz louder and further */
 function flapTick(){if(state!=='play'||!AC||muted||!SVOL.fx||!P||!SNDB.wing)return;
  for(const d of dinos){const f=FLAP[d.k];if(!f||!live(d))continue;
+  if(d.k==='quetz'&&d.baby){/* your young one, practising: light and quick */const b=d.ya===1||d.ya===3||d.ya===4?Math.floor((d.yt||0)*2):-1;if(b>=0&&b!==d.wpB){const p=sPos(d.x,d.y,16);if(p)sPlay(sPick('wingquetz',SNDB.wing.W),p[0]*(.35+.5*d.age),p[1],1.7-.8*d.age,0,.6)}d.wpB=b;continue}
   const b=Math.floor(d.wp||0),air=(d.alt||0)>=.5&&(d.flap>0||d.st==='takeoff'||d.st==='climb');
   if(air&&d.wpB!=null&&b!==d.wpB){const p=sPos(d.x,d.y,f[0]);if(p)sPlay(sPick('wing'+d.k,SNDB.wing.W),p[0]*f[1],p[1],f[2]*(1+(Math.random()-.5)*.08),0,f[3])}
   d.wpB=b;
