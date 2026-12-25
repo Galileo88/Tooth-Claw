@@ -28,26 +28,27 @@ const WS_ROWS=[['needs','Hunger/Thirst',[[0,'Off'],[1,'On']]],['temp','Temperatu
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
 /* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
    (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
-const CG_X={size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
+/* fcam: how the view behaves flying (38 FLYCAM); on this device, not the world's, so a friend's world doesn't lock it */
+const CG_X={fcam:['Camera',[['free','Free'],['fixed','Fixed']]],size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
 const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
 const CG_SURV=['Survival',['needs','temp']],CG_FRIENDS=['Friends',['pvp','nm']];
 const CG_NG=[[['Island',['dif','size','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['You',['look','death']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
-const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
+const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['Flying',['fcam']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
 const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v1H2zM1 1h2v1H1zM0 2h2v1H0zM0 3h1v1H0zM0 4h2v1H0zM1 5h2v1H1zM2 6h2v1H2z"/></svg>';
 const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
 function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
 const cgTog=k=>{const o=cgDef(k)[1];return o.length===2&&o.every(([v])=>v===0||v===1)};
 function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{if(k==='look')return '<div class="crow"><span class="cl">Character</span><button class="mb charEdit" data-character>Edit</button></div>';const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
-function cgVal(k,ng){return k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
+function cgVal(k,ng){return k==='fcam'?FLYCAM?'fixed':'free':k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
 function cgSync(root,ng,lock){if(!root)return;
  for(const e of root.querySelectorAll('[data-pv]')){const k=e.dataset.pv,o=cgDef(k)[1].find(([v])=>String(v)===String(cgVal(k,ng)));if(k[1]==='.'){const n=+cgVal(k,ng);e.innerHTML='<span class="vm">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>'+(o?o[1]:'')}else e.textContent=o?o[1]:''}
  for(const b of root.querySelectorAll('[data-tg]')){const on=!!+cgVal(b.dataset.tg,ng);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}
- for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock}
+ for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock&&!b.dataset.pk.startsWith('fcam')}
 /* a picker's arrow: the next (or last) choice; Custom difficulty is only ever reached by changing a setting */
 function cgStep(k,d,ng){if(ng&&k==='size'&&NG.shared)return;const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=String(cgVal(k,ng));let i=o.findIndex(([v])=>String(v)===cur);
  /* volume stops at Off and High; everything else goes round */
  if(k[1]==='.'){volSet(k.slice(2),Math.max(0,Math.min(3,i+d)));optSync();return}if(i<0)i=d>0?-1:o.length;
- const v=o[(i+d+o.length)%o.length][0];if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
+ const v=o[(i+d+o.length)%o.length][0];if(k==='fcam'){camSet(v==='fixed');optSync()}else if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
 function cgFlip(k,ng){wsPick(k,+cgVal(k,ng)?0:1,ng)}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='temp'||k==='dif')T.legacyCold=0;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}

@@ -75,7 +75,6 @@ for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListene
 $('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else if(state==='play'&&P&&onWings()&&!P.fly)qzFly();else setRun(!runOn)});
 let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
-$('bCam').addEventListener('pointerdown',e=>{e.preventDefault();camTog()});
 $('bJump').addEventListener('click',e=>{if(infoD&&petBy()===infoD)nameCompy(infoD);infoD=null;e.currentTarget.blur()});
 /* the Rotate button only shows while placing a wall; food is eaten by selecting it and pressing Use */
 $('bEat').addEventListener('click',e=>{const d=petBy();if(placing)rotatePlace();else if(d)petHomeTap(d);e.currentTarget.blur()});
