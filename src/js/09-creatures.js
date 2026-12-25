@@ -40,7 +40,7 @@ const canSpawn=(s,x,y,first,scale=1)=>(s===SP.rex||s===SP.raptor)&&frozenZone(x,
    size and refreshed as it grows, so hunting, carcasses and herds all work as for adults. It is drawn with the baby
    model (big head, short legs, nubs for horns, pale) until it is a youngster, then the youngster model, then the adult
    one, scaled by d.bsz. It grows up over about three days, and then it is simply another adult in the herd */
-const BABY={para:{n:[1,3],ch:.55},trike:{n:[1,2],ch:.45},stego:{n:[1,2],ch:.45},aurochs:{n:[1,2],ch:.45},pachyrhino:{n:[1,2],ch:.5},bronto:{n:[1,1],ch:.5}},GROW=3*CYCLE;
+const BABY={para:{n:[1,3],ch:.55},trike:{n:[1,2],ch:.45},stego:{n:[1,2],ch:.45},aurochs:{n:[1,2],ch:.45},pachyrhino:{n:[1,2],ch:.5},bronto:{n:[1,1],ch:.5},mammoth:{n:[1,1],ch:.55}},GROW=3*CYCLE;
 /* predators that will take a baby they can't take grown */
 const BABYEAT={raptor:1,rex:1,spino:1};
 const babyZ=a=>.38+.62*a;
@@ -74,7 +74,7 @@ const TAME_HP=14,HATCH_T=.5*CYCLE;
    PET_MAX of each kind on each land (06 landOf), its eggs that are warming there counted; the big ones are each player's
    own, compys are everyone's. A nest box warms up to BOX_MAX eggs of one kind (p.its: seconds left for each, soonest first;
    p.inc how many, p.it the soonest, p.ik the kind, none for compys, p.own whose) */
-const PET_MAX=4,BOX_MAX=4,KINDS={compy:['compy','Compys'],para:['parasaur','Parasaurs'],trike:['triceratops','Triceratops'],pachyrhino:['pachyrhino','Pachyrhinos']};
+const PET_MAX=4,BOX_MAX=4,KINDS={compy:['compy','Compys'],para:['parasaur','Parasaurs'],trike:['triceratops','Triceratops'],pachyrhino:['pachyrhino','Pachyrhinos'],mammoth:['mammoth','Mammoths']};
 const eggKind=e=>EGGK[e]||'compy',kindEgg=k=>MOUNT[k]?.egg||'cmpegg',isPetEgg=e=>e==='cmpegg'||!!EGGK[e],boxKind=p=>p.ik||'compy';
 /* each pet's own number, saved with it (which one a player rides: P.mtid) */
 let pidN=0;const petId=()=>Date.now()%1e8*10+(++pidN%10);
@@ -95,18 +95,20 @@ const PARA_HOME=6;
    gains by growing up. sp: what's different from a wild one. Riding: walk and run speeds, sta: seconds of running,
    hit: a blow this hard throws you off, low: so does being left with less than this share of its health, wide: how much
    room you take up on it, up and fwd: where you sit. chg: it fights, and charges with you on it (35): how hard, and for one
-   that shoves, how far it throws what it hits (tiles) and how long that's dazed. P.mnt says which you're on (its place in MKIND) */
+   that shoves, how far it throws what it hits (tiles) and how long that's dazed; or call: it
+   trumpets instead (37). r: how wide it is as a pet, to fit a Dino gate. egg: none for one that has calves. P.mnt says which you're on (its place in MKIND) */
 const MOUNT={para:{egg:'paraegg',nm:'Parasaur',short:'parasaur',full:'parasaurolophus',grow:GROW,hp:[12,28],sp:{},walk:2.9,run:5,sta:45,hit:13,low:.35,wide:.42,up:19,fwd:.6},
  trike:{egg:'trikegg',nm:'Trike',short:'triceratops',full:'triceratops',grow:5*CYCLE,hp:[20,110],sp:{dmg:22,spd:3.7},walk:2.6,run:4.2,sta:75,hit:60,low:.2,wide:.6,up:27,fwd:-1,chg:{dmg:26}},
- pachyrhino:{egg:'prhegg',nm:'Pachyrhino',short:'pachyrhino',full:'pachyrhinosaurus',grow:5*CYCLE,hp:[22,118],sp:{dmg:13,spd:3.5},walk:2.5,run:4,sta:80,hit:60,low:.2,wide:.55,up:23.3,fwd:-.9,chg:{dmg:11,far:2.4,daze:3}}},
- MKIND=['','para','trike','pachyrhino'],EGGK={paraegg:'para',trikegg:'trike',prhegg:'pachyrhino'},horned=k=>!!(MOUNT[k]&&MOUNT[k].chg),/* the charge of the one you're on, or null */chgOf=()=>P.mnt&&mountCfg().chg||null;
+ pachyrhino:{egg:'prhegg',nm:'Pachyrhino',short:'pachyrhino',full:'pachyrhinosaurus',grow:5*CYCLE,hp:[22,118],sp:{dmg:13,spd:3.5},walk:2.5,run:4,sta:80,hit:60,low:.2,wide:.55,up:23.3,fwd:-.9,chg:{dmg:11,far:2.4,daze:3}},
+ mammoth:{egg:null,nm:'Mammoth',short:'mammoth',full:'woolly mammoth',grow:5*CYCLE,hp:[40,150],sp:{dmg:24,spd:3.2},r:.85,walk:2.2,run:3.7,sta:90,hit:70,low:.15,wide:.65,up:36.6,fwd:-4,chg:{call:1}}},
+ MKIND=['','para','trike','pachyrhino','mammoth'],EGGK={paraegg:'para',trikegg:'trike',prhegg:'pachyrhino'},horned=k=>!!(MOUNT[k]&&MOUNT[k].chg),/* the charge of the one you're on, or null */chgOf=()=>P.mnt&&mountCfg().chg||null;
 /* the player (here in the world) a pet belongs to */
 const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;
 const bigOf=(pid,k)=>(dinos||[]).find(d=>d.own===pid&&d.k===k&&live(d))||null,paraOf=pid=>bigOf(pid,'para'),
  /* the one a player is on (p.mtid: which) */mountOf=p=>!p.mnt?null:p.mtid?(dinos||[]).find(d=>d.tid===p.mtid&&d.k===MKIND[+p.mnt]&&live(d))||null:bigOf(pidOf(p),MKIND[+p.mnt]),mountCfg=()=>MOUNT[MKIND[+P.mnt]]||MOUNT.para;
 /* its size and numbers for its age: tougher than a wild one */
 function paraSet(d){const C=MOUNT[d.k],f=d.sp&&d.sp.hp?d.hp/d.sp.hp:1;if(d.baby)babySet(d);else{d.r=SP[d.k].r;d.bsz=1;d.mdk=d.sad?d.k+'_s':null}
- d.sp=Object.assign({},d.baby?d.sp:SP[d.k],d.baby?null:C.sp,{hp:Math.round(C.hp[0]+C.hp[1]*(d.baby?d.age:1))});d.hp=Math.max(1,f*d.sp.hp)}
+ d.sp=Object.assign({},d.baby?d.sp:SP[d.k],d.baby?null:C.sp,{hp:Math.round(C.hp[0]+C.hp[1]*(d.baby?d.age:1))});if(C.r)d.r=d.sp.r=Math.min(d.r,C.r);d.hp=Math.max(1,f*d.sp.hp)}
 function addBig(k,x,y,own,o={}){const used=new Set(pets().map(d=>d.nm)),nm=MOUNT[k].nm;let i=2,n=nm;while(used.has(n))n=nm+' '+i++;const d=addTame(x,y,{nm:n,...o});Object.assign(d,{k,own,sp:SP[k],baby:true,age:0});paraSet(d);d.hp=d.sp.hp;return d}
 const addPara=(x,y,own,o)=>addBig('para',x,y,own,o);
 /* one pet comes along at a time, big or small: tell one to follow and the other goes home (or waits, with no home). d.fo: who
@@ -211,11 +213,12 @@ function rideAt(d,p){d.x=p.remote?p._x??p.x:p.x;d.y=p.remote?p._y??p.y:p.y;d.ang
 const strideOf=d=>d.trot?d.sp.tcyc||d.sp.rcyc:d.run?d.sp.rcyc:d.sp.cyc,gaitF=(d,F)=>d.trot?F.trot||0:d.run?F.run:0;
 /* whatever it was in the middle of when you got on (a honk at a bite, a mouthful, a bite of its own) is dropped: its own
    clock (updDino) is stopped while you ride, and a pose left on would hold for good, the legs sliding along */
+/* (on a mammoth, Use's trumpet lifts its trunk for as long as P.chg lasts) */
 const RIDE_DROP=['call','frz','tw','wind','bite','bru','rec','toss','eatT','eW','pivT'];
-function rideTick(dt){if(!P)return;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=mountOf(P);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
+function rideTick(dt){if(!P)return;if(!P.remote)P.wht=held()==='grain'?1:0;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=mountOf(P);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
  if(!P.mnt&&P.mst<100)P.mst=Math.min(100,P.mst+dt*6);/* it gets its breath back while you're off */
- for(const d of dinos){const p=ridden(d);if(!p)continue;for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
-  if(horned(d.k)){d.run=d.mv&&v>(d.run?1.1:1.4);d.trot=d.mv&&v>(d.trot?2.9:3.2)}else{d.run=d.mv&&!!p.run;d.trot=d.mv&&!d.run&&v>(d.trot?1.35:1.6)}if(p.chg>0){d.bite=.18;d.bru=.3}/* (charging: head down) */d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
+ for(const d of dinos){const p=ridden(d);if(!p)continue;for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru'||k==='call')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
+  if(horned(d.k)){d.run=d.mv&&v>(d.run?1.1:1.4);d.trot=d.mv&&v>(d.trot?2.9:3.2)}else{d.run=d.mv&&!!p.run;d.trot=d.mv&&!d.run&&v>(d.trot?1.35:1.6)}if(p.chg>0&&MOUNT[d.k].chg?.call)d.call=p.chg;else if(p.chg>0){d.bite=.18;d.bru=.3}/* (charging: head down) */d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
   if(d.mv){const w=d.wp;d.wp+=Math.min(q,.6)/strideOf(d);if(Math.floor(w*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;rideTrees(d)}}
 /* the trees it pushes through bend out of its way (08 move does this for the rest); on every screen in co-op */
 function rideTrees(d){for(const p of near2p(d.x,d.y,d.r+1))if(p.k==='tree'&&p.ts!=='anc'||p.k==='palm'){const s=solidR(p);if(!s)continue;const[x,y]=cpt(p,d.x,d.y);if(Math.hypot(d.x-x,d.y-y)<(s+d.r)*.85){bendTree(p,d);if(d.mv&&Math.hypot(d.x-P.x,d.y-P.y)<24)folSnd(d,1)}}}
@@ -556,6 +559,7 @@ let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves i
  else if(d.bite>0){if(d.bru>0&&d.bq){/* running through a bite at a creature, as at you */const q=d.bq;if(live(q)){const ax=q.x-d.x,ay=q.y-d.y,qq=Math.hypot(ax,ay)||1;if(qq>d.r+q.r+.15){mx=ax/qq;my=ay/qq;sp=s.spd*.8;tg=Math.atan2(ay,ax)}}}else if(d.bru>0&&pl){const m=pressIn(d,dist,dx,dy,.8);if(m)[mx,my,sp]=m}}
  else if(d.call>0){d.st='call';if(live(o))tg=Math.atan2(o.y-d.y,o.x-d.x)}
  else if(d.k==='stego'&&!d.baby&&(d._tl=stegoTail(d,dt,pl,dist)))[mx,my,sp,tg]=d._tl;
+ else if(d.k==='mammoth'&&d.baby&&(d._cm=calfMove(d,dt,pl,dist,dx,dy)))[mx,my,sp,tg]=d._cm;
  else if(d.ram)[mx,my,sp,tg]=pachyRam(d,dt,pl,dist);
  else if(d.bw)[mx,my,sp,tg]=bullMove(d,dt,pl,dist);
  else if(G==='fish'&&o&&o.f&&o.f.length)[mx,my,sp,tg]=spinoFish(d,o,dt);
@@ -853,7 +857,7 @@ function foodTick(d,dt,dx,dy,dist,pl){if(d.tame)return;const h=HUN[d.k];if(h)d.h
 function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  /* a baby: runs from any hunter close by, or from you if you come too near (or run at it) */
  if(d.baby){let th=null,td=1e9;for(const o of dinos){if(o===d||!live(o)||o.sp.aq||o.sp.fly||!o.sp.carn)continue;const q=near2(o,d);if(q<8&&q<td){td=q;th=o}}
-  if(pl&&dist<(P.run?5.5:3.2)&&dist<td){th=P;td=dist}
+  if(pl&&dist<(P.run?5.5:3.2)&&dist<td&&!calfCalm(d)){th=P;td=dist}
   if(th&&G!=='flee')setG(d,'flee',th===P?null:th,2+R()*1.5);return}
  /* danger first */
  let th=null,td=1e9;
@@ -884,7 +888,7 @@ function think(d,dist,pl){const k=d.k,s=d.sp,G=d.goal;
  if(k==='bronto'&&!d.baby&&!(d.calm>0)){const near=d.r+2.2;if(pl&&dist<near&&!lvlGap(d,P))d.mad=Math.max(d.mad,1.4);
   else if(G!=='fight')for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(d,o))continue;if(near2(o,d)<near+o.r){setG(d,'fight',o,1.6);break}}}
  if(BABY[k]&&!d.baby&&k!=='aurochs'&&k!=='bronto'){const kid=myKid(d),nst=d.nest&&d.nest.eggs>0?d.nest:null;for(const T of[kid,nst]){if(!T)continue;
-  if(pl&&!(d.calm>0)&&!lvlGap(T,P)&&!lvlGap(d,P)){const q=Math.hypot(P.x-T.x,P.y-T.y);if(q<(k==='para'?5.5:T===nst?3.8:4.2)){/* not across a cliff (Tavis: mothers jumped a level to attack) */
+  if(pl&&!(d.calm>0)&&!lvlGap(T,P)&&!lvlGap(d,P)&&!calfCalm(d)){const q=Math.hypot(P.x-T.x,P.y-T.y);if(q<(k==='para'?5.5:T===nst?3.8:4.2)){/* not across a cliff (Tavis: mothers jumped a level to attack) */
    if(k==='para'){if(G!=='flee')paraAlarm(d,null)}else{d.mad=Math.max(d.mad,6);if(k==='stego')d.prov=12;if(!(d.warnT>0)){d.warnT=8;(vox(d,'A',CALL[k][1])<0&&sfxAt(CALL[k][0],d.x,d.y,CALL[k][1]))}}return}}
   if(k!=='para'&&G!=='fight'){for(const o of dinos){if(!live(o)||!o.sp.carn||o.sp.fly||o.sp.aq||lvlGap(o,T))continue;if(near2(o,T)<6){setG(d,'fight',o,6);return}}}}}
  if(k==='pachy'&&!d.ram&&G!=='flee'&&G!=='fight'){

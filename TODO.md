@@ -22,7 +22,7 @@ Ideas picked for Terrasaura, smallest first.
 - [x] **Breeding.** Two grown pets of a kind in a closed pen: feed them grain (raw meat for compys) and they lay up to 2 eggs in a nest box there, if there's room for more. Then they rest a day. Not the quetzalcoatlus: its eggs only come from rookeries, 4 in the whole world.
 - [ ] **More big pets.** Plant eaters only: no predators (so no T. rex or spinosaurus). In this order:
   - [x] Pachyrhinosaurus: the cold country's triceratops. Its egg comes from wild nests in the snow and only hatches there. It guards you and you can ride it. It hits softer than a triceratops, but its charge throws a whole pack aside and leaves them dazed for 3 seconds. Not keeping you warm.
-  - [ ] Woolly mammoth: find a calf and win its trust with wheat. (Mammoths don't lay eggs.)
+  - [x] Woolly mammoth: walk up to a wild calf with grain in your hand and feed it 4 times. Run, or put the grain away, and its mother charges. Saddle and ride it once it's grown; Use is a trumpet that sends hunters running. Two grown ones fed in a pen have one calf, no nest box needed.
   - [ ] Quetzalcoatlus: ride it, flying and landing. The only pet that can go anywhere.
   - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.

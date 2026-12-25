@@ -24,7 +24,7 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
   PR.length=b;const need=fm+.45-hm;if(Math.abs(need)<.05||fm>1e8)break;EAT_LIFT=Math.max(0,EAT_LIFT+need);if(EAT_LIFT===0)break}
  const r=F(a,f,n,d);EAT_LIFT=0;return r};
 /* the parasaurolophus has a trot as well (FL.trot) */
-const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])];
+const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])],FRM=[...FRP,['call',0,1]]/* the mammoth's, with its trumpet last */;
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));

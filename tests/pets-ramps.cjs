@@ -11,7 +11,7 @@ require('./game-fixture.cjs')(`
  /* the foot and the head of ramps with room about them */
  const L=[];for(const r of RMP){const A=[r.x+r.nx*(RA1+3),r.y+r.ny*(RA1+3)],B=[r.x+r.nx*(RA0-3),r.y+r.ny*(RA0-3)];if([A,B].every(([x,y])=>canStand(x,y,1)&&walk(x+1,y)&&walk(x-1,y)&&walk(x,y+1)&&walk(x,y-1)&&canStand(x+1,y+1,.35)&&canStand(x-1,y-1,.35))&&cliffH(...B)-cliffH(...A)>CTH*.8)L.push([A,B])}
  assert.ok(L.length>=3,'ramps '+L.length);const T=L.slice(0,8);
- for(const kind of['compy','para','trike','pachyrhino']){let ok=0,n=0,slow=0;for(const[a,b]of T)for(const[f,t]of[[a,b],[b,a]]){n++;dinos=[];[P.x,P.y]=t;P.mv=false;const d=mk(kind,...f);assert.ok(petOff(d,P));const s=go(d,30,()=>near2(d,P)<4.6&&!petOff(d,P));if(s!=null){ok++;slow=Math.max(slow,s)}}assert.ok(ok>=n*.8,kind+' '+ok+' of '+n)}
+ for(const kind of['compy','para','trike','pachyrhino','mammoth']){let ok=0,n=0,slow=0;for(const[a,b]of T)for(const[f,t]of[[a,b],[b,a]]){n++;dinos=[];[P.x,P.y]=t;P.mv=false;const d=mk(kind,...f);assert.ok(petOff(d,P));const s=go(d,30,()=>near2(d,P)<4.6&&!petOff(d,P));if(s!=null){ok++;slow=Math.max(slow,s)}}assert.ok(ok>=n*.8,kind+' '+ok+' of '+n)}
  /* home: the nest box is at the top, it's at the foot */
  {const[a,b]=T.find(([a,b])=>!near(b[0],b[1]).p.some(p=>solidR(p)&&Math.hypot(p.x-b[0],p.y-b[1])<1.4))||T[0];for(const kind of['compy','trike']){dinos=[];const x=addProp({k:'nbox',x:b[0],y:b[1],v:0,sh:0,rg:0}),d=mk(kind,...a);[P.x,P.y]=[a[0]+40<N?a[0]+40:a[0]-40,a[1]];d.box=x;d.hx=x.x;d.hy=x.y;petDo(d,{md:'stay'},NPID);assert.equal(d.box,x);assert.ok(go(d,30,()=>!homeOff(d,x))!=null,kind+' goes up home');delProp(x)}}
  /* no way to you: it stays put while you can see it, and turns up on your level once you can't */
