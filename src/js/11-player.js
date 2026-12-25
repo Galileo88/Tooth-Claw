@@ -654,6 +654,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* an action roots the player for its swing, so you can't glide around mid-chop */
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
  if(P.fly){flyPlayer(dt,ix,iy,moving);return}/* (on your quetzalcoatlus, in the air: 38) */
+ if(moving&&P.mnt&&FLYCAM)[ix,iy]=fixedStick(dt,ix,iy);/* (the view fixed behind you: 38) */
  if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}

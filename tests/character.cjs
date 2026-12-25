@@ -37,10 +37,10 @@ require('./game-fixture.cjs')(`
  restTick(CYCLE);assert.equal(P.hp,50);assert.equal(P.sta,50);restTick(CYCLE*2);
  assert.equal(restCap(),50);P.hp=31;restTick(.1);assert.equal(P.hp,31);drawVitals();assert.equal($('cvHp').title,'Health 31 of 50');assert.equal($('cvSta').title,'Stamina 50 of 50');
  wakeUp(12);assert.equal(restCap(),100);assert.equal(P.hp,100);assert.equal(P.sta,100);
- wsTake({...WDEF(),needs:0,temp:0});restTick(4*CYCLE);drawVitals();
+ wsTake({...WDEF(),needs:0,temp:0,sleep:0});restTick(4*CYCLE);drawVitals();
  assert.equal(restCap(),100);assert.equal(Object.keys(hudC.needIcons).length,0);
- for(const [needs,temp,count] of [[0,1,1],[1,0,3],[1,1,4],[0,0,0]]){
-  wsTake({...WDEF(),needs,temp});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,count);
+ for(const [needs,temp,sleep,count] of [[0,1,0,1],[1,0,1,3],[1,1,1,4],[0,0,0,0],[1,1,0,3],[0,0,1,1]]){
+  wsTake({...WDEF(),needs,temp,sleep});drawVitals();assert.equal(Object.keys(hudC.needIcons).length,count);
   assert.equal($('survival').hidden,count===0);
   assert.equal($('cvHp').title,'Health 100 of 100');assert.equal($('cvSta').title,'Stamina 100 of 100')}
  console.log('PASS 64 preview poses, palette swaps, co-op appearance, saves, sleep limits, HUD');

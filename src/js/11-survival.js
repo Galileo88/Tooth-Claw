@@ -59,17 +59,17 @@ function survivalTip(el,txt){
 const lowNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=10;
 const emptyNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=0;
 function restCap(){
- const d=WSET.needs?P.awakeDays||0:0;
+ const d=WSET.sleep?P.awakeDays||0:0;
  return d>=3-1e-9?50:d>=2-1e-9?75:100}
 function restTick(dt){
- if(!WSET.needs)return;
+ if(!WSET.sleep)return;
  const old=restCap(),before=P.awakeDays||0;P.awakeDays=Math.min(3,(P.awakeDays||0)+dt/CYCLE);
  const cap=restCap();
  if(before<1.6&&P.awakeDays>=1.6&&cap===100)toast('Sleep tonight to keep full health and stamina');
  if(old!==cap)toast('Sleep needed. Health and stamina limited to '+cap+'%');
  P.hp=Math.min(P.hp,cap);P.sta=Math.min(P.sta,cap)}
 function syncSurvival(){
- if(!WSET.needs)P.awakeDays=0;
+ if(!WSET.sleep)P.awakeDays=0;
  if(!WSET.temp){P.heat=0;if(!WSET.legacyCold)P.chill=0}
  if(!WSET.needs||!WSET.temp)P.survivalDays=0}
 function spendNeeds(dt,effort){

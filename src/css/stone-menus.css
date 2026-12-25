@@ -130,7 +130,7 @@ body.pad .seg.kf,body.pad .tab.kf{filter:brightness(1.35)}
 #options .mpanel{width:1060px!important}
 /* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
    outline isn't cut off (dg202) */
-#options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
+#options [data-op]{height:calc(min(370px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
 #options [data-op=ctl]{display:flex;flex-direction:column;gap:8px}#options [data-op=ctl] #ctlRows{flex:1;min-height:0;overflow-y:auto}
 #optPl{display:flex;flex-direction:column;gap:6px}#optPl .lbl{margin:4px 0 0}#optPl .msub{font-size:16px;color:#d9cfb8}
 #optPl .cocodein{font-size:22px!important;letter-spacing:2px!important;padding:5px}#optPl .mb{height:40px;font-size:18px}
@@ -215,7 +215,7 @@ body.pad #coPCcopy{display:none}
 .tog.on::before{content:'On';right:auto;left:11%;color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
 .tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
 .tog.on i{left:53%;background-color:#c68b52}
-#ngWS,#optWS{min-height:0}
+#ngWS{min-height:0}#optWS{flex:none}/* (never squeezed, or its last row runs under the note: it scrolls instead) */
 #ngNote{margin:auto 0;padding:0 6px;text-align:center;line-height:1.25}
 #options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
 /* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
@@ -228,7 +228,8 @@ body.pad #coPCcopy{display:none}
 .pkv .vm{display:flex;align-items:flex-end;gap:calc(var(--ch,46px)*.08);height:calc(var(--ch,46px)*.42);margin-right:calc(var(--ch,46px)*.3)}
 .pkv .vm i{width:calc(var(--ch,46px)*.16);background:#4d4237;box-shadow:0 2px 0 #1b1611}.pkv .vm i:nth-child(1){height:45%}.pkv .vm i:nth-child(2){height:72%}.pkv .vm i:nth-child(3){height:100%}
 .pkv .vm i.on{background:#e8a96c}
-#optWSn{margin:0}
+#optWSn{margin:0;flex:none}
+@media(max-height:460px) and (orientation:landscape){#options [data-op=game]{gap:5px}#optWS .cgrid{--ch:28px;--cgap:2px;--cgt:3px}#optWSn{font-size:13px!important;line-height:1}}
 /* Player */
 #optPl .ccol{gap:6px}#optPl .cl{font-size:var(--cls,20px);margin-top:4px}#optPl .msub.small{font-size:16px}
 #optPl .cline{display:flex;gap:8px}#optPl .cline>.cocodein,#optPl .cline>.pcw{flex:1;min-width:0}

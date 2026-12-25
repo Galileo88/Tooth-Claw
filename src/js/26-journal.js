@@ -624,7 +624,7 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
  const T=Math.round(h.getBoundingClientRect().top);
  const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
- const layout=vitalLayout(H,innerHeight,WSET.needs||WSET.temp?3:2);
+ const layout=vitalLayout(H,innerHeight,WSET.needs||WSET.temp||WSET.sleep?3:2);
  v.style.setProperty('--bar-height',layout.bar+'px');v.style.gap=layout.gap+'px';
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and

@@ -250,12 +250,10 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 /* three equal squares: Use in the corner,Run to its left,Craft above it; Rotate above Run,only while placing a wall.
    Use shows what it will do when your hands are free and something is in front of you (Pick up, Drink, Chop...) */
 #btns{width:192px;height:192px}
-#bRun,#bCraft,#bEat,#bJump,#bCam{width:92px;height:92px}#bBag,#bRun,#bCraft,#bEat,#bJump,#bCam{font-size:19px}
+#bRun,#bCraft,#bEat,#bJump{width:92px;height:92px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:19px}
 #bRun{right:100px;bottom:0}
 #bCraft{right:0;bottom:100px}
 #bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump,body.mounted #bJump{display:none!important}
-/* flying: over Land */
-#bCam{right:0;bottom:100px;line-height:1.1}body:not(.flying) #bCam{display:none!important}
 /* (faded, not taken away, so a thumb already on it still lets go properly) */
 body.noact #bAct{opacity:0}body.nolnd #bAct{opacity:.45}
 #bEat{line-height:1.1}
@@ -264,7 +262,7 @@ body.noact #bAct{opacity:0}body.nolnd #bAct{opacity:.45}
 #keys{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));padding:7px 12px;font-size:15px;max-width:calc(100vw - 420px)}
 @media(max-width:760px){#keys{display:none}}
 @media(max-height:520px){#pad{height:52%;width:46%}#base{width:96px;height:96px;margin:-48px 0 0 -48px}#knob{width:50px;height:50px;margin:-25px 0 0 -25px}
- #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump,#bCam{width:76px;height:76px}#bBag,#bRun,#bCraft,#bEat,#bJump,#bCam{font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump,#bCam{right:0;bottom:84px}#bAct.long{font-size:14px}}
+ #btns{width:148px;height:124px}.rb{width:64px;height:42px;font-size:14px}#bAct{width:76px;height:76px;font-size:19px}#btns{width:160px;height:160px}#bRun,#bCraft,#bEat,#bJump{width:76px;height:76px}#bBag,#bRun,#bCraft,#bEat,#bJump{font-size:16px}#bRun{right:84px;bottom:0}#bCraft{right:0;bottom:84px}#bEat{right:84px;bottom:84px}#bJump{right:0;bottom:84px}#bAct.long{font-size:14px}}
 /* desktop: the buttons stack in a column at the bottom right,clear of the centred hotbar; the action (Chop, Pick up...) on top */
 body:not(.touch) #btns{width:auto;height:auto;display:flex;flex-direction:column-reverse;align-items:stretch;gap:8px}
 body:not(.touch) #btns .rb{position:static;width:auto;min-width:118px;height:44px;padding:0 16px}
@@ -381,7 +379,6 @@ body.title #bMap,body.dead #bMap{display:none}
   <button id="bAct" class="rb touchonly">Use</button>
   <button id="bRun" class="rb touchonly">Run</button>
   <button id="bJump" class="rb touchonly">Jump</button>
-  <button id="bCam" class="rb touchonly">Fixed<br>view</button>
   <button id="bEat" class="rb" style="display:none">Rotate</button>
   <button id="bCraft" class="rb">Craft</button>
   <button id="bBagD" class="rb deskonly">Bag (I)</button>
@@ -3411,13 +3408,13 @@ let CYCLE=1440;/* a whole day in seconds: World settings, Day length */
    the guests get the host's in every snap). dif: peace / easy / normal / hard (creature damage, how far predators notice
    you and how long they keep after you; peaceful: nothing attacks you), map: exp (explore) / rev (revealed), comp: the
    compass, day: short / normal / long, pvp: players can hurt each other (co-op), inf: infinite stamina */
-const WDEF=()=>({legacyCold:0,needs:1,temp:1,dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237); lmq: a ? on the map where each landmark not yet found is (dg303) */
+const WDEF=()=>({legacyCold:0,needs:1,temp:1,sleep:1,dif:'normal',dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0,day:'normal',pvp:1,inf:0,nm:0}),WSET=WDEF();/* nm: names over the other players (dg237); lmq: a ? on the map where each landmark not yet found is (dg303) */
 /* dmg: how hard creatures hit you (none: nothing attacks you at all); aw: predators, how far off they notice you and how long they keep after you */
 const DIFK={none:0,low:.6,normal:1,high:1.4},AWK={calm:.75,normal:1,alert:1.3},DAYLEN={short:720,normal:1440,long:2880};
 const WPEACE=()=>WSET.dmg==='none',WAW=()=>AWK[WSET.aw]||1,staInf=()=>!!WSET.inf;
 /* difficulty presets the map and compass (each can still be changed on its own) */
 /* the difficulties are presets of damage, predators, map and compass; change any of those and it's Custom */
-const WPRE={peace:{needs:0,temp:0,dmg:'none',aw:'normal',map:'rev',comp:1,lmq:0},easy:{needs:0,temp:0,dmg:'low',aw:'calm',map:'rev',comp:1,lmq:1},normal:{needs:1,temp:1,dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0},hard:{needs:1,temp:1,dmg:'high',aw:'alert',map:'exp',comp:0,lmq:0}},WPK=['needs','temp','dmg','aw','map','comp','lmq'];
+const WPRE={peace:{needs:0,temp:0,sleep:0,dmg:'none',aw:'normal',map:'rev',comp:1,lmq:0},easy:{needs:0,temp:0,sleep:0,dmg:'low',aw:'calm',map:'rev',comp:1,lmq:1},normal:{needs:1,temp:1,sleep:1,dmg:'normal',aw:'normal',map:'exp',comp:1,lmq:0},hard:{needs:1,temp:1,sleep:1,dmg:'high',aw:'alert',map:'exp',comp:0,lmq:0}},WPK=['needs','temp','sleep','dmg','aw','map','comp','lmq'];
 const wsMatch=T=>{for(const d in WPRE)if(WPK.every(k=>String(WPRE[d][k])===String(T[k])))return d;return'custom'};
 let SPRINT_INF=(()=>{try{return localStorage.getItem('dinoIsleSprint')==='1'}catch(e){return false}})();
 let W=1,H=1,DPR=1,S=3,pbW=8,pbH=8,now=0,state='title',ready=false,ovI=null,ov32=null,LVb=null,WMb=null,frameNo=0;
@@ -7654,6 +7651,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* an action roots the player for its swing, so you can't glide around mid-chop */
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
  if(P.fly){flyPlayer(dt,ix,iy,moving);return}/* (on your quetzalcoatlus, in the air: 38) */
+ if(moving&&P.mnt&&FLYCAM)[ix,iy]=fixedStick(dt,ix,iy);/* (the view fixed behind you: 38) */
  if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
@@ -7792,17 +7790,17 @@ function survivalTip(el,txt){
 const lowNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=10;
 const emptyNeeds=()=>WSET.needs&&Math.min(P.fullness,P.hydration)<=0;
 function restCap(){
- const d=WSET.needs?P.awakeDays||0:0;
+ const d=WSET.sleep?P.awakeDays||0:0;
  return d>=3-1e-9?50:d>=2-1e-9?75:100}
 function restTick(dt){
- if(!WSET.needs)return;
+ if(!WSET.sleep)return;
  const old=restCap(),before=P.awakeDays||0;P.awakeDays=Math.min(3,(P.awakeDays||0)+dt/CYCLE);
  const cap=restCap();
  if(before<1.6&&P.awakeDays>=1.6&&cap===100)toast('Sleep tonight to keep full health and stamina');
  if(old!==cap)toast('Sleep needed. Health and stamina limited to '+cap+'%');
  P.hp=Math.min(P.hp,cap);P.sta=Math.min(P.sta,cap)}
 function syncSurvival(){
- if(!WSET.needs)P.awakeDays=0;
+ if(!WSET.sleep)P.awakeDays=0;
  if(!WSET.temp){P.heat=0;if(!WSET.legacyCold)P.chill=0}
  if(!WSET.needs||!WSET.temp)P.survivalDays=0}
 function spendNeeds(dt,effort){
@@ -7902,7 +7900,7 @@ function clkPhase(c){for(const[a,b,d]of DSEG){if(c<d)return a+(b-a)*c/d;c-=d}ret
    in a running world) */
 function wsDay(rescale){const L=DAYLEN[WSET.day]||1440;if(L!==CYCLE){if(rescale)clk=clk*L/CYCLE;CYCLE=L}const q=L/1440;DSEG[0][2]=DSEG[2][2]=600*q;DSEG[1][2]=DSEG[3][2]=120*q}
 function wsApply(rescale){wsDay(rescale);if(P)syncSurvival();document.body.classList.toggle('nocomp',!WSET.comp);try{FOG.dirty=1}catch(e){}}
-function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(o&&o.temp==null)Object.assign(WSET,{needs:0,temp:0,legacyCold:1});if(o&&o.lmq==null&&WPRE[o.dif])WSET.lmq=WPRE[o.dif].lmq;/* a world from before 'Landmarks on map': its difficulty's (dg303) */if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
+function wsTake(o,rescale){const a=JSON.stringify(WSET);Object.assign(WSET,WDEF(),o&&WPRE[o.dif]&&o.dmg==null?WPRE[o.dif]:{},o||{});if(o&&o.temp==null)Object.assign(WSET,{needs:0,temp:0,sleep:0,legacyCold:1});else if(o&&o.sleep==null)WSET.sleep=WSET.needs;/* (from before Sleep had its own switch: it went with Hunger/Thirst) */if(o&&o.lmq==null&&WPRE[o.dif])WSET.lmq=WPRE[o.dif].lmq;/* a world from before 'Landmarks on map': its difficulty's (dg303) */if(JSON.stringify(WSET)!==a){wsApply(rescale);if(MENU==='options')optSync()}}
 function phaseClk(t){let c=0;for(const[a,b,d]of DSEG){if(t<b)return c+(t-a)/(b-a)*d;c+=d}return 0}
 /* morning fog: it gathers in the last few minutes of the night, is thickest through sunrise and burns off over the
    first few minutes of the day. Some mornings are clear, the rest vary in how thick it gets */
@@ -9809,7 +9807,7 @@ function paintNeed(cv,kind,stops,value,title,warning='',zs=0){
  if(zs>=2)g.drawImage(art.z,11,0);
  if(zs===3)g.drawImage(art.z,12,5)}
 function drawSurvival(){
- const mode=(WSET.needs?1:0)+(WSET.temp?2:0);
+ const mode=(WSET.needs?1:0)+(WSET.temp?2:0)+(WSET.sleep?4:0);
  if(hudC.survivalMode!==mode){
   const box=$('survival'),icons=hudC.needIcons={};
   hudC.survivalMode=mode;box.hidden=!mode;box.replaceChildren();
@@ -9818,15 +9816,15 @@ function drawSurvival(){
    cv.setAttribute('role','img');box.appendChild(cv);icons[key]=cv}
   if(WSET.needs){add('food');add('water')}
   if(WSET.temp)add('temperature');
-  if(WSET.needs)add('sleep');
+  if(WSET.sleep)add('sleep');
   requestAnimationFrame(()=>hudFit())}
  if(!mode)return;
  hudC.needArt??=makeSurvivalIcons();
  const icons=hudC.needIcons;
  if(WSET.needs){
   drawNeed(icons.food,'Hunger','food',P.fullness);
-  drawNeed(icons.water,'Thirst','water',P.hydration);
-  drawSleep(icons.sleep,P.awakeDays)}
+  drawNeed(icons.water,'Thirst','water',P.hydration)}
+ if(WSET.sleep)drawSleep(icons.sleep,P.awakeDays);
  if(WSET.temp)drawTemperature(icons.temperature,P.heat-P.chill)}
 function drawVitals(){
  if(!P)return;
@@ -11726,7 +11724,7 @@ function pSnd(k,vol=.5){if(!AC||muted)return;sPlay(U(k),vol*vjit(.14),0,pjit('p'
 /* menu clicks: every screen change (pause, title, options, craft, back, Esc, gamepad) and every tap on a menu or HUD
    button clicks, unless that tap already made its own sound (SNDN counts sPlay calls). The bag and map have their own
    sounds; attack, jump, eat, run and the bag buttons are gameplay, so they stay quiet. */
-let SNDN=0,SHOWN='title';const NOCLICK=/^(bAct|bRun|bJump|bCam|bEat|bBag|bBagD)$/;
+let SNDN=0,SHOWN='title';const NOCLICK=/^(bAct|bRun|bJump|bEat|bBag|bBagD)$/;
 function uiClick(){nSnd('ui_select',.4,undefined,.06)}/* confirming: any button clicked, a screen opened or closed */
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role=button],[role=tab],[role=option],[role=switch],[role=radio],input,select,label,a');
  if(!b||NOCLICK.test(b.id))return;const n=SNDN;setTimeout(()=>{if(SNDN===n)uiClick()},0)},true);
@@ -12066,7 +12064,6 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
  if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&(P.iT.k==='till'||!fightNow()&&!heldOverride(P.iT))?P.iT.k==='pet'&&(!P.iT.d.own||P.iT.d.own===NPID)?armed()?petHit(P.iT)?'Attack':'Use':/^(Ride|Saddle|Feed) /.test(P.iT.label)?P.iT.label.split(' ')[0]:''/* (nothing but its panel, which has a button of its own) */:/* (a nest box: 3/4 eggs, whatever they are) */P.iT.label.replace(/^(\d\/\d) \S+/,'$1').split(' ').slice(0,2).join(' '):state==='play'&&!placing&&held()==='flute'&&!P.mnt?'Play':state==='play'&&!placing&&foodHeld()&&!P.fly?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||(placing?'Place':'Use');if(rc==='In use')b.insertAdjacentHTML('afterbegin','<i class="useLock"></i>');b.classList.toggle('long',rc.length>4)}
  {const mn=!!(P&&P.mnt);if(hudC.mn!==mn){hudC.mn=mn;document.body.classList.toggle('mounted',mn)}/* (no jumping up there: the button goes) */
-  const fc=P&&P.fly?1+FLYCAM:0;if(hudC.fc!==fc){hudC.fc=fc;document.body.classList.toggle('flying',fc>0);$('bCam').innerHTML=fc===2?'Free<br>view':'Fixed<br>view'}/* (says what it'll do, as Follow and Wait do) */
   const nl=!!(P.iT&&P.iT.k==='qland'&&P.iT.no);if(hudC.nl!==nl){hudC.nl=nl;document.body.classList.toggle('nolnd',nl)}/* (nowhere to land here: Land is dimmed) */
   const na=mn&&mountIdle();if(hudC.na!==na){hudC.na=na;document.body.classList.toggle('noact',na)}}
  /* beside a pet the four make a square: Follow or Wait (whichever it isn't doing) for Run, Info for Jump, and Go home in the spare place */
@@ -12156,7 +12153,6 @@ for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListene
 $('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else if(state==='play'&&P&&onWings()&&!P.fly)qzFly();else setRun(!runOn)});
 let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
-$('bCam').addEventListener('pointerdown',e=>{e.preventDefault();camTog()});
 $('bJump').addEventListener('click',e=>{if(infoD&&petBy()===infoD)nameCompy(infoD);infoD=null;e.currentTarget.blur()});
 /* the Rotate button only shows while placing a wall; food is eaten by selecting it and pressing Use */
 $('bEat').addEventListener('click',e=>{const d=petBy();if(placing)rotatePlace();else if(d)petHomeTap(d);e.currentTarget.blur()});
@@ -12454,32 +12450,33 @@ function toTitle(){/* leaving the world stops sharing it (a host with friends st
    (one life: the world's own save is deleted when you die) */
 let DEATH='reload',PID=0,NEWDEATH='reload';try{const d=sessionStorage.getItem('tcDeath');if(d){sessionStorage.removeItem('tcDeath');NEWDEATH=d}}catch(e){}
 /* the world settings New Game starts with: the last ones picked (carried over the reload a new size needs) */
-let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);if(L.needs==null&&WPRE[L.dif])Object.assign(o,{needs:WPRE[L.dif].needs,temp:WPRE[L.dif].temp});Object.assign(o,L);if(L.lmq==null&&WPRE[L.dif])o.lmq=WPRE[L.dif].lmq;/* picked before there was this setting: its difficulty's */const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
+let NEWWS=(()=>{const o=Object.assign(WDEF(),{inf:SPRINT_INF?1:0});try{const L=JSON.parse(localStorage.getItem('tcNG')||'{}');if(WPRE[L.dif]&&L.dmg==null)Object.assign(o,WPRE[L.dif]);if(L.needs==null&&WPRE[L.dif])Object.assign(o,{needs:WPRE[L.dif].needs,temp:WPRE[L.dif].temp});Object.assign(o,L);if(L.sleep==null)o.sleep=o.needs;if(L.lmq==null&&WPRE[L.dif])o.lmq=WPRE[L.dif].lmq;/* picked before there was this setting: its difficulty's */const w=sessionStorage.getItem('tcWS');if(w){sessionStorage.removeItem('tcWS');Object.assign(o,JSON.parse(w))}}catch(e){}return o})();
 /* world settings: one a row on New Game and in Options (dg201b); the 4th element marks a row that spans every column */
-const WS_ROWS=[['needs','Hunger/Thirst',[[0,'Off'],[1,'On']]],['temp','Temperature',[[0,'Off'],[1,'On']]],['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],['lmq','Landmarks on map',[[0,'Off'],[1,'On']]],
+const WS_ROWS=[['needs','Hunger/Thirst',[[0,'Off'],[1,'On']]],['temp','Temperature',[[0,'Off'],[1,'On']]],['sleep','Sleep',[[0,'Off'],[1,'On']]],['dif','Difficulty',[['peace','Peaceful'],['easy','Easy'],['normal','Normal'],['hard','Hard'],['custom','Custom']],1],['dmg','Damage',[['none','None'],['low','Low'],['normal','Normal'],['high','High']],1],['aw','Predators',[['calm','Calm'],['normal','Normal'],['alert','Alert']],1],['map','Map',[['exp','Explore'],['rev','Revealed']]],['comp','Compass',[[1,'On'],[0,'Off']]],['lmq','Landmarks on map',[[0,'Off'],[1,'On']]],
  ['day','Day length',[['short','Short'],['normal','Normal'],['long','Long']],1],['pvp','PvP',[[1,'On'],[0,'Off']]],['inf','Infinite stamina',[[0,'Off'],[1,'On']]],['nm','Show names',[[0,'Off'],[1,'On']]]];
 /* the C layout (dg318): world settings in groups, in three columns. A setting with a few choices is a ‹ value › picker
    (it goes round), an on / off one a switch. New Game and Options, World build theirs from the same rows */
-const CG_X={size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
+/* fcam: how the view behaves riding (38 FLYCAM); on this device, not the world's, so a friend's world doesn't lock it */
+const CG_X={fcam:['Camera',[['free','Free'],['fixed','Fixed']]],size:['World size',[['small','Small'],['medium','Medium'],['large','Large'],['xl','X-Large']]],look:['Gender',[['man','Man'],['woman','Woman']]],death:['On death',[['reload','Reload save'],['things','Drop bag'],['perma','Permadeath']]]};
 const CG_LBL={inf:'Endless stamina',lmq:'Landmarks'};
-const CG_SURV=['Survival',['needs','temp']],CG_FRIENDS=['Friends',['pvp','nm']];
+const CG_SURV=['Survival',['needs','temp','sleep']],CG_FRIENDS=['Friends',['pvp','nm']];
 const CG_NG=[[['Island',['dif','size','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['You',['look','death']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
-const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
+const CG_OP=[[['Island',['dif','day']],CG_SURV],[['Danger',['dmg','aw','inf']],['Mounted',['fcam']]],[['Map',['map','comp','lmq']],CG_FRIENDS]];
 const CGAR='<svg viewBox="0 0 4 7" aria-hidden="true" shape-rendering="crispEdges" fill="currentColor"><path d="M2 0h2v1H2zM1 1h2v1H1zM0 2h2v1H0zM0 3h1v1H0zM0 4h2v1H0zM1 5h2v1H1zM2 6h2v1H2z"/></svg>';
 const CG_VOL={m:'Master',mu:'Music',fx:'Effects',amb:'Ambience'},CG_SND=[[['Volume',['v.m','v.mu']],['Sounds',['v.fx','v.amb']]]];
 function cgDef(k){if(CG_X[k])return CG_X[k];if(k[1]==='.')return[CG_VOL[k.slice(2)],[[0,'Off'],[1,'Low'],[2,'Med'],[3,'High']]];const r=WS_ROWS.find(r=>r[0]===k);return[CG_LBL[k]||r[1],r[2]]}
 const cgTog=k=>{const o=cgDef(k)[1];return o.length===2&&o.every(([v])=>v===0||v===1)};
 function cgHTML(L){return'<div class="cgrid'+(L.length<3?' c'+L.length:'')+'">'+L.map(col=>'<div class="ccol">'+col.map(([g,ks])=>`<p class="cgh">${g}</p>`+ks.map(k=>{if(k==='look')return '<div class="crow"><span class="cl">Character</span><button class="mb charEdit" data-character>Edit</button></div>';const l=cgDef(k)[0];return`<div class="crow"><span class="cl">${l}</span>`+(cgTog(k)?`<button class="seg tog" data-tg="${k}" role="switch" aria-label="${l}"><i></i></button>`:`<div class="pick"><button class="seg pkb" data-pk="${k}:-1" aria-label="${l}, previous">${CGAR}</button><b class="pkv" data-pv="${k}"></b><button class="seg pkb nx" data-pk="${k}:1" aria-label="${l}, next">${CGAR}</button></div>`)+'</div>'}).join('')).join('')+'</div>').join('')+'</div>'}
-function cgVal(k,ng){return k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
+function cgVal(k,ng){return k==='fcam'?FLYCAM?'fixed':'free':k[1]==='.'?SVOL[k.slice(2)]:CG_X[k]?NG[k]:(ng?NG.ws:WSET)[k]}
 function cgSync(root,ng,lock){if(!root)return;
  for(const e of root.querySelectorAll('[data-pv]')){const k=e.dataset.pv,o=cgDef(k)[1].find(([v])=>String(v)===String(cgVal(k,ng)));if(k[1]==='.'){const n=+cgVal(k,ng);e.innerHTML='<span class="vm">'+[1,2,3].map(i=>'<i'+(i<=n?' class="on"':'')+'></i>').join('')+'</span>'+(o?o[1]:'')}else e.textContent=o?o[1]:''}
  for(const b of root.querySelectorAll('[data-tg]')){const on=!!+cgVal(b.dataset.tg,ng);b.classList.toggle('on',on);b.setAttribute('aria-checked',on);b.disabled=!!lock}
- for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock}
+ for(const b of root.querySelectorAll('[data-pk]'))b.disabled=!!lock&&!b.dataset.pk.startsWith('fcam')}
 /* a picker's arrow: the next (or last) choice; Custom difficulty is only ever reached by changing a setting */
 function cgStep(k,d,ng){if(ng&&k==='size'&&NG.shared)return;const o=cgDef(k)[1].filter(([v])=>v!=='custom'),cur=String(cgVal(k,ng));let i=o.findIndex(([v])=>String(v)===cur);
  /* volume stops at Off and High; everything else goes round */
  if(k[1]==='.'){volSet(k.slice(2),Math.max(0,Math.min(3,i+d)));optSync();return}if(i<0)i=d>0?-1:o.length;
- const v=o[(i+d+o.length)%o.length][0];if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
+ const v=o[(i+d+o.length)%o.length][0];if(k==='fcam'){camSet(v==='fixed');optSync()}else if(CG_X[k]){NG[k]=v;ngSync()}else wsPick(k,v,ng)}
 function cgFlip(k,ng){wsPick(k,+cgVal(k,ng)?0:1,ng)}
 /* a world setting picked: on New Game (ng) or for the world you're in. A difficulty brings its map and compass with it */
 function wsPick(k,v,ng){const T=ng?NG.ws:WSET;T[k]=v;if(k==='temp'||k==='dif')T.legacyCold=0;if(k==='dif'){if(WPRE[v])Object.assign(T,WPRE[v])}else if(WPK.includes(k))T.dif=wsMatch(T);if(ng){ngSync();return}wsApply(true);optSync()}
@@ -12597,8 +12594,8 @@ if(launch){AUTOSTART=true;AUTOTEST=launch.mode==='test';
  if(!AUTOTEST){NEWDEATH=launch.death;NEWWS=Object.assign({},NEWWS,launch.ws)}}
 function optSync(){for(const b of $('options').querySelectorAll('[data-vol],[data-sprint],[data-zoom]')){const v=b.dataset.vol&&b.dataset.vol.split(':'),on=v?SVOL[v[0]]===+v[1]:b.dataset.sprint?(b.dataset.sprint==='1')===staInf():+b.dataset.zoom===ZOOM;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)};cgSync($('optSnd'),0);const g=NET.role&&NET.role!=='host',inW=state!=='title',w=$('optWS'),n=$('optWSn');if(w){w.style.display=inW?'':'none';cgSync(w,0,g)}if(n){n.textContent=!inW?'':g?"This world's settings are the host's choice.":WSET.legacyCold?'Original cold rules apply until Temperature is changed.':'World size, gender and death rules are set when the world is made.';n.style.display=n.textContent?'':'none'}}
 /* Controls: one list per way of playing */
-const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / bag slot','Drop a stack'],['Craft slot','Click for one, hold for all'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['R / H / T (by a pet)','Wait or follow / go home / info'],['F / Click (on a triceratops)','Horn charge'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['V (flying)','Fixed or free view'],['Esc','Pause']],
- gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['Y (placing)','Rotate piece'],['A (craft slot)','Tap for one, hold for all'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['R3 (by a pet)','Wait or follow'],['X (on a triceratops)','Horn charge'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['R3 (flying)','Fixed or free view'],['Start','Pause']],
+const CTL={kb:[['W A S D','Move'],['Shift','Run'],['Space','Jump'],['F / Click','Use, pick up, gather'],['1 – 8 / Wheel','Hotbar slot'],['Shift + click','Move to bag / hotbar'],['Hold G / bag slot','Drop a stack'],['Craft slot','Click for one, hold for all'],['I / C','Inventory and crafting'],['M / J','Map / journal'],['R / H / T (by a pet)','Wait or follow / go home / info'],['F / Click (on a triceratops)','Horn charge'],['Z','Zoom'],['Q / Right-drag','Rotate camera'],['V (riding)','Fixed or free view'],['Esc','Pause']],
+ gp:[['Left stick','Move'],['LT','Run'],['A','Jump'],['X','Use, pick up, gather'],['RT','Use item'],['LB / RB','Hotbar slot'],['Y (placing)','Rotate piece'],['A (craft slot)','Tap for one, hold for all'],['D-pad down / hold B','Quick drop'],['Hold A (inventory)','Drop a stack'],['View / Y','Inventory and crafting'],['D-pad left / right','Map / journal'],['R3 (by a pet)','Wait or follow'],['X (on a triceratops)','Horn charge'],['D-pad up','Zoom'],['Right stick','Rotate camera'],['R3 (riding)','Fixed or free view'],['Start','Pause']],
  tc:[['Left stick','Move'],['Run','Run'],['Jump','Jump'],['Use','Use, pick up'],['By a pet','Buttons change to Follow or Wait, Go home and Info'],['On a big pet','Use charges or trumpets'],['Hotbar','Tap a slot'],['Hold a bag slot','Drop the stack'],['Craft slot','Tap for one, hold for all'],['Bag','Inventory and crafting'],['Map button','Map and journal'],['Drag the island','Rotate camera'],['Pause button','Pause']]};
 /* Options: Sound, Game, Controls (its own Keyboard / Gamepad / Touch tabs) and Player */
 let OPT_TAB='snd';
@@ -14702,7 +14699,7 @@ let HF=0;function hudFit(H0){const h=$('hud'),c=$('compass'),v=$('vitals'),bm=$(
  const sq=(e,s)=>{e.style.width=e.style.minWidth=e.style.height=e.style.minHeight=s};sq(bm,'');sq(bp,'');
  const T=Math.round(h.getBoundingClientRect().top);
  const H=H0||parseInt(getComputedStyle(v).getPropertyValue('--hud-size'),10)||50;
- const layout=vitalLayout(H,innerHeight,WSET.needs||WSET.temp?3:2);
+ const layout=vitalLayout(H,innerHeight,WSET.needs||WSET.temp||WSET.sleep?3:2);
  v.style.setProperty('--bar-height',layout.bar+'px');v.style.gap=layout.gap+'px';
  const fitC=(cv,ch)=>{const k=cv.offsetWidth/cv.offsetHeight;ch=Math.max(8,Math.round(ch));cv.style.height=ch+'px';cv.style.width=Math.round(ch*k)+'px'};
  /* on touch the frames slim down with the row (dg311): when the row has to shrink to fit a narrow phone, the stone frame and
@@ -17263,25 +17260,35 @@ function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4
 /* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
 function flySafe(){P.fly=0;if(P.flX!=null){P.x=P.flX;P.y=P.flY}}
 /* you, in the air: called instead of the rest of updPlayer */
-/* ---------- the view while you fly ----------
-   Free (as on the ground: it stays as you turned it), or fixed: it stays behind you (FLYCAM, the button over Land; V; the right
-   stick pressed). Free, the stick points where to go on screen, and it feels like working against the animal. Fixed, the stick
-   steers: up is straight on, over to a side turns that way, harder the further over; let go and it holds its direction, then after
-   a while circles, so it's never lost at sea. The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
+/* ---------- the view while you ride, on the ground or in the air ----------
+   Free (as on foot: it stays as you turned it), or fixed: it stays behind you (FLYCAM, picked in Options, World; V; the right
+   stick pressed). Free, the stick points where to go on screen, and flying feels like working against the animal. Fixed, the stick
+   steers: up is straight on, over to a side turns that way, harder the further over; let go and it
+   flies straight on (either way), or on the ground stops, and then you can look all round. The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
 let FLYCAM=0;try{FLYCAM=localStorage.getItem('tcFlyCam')==='1'?1:0}catch(e){}
 const FC_R=PI/4,FC_T=1.3;
-function camTog(){if(state!=='play'||!P||!P.fly)return;FLYCAM^=1;P.fcT=0;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}uiSnd('click')}
+function camSet(v){FLYCAM=v?1:0;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}}
+function camTog(){if(state!=='play'||!P||!P.mnt)return;camSet(!FLYCAM);uiSnd('click')}
 /* the heading to steer for, fixed: from the stick as pushed (screen way) */
-function fixedWay(d,dt,ix,iy,moving){if(!moving){P.fcT=(P.fcT||0)+dt;return P.fcT>7?null:d.ang}P.fcT=0;const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14);return d.ang+Math.sign(s)*FC_T*Math.min(1,q/1.3)/2.6}
-/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land it holds still */
-function flyYaw(dt){const d=FLYCAM&&P&&P.fly?mountOf(P):null;if(!d||d.st==='descend'||!(dt>0))return;const e=angD(yawT,-.75*PI-d.ang),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
- let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-6*dt));yawT+=Math.max(-2.6*dt,Math.min(2.6*dt,n-e))}
+function fixedWay(d,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14);return d.ang+Math.sign(s)*FC_T*Math.min(1,q/1.3)/2.6}
+/* the same on the ground (11 updPlayer): the stick turned into one that points the way it should go, bit by bit. Pushed right back it
+   comes about quicker */
+const GR_T=2.1;
+function fixedStick(dt,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14),w=P.ang+Math.sign(s)*GR_T*Math.min(1.4,q/1.3)*dt,c=Math.cos(yaw),n=Math.sin(yaw),x=Math.cos(w),y=Math.sin(w),a=c*x-n*y,b=n*x+c*y,m=Math.hypot(ix,iy)/Math.hypot((a-b)*8,(a+b)*4);return[(a-b)*8*m,(a+b)*4*m]}
+/* the edge of the world turns it back, whatever the stick says: off it at the angle it came, like the old screensaver, in one
+   smooth turn (d.edA: the way it'll be going). Null when it's nowhere near */
+const EDGE_M=v=>5+v*.8;/* (sooner the faster it's going) */
+function edgeTurn(d){if(d.edA!=null){if(Math.abs(angD(d.edA,d.ang))>.1)return d.edA;d.edA=null}const c=Math.cos(d.ang),s=Math.sin(d.ang),m=EDGE_M(d.fv||FLY_V),x=d.x<m&&c<0||d.x>N-m&&c>0,y=d.y<m&&s<0||d.y>N-m&&s>0;
+ if(!x&&!y)return null;/* (skimming along it: enough of an angle to get clear) */const k=v=>Math.sign(v)*Math.max(.12,Math.abs(v));return d.edA=Math.atan2(y?-k(s):s,x?-k(c):c)}
+/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land, or standing about, it holds still */
+function flyYaw(dt){const d=FLYCAM&&P&&P.mnt?mountOf(P):null;if(!d||(P.fly?d.st==='descend':!P.mv&&!(P.chg>0))||!(dt>0))return;const e=angD(yawT,-.75*PI-(P.fly?d.ang:P.ang)),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
+ let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-9*dt));yawT+=Math.max(-3.1*dt,Math.min(3.1*dt,n-e))}
 function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
- let a=null;if(FLYCAM)a=fixedWay(d,dt,ix,iy,moving);else if(moving){const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}
- if(d.st==='soar'){const g=giantTurn(dt);if(g!=null)a=g}
+ let a=d.ang;if(moving){if(FLYCAM)a=fixedWay(d,ix,iy);else{const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}}
+ if(d.st==='soar'){const g=giantTurn(dt),e=edgeTurn(d);if(e!=null)a=e;else if(g!=null)a=g}else d.edA=null;
  const want=d.st==='soar'&&(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run),flap=want&&!P.mex&&P.mst>0;
  if(flap&&!staInf()){P.mst-=dt*100/FLAP_T;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else if(!flap)P.mst=Math.min(100,(P.mst??100)+dt*9);if(P.mst>25)P.mex=false;
- const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:a==null||FLYCAM&&!moving?FLY_V*.7:FLY_V,flap});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
+ const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:FLY_V,flap});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
  P.x=d.x;P.y=d.y;P.ang=d.ang;P.fx=Math.cos(d.ang);P.fy=Math.sin(d.ang);P.mv=false;P.run=flap;P.swim=false;P.dep=P.wz=0;P.sea=!land(P.x,P.y);P.it+=dt;P.cd-=dt;P.iv-=dt;P.hurt-=dt;P.sit=null;
  if((P.flT=(P.flT||0)-dt)<=0){P.flT=.15;if(d.st==='soar'){d.lnd=giantSky(d.x,d.y)?null:qzNear(d);if(d.lnd){P.flX=d.lnd[0];P.flY=d.lnd[1]}}}
  P.sta=Math.min(restCap(),P.sta+dt*6);if(P.fresh>0)P.fresh-=dt;const bt=tile(Math.floor(P.x),Math.floor(P.y));if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
@@ -17679,7 +17686,7 @@ body.pad .seg.kf,body.pad .tab.kf{filter:brightness(1.35)}
 #options .mpanel{width:1060px!important}
 /* each tab's content scrolls, which clips anything past its edges: 6px of room all round so a focused tab or button's
    outline isn't cut off (dg202) */
-#options [data-op]{height:calc(min(340px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
+#options [data-op]{height:calc(min(370px,100dvh - 170px) + 12px);overflow-y:auto;scrollbar-width:none;padding:6px;margin:-6px}
 #options [data-op=ctl]{display:flex;flex-direction:column;gap:8px}#options [data-op=ctl] #ctlRows{flex:1;min-height:0;overflow-y:auto}
 #optPl{display:flex;flex-direction:column;gap:6px}#optPl .lbl{margin:4px 0 0}#optPl .msub{font-size:16px;color:#d9cfb8}
 #optPl .cocodein{font-size:22px!important;letter-spacing:2px!important;padding:5px}#optPl .mb{height:40px;font-size:18px}
@@ -17764,7 +17771,7 @@ body.pad #coPCcopy{display:none}
 .tog.on::before{content:'On';right:auto;left:11%;color:#fff4dc;text-shadow:0 2px 0 #3a1c08}
 .tog i{position:absolute;top:50%;left:5%;width:42%;height:74%;transform:translateY(-50%);background:#6a5c4c linear-gradient(90deg,transparent 34%,rgba(20,14,10,.45) 34% 41%,transparent 41% 59%,rgba(20,14,10,.45) 59% 66%,transparent 66%) center/100% 50% no-repeat;box-shadow:inset 0 2px 0 rgba(255,236,200,.2),inset 0 -2px 0 rgba(0,0,0,.3),0 2px 0 #1b1611}
 .tog.on i{left:53%;background-color:#c68b52}
-#ngWS,#optWS{min-height:0}
+#ngWS{min-height:0}#optWS{flex:none}/* (never squeezed, or its last row runs under the note: it scrolls instead) */
 #ngNote{margin:auto 0;padding:0 6px;text-align:center;line-height:1.25}
 #options [data-op=game],#options [data-op=snd]{display:flex;flex-direction:column;justify-content:safe center;gap:10px}
 /* Sound: one wide column, each volume a long picker with a three-step meter (dg318) */
@@ -17777,7 +17784,8 @@ body.pad #coPCcopy{display:none}
 .pkv .vm{display:flex;align-items:flex-end;gap:calc(var(--ch,46px)*.08);height:calc(var(--ch,46px)*.42);margin-right:calc(var(--ch,46px)*.3)}
 .pkv .vm i{width:calc(var(--ch,46px)*.16);background:#4d4237;box-shadow:0 2px 0 #1b1611}.pkv .vm i:nth-child(1){height:45%}.pkv .vm i:nth-child(2){height:72%}.pkv .vm i:nth-child(3){height:100%}
 .pkv .vm i.on{background:#e8a96c}
-#optWSn{margin:0}
+#optWSn{margin:0;flex:none}
+@media(max-height:460px) and (orientation:landscape){#options [data-op=game]{gap:5px}#optWS .cgrid{--ch:28px;--cgap:2px;--cgt:3px}#optWSn{font-size:13px!important;line-height:1}}
 /* Player */
 #optPl .ccol{gap:6px}#optPl .cl{font-size:var(--cls,20px);margin-top:4px}#optPl .msub.small{font-size:16px}
 #optPl .cline{display:flex;gap:8px}#optPl .cline>.cocodein,#optPl .cline>.pcw{flex:1;min-width:0}
@@ -17852,12 +17860,12 @@ body.pad #coPCcopy{display:none}
  body.touch .hs .n{font-size:11px;right:0;bottom:-3px}
  body.touch #bBag{padding:0 7px;border-width:6px;border-image-width:6px}
  body.touch #btns{width:146px;height:146px;bottom:max(6px,env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
- body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bJump,body.touch #bCam{width:70px;height:70px;border-width:7px;border-image-width:7px}
+ body.touch #bAct,body.touch #bRun,body.touch #bCraft,body.touch #bEat,body.touch #bJump{width:70px;height:70px;border-width:7px;border-image-width:7px}
  body.touch #bAct{font-size:20px}
  body.touch #bAct.long{font-size:13px}
  body.touch #bRun{right:76px;bottom:0}
  body.touch #bCraft{right:0;bottom:76px}
- body.touch #bEat{right:76px;bottom:76px}body.touch #bJump,body.touch #bCam{right:0;bottom:76px}
+ body.touch #bEat{right:76px;bottom:76px}body.touch #bJump{right:0;bottom:76px}
  body.touch #base{width:80px;height:80px;margin:-40px 0 0 -40px}
  body.touch #knob{width:42px;height:42px;margin:-21px 0 0 -21px}
 }

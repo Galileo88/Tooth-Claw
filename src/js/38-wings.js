@@ -59,25 +59,35 @@ function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4
 /* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
 function flySafe(){P.fly=0;if(P.flX!=null){P.x=P.flX;P.y=P.flY}}
 /* you, in the air: called instead of the rest of updPlayer */
-/* ---------- the view while you fly ----------
-   Free (as on the ground: it stays as you turned it), or fixed: it stays behind you (FLYCAM, the button over Land; V; the right
-   stick pressed). Free, the stick points where to go on screen, and it feels like working against the animal. Fixed, the stick
-   steers: up is straight on, over to a side turns that way, harder the further over; let go and it holds its direction, then after
-   a while circles, so it's never lost at sea. The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
+/* ---------- the view while you ride, on the ground or in the air ----------
+   Free (as on foot: it stays as you turned it), or fixed: it stays behind you (FLYCAM, picked in Options, World; V; the right
+   stick pressed). Free, the stick points where to go on screen, and flying feels like working against the animal. Fixed, the stick
+   steers: up is straight on, over to a side turns that way, harder the further over; let go and it
+   flies straight on (either way), or on the ground stops, and then you can look all round. The view may swing up to FC_R off your tail as you bank (or as you drag it), and eases back behind you */
 let FLYCAM=0;try{FLYCAM=localStorage.getItem('tcFlyCam')==='1'?1:0}catch(e){}
 const FC_R=PI/4,FC_T=1.3;
-function camTog(){if(state!=='play'||!P||!P.fly)return;FLYCAM^=1;P.fcT=0;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}uiSnd('click')}
+function camSet(v){FLYCAM=v?1:0;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}}
+function camTog(){if(state!=='play'||!P||!P.mnt)return;camSet(!FLYCAM);uiSnd('click')}
 /* the heading to steer for, fixed: from the stick as pushed (screen way) */
-function fixedWay(d,dt,ix,iy,moving){if(!moving){P.fcT=(P.fcT||0)+dt;return P.fcT>7?null:d.ang}P.fcT=0;const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14);return d.ang+Math.sign(s)*FC_T*Math.min(1,q/1.3)/2.6}
-/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land it holds still */
-function flyYaw(dt){const d=FLYCAM&&P&&P.fly?mountOf(P):null;if(!d||d.st==='descend'||!(dt>0))return;const e=angD(yawT,-.75*PI-d.ang),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
- let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-6*dt));yawT+=Math.max(-2.6*dt,Math.min(2.6*dt,n-e))}
+function fixedWay(d,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14);return d.ang+Math.sign(s)*FC_T*Math.min(1,q/1.3)/2.6}
+/* the same on the ground (11 updPlayer): the stick turned into one that points the way it should go, bit by bit. Pushed right back it
+   comes about quicker */
+const GR_T=2.1;
+function fixedStick(dt,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14),w=P.ang+Math.sign(s)*GR_T*Math.min(1.4,q/1.3)*dt,c=Math.cos(yaw),n=Math.sin(yaw),x=Math.cos(w),y=Math.sin(w),a=c*x-n*y,b=n*x+c*y,m=Math.hypot(ix,iy)/Math.hypot((a-b)*8,(a+b)*4);return[(a-b)*8*m,(a+b)*4*m]}
+/* the edge of the world turns it back, whatever the stick says: off it at the angle it came, like the old screensaver, in one
+   smooth turn (d.edA: the way it'll be going). Null when it's nowhere near */
+const EDGE_M=v=>5+v*.8;/* (sooner the faster it's going) */
+function edgeTurn(d){if(d.edA!=null){if(Math.abs(angD(d.edA,d.ang))>.1)return d.edA;d.edA=null}const c=Math.cos(d.ang),s=Math.sin(d.ang),m=EDGE_M(d.fv||FLY_V),x=d.x<m&&c<0||d.x>N-m&&c>0,y=d.y<m&&s<0||d.y>N-m&&s>0;
+ if(!x&&!y)return null;/* (skimming along it: enough of an angle to get clear) */const k=v=>Math.sign(v)*Math.max(.12,Math.abs(v));return d.edA=Math.atan2(y?-k(s):s,x?-k(c):c)}
+/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land, or standing about, it holds still */
+function flyYaw(dt){const d=FLYCAM&&P&&P.mnt?mountOf(P):null;if(!d||(P.fly?d.st==='descend':!P.mv&&!(P.chg>0))||!(dt>0))return;const e=angD(yawT,-.75*PI-(P.fly?d.ang:P.ang)),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
+ let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-9*dt));yawT+=Math.max(-3.1*dt,Math.min(3.1*dt,n-e))}
 function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
- let a=null;if(FLYCAM)a=fixedWay(d,dt,ix,iy,moving);else if(moving){const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}
- if(d.st==='soar'){const g=giantTurn(dt);if(g!=null)a=g}
+ let a=d.ang;if(moving){if(FLYCAM)a=fixedWay(d,ix,iy);else{const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}}
+ if(d.st==='soar'){const g=giantTurn(dt),e=edgeTurn(d);if(e!=null)a=e;else if(g!=null)a=g}else d.edA=null;
  const want=d.st==='soar'&&(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run),flap=want&&!P.mex&&P.mst>0;
  if(flap&&!staInf()){P.mst-=dt*100/FLAP_T;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else if(!flap)P.mst=Math.min(100,(P.mst??100)+dt*9);if(P.mst>25)P.mex=false;
- const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:a==null||FLYCAM&&!moving?FLY_V*.7:FLY_V,flap});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
+ const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:FLY_V,flap});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
  P.x=d.x;P.y=d.y;P.ang=d.ang;P.fx=Math.cos(d.ang);P.fy=Math.sin(d.ang);P.mv=false;P.run=flap;P.swim=false;P.dep=P.wz=0;P.sea=!land(P.x,P.y);P.it+=dt;P.cd-=dt;P.iv-=dt;P.hurt-=dt;P.sit=null;
  if((P.flT=(P.flT||0)-dt)<=0){P.flT=.15;if(d.st==='soar'){d.lnd=giantSky(d.x,d.y)?null:qzNear(d);if(d.lnd){P.flX=d.lnd[0];P.flY=d.lnd[1]}}}
  P.sta=Math.min(restCap(),P.sta+dt*6);if(P.fresh>0)P.fresh-=dt;const bt=tile(Math.floor(P.x),Math.floor(P.y));if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
