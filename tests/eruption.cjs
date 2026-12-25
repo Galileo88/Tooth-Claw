@@ -29,7 +29,7 @@ require('./game-fixture.cjs')(`
  set(-1);const seen=new Set();go(1.5);assert.ok(heard('erupting'));assert.ok(ERS.q>0,'shaken');assert.ok(shake>0);assert.equal(eruFelt(),1);
  go(60,()=>{P.iv=9;for(const k of ERS.rk)seen.add(k)});assert.ok(seen.size>=12&&seen.size<=80,'rocks in a minute: '+seen.size);for(const k of seen)assert.ok(Math.hypot(k.x-P.x,k.y-P.y)<16&&islDist(ISD.v,k.x,k.y)<=9);
  // You can see where one will land, and step out of the way. Stay, and it hurts.
- ERS.rk=[];ERS.fire=[];P.iv=0;P.hp=100;set(-9e6);eruFall({x:P.x,y:P.y,d:1,s:1});const k0=ERS.rk[0];assert.ok(eruPos(k0)[2]-k0.g>300);k0.t=ERU_T;assert.ok(Math.hypot(eruPos(k0)[0]-P.x,eruPos(k0)[1]-P.y)<1e-6&&Math.abs(eruPos(k0)[2]-k0.g)<1e-6);
+ ERS.rk=[];ERS.fire=[];P.iv=0;P.hp=100;set(-9e6);eruFall({x:P.x,y:P.y,d:1,s:1});const k0=ERS.rk[0];assert.ok(k0.up||eruPos(k0)[2]-k0.g>200);k0.t=ERU_T;assert.ok(Math.hypot(eruPos(k0)[0]-P.x,eruPos(k0)[1]-P.y)<1e-6&&Math.abs(eruPos(k0)[2]-k0.g)<1e-6);
  const strike=(dx,o={})=>{Object.assign(P,{iv:0,hp:100,alive:true,slp:0,mnt:0,kbt:0,stun:0},o);const r=eruStrike(P.x+dx,P.y);return[r,Math.round(100-P.hp)]};
  assert.deepEqual(strike(0),[true,20]);assert.deepEqual(strike(ERU_R+P.r+.1),[false,0]);assert.deepEqual(strike(0,{slp:5}),[false,0]);P.slp=0;WSET.dmg='none';assert.deepEqual(strike(0),[false,0]);WSET.dmg='normal';P.hp=5;P.iv=0;let cause='';const die0=die;die=c=>{cause=c};eruStrike(P.x,P.y);assert.equal(cause,CAUSE.rock);die=die0;P.hp=100;P.alive=true;state='play';
  // Animals under one are hurt, without blaming you; pets never are.
@@ -57,8 +57,8 @@ require('./game-fixture.cjs')(`
   // A pet it catches is burned, at home too, and can die of it. It moves off, though.
   dinos=[];const d=addPara(q[0],q[1],NPID,{nm:'Fern',mode:'stay'});d.baby=false;d.age=1;paraSet(d);d.hp=40;const nb=addProp({k:'nbox',x:off.x,y:off.y+1,v:0,sh:0,rg:0});d.box=nb;d.hx=nb.x;d.hy=nb.y;ERS.ft=0;eruTick(.05);assert.ok(d.hp<40);const x0=[d.x,d.y];d.hp=3;d.x=q[0];d.y=q[1];ERS.ft=0;said.length=0;eruTick(.05);assert.ok(d.dying>0);assert.ok(heard('Fern was killed by the lava'));assert.equal(carcs.length,0);dinos=[]}
  // Pets get themselves out of it, whichever side of it they were told to be on, and don't walk back in; nor does a campfire scare them off.
- {set(150);ERU.l0=ERU.at;const L=ERU.fl.reduce((a,b)=>b.length>a.length?b:a),fi=ERU.fl.indexOf(L);let tried=0;
-  for(let k=L.length-4;k>L.length-26&&tried<6;k-=3){const q=L[k],p=L[k-1],h=Math.atan2(q[1]-p[1],q[0]-p[0]);if(!walk(q[0],q[1])||Math.hypot(q[0]-VOLC.x,q[1]-VOLC.y)<VOLC.rb+3)continue;
+ {set(150);ERU.l0=ERU.at;let tried=0;
+  for(const L of ERU.fl)for(let k=L.length-4;k>L.length-26&&tried<6;k-=3){const q=L[k],p=L[k-1],h=Math.atan2(q[1]-p[1],q[0]-p[0]);if(!walk(q[0],q[1])||Math.hypot(q[0]-VOLC.x,q[1]-VOLC.y)<VOLC.rb+3)continue;
    for(const kind of ['compy','para'])for(const s of [1,-1]){const X=q[0]+Math.cos(h+s*PI/2)*4.5,Y=q[1]+Math.sin(h+s*PI/2)*4.5,Z=[q[0]-Math.cos(h+s*PI/2)*.3,q[1]-Math.sin(h+s*PI/2)*.3];
     if(!canStand(X,Y,.4)||eruLava(X,Y,1.2)||!canStand(q[0]-Math.cos(h+s*PI/2)*3,q[1]-Math.sin(h+s*PI/2)*3,.4))continue;tried++;
     set(236);ERU.l0=ERU.at;[P.x,P.y]=[X,Y];P.iv=9;const nb=addProp({k:'nbox',x:X,y:Y,v:0,sh:0,rg:0});dinos=[];const d=kind==='para'?addPara(...Z,NPID,{mode:'stay',hx:X,hy:Y}):addTame(...Z,{mode:'stay',hx:X,hy:Y});if(kind==='para'){d.baby=false;d.age=1;paraSet(d);d.hp=d.sp.hp}d.box=nb;
@@ -85,9 +85,16 @@ require('./game-fixture.cjs')(`
   const sv=svProps().add.filter(p=>p.er);assert.ok(sv.some(p=>p.k==='stones'),'saved');pickLoose(t.p);assert.equal(P.inv.stone,1);assert.ok(!hasProp(t.p)&&!depletedLoose.has(t.p),'gone for good');
   for(const p of props.filter(p=>p.er))delProp(p);let n=0;for(let i=0;i<4000&&n<ERU_ST+15;i++){const x=3+R()*(N-6),y=3+R()*(N-6);if(land(x,y)&&Math.hypot(x-P.x,y-P.y)>30&&eruStone(x,y))n++}assert.ok(n>ERU_ST);assert.equal(props.filter(p=>p.er).length,ERU_ST);for(const p of props.filter(p=>p.er))delProp(p)}
  // Its shadow draws in and darkens as it falls, down to just the ground it hurts you on.
- {let r=1e9,a=0;for(let t=0;t<=ERU_T+.01;t+=ERU_T/12){const s=eruShade({x:9,y:9,d:0,g:5,t});assert.ok(s[0]<r&&s[4]>a,'smaller and darker '+s);r=s[0];a=s[4]}assert.ok(Math.abs(r-ERU_R*TU)<.01);assert.ok(eruShade({x:9,y:9,d:0,g:5,t:0})[0]>ERU_R*TU*2)}
+ {let r=1e9,a=0;for(let t=0;t<=ERU_T+.01;t+=ERU_T/12){const s=eruShade({t});assert.ok(s[0]<r&&s[4]>a,'smaller and darker '+s);r=s[0];a=s[4]}assert.ok(Math.abs(r-ERU_R*TU)<.01);assert.ok(eruShade({t:0})[0]>ERU_R*TU*2)}
  // A world saved with floating stones in it opens with them on the ground, and saves them that way.
  {const o=JSON.parse(JSON.stringify(svMake()));o.drops=[{drop:1,k:'stone',x:S[0]+1,y:S[1],b:1},{drop:1,k:'berry',x:S[0],y:S[1]+1,b:1}];svApply(o);assert.deepEqual(drops.map(d=>d.k),['berry']);const q=props.filter(p=>p.er);assert.equal(q.length,1);assert.equal(q[0].k,'stones');const o2=JSON.parse(JSON.stringify(svMake()));assert.equal(o2.props.add.filter(p=>p.er).length,1);assert.ok(!o2.drops.some(d=>d.k==='stone'))}
+ // They fly as thrown things do: out from the crater, along at a steady speed, down faster and faster, and near it, up out of the crater first.
+ {NET.role=null;NET.conns=[];PL=[P];let near=0,far=0;for(let i=0;i<400;i++){const a=R()*TAU,D=4+R()*60,x=VOLC.x+Math.cos(a)*D,y=VOLC.y+Math.sin(a)*D;if(x<3||y<3||x>N-3||y>N-3)continue;ERS.rk=[];eruThrow(x,y);const k=ERS.rk[0],at=[0,.25,.5,.75,1].map(u=>eruPos(k,u*ERU_T)),st=at.slice(1).map((p,j)=>[p[0]-at[j][0],p[1]-at[j][1],p[2]-at[j][2]]);
+   const out=Math.atan2(k.y-VOLC.y,k.x-VOLC.x);for(const v of st){assert.ok(Math.abs(angD(Math.atan2(v[1],v[0]),out))<.35,'out from the crater, '+D);assert.ok(Math.abs(Math.hypot(v[0],v[1])-Math.hypot(st[0][0],st[0][1]))<1e-6,'steady along')}
+   for(let j=1;j<4;j++){assert.ok(st[j][2]<st[j-1][2]-1,'faster and faster down');assert.ok(Math.abs(st[j][2]-st[j-1][2]-(st[1][2]-st[0][2]))<1e-6,'one gravity')}
+   assert.ok(Math.hypot(at[4][0]-k.x,at[4][1]-k.y)<1e-9&&Math.abs(at[4][2]-k.g)<1e-9,'lands on its shadow');
+   if(k.up){near++;assert.ok(st[0][2]>0,'up first');assert.ok(Math.hypot(at[0][0]-VOLC.x,at[0][1]-VOLC.y)<=VOLC.rim)}else{far++;assert.ok(at[0][2]-k.g>=240&&D>=ERU_LOB-.1)}}
+  assert.ok(near>20&&far>100);ERS.rk=[];ERS.fire=[]}
  console.log('PASS eruption: timing, sky, rocks, fires, camps, lava, pets, sleep, saving and co-op');
 }
 `);
