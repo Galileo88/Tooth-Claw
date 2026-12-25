@@ -255,7 +255,7 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 #bCraft{right:0;bottom:100px}
 #bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump,body.mounted #bJump{display:none!important}
 /* (faded, not taken away, so a thumb already on it still lets go properly) */
-body.noact #bAct{opacity:0}
+body.noact #bAct{opacity:0}body.nolnd #bAct{opacity:.45}
 #bEat{line-height:1.1}
 #bAct.long{white-space:normal;line-height:1.05;font-size:17px}
 #bAct.hold::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:5px;background:linear-gradient(90deg,var(--gold) calc(var(--hp) * 100%),rgba(0,0,0,.45) 0)}
@@ -1534,7 +1534,7 @@ const qtzSide=U=>(pc,nc)=>dot3(nc,U)<0?['qtzU',.3]:[null,-.62];
 /* colour by which way the skin faces: D is "up the back" for the pose (tilted on the ground, where the neck rises) */
 const qtzPat=D=>(pc,nc)=>{const d=dot3(nc,D),sp=(hsh3(Math.floor(pc[0]*.6),Math.floor(pc[1]*.6),Math.floor(pc[2]*.6))-.5)*.08;
  if(d<.05)return['qtzB',sp];if(d>.74+.16*(vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)-.5))return['qtzS',sp];return[null,sp]};
-function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.05+1.45*Math.pow(1-t,2.2))*k;
+function quetzM(an,f,nf,dec,SAD=0){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.05+1.45*Math.pow(1-t,2.2))*k;
  /* Every pose, on the ground or in the air, is built from the same parts in the same order (torso, neck, head, tail,
     two hind legs, two wings), so any two frames blend smoothly into each other: walking into the take-off crouch,
     the vault into the first wingbeats, and the landing flare back down into standing. Each pose just places them.
@@ -1583,6 +1583,11 @@ function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.
  E(Hc,[3*k,1.5*k,1.3*k],HR,sk,2,air?pat:qtzPat(mv(HR,[0,1,0])));tube([hp([2,-.3,0]),hp([7,-1.2,0]),hp([12,-2,0])],t=>(1.05-.95*t)*k,'qtzb',2,null,.15,12);
  chain([hp([-1,1.1,0]),hp([-3,2.8,0]),hp([-4,3.5,0])],[.7*k,.4*k,.1*k],'crest',2);
  for(const s of[-1,1])dec.push({eye:1,p:hp([.8,.6,1.2*s]),c:'#140a06',b:1.3});
+ /* the saddle, set along the back however the body is tipped, its girth, and the band at the root of the neck the reins are tied
+    to. The dot (never drawn) says where the saddle's middle is, for its rider (38, 15 playerM) */
+ {const[T0,TR0]=TOR[0],on=v=>add(T0,mv(TR0,v));dec.push({mk:'seat',p:on([.6*k,3.1*k,0]),c:'#000000'});
+  if(SAD){const b0=PR.length;saddleM([.6*k,3.1*k,0],.72);const G=[];for(let i=0;i<=12;i++){const a=i/12*TAU;G.push([.6*k,Math.cos(a)*2.95*k,Math.sin(a)*3*k])}chain(G,G.map(()=>.5),'belt',1);for(let i=b0;i<PR.length;i++){const p=PR[i];p.c=on(p.c);p.R=m3(TR0,p.R)}
+   const c=lrp(NK[0],NK[1],.62),u=nrm(sub(NK[1],NK[0])),w=[-u[1],u[0],0],B=[];for(let i=0;i<=10;i++){const a=i/10*TAU;B.push(add(c,add(scl(w,Math.cos(a)*2.05*k),[0,0,Math.sin(a)*2.05*k])))}chain(B,B.map(()=>.5),'leather',2)}}
  seg(TL[0],TL[1],.6*k,sk,1);
  /* hind legs: a thigh muscle sunk into the hip (body group, so no seam), a thigh tapering to the knee, a slim shin
     thickening a little at the ankle, and a narrow foot with three toes */
@@ -1717,6 +1722,8 @@ function stegoM(an,f,nf,dec,J=0){const k=1.25,kh=k*(1+.65*J),hn=1-.6*J,SPT=J?bab
    and its "attack" frames are the alarm call: head thrown up and back */
 const paraPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]),Math.floor(pc[1]),Math.floor(pc[2]))-.5)*.12;
  if(nc[1]<-.35)return['paraB',sp];if(nc[1]>-.15&&Math.sin(pc[0]*.42+vn3(pc[0]*.2,pc[1]*.2,pc[2]*.2)*2.4)>.42)return['paraS',sp];return[null,sp]};
+/* the bone flute, along x */
+function fluteP(k){seg([-4.4*k,1.4*k,0],[4.4*k,1.4*k,0],.62*k,'bone',1);for(const x of[-1.6,.2,2])E([x*k,1.95*k,0],[.3*k,.2*k,.3*k],ID,'hideD',1);seg([2.9*k,1.4*k,0],[3.5*k,1.4*k,0],.78*k,'leather',1)}
 /* the saddle: a hide blanket, a padded leather seat raised at the front and back, lashed with cord (o: the middle of it) */
 function saddleM(o,k=1){const at=(x,y,z)=>[o[0]+x*k,o[1]+y*k,o[2]+z*k];
  E(at(0,-1.4,0),[5.2*k,2*k,6.3*k],ID,'hideD',1);E(at(0,.4,0),[4.2*k,1.1*k,3.6*k],ID,'leather',1);
@@ -3153,6 +3160,7 @@ const ICONM={
   for(const z of[-1,0,1])E([5.4,2.1,z*.9],[.4,.7,.35],ID,'bone',2);E([-3.6,6.6,0],[1.4,.7,.7],Rz(.6),'bone',3)},
  /* leather pouch: a round leather bag with a darker fold-over flap, a toggle and a belt loop */
  saddle:()=>saddleM([0,3.4,0],.78),
+ flute:()=>fluteP(1.25),
  pouch:()=>{E([0,3.6,0],[3.4,3.2,2],ID,'leather',1);E([0,5.6,.7],[3.2,1.5,1.4],ID,'armL',2);E([0,4.6,2.1],[.6,.6,.4],ID,'bone',3);seg([-2,7,0],[2,7,0],.45,'cord',3)},
  larmor:()=>armIcon(1),barmor:()=>armIcon(2),iarmor:()=>armIcon(3),
  ihelm:()=>{const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.14];E([0,3.6,0],[4.3,3.1,4.3],ID,'ihmr',1,ip);E([0,6.1,0],[2.3,2.2,2.3],ID,'ihmr',1,ip);ball([0,8.3,0],.5,'ihmr',2);/* a pointed iron war helm */chain([[0,3.2,4.4],[0,6.6,2.4],[0,8.4,0],[0,6.6,-2.4],[0,3.2,-4.4]],[.45,.5,.5,.5,.45],'miron',2);E([0,1.3,0],[4.6,.6,4.6],ID,'miron',2);E([0,.1,4.45],[.5,1.6,.45],ID,'ihmr',3);for(const s of[-1,1])E([s*4.1,-.6,1.4],[.45,2,1.6],ID,'ihmr',2,ip)},
@@ -3424,7 +3432,7 @@ const SP={
 for(const[k,b]of Object.entries({compy:[1,2,3,4,5,6,15],raptor:[2,3,4,5,6,7,8,15],trike:[2,6,4,15],rex:[2,3,5,6,7,8,15],bronto:[2]}))SP[k].bio=b;
 SP.para.bio.push(15);SP.raptor.home=[15];
 const CAUSE={exhaustion:'Collapsed from exhaustion.',fall:'Fell from a cliff.',burn:'Burned on a volcanic vent.',compy:'Compys got you.',thrown:'Thrown from the saddle.',rock:'Hit by a falling rock.',lava:'Walked into lava.',efire:'Burned in a fire.',raptor:'Raptors got you.',trike:'Trampled by a trike.',para:'Trampled by a parasaurolophus herd.',pachy:'Rammed by a pachycephalosaurus.',stego:'Struck by a stegosaurus tail.',spino:'Snapped up by a spinosaurus.',quetz:'Snapped up by a quetzalcoatlus.',rex:'Eaten by the T-rex.',bronto:'Stomped by a brachiosaurus.',ptero:'Pterodactyls got you.',elasmo:'Dragged under by an elasmosaurus.',krono:'Taken by a kronosaurus.',mammoth:'Trampled by a mammoth.',aurochs:'Gored by an aurochs bull.',pachyrhino:'Charged by a pachyrhinosaurus.',saber:'Mauled by a saber-tooth.',terrorbird:'Run down by a terror bird.',imperobator:'Imperobators got you.',heat:'Died from overheating.',hunger:'Starved to death.',thirst:'Died of thirst.',cold:'Froze to death.',drown:'Drowned.'};
-const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',kbgate:'Dino gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',trikegg:'Triceratops egg',prhegg:'Pachyrhino egg',saddle:'Saddle',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
+const NAMES={hcap:'Hide cap',hmoc:'Hide moccasins',lmoc:'Leather moccasins',hide:'Hide',shaped:'Shaped bone',ingot:'Iron ingot',kfurnace:'Furnace',wood:'Sticks',log:'Logs',alog:'Ancient logs',tstick:'Tar sticks',bseed:'Berry seeds',wseed:'Wheat seeds',tseed:'Tree seeds',grain:'Grain',flatbread:'Flatbread',cake:'Meat pie',broth:'Warm broth',fbroth:'Warm fish broth',bmeal:'Bone meal',water:'Water',stone:'Stone',berry:'Berries',coco:'Coconuts',raw:'Raw meat',meat:'Cooked meat',egg:'Egg',cegg:'Cooked egg',fiber:'Fiber',cord:'Cordage',leather:'Leather',larmor:'Leather armour',barmor:'Bone armour',skull:'Skull helmet',pouch:'Leather pouch',bone:'Bone',arrow:'Arrows',barrow:'Bone arrows',torch:'Torch',ttorch:'Tar torch',farrow:'Fire arrows',heal:'Poultice',kfire:'Campfire',kspike:'Spike wall',klogw:'Log wall',kstonew:'Stone wall',kgate:'Gate',kbgate:'Dino gate',klean:'Lean-to',kbasket:'Basket',kbench:'Craft bench',krack:'Tanning rack',ktent:'Hide tent',ktrap:'Fish trap',kseat:'Sitting log',kcairn:'Cairn',knbox:'Nest box',cmpegg:'Compy egg',paraegg:'Parasaur egg',trikegg:'Triceratops egg',prhegg:'Pachyrhino egg',saddle:'Saddle',flute:'Bone flute',kfwp:'Firewood pile',kdry:'Drying rack',krain:'Rain catcher',jerky:'Jerky',dfish:'Dried fish',fish:'Raw fish',cfish:'Cooked fish',fcoat:'Hide coat',miron:'Meteorite iron',iarrow:'Iron arrows',iarmor:'Iron armour',ihelm:'Iron helmet'};
 /* recipes: each names its tab in the craft menu (g). New recipes just need a g; a new tab just needs a line in RCAT */
 const RCAT=[['tools','Tools'],['build','Build'],['supplies','Supplies']],RICO={furnace:'kfurnace',fire:'kfire',spike:'kspike',logw:'klogw',stonew:'kstonew',gate:'kgate',bgate:'kbgate',lean:'klean',basket:'kbasket',bench:'kbench',rack:'krack',tent:'ktent',trap:'ktrap',dry:'kdry',rain:'krain',seat:'kseat',cairn:'kcairn',nbox:'knbox',fwp:'kfwp'};
 const COOKT={meat:12,cfish:10,cegg:8,heal:10,flatbread:10,cake:15,broth:14,fbroth:12};
@@ -3495,6 +3503,7 @@ const REC=[
  {id:'skull',g:'supplies',n:'Skull helmet',bone:1,d:'A big skull worn as a helmet. Creature attacks do 15% less damage, on top of any armour. Worn on the head.',c:{shaped:3,leather:2,cord:2},once:1},
  {id:'pouch',g:'supplies',n:'Leather pouch',d:'A leather pouch worn on the belt. Adds a row of 4 slots to your inventory.',c:{leather:5,cord:3},once:1},
  {id:'saddle',g:'supplies',st:'bench',n:'Saddle',d:'A leather saddle for a fully grown parasaurolophus or triceratops of your own. Put it on and ride; take it off again to use it on another. A parasaurolophus is the fastest thing on land; a triceratops charges with its horns.',c:{leather:5,cord:4,wood:2}},
+ {id:'flute',g:'supplies',n:'Bone flute',d:'Play it anywhere under open sky and your quetzalcoatlus flies in and lands beside you. Not in a storm, nor while a hunter is close.',c:{bone:2,cord:1}},
  {id:'larmor',g:'supplies',n:'Leather armour',d:'A stitched leather jerkin with shoulder pads, bracers and shin wraps. Creature attacks do a quarter less damage. Worn on the body.',c:{leather:6,cord:3},once:1},
  {id:'iarmor',g:'supplies',n:'Iron armour',iron:1,d:'Leather armour under a breastplate of meteorite iron. Creature attacks do only about a third of their damage. Worn on the body.',c:{ingot:8,leather:6,cord:3},once:1},
  {id:'ihelm',g:'supplies',n:'Iron helmet',iron:1,d:'A cap of meteorite iron. Creature attacks do 25% less damage, on top of any armour. Worn on the head.',c:{ingot:4,leather:2},once:1},
@@ -3538,6 +3547,8 @@ const JOBS=[
  ()=>{SPR.bronto=MD.bronto=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{SPR.para=MD.para=model(FRP.map(([a,f,n])=>d=>paraM(a,f,n,d)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{SPR.quetz=MD.quetz=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d)),{blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
+ ()=>{MD.flute=model([()=>{const b=PR.length;fluteP(.62);const M=Rz(-.55);for(let i=b;i<PR.length;i++){const p=PR[i];p.c=mv(M,p.c);p.R=m3(M,p.R)}}])},
+ ()=>{MD.quetz_s=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d,1)),{blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
    ()=>{SPR.stego=MD.stego=model(FR.map(([a,f,n])=>d=>stegoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},
  /* babies and youngsters (see BABY) */
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
@@ -3590,6 +3601,7 @@ const JOBS=[
    ['skull',["................", "................", "..ooooo.........", ".oWWbbbooo......", "oWbbbbbbbbooo...", "obbommobbbbbdoo.", "obommmmobbbbbddo", "obbommobbbbdddmo", "ohbbbbbbbddddddo", ".ohbbddddddddho.", "..omtmtmtmtmto..", "..ohdddddddho...", "...ohhhhhhoo....", "....oooooo......", "................", "................"],{o:"#282018",W:"#f6f2e4",b:"#ded6c0",m:"#3a2c20",d:"#b8ae94",h:"#8a8068",t:"#fcf8ec"}],
    ['cmpegg',["................", "................", "................", "......oooo......", ".....oHlllo.....", ".....oHHllo.....", "....oHHmlldo....", "....oHmllldo....", "...ollllldmso...", "...ollllmddso...", "....olmldddo....", "....odddddso....", "....oddddmso....", ".....osssso.....", "......oooo......", "................"],{o:"#2a1e14",H:"#faf4de",l:"#e8debe",m:"#7a5430",d:"#ccbe96",s:"#a4946c"}],
    ['paraegg',["................", "................", ".....ooooo......", "....oHHllloo....", "...oHHlmmlldo...", "...oHlllmlldo...", "..oHllllllmldo..", "..olmmlllmmldo..", "..ollmmllllddso.", "..olllllmlldmso.", "..odlllmmldddso.", "...odlllldmdso..", "...osddddddsso..", "....osssdssoo...", "......ooooo.....", "................"],{o:"#20281a",H:"#e6ecc8",l:"#bcc894",m:"#56683a",d:"#96a270",s:"#6c7850"}],
+   ['flute',["................", "................", "............oo..", "...........oHlo.", "..........oHlso.", ".........oHkso..", "........oHlso...", ".......oHkso....", "......oHlso.....", ".....oHkso......", "....orrso.......", "...oHlso........", "..oHlso.........", "..olso..........", "...oo...........", "................"],{o:"#2a1c12",H:"#f6ecd2",l:"#dcc9a0",s:"#ab9268",k:"#4a3420",r:"#8a5a34"}],
    ['prhegg',["................", "......oooo......", ".....oHHllo.....", "....oHHlllmo....", "...oHHlllmmmo...", "...oHllllmmlo...", "..oHllmlllllld..", "..ollmmmllllldo.", "..ollmmlllmlldo.", "..olllllllmmddo.", "..odlllmllllddo.", "...odllmmlldso..", "...osddllddsso..", "....osddddsso...", ".....oosssoo....", "................"],{o:"#1a222a",H:"#f2f7f8",l:"#bfced2",m:"#5f7a80",d:"#94a8ae",s:"#6c8088"}],
    ['trikegg',["................", ".....oooooo.....", "....oHHlllmo....", "...oHHlllllmo...", "..oHHlmmlllldo..", "..oHllmmmllldo..", ".oHlllllllmmldo.", ".olllmllllmmddo.", ".ollmmmlllllddo.", ".olllmllmmldmdo.", ".odlllllmmmddso.", "..odllllllddso..", "..osdmmddddsso..", "...osddddssso...", "....oosssso.....", "................"],{o:"#2a160e",H:"#f6e6c6",l:"#dcb888",m:"#8a4a2c",d:"#b88c5c",s:"#8c6440"}],
    ['kcairn',[".......ooo......", "......oHlo......", ".....ooooo......", "....ommHHlo.....", "....olllldo.....", ".....oooooo.....", "....ommmHHloo...", "...oHHHHHlldo...", "....ollllddoo...", "....oooooooo....", "..oommmmHHlloo..", ".oHHmmmHHHllldo.", ".oHHHHHHHlllddo.", ".olllllllldddso.", "..oodddddddsoo..", "....oooooooo...."],{o:"#221e1a",H:"#ccc6b8",l:"#a49e92",m:"#ece8dc",d:"#7c776d",s:"#5a564e"}],
@@ -5356,7 +5368,7 @@ const TAME_HP=14,HATCH_T=.5*CYCLE;
    PET_MAX of each kind on each land (06 landOf), its eggs that are warming there counted; the big ones are each player's
    own, compys are everyone's. A nest box warms up to BOX_MAX eggs of one kind (p.its: seconds left for each, soonest first;
    p.inc how many, p.it the soonest, p.ik the kind, none for compys, p.own whose) */
-const PET_MAX=4,BOX_MAX=4,KINDS={compy:['compy','Compys'],para:['parasaur','Parasaurs'],trike:['triceratops','Triceratops'],pachyrhino:['pachyrhino','Pachyrhinos'],mammoth:['mammoth','Mammoths']};
+const PET_MAX=4,BOX_MAX=4,KINDS={compy:['compy','Compys'],para:['parasaur','Parasaurs'],trike:['triceratops','Triceratops'],pachyrhino:['pachyrhino','Pachyrhinos'],mammoth:['mammoth','Mammoths'],quetz:['quetzalcoatlus','Quetzalcoatlus']};
 const eggKind=e=>EGGK[e]||'compy',kindEgg=k=>MOUNT[k]?.egg||'cmpegg',isPetEgg=e=>e==='cmpegg'||!!EGGK[e],boxKind=p=>p.ik||'compy';
 /* each pet's own number, saved with it (which one a player rides: P.mtid) */
 let pidN=0;const petId=()=>Date.now()%1e8*10+(++pidN%10);
@@ -5382,8 +5394,10 @@ const PARA_HOME=6;
 const MOUNT={para:{egg:'paraegg',nm:'Parasaur',short:'parasaur',full:'parasaurolophus',grow:GROW,hp:[12,28],sp:{},walk:2.9,run:5,sta:45,hit:13,low:.35,wide:.42,up:19,fwd:.6},
  trike:{egg:'trikegg',nm:'Trike',short:'triceratops',full:'triceratops',grow:5*CYCLE,hp:[20,110],sp:{dmg:22,spd:3.7},walk:2.6,run:4.2,sta:75,hit:60,low:.2,wide:.6,up:27,fwd:-1,chg:{dmg:26}},
  pachyrhino:{egg:'prhegg',nm:'Pachyrhino',short:'pachyrhino',full:'pachyrhinosaurus',grow:5*CYCLE,hp:[22,118],sp:{dmg:13,spd:3.5},walk:2.5,run:4,sta:80,hit:60,low:.2,wide:.55,up:23.3,fwd:-.9,chg:{dmg:11,far:2.4,daze:3}},
- mammoth:{egg:null,nm:'Mammoth',short:'mammoth',full:'woolly mammoth',grow:5*CYCLE,hp:[40,150],sp:{dmg:24,spd:3.2},r:.85,walk:2.2,run:3.7,sta:90,hit:70,low:.15,wide:.65,up:36.6,fwd:-4,chg:{call:1}}},
- MKIND=['','para','trike','pachyrhino','mammoth'],EGGK={paraegg:'para',trikegg:'trike',prhegg:'pachyrhino'},horned=k=>!!(MOUNT[k]&&MOUNT[k].chg),/* the charge of the one you're on, or null */chgOf=()=>P.mnt&&mountCfg().chg||null;
+ mammoth:{egg:null,nm:'Mammoth',short:'mammoth',full:'woolly mammoth',grow:5*CYCLE,hp:[40,150],sp:{dmg:24,spd:3.2},r:.85,walk:2.2,run:3.7,sta:90,hit:70,low:.15,wide:.65,up:36.6,fwd:-4,chg:{call:1}},
+ /* (it flies: 38) */
+ quetz:{egg:null,nm:'Quetz',short:'quetzalcoatlus',full:'quetzalcoatlus',grow:7*CYCLE,hp:[20,60],sp:{carn:0,wsp:1.4,cyc:1.3,rcyc:1.3},r:.8,walk:1.7,run:1.7,sta:60,hit:40,low:.2,wide:.6,up:29,fwd:0}},
+ MKIND=['','para','trike','pachyrhino','mammoth','quetz'],EGGK={paraegg:'para',trikegg:'trike',prhegg:'pachyrhino'},horned=k=>!!(MOUNT[k]&&MOUNT[k].chg),/* the charge of the one you're on, or null */chgOf=()=>P.mnt&&mountCfg().chg||null;
 /* the player (here in the world) a pet belongs to */
 const pidOf=p=>p.remote?p.pid:NPID,ownerP=d=>(PL.length?PL:[P]).find(p=>pidOf(p)===d.own)||null;
 const bigOf=(pid,k)=>(dinos||[]).find(d=>d.own===pid&&d.k===k&&live(d))||null,paraOf=pid=>bigOf(pid,'para'),
@@ -5414,6 +5428,7 @@ function petHeal(d,dt){const m=d.k==='compy'?TAME_HP:d.sp.hp;if(d.hp<(d.hpL??d.h
    here; or 'stay', go home to its nest box and stay there (with none, it waits where it is). The host does it (27 'pet') */
 function petDo(d,o,pid){if(!live(d)||!d.tame||d.own&&d.own!==pid)return;
  if(typeof o.nm==='string'&&o.nm.trim())d.nm=o.nm.trim().slice(0,18);
+ if(d.k==='quetz'){if(o.away&&!ridden(d)){d.qg='go';d.goT=0}if(o.bolt||o.hurt){d.qg='go';if(o.hurt)d.hurt=.12}return}/* (38: it takes no other orders) */
  if(o.free){if(!d.mir)petFree(d);return}/* (a friend's game waits to be told) */
  if(o.hm&&penHere(d)){d.hs=1;d.hx=d.x;d.hy=d.y;d.box=null;o={...o,md:'stay'}}
  if(o.md==='follow'){d.mode='follow';if(!d.own)d.fo=pid;petAlone(d,pid)}else if(o.md){const h=o.md==='stay'?petHome(d):null;if(h){d.mode='stay';if(!h.spot){d.hs=0;d.box=h;d.hx=h.x;d.hy=h.y}}else petWait(d);d.tx=d.x;d.ty=d.y;d.wt=0;d.rt=null;d.pnG=d.flw=0}
@@ -5431,7 +5446,7 @@ function petSpot(d){if(d.mode!=='wait')return tameBox(d);if(!d.pA||d.pA.x!==d.pX
 function penHere(d){const k=Math.floor(d.y)*N+Math.floor(d.x);if(!d.phO||d.phK!==k){d.phO={x:d.x,y:d.y};d.phK=k}return penOf(d.phO)}
 /* a pen can be its home, with no nest box: Set home while it's in one (d.hs; its spot is hx, hy). What the home button does
    now: 'set' in a pen that isn't its home, 'home' where it has one to go to, or null */
-function homeBtn(d){const L=penHere(d),b=tameBox(d);return L&&!(b&&L.has(Math.floor(b.y)*N+Math.floor(b.x)))?'set':petHome(d)?'home':null}
+function homeBtn(d){if(d.k==='quetz')return null;const L=penHere(d),b=tameBox(d);return L&&!(b&&L.has(Math.floor(b.y)*N+Math.floor(b.x)))?'set':petHome(d)?'home':null}
 function petSetHome(d,nm){if(!penHere(d)){toast('Bring it into a closed pen first');return}petAsk(d,nm?{nm,hm:1}:{hm:1});nSnd('ui_select',.4);toast(`This pen is ${d.nm}'s home now`)}
 const petHomeTap=d=>homeBtn(d)==='set'?petSetHome(d):petOrder(d,'stay');
 /* its saddle off again, back in your pack */
@@ -5452,9 +5467,9 @@ const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'f
 function petBy(){const t=P&&P.iT;return state==='play'&&t&&t.k==='pet'&&!placing&&!P.mnt&&P.stillT>.25&&live(t.d)&&(!t.d.own||t.d.own===NPID)&&!fightNow()?t.d:null}
 function petOrder(d,m,nm){if(m==='stay'&&!petHome(d)){toast('It has no home to go to');return}
  petAsk(d,nm?{nm,md:m}:{md:m});nSnd('ui_select',.4);toast(d.nm+(m==='follow'?' will follow you':m==='wait'?' will wait here':near2(d,petSpot(d)||d)<PARA_HOME?' will stay home':' is going home'))}
-const petFlip=d=>petOrder(d,d.mode==='follow'?'wait':'follow');
+const petFlip=d=>d.k==='quetz'?qzAway(d):petOrder(d,d.mode==='follow'?'wait':'follow');
 /* the keys for them, for the prompt */
-function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad',hb=homeBtn(d),home=hb==='set'||d.mode!=='stay'&&hb,hl=hb==='set'?'set home':'go home';return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: '+hl:' · H: '+hl:'')+(pad?home?'':' · hold X: info':' · T: info')}
+function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad';if(d.k==='quetz')return(pad?'R3':'R')+': send away'+(pad?'':' · T: info');const hb=homeBtn(d),home=hb==='set'||d.mode!=='stay'&&hb,hl=hb==='set'?'set home':'go home';return(pad?'R3':'R')+(d.mode==='follow'?': wait':': follow')+(home?pad?' · hold X: '+hl:' · H: '+hl:'')+(pad?home?'':' · hold X: info':' · T: info')}
 /* how it's getting on, for the naming panel */
 function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*MOUNT[d.k].grow/CYCLE;
  return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+'.'}
@@ -5470,13 +5485,13 @@ const wantsSaddle=d=>!!MOUNT[d.k]&&!!d.own&&!d.baby&&!d.sad,canRide=d=>!!MOUNT[d
 function ridden(d){if(!d.own||d.baby||!live(d))return null;const p=d.own===NPID?meP():netOthers().find(p=>p.pid===d.own);return p&&p.mnt&&MKIND[+p.mnt]===d.k&&(p.mtid?p.mtid===d.tid:bigOf(d.own,d.k)===d)&&p.alive?p:null}
 /* Test World: a grown one of yours, saddled and well, on clear ground beside you (the one you have, if you have one).
    Returns it, or null where there's no room for it */
-function paraTest(k='para'){if(!P?.testWorld||!P.alive)return null;if(P.mnt)return mountOf(P);let d=bigOf(NPID,k);let at=null;const l=cliffH(P.x,P.y);
+function paraTest(k='para'){if(!P?.testWorld||!P.alive)return null;if(k==='quetz')return qzTest();if(P.mnt)return mountOf(P);let d=bigOf(NPID,k);let at=null;const l=cliffH(P.x,P.y);
  for(const q of[1.25,1.45,2.2,3,4,5.5,7]){for(let i=0;i<16&&!at;i++){const a=P.ang+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=P.x+Math.cos(a)*q,y=P.y+Math.sin(a)*q;if(land(x,y)&&canStand(x,y,SP[k].r)&&pStand(x,y,l)&&cliffH(x,y)===l&&clearLine(P.x,P.y,x,y,.3,false))at=[x,y]}if(at)break}
  if(!at)return null;if(!d)d=addBig(k,at[0],at[1],NPID,{mode:'follow'});
  Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;petAlone(d);P.mst=100;P.mex=false;return d}
 function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=MKIND.indexOf(d.k);P.mtid=d.tid;P.x=d.x;P.y=d.y;
  if(!pStand(d.x,d.y)){P.mnt=0;P.x=x;P.y=y;toast('Not enough room to get on here');return}
- P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();petAsk(d,{md:'follow'});nSnd('move_items_inventory',.4);voxCd(d,'C',2,22)}
+ P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});nSnd('move_items_inventory',.4);voxCd(d,'C',2,22)}
 /* off to one side, wherever there's room */
 function dismount(){const a=P.ang;P.mnt=0;P.chg=0;P.cd=.35;P.holdLock=1;setRun(false);
  for(const q of[1.05,.8,1.4])for(const k of[.5,-.5,.75,-.75,.25,-.25,1,0]){const x=P.x+Math.cos(a+k*PI)*q,y=P.y+Math.sin(a+k*PI)*q;if(land(x,y)&&pStand(x,y,cliffH(P.x,P.y))&&clearLine(P.x,P.y,x,y,.2,false)){P.x=x;P.y=y;return}}}
@@ -5499,7 +5514,7 @@ const strideOf=d=>d.trot?d.sp.tcyc||d.sp.rcyc:d.run?d.sp.rcyc:d.sp.cyc,gaitF=(d,
 const RIDE_DROP=['call','frz','tw','wind','bite','bru','rec','toss','eatT','eW','pivT'];
 function rideTick(dt){if(!P)return;if(!P.remote)P.wht=held()==='grain'?1:0;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=mountOf(P);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
  if(!P.mnt&&P.mst<100)P.mst=Math.min(100,P.mst+dt*6);/* it gets its breath back while you're off */
- for(const d of dinos){const p=ridden(d);if(!p)continue;for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru'||k==='call')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
+ for(const d of dinos){const p=ridden(d);if(!p)continue;if(d.k==='quetz'){qzRide(d,p,dt);continue}for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru'||k==='call')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
   if(horned(d.k)){d.run=d.mv&&v>(d.run?1.1:1.4);d.trot=d.mv&&v>(d.trot?2.9:3.2)}else{d.run=d.mv&&!!p.run;d.trot=d.mv&&!d.run&&v>(d.trot?1.35:1.6)}if(p.chg>0&&MOUNT[d.k].chg?.call)d.call=p.chg;else if(p.chg>0){d.bite=.18;d.bru=.3}/* (charging: head down) */d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
   if(d.mv){const w=d.wp;d.wp+=Math.min(q,.6)/strideOf(d);if(Math.floor(w*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;rideTrees(d)}}
 /* the trees it pushes through bend out of its way (08 move does this for the rest); on every screen in co-op */
@@ -5812,12 +5827,12 @@ function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[
  if(q>hi+slack){d.shIn=0;const m=(lo+hi)/2,r=routeTo(d,c[0]-ax/q*m,c[1]-ay/q*m);return[r[0],r[1],q>hi+10?s.wsp*1.6:hg&&q<hi+7?s.wsp*.8:s.wsp*1.15,null]}
  if(q<lo-slack){d.shIn=0;return[-ax/q,-ay/q,s.wsp*.9,null]}
  d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
-let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves it (rideTick) */if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
+let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves it (rideTick) */if(d.tame&&d.k==='quetz')return qzTick(d,dt);if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
  if(live(d)&&bodyCk(d)&&land(d.x,d.y)&&(d.bck=(d.bck||R()*.25)-dt)<=0){d.bck=.25;unwedge(d)}if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'){/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;
  if(d.dying){d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
- const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&!d.tame&&(uphill(d,P.x,P.y)||!seesLvl(d,P)),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
+ const dx=P.x-d.x,dy=P.y-d.y,dist=Math.hypot(dx,dy)||.001,escaped=P.alive&&state==='play'&&!d.tame&&(!!P.fly||uphill(d,P.x,P.y)||!seesLvl(d,P)),pl=P.alive&&state==='play'&&!escaped;let mx=0,my=0,sp=0,tg=null;
  /* you're on another level: it forgets you there and then, even a bite it had started */
  if(escaped){if(d.st==='chase'&&s.carn){d.st='wander';d.siege=null;d.nt=0;d.wt=0}if(d.wind>0&&!d.wt2&&!d.wo&&!d.wf){d.wind=0;d.wrun=0}}
  d.inW=groundRoute(d.x,d.y)?0:(d.inW||0)+dt;if(d.eatT>0)d.eatT-=dt;if(d.warnT>0)d.warnT-=dt;if(d.baby)babyTick(d,dt);const wasW=d.wOn,wx0=d.x,wy0=d.y;d.wOn=false;let wd=false;
@@ -6415,7 +6430,7 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
  if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(24+d.dying*70));if(d.alt<=0&&!d.down){d.down=1;puff(d.x,d.y,'dust');for(let m=0;m<s.meat;m++){let x=d.x+(R()-.5)*1.4,y=d.y+(R()-.5)*1.4;if(!land(x,y)){const sp=shoreSpot(d.x,d.y);if(!sp)break;x=sp[0];y=sp[1]}drops.push({drop:1,x,y,b:R()*7})}}
   if(d.dying>2.6){d.dead=true;anyDead=true}return}
  if(d.st==='climb'){if(d.alt<.5){d.st='stalk';d.tgt=P;d.stT=0}else d.st='soar'}
- const pl=P.alive&&state==='play',day=dark()<.4;let sp=0,tx=d.x,ty=d.y,talt=d.cruise,tr=s.tr;d.mv=true;
+ const pl=P.alive&&state==='play'&&!P.fly,day=dark()<.4;let sp=0,tx=d.x,ty=d.y,talt=d.cruise,tr=s.tr;d.mv=true;
  const T=d.tgt===P?(pl?P:null):live(d.tgt)?d.tgt:null;
  /* soaring like a vulture or an albatross: circle in a thermal, banked, climbing; then leave on a long straight-ish glide
     (weaving a little, slowly losing height) to find the next one. A few deep wingbeats when it needs height */
@@ -6883,7 +6898,7 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
  /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
  if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
  else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
-function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* your own weapons hurt your pets, as they would any animal (never a friend's); nothing else of yours does (byP: a blow by P) */if(d.tame&&(byP?d.own&&d.own!==pidOf(P)||ridden(d):!by||d.own&&(paraHome(d)||ridden(d))))return;if(byP)muHit(d);if(d.tru)d.tru=0;/* (a calf you were winning over: that's that) */d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
+function damageDino(d,dmg,fx,fy,byP,by){if(d.dead||d.dying)return;if(by){d.hitBy=by;d.hitT=now}if(d.k==='leeds'){d.scared=6;d.fx=fx;d.fy=fy}/* your own weapons hurt your pets, as they would any animal (never a friend's); nothing else of yours does (byP: a blow by P) */if(d.tame&&(byP?d.own&&d.own!==pidOf(P)||ridden(d):!by||d.own&&(paraHome(d)||ridden(d))))return;if(d.tame&&d.k==='quetz'){d.qg='go';d.hurt=.12;return}/* (it's off, unharmed) */if(byP)muHit(d);if(d.tru)d.tru=0;/* (a calf you were winning over: that's that) */d.hp-=dmg;d.hurt=.12;if(d.hp>0)voxCd(d,'H',.9,30);const ax=d.x-fx,ay=d.y-fy,q=Math.hypot(ax,ay)||1;nudge(d,ax/q*d.sp.kb,ay/q*d.sp.kb);
  /* a hit flinch for every creature: it rocks away from the blow, head snapping back most, for about a quarter
     second (drawn in 15). Harder for a hit that's big next to its health; the biggest animals barely move for a small
     one. Your own heavy hits also freeze the action for a moment (HITSTOP) so they land */
@@ -6928,10 +6943,10 @@ const helmetFactor=tier=>HELMK[tier>1?2:tier?1:0];
 function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.worn&&P.worn[sl];if(!id||id==='hcap')continue;P.dur[id]=durOf(id)-1;
  if(P.dur[id]===8)toast(`Your ${NAMES[id].toLowerCase()} is badly worn`);
  if(P.dur[id]<=0){delete P.dur[id];P.worn[sl]=null;wornSync();toast(NAMES[id]+' broke');nSnd('tool_weapon_break',.6);burst(P.x,P.y,'#7a4a22',10,6)}}}
-function hitPlayer(d){if(WPEACE())return;/* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.mnt){rideHit(d);return}if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}loseHealth(d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*helmetFactor(P.helm));/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
+function hitPlayer(d){if(WPEACE()||P.fly)return;/* (out of reach up there: 38) *//* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.mnt){rideHit(d);return}if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}loseHealth(d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*helmetFactor(P.helm));/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){if(P.remote){if(NET.role==='host')netHurt(P,a,cause);return}/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */loseHealth(a);P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
-function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;P.mnt=0;try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
+function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;P.mnt=0;if(P.fly)flySafe();try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
  try{best=Math.max(dayN,+localStorage.getItem('dinoIsleBest')||0);localStorage.setItem('dinoIsleBest',best)}catch(e){best=dayN}
  const perma=DEATH==='perma',ag=$('again');if(perma)SAVES.dropWorld(PID);
  $('dTitle').textContent=perma?'This world has ended.':`You made it to day ${dayN}.`;$('dCause').textContent=cause;
@@ -6956,7 +6971,7 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','trikegg','prhegg','saddle','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','kbgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','trikegg','prhegg','saddle','flute','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','kbgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
  TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',kbgate:'bgate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* what's in your hand when slot item id is selected: fire arrows are held with the bow that shoots them */
 const isTorch=id=>id==='torch'||id==='ttorch',
@@ -7024,7 +7039,7 @@ const fightNow=()=>{const h=held(),id=h==='farrow'?toolFor(h):h;/* (fire arrows 
 /* a pet of yours is killed like any other animal: by a weapon in your hand, standing right by it. So that it's never by mistake,
    not while anything wild is about (within 5 tiles), and a swing at a tree or a rock is still that. t: what Use would act on */
 const armed=()=>{const h=held(),id=h==='farrow'?toolFor(h):h;return!!(TOOLS[id]&&P[id])};
-const petHit=t=>t&&t.k==='pet'&&armed()&&(!t.d.own||t.d.own===NPID)&&!dinos.some(o=>live(o)&&!o.tame&&!o.sp.aq&&!(o.sp.fly&&o.alt>14)&&Math.hypot(o.x-P.x,o.y-P.y)<5);
+const petHit=t=>t&&t.k==='pet'&&t.d.k!=='quetz'&&armed()&&(!t.d.own||t.d.own===NPID)&&!dinos.some(o=>live(o)&&!o.tame&&!o.sp.aq&&!(o.sp.fly&&o.alt>14)&&Math.hypot(o.x-P.x,o.y-P.y)<5);
 /* food in hand: the Use button eats it, whatever is in front of you (boarding or landing a raft aside) */
 const foodHeld=()=>!!FOODS[held()];
 /* eating takes a moment: the food goes up to the mouth and is bitten at EAT_B of the way through (that's when it counts),
@@ -7038,7 +7053,7 @@ function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.ea
 const saddleUse=()=>foodHeld()||held()==='heal'||held()==='flask'&&P.flaskW>0;
 /* riding along with nothing in hand to use up there: the big button has nothing to do till you stop (Get off) */
 const mountIdle=()=>!!P.mnt&&!P.iT&&!saddleUse()&&held()!=='map';
-const heldOverride=t=>t&&(t.k==='dismount'&&saddleUse()||t.k==='charge'&&saddleUse()&&!chgNow()||(foodHeld()&&t.k!=='raftctx'&&!t.feed)||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
+const heldOverride=t=>t&&t.k!=='qland'&&(t.k==='dismount'&&saddleUse()||t.k==='charge'&&saddleUse()&&!chgNow()||(foodHeld()&&t.k!=='raftctx'&&!t.feed)||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
    a school within the spear's reach can be jabbed. About half the jabs land one (raw fish); hit or miss, the school
    darts off a few tiles, so it can't be emptied in one go */
@@ -7052,13 +7067,14 @@ function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);countWork('fished');countWork('fish_'+id);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
  const ax=sc.x-P.x,ay=sc.y-P.y,q=Math.hypot(ax,ay)||1;sc.tx=sc.x+ax/q*3.5;sc.ty=sc.y+ay/q*3.5;sc.wt=1.5;sc.scare=1.5;wear(id);return true}
-function useBtn(){if(P.mnt){/* one use a press: held down past your last berry, it would get you off */if(chgNow())rideCharge();else if(saddleUse()){act();P.holdLock=1}else if(P.mv&&held()==='map')act();else interact();return}const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t?.k==='pet'&&armed()){act();return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
+function useBtn(){if(P.fly)return;if(P.mnt){/* one use a press: held down past your last berry, it would get you off */if(chgNow())rideCharge();else if(saddleUse()){act();P.holdLock=1}else if(P.mv&&held()==='map')act();else interact();return}const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t?.k==='pet'&&armed()){act();return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
 function act(){const id=held()||'fist';
  if(P.mnt&&!FOODS[id]&&!['heal','map','flask'].includes(id)){if(!(now-(P.mntM||-9)<4)){P.mntM=now;toast('Get off first')}P.cd=.4;return}
  if(FOODS[id]){startEat(id);return}
  if(id==='heal'){startEat('heal');return}
  if(KIT[id]){if(!placing)startPlace(KIT[id]);return}
  if(id==='map'){openMap();return}
+ if(id==='flute'){playFlute();return}
  if(fam(id)==='bow'&&P[id]||id==='farrow'){shoot();return}
  if(id==='flask'){useFlask();return}
  if(isTorch(id)){plantTorch(id);return}
@@ -7094,7 +7110,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;if(P.mnt)return chgOf()&&(P.mv||P.chg>0||chgNow())?{k:'charge',label:chgOf().call?'Trumpet':'Charge'}:P.mv?null:{k:'dismount',label:'Get off'};
+function iTarget(){if(!P.alive||placing)return null;if(P.fly){const d=mountOf(P);return d&&d.st==='soar'?{k:'qland',label:'Land',no:!d.lnd}:null}if(P.mnt)return chgOf()&&(P.mv||P.chg>0||chgNow())?{k:'charge',label:chgOf().call?'Trumpet':'Charge'}:P.mv?null:{k:'dismount',label:'Get off',hint:onWings()?(inMode==='pad'?'A':'Space')+': fly':''};
  /* While aiming the hoe, a nearby seed prompt must not take over the highlighted tile. */
  if(hoeReady())return tillTarget();
  const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
@@ -7594,9 +7610,11 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(GP.lx||GP.ly){ix=GP.lx;iy=GP.ly}
  /* an action roots the player for its swing, so you can't glide around mid-chop */
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
+ if(P.fly){flyPlayer(dt,ix,iy,moving);return}/* (on your quetzalcoatlus, in the air: 38) */
+ if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
- const rooted=P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
+ const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
  if(P.ex&&P.sta>30)P.ex=false;const running=P.mnt?wantRun&&!P.mex&&P.mst>0:wantRun&&!P.ex&&P.sta>0;if(P.mnt)mountSta(dt,running,moving);
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,
@@ -7942,7 +7960,7 @@ if(netMirr())netMirrorTick(dt);/* a co-op guest shows the host's creatures */
  if(P.alive&&isTorch(P.tool)&&P.inv[P.tool]>0){const id=P.tool,tk=torchK(id),was=torchPct(id);P[tk]=(P[tk]??torchT(id))-dt;if(torchPct(id)!==was)updInv();/* (its bar) */if(R()<dt*6)parts.push({x:P.x+Math.cos(P.ang+.5)*.36,y:P.y+Math.sin(P.ang+.5)*.36,z:20,vx:(R()-.5)*.2,vy:(R()-.5)*.2,vz:10+R()*10,g:-5,l:.5+R()*.5,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1});
   if(P[tk]<=0){P.inv[id]--;P[tk]=torchT(id);toast(P.inv[id]>0?'Your torch burnt out: lit another':'Your torch burnt out');hudC.hb=null;updInv()}}
  for(let i=0;i<dinos.length;i++){const a=dinos[i];if(a.dying||a.sp.fly)continue;for(let j=i+1;j<dinos.length;j++){const b=dinos[j];if(b.dying||b.sp.fly||!a.sp.aq!==!b.sp.aq)continue;const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>3||Math.abs(dy)>3)continue;const d=Math.hypot(dx,dy),m=a.r+b.r;if(d<m&&d>1e-3){const c=(m-d)*.45/d,wa=b.r*b.r/(a.r*a.r+b.r*b.r);nudge(a,-dx*c*wa,-dy*c*wa);nudge(b,dx*c*(1-wa),dy*c*(1-wa))}}
-  if(P.alive&&state!=='title'&&!a.sp.aq){const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy),m=a.r+P.r;if(d<m&&d>1e-3)move(P,dx/d*(m-d),dy/d*(m-d))}}
+  if(P.alive&&state!=='title'&&!a.sp.aq&&!P.fly){const dx=P.x-a.x,dy=P.y-a.y,d=Math.hypot(dx,dy),m=a.r+P.r;if(d<m&&d>1e-3)move(P,dx/d*(m-d),dy/d*(m-d))}}
  if(anyDead){dinos=dinos.filter(d=>!d.dead);anyDead=false}
  if(walls.some(p=>p.gone)){gatePairs();for(const p of walls.filter(p=>p.gone)){delProp(p);burst(p.x,p.y,'#a7743f',10,8);puff(p.x,p.y,'dust');if(p.refund){refundWall(p.k)}}}
  gateTick(dt);
@@ -9037,7 +9055,7 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[(P.look||LOOK)==='woman'
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){/* your own figure goes in the player layer, nudged by the camera's fraction of a pixel so it never
  wobbles as it follows you; another player (co-op) is drawn with the world instead, on its pixel grid like a creature:
- in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.grab>0||P.eat>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
+ in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.grab>0||P.eat>0||P.tune>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
@@ -9047,6 +9065,9 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  const swimD=!P.riding&&P.swim;if(!P.riding&&!P.mnt&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
+ /* on your quetzalcoatlus: on its saddle, wherever the pose it was last drawn in has it (dinoM d.sk), tipping with it as it banks */
+ else if(P.mnt&&P.alive&&mountOf(P)?.k==='quetz'){const m=mountOf(P),k=m.sk,h=flyH(m,gz(P.x,P.y))+(m.alt||0)+(m.qlift||0),fl2=m.alt>4,M=fl2?m3(Rz(m.pit||0),Rx(m.bank||0)):ID;let s=[1.2,6.2,0];if(k&&k[0]){const f=F=>F&&F.dec.find(d=>d.mk==='seat'),a=f(k[0]),b=f(k[1]);if(a)s=b?lrp(a.p,b.p,k[2]):a.p}
+  s=mv(M,add(s,[.2,-7.4,0]));const c=Math.cos(P.ang),n=Math.sin(P.ang),w=wpt(P.x,P.y,h);W=[w[0]+c*s[0]-n*s[2],w[1]+s[1],w[2]+n*s[0]+c*s[2]];if(fl2)MROT=M;if(md.fr.length>PO.ride+7)[fa,fb,t]=fl2?cyc(P.it*1.6,4,PO.ride+4):cyc(P.it*1.4,4,PO.ride);else fa=PO.rise+2}
  /* astride your mount: up with its back, wherever the stride has it */
  else if(P.mnt&&P.alive){const m=mountOf(P),[u,v]=m?seatOf(m):[SEAT_UP,.6],run=P.mv&&P.run;if(md.fr.length>PO.ride+7)[fa,fb,t]=run?cyc((m?m.wp:P.wp)*8,4,PO.ride+4):cyc(P.mv?(m?m.wp:P.wp)*8:P.it*1.4,4,PO.ride);else fa=PO.rise+2;W=[W[0]+Math.cos(P.ang)*v,W[1]+u,W[2]+Math.sin(P.ang)*v]}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
@@ -9058,6 +9079,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=(P.atkD&&md.fr.length>PO.actd+7?PO.actd:PO.act)+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
  else if(P.climb&&P.climb.off&&P.alive)[fa,fb,t]=cyc(P.wp*8,8,PO.walk);/* stepping in off the lip at the top */
  else if(P.climb&&P.alive)[fa,fb,t]=cyc(P.climb.h*8/20,8,PO.climb);/* a full cycle (both hands) every 20 px climbed */
+ else if(P.tune>0){/* the flute, held up to the mouth */fa=PO.eat+3;fb=PO.eat+4;t=.5+.35*Math.sin(P.it*5);fluteM(W)}
  else if(P.eat>0){const q=(1-P.eat/EAT_T)*8,k=Math.min(7,Math.floor(q));fa=PO.eat+k;fb=k<7?fa+1:-1;t=q-k;eatFood(W,k,t)}
  else if(P.grab>0){const q=(1-P.grab/GRAB_T)*5,k=Math.min(4,Math.floor(q));fa=PO.grab+k;fb=fa+1;t=q-k}
  else if(P.shk>0)[fa,fb,t]=cyc((SHK_T-P.shk)*7,4,PO.shake);
@@ -9068,7 +9090,14 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!P.mnt&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
- MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
+ MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
+/* the bone flute at the mouth, slanting down to the hand */
+function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
+/* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
+   smoothed ground, so a cliff edge passing underneath doesn't jolt it */
+/* where Land would bring you down: a ring of light dots turning slowly on the ground */
+function landMark(){const d=mountOf(P),q=d&&d.lnd;if(!q||d.st!=='soar'&&d.st!=='descend')return;const g=gz(q[0],q[1]),n=12;for(let i=0;i<n;i++){const a=now*.7+i*TAU/n,W=wpt(q[0]+Math.cos(a)*.95,q[1]+Math.sin(a)*.95,g+1);DB.push(W[0],W[1],W[2],1,.95,.74,i%2?1:2,i%2?1:2)}}
+let FCZ=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),z=d?(flyH(d,g)-g)*.66+(d.alt||0)*.66:0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
 /* a flame sprite at a world point, drawn in front of whatever it's on (near: world units toward the camera) */
 function flameAt(W,tier,ph,near=0){const fl=SPR.flame[tier][Math.floor(now*12+ph*7)%8],b=R3.b;BBB.push(W[0]+b[0]*near,W[1]+b[1]*near,W[2]+b[2]*near,...bbRect(fl))}
 /* a creature set alight by a fire arrow: flames along its back, more of them on a big one */
@@ -9091,7 +9120,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
   else if(d.st==='takeoff'&&(d.lt??(d.alt<.5?0:9))<QLT){const L=QF.launch,u=d.lt??0,sm2=x=>x*x*(3-2*x);
    if(u<.6)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else if(u<.85){fa=QF.walk+(d.lwf||0);fb=L;t=sm2((u-.6)/.25)}else if(u<1)fa=L;
    else if(u<1.18){fa=L;fb=L+1;t=sm2((u-1)/.18)}else if(u<1.36){fa=L+1;fb=L+2;t=sm2((u-1.18)/.18)}else{const p=Math.min(3.999,(u-1.36)/(QLT-1.36)*4),i=Math.floor(p);fa=L+2+i;fb=fa+1;t=p-i}}else if(gr){if(d.bite>0)fa=QF.atk+Math.min(3,Math.floor((1-d.bite/.45)*4));else if(d.mv)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else[fa,fb,t]=cyc(d.it*2.5,4,QF.idle)}
-  else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide)}
+  else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide);
+  if(d.tame)d.sk=[md.fr[fa],fb>=0?md.fr[fb]:null,t]}
  else if(d.sp.fly&&!d.dying&&(d.st==='eat'||d.st==='roost'))fa=PTF_PERCH+(d.bite>0?1:0);/* on the ground: wings folded (pecking while it bites) */
  else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
   else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
@@ -9245,7 +9275,7 @@ function render3D(dt){rdt=dt;
  if(!ready||!R3.ok||!GRN){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);if(ready&&!R3.ok&&!R3.warned){R3.warned=1;toast('This 3D version needs WebGL 2')}return}
  frameNo++;updYaw(dt);cloudTick(dt);basis(yaw);
  /* follow: the player's own pixel plus a smooth lag, as in the 2D version */
- let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall||P.perch?P.jz||0:0))/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
+ let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall||P.perch?P.jz||0:0)+flyCam())/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
  if(!camInit||state==="title"){camW[0]=tgt[0];camW[1]=tgt[1];camW[2]=tgt[2];camInit=true}
  const ck=1-Math.exp(-5*dt);for(let i=0;i<3;i++)camW[i]+=(tgt[i]-camW[i])*ck;
  const XT=dot3(R3.r,tgt),YT=-dot3(R3.u,tgt),XC=dot3(R3.r,camW),YC=-dot3(R3.u,camW);
@@ -9264,7 +9294,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);if(P.fly){/* a plain dark spot right under you, whatever the sun does: where Land would bring you down */const st=SUN.st;SUN.st=0;shadow(P.x,P.y,gz(P.x,P.y),15,[.03,.05,.06],.5);SUN.st=st;landMark()}else shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  // Behind the loading screen: work that would otherwise wait for the first steps and make them stutter.
  // Pack the ground sprites of the whole world, not only those nearby, and find the cliff tops birds land on.
@@ -9290,7 +9320,7 @@ function render3D(dt){rdt=dt;
   if(VOLC&&VOLC.tal&&MD.talu&&inV(VOLC.x,VOLC.y,200))for(const t of VOLC.tal)if(inV(t.x,t.y,60)){SCL=t.s;pushM(MD.talu[(VOLC.pal??2)===2?1:0][t.v],0,-1,0,wpt(t.x,t.y,gz(t.x,t.y)),t.ang);SCL=1}
  /* open the window only when the canopy round the player is thick: a lone tree or a small clump stays whole (the
     player shows through it as an outline instead); opens a little faster than it closes */
- {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
+ {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive&&!P.fly?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
   R3.wo=wo+(sm(tg)-wo)*Math.min(1,dt*(tg>wo?4.5:2.2));if(R3.wo<.003)R3.wo=0}
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
@@ -9805,7 +9835,8 @@ const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###
 const PARAPX=['.....#.....','......##...','#......###.','.#...##.##.','..#####....','..#####....','..#..#.....','..#..#.....'];
 const TRIKEPX=['...##......','.#.##......','.######....','##.########','..#########','...#######.','...##..##..','...##..##..'];
 const MAMPX=['......###..','.########..','.#########.','.##########','.######.#.#','.##..##.#.#','.##..##..##','.##..##....'];
-const PRHPX=['......#.#..','......###..','..########.','.##########','########.##','..######..#','..##..##...','..##..##...'],PETPXS={para:PARAPX,trike:TRIKEPX,pachyrhino:PRHPX,mammoth:MAMPX};
+const QTZPX=['##........#','.###....###','..###..###.','...#######.','....####...','.....##....','.....#.....','...........'];
+const PRHPX=['......#.#..','......###..','..########.','.##########','########.##','..######..#','..##..##...','..##..##...'],PETPXS={para:PARAPX,trike:TRIKEPX,pachyrhino:PRHPX,mammoth:MAMPX,quetz:QTZPX};
 function petMarks(g,at,F){const L=pets();if(!L.length)return;
  const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
  for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
@@ -9874,7 +9905,7 @@ const UNL={
  mallet:(s,d)=>d.bench,sickle:(s,d)=>d.berries>=5,hoe:s=>s.bseed||s.wseed,
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
- saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
+ flute:()=>!!P.qzh,saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg||s.trikegg||s.prhegg,cairn:(s,d)=>d.map2,
@@ -9924,6 +9955,7 @@ const RECIPE_HINTS={
  "skull": "Harvest bone from a creature with at least 50 base HP",
  "barmor": "Make leather armour and process bone",
  "pouch": "Fill your pack and produce leather",
+ "flute": "Hatch a quetzalcoatlus",
  "saddle": "Raise a parasaurolophus or triceratops of your own until it is fully grown",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
@@ -10568,13 +10600,13 @@ function nameCompy(d){openName(d,'pet')}
 /* the naming panel: a cairn's name; or a pet's name, and its orders: wait, go home or follow. Tapping an
    order gives it there and then */
 function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode,pen:kind==='pet'&&!!penOf({x:p.x,y:p.y})};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
- $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet';$('nmFree').hidden=$('nmSad').hidden=true;nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
+ $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet'||p.k==='quetz';$('nmFree').hidden=$('nmSad').hidden=true;nmModeUI();if(kind==='pet'){p.st=p.k==='quetz'?'forage':'wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
  nSnd('ui_select',.4);if(kind!=='pet'||!document.body.classList.contains('touch'))setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
- if(ok){if(NM.kind==='pet'){NM.set?petSetHome(p,v||p.nm):petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
+ if(ok){if(NM.kind==='pet'&&p.k==='quetz'){petAsk(p,{nm:v||p.nm});P.qzn=p.nm;nSnd('ui_select',.4)}else if(NM.kind==='pet'){NM.set?petSetHome(p,v||p.nm):petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
-function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hw=homeBtn(NM.p),hb=!!hw;for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb;if(b.dataset.m==='stay')b.textContent=hw==='set'?'Set home':'Go home'}
+function nmModeUI(){if(!NM||NM.kind!=='pet')return;if(NM.p.k==='quetz'){$('nmHome').textContent='It lives in the wild. Play the bone flute and it comes to you.';return}const hw=homeBtn(NM.p),hb=!!hw;for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb;if(b.dataset.m==='stay')b.textContent=hw==='set'?'Set home':'Go home'}
  $('nmFree').hidden=false;$('nmSad').hidden=!NM.p.sad;$('nmFree').textContent=NM.free?'Really?':'Set free';$('nmFree').classList.toggle('on',!!NM.free);
  $('nmHome').textContent=NM.free?'Wild again, for good. Tap again to set it free.':petTally(NM.p.k,NM.p)+'. '+(NM.p.layT>0||NM.p.fed?feedNo(NM.p)+'. ':'')+(MOUNT[NM.p.k]?paraState(NM.p)+' ':'')+(!hb?'It has no home. Set one in a closed pen.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
 function nmSaddle(){if(state!=='name'||!NM||!NM.p.sad)return;petUnsaddle(NM.p);nmModeUI()}
@@ -11987,12 +12019,13 @@ function frame(t){const dt=Math.min(.05,(t-last)/1000||0),rawMs=t-last;last=t;no
  if(PRF.on&&rawMs>0&&rawMs<1000)prfTick(t,rawMs);
  PRF.prevWork=PRF.work||0;PRF.work=0;
  if(ready&&state==='title'){const s=SPR.rexLogo,cyc=now%5,f=cyc<3.6?Math.floor(cyc*3)%4:4+Math.min(3,Math.floor((cyc-3.6)*3));if(trex.width!==s.fw){trex.width=s.fw;trex.height=s.fh;trex.style.width=s.fw*3+'px'}tg.clearRect(0,0,s.fw,s.fh);tg.drawImage(s.img,f*s.fw,0,s.fw,s.fh,0,0,s.fw,s.fh)}
- if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&(P.iT.k==='till'||!fightNow()&&!heldOverride(P.iT))?P.iT.k==='pet'&&(!P.iT.d.own||P.iT.d.own===NPID)?armed()?petHit(P.iT)?'Attack':'Use':/^(Ride|Saddle|Feed) /.test(P.iT.label)?P.iT.label.split(' ')[0]:''/* (nothing but its panel, which has a button of its own) */:/* (a nest box: 3/4 eggs, whatever they are) */P.iT.label.replace(/^(\d\/\d) \S+/,'$1').split(' ').slice(0,2).join(' '):state==='play'&&!placing&&foodHeld()?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||(placing?'Place':'Use');if(rc==='In use')b.insertAdjacentHTML('afterbegin','<i class="useLock"></i>');b.classList.toggle('long',rc.length>4)}
+ if(ready&&state!=='title'){drawVitals();{const rc=(state==='play'&&!placing&&P.iT&&(P.iT.k==='till'||!fightNow()&&!heldOverride(P.iT))?P.iT.k==='pet'&&(!P.iT.d.own||P.iT.d.own===NPID)?armed()?petHit(P.iT)?'Attack':'Use':/^(Ride|Saddle|Feed) /.test(P.iT.label)?P.iT.label.split(' ')[0]:''/* (nothing but its panel, which has a button of its own) */:/* (a nest box: 3/4 eggs, whatever they are) */P.iT.label.replace(/^(\d\/\d) \S+/,'$1').split(' ').slice(0,2).join(' '):state==='play'&&!placing&&held()==='flute'&&!P.mnt?'Play':state==='play'&&!placing&&foodHeld()&&!P.fly?'Eat':state==='play'&&!placing&&fishInReach()?'Jab':'')||'';if(hudC.rc!==rc){hudC.rc=rc;const b=$('bAct');b.textContent=rc||(placing?'Place':'Use');if(rc==='In use')b.insertAdjacentHTML('afterbegin','<i class="useLock"></i>');b.classList.toggle('long',rc.length>4)}
  {const mn=!!(P&&P.mnt);if(hudC.mn!==mn){hudC.mn=mn;document.body.classList.toggle('mounted',mn)}/* (no jumping up there: the button goes) */
+  const nl=!!(P.iT&&P.iT.k==='qland'&&P.iT.no);if(hudC.nl!==nl){hudC.nl=nl;document.body.classList.toggle('nolnd',nl)}/* (nowhere to land here: Land is dimmed) */
   const na=mn&&mountIdle();if(hudC.na!==na){hudC.na=na;document.body.classList.toggle('noact',na)}}
  /* beside a pet the four make a square: Follow or Wait (whichever it isn't doing) for Run, Info for Jump, and Go home in the spare place */
  {const pt=petBy(),hb=pt&&homeBtn(pt),pm=pt?pt.mode+(hb||0):'';if(hudC.pm!==pm){hudC.pm=pm;const h=$('bEat');$('bJump').textContent=pt?'Info':'Jump';if(!placing){h.innerHTML=pt?hb==='set'?'Set<br>home':'Go<br>home':'Rotate';h.classList.toggle('on',!!pt&&pt.mode==='stay'&&hb!=='set');h.style.display=hb?'':'none'}else h.classList.remove('on')}
- const rl=pt?pt.mode==='follow'?'Wait':'Follow':P&&P.riding?(P.row?'Stand':'Row'):'Run',ro=pt?false:P&&P.riding?!!P.row:runOn;if(hudC.rl!==rl||hudC.ro!==ro){hudC.rl=rl;hudC.ro=ro;const b=$('bRun');b.textContent=rl;b.classList.toggle('on',ro)}}{const hp=pickupProgress(),b=$('bAct');if(hudC.bh!==hp){hudC.bh=hp;b.classList.toggle('hold',hp>0);b.style.setProperty('--hp',hp.toFixed(2))}}}drawFrost();
+ const rl=pt?pt.k==='quetz'?'Send away':pt.mode==='follow'?'Wait':'Follow':P&&onWings()?P.fly?'Flap':'Fly':P&&P.riding?(P.row?'Stand':'Row'):'Run',ro=pt?false:P&&P.riding?!!P.row:runOn;if(hudC.rl!==rl||hudC.ro!==ro){hudC.rl=rl;hudC.ro=ro;const b=$('bRun');if(rl==='Send away')b.innerHTML='Send<br>away';else b.textContent=rl;b.classList.toggle('on',ro)}}{const hp=pickupProgress(),b=$('bAct');if(hudC.bh!==hp){hudC.bh=hp;b.classList.toggle('hold',hp>0);b.style.setProperty('--hp',hp.toFixed(2))}}}drawFrost();
   drawClock();drawCompass();
   $('hurt').style.opacity=Math.max(flash,P.alive&&P.hp<25?.3+Math.sin(now*5)*.12:0)}
  if(warming)BOOT.spawnFrame();
@@ -12074,7 +12107,7 @@ pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',pa
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
 const bAct=$('bAct');bAct.addEventListener('pointerdown',e=>{e.preventDefault();actHeld=true;actQ=true;bAct.classList.add('on')});
 for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListener(ev,()=>{actHeld=false;bAct.classList.remove('on')});
-$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else setRun(!runOn)});
+$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else if(state==='play'&&P&&onWings()&&!P.fly)qzFly();else setRun(!runOn)});
 let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
 $('bJump').addEventListener('click',e=>{if(infoD&&petBy()===infoD)nameCompy(infoD);infoD=null;e.currentTarget.blur()});
@@ -12469,7 +12502,7 @@ function testGroups(){
  return groups}
 function renderTestItems(){
  $('testNote').textContent='Temporary world. Tap an item to add it to your bag. No saves.';
- $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+'<h3>Pets</h3><div class="testGroup"><button class="mb" data-test-para style="padding-left:34px">Parasaurolophus to ride</button><button class="mb" data-test-para="trike" style="padding-left:34px">Triceratops to ride</button><button class="mb" data-test-para="pachyrhino" style="padding-left:34px">Pachyrhinosaurus to ride</button><button class="mb" data-test-para="mammoth" style="padding-left:34px">Woolly mammoth to ride</button><button class="mb" data-test-calf style="padding-left:34px">Mammoth calf to win over</button></div>'+Object.entries(testGroups()).map(([name,ids])=>
+ $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+'<h3>Pets</h3><div class="testGroup"><button class="mb" data-test-para style="padding-left:34px">Parasaurolophus to ride</button><button class="mb" data-test-para="trike" style="padding-left:34px">Triceratops to ride</button><button class="mb" data-test-para="pachyrhino" style="padding-left:34px">Pachyrhinosaurus to ride</button><button class="mb" data-test-para="mammoth" style="padding-left:34px">Woolly mammoth to ride</button><button class="mb" data-test-calf style="padding-left:34px">Mammoth calf to win over</button><button class="mb" data-test-para="quetz" style="padding-left:34px">Quetzalcoatlus to fly, and flute</button></div>'+Object.entries(testGroups()).map(([name,ids])=>
   '<h3>'+name+'</h3><div class="testGroup">'+ids.map(k=>
    '<button class="mb" data-test-item="'+k+'">'+hsIcon(k)+hbName(k)+'</button>').join('')+'</div>').join('')}
 function takeTestItem(k){
@@ -12615,7 +12648,7 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
 const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','od','mg','bt','ct','ft2']),
- SV_PP=new Set(['mnt','mtid','chg','chgA','chgH','chgCd','chgM','mst','mex','wht','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
+ SV_PP=new Set(['mnt','mtid','chg','chgA','chgH','chgCd','chgM','mst','mex','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
@@ -12645,7 +12678,7 @@ function svFog(){const S=FOG.seen;if(!S)return null;const o=[];let v=S[0]>>4,n=0
 function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new Uint8Array(N*N);let k=0;
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
-function svDinos(){const L=dinos.filter(d=>!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
+function svDinos(){const L=dinos.filter(d=>!(d.tame&&d.k==='quetz')&&/* (it comes when it's called: 38) */!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
  const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy);o.tid=d.tid;if(d.hs)o.hs=1;if(d.fo)o.fo=d.fo;if(d.fed)o.fed=1;if(d.layT>0)o.ly=svNum(d.layT);if(d.mode==='wait'){o.px=svNum(d.pX);o.py=svNum(d.pY)}if(d.own){o.own=d.own;if(d.sad)o.sad=1}}
   if(d.baby){o.b=1;if(d.tru)o.tr=d.tru;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
@@ -12674,7 +12707,7 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.md==='wait'){e.pX=o.px??e.x;e.pY=o.py??e.y}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);
+function svPlayer(){const o=svPick(P,SV_PP);if(P.fly&&P.flX!=null){o.x=svNum(P.flX);o.y=svNum(P.flY)}/* (saved in the air: on the ground, where you last could have landed) */
  if(SC.P===P){scSync();o.stacks=SC.n.slice()}o.toolVersion=1;o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
@@ -14081,7 +14114,7 @@ const JRE=[];
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
 [['skull','A big skull worn on your head. Animals hurt you a bit less.'],['larmor','Leather armour. Animals hurt you a quarter less.'],
- ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown parasaurolophus or triceratops of your own. One outruns anything on the ground, the other charges it.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
+ ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown parasaurolophus or triceratops of your own. One outruns anything on the ground, the other charges it.'],['flute','Play it under open sky and your quetzalcoatlus comes to you.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
  ['hcap','Adds 10% cold protection and 10% heat buildup. Wears down in snow.'],
  ['hmoc','Walk and run 5% faster. Adds 5% cold protection and 15% heat buildup.'],
  ['lmoc','Walk and run 15% faster without extra heat.'],
@@ -14161,7 +14194,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
  for(const k in P.inv)if(P.inv[k]>0){if(JRI['f:'+k])jrSee('f:'+k);else if(JRI['m:'+k])jrSee('m:'+k);else if(JRI['t:'+k])jrSee('t:'+k)}
  for(const k in TOOLS)if(P[k]>0)jrSee('t:'+k);if(P.flask)jrSee('t:flask');if(P.raftMade)jrSee('b:raft');if(P.map)jrSee('t:map');
  for(const k of Object.keys(WEAR))if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k);
- if(P.inv.saddle>0)jrSee('g:saddle')}
+ if(P.inv.saddle>0)jrSee('g:saddle');if(P.inv.flute>0)jrSee('g:flute')}
 
 /* ---------- the pictures ---------- */
 const JRA={};
@@ -14351,6 +14384,7 @@ const JPIC=(()=>{const T={};
   cut(()=>{l([[44,44],[56,36],[70,40],[78,52],[66,62],[50,60],[42,52],[44,44]],2);l([[86,40],[100,34],[104,48],[92,52],[86,40]],1.8);l([[90,62],[98,70]],2);l([[98,62],[90,70]],2)})});
  D('g_skull',({c,p,e,l,cut})=>{c([[34,58],[36,32],[60,18],[90,22],[108,38],[110,56],[96,64],[60,66]]);p([[86,58],[118,58],[116,72],[90,72]]);
   cut(()=>{e(72,42,8,7);e(50,44,6,6);p([[94,52],[98,46],[100,54]]);for(const x of[92,98,104,110])l([[x,60],[x,70]],1.4)})});
+ D('g_flute',({t,cut,e,l})=>{t(28,78,110,24,9,11);cut(()=>{for(const[x,y]of[[62,56],[76,47],[90,38]])e(x,y,3,2.6)});l([[38,64],[46,76]],3);l([[43,61],[51,73]],3)});
  D('g_saddle',({p,l,e,cut})=>{p([[24,34],[36,28],[48,42],[88,40],[100,24],[112,30],[108,52],[96,60],[42,60],[28,52]]);p([[34,62],[104,62],[110,78],[28,78]]);l([[50,78],[50,92]],3.4);l([[86,78],[86,92]],3.4);l([[42,92],[58,92]],3);l([[78,92],[94,92]],3);cut(()=>{l([[44,50],[94,49]],2);for(const x of[42,56,70,84,96])l([[x,66],[x,74]],1.6)})});
  D('g_larmor',({p,cut,l})=>{p([[38,26],[56,20],[69,30],[82,20],[100,26],[110,42],[98,48],[96,88],[42,88],[40,48],[28,42]]);cut(()=>{l([[69,32],[69,86]],1.6);for(const y of[44,56,68,80])l([[64,y],[74,y]],1.4)})});
  D('g_barmor',({p,l,cut})=>{p([[38,26],[56,20],[69,30],[82,20],[100,26],[110,42],[98,48],[96,88],[42,88],[40,48],[28,42]]);
@@ -14555,7 +14589,7 @@ function jrPage(e){if(!e)return'';
  else if(e.g==='plant'){const B=[];for(const b in PD)if(PD[b].some(([k])=>k===e.k))B.push(BION[b]);if(e.k==='tree'||e.k==='bush')B.push('tall grass');
   if(B.length)rows+=`<div class="jr"><b>Grows in</b><span>${[...new Set(B)].join(', ')}</span></div>`;if(e.gives)rows+=`<div class="jr"><b>Gives</b><span>${e.gives.split(',').map(it).join(', ')}</span></div>`}
  else if(e.g==='gear'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
-  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
+  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':e.k==='flute'?'Play it: Use':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
  else if(e.g==='build'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
   if(r)rows+=`<div class="jr"><b>Made at</b><span>${r.st==='bench'?'The craft bench':r.st==='hand'?'Anywhere, by hand':'The craft bench'}</span></div>`}
  else if(e.g==='tool'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
@@ -14654,7 +14688,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=19;
+const NET_PROTOCOL=20;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -14679,7 +14713,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','chg','wht','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','chg','wht','fly','qz','tune','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -14745,7 +14779,8 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed,sad:m.sad,hm:m.hm,uns:m.uns,free:m.free,hurt:m.hurt,bolt:m.bolt,fx:m.fx,fy:m.fy},w.pid);return}/* a name, an order or a meal for a pet, or what happened to it as they rode */
+ if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed,sad:m.sad,hm:m.hm,uns:m.uns,free:m.free,hurt:m.hurt,bolt:m.bolt,away:m.away,fx:m.fx,fy:m.fy},w.pid);return}/* a name, an order or a meal for a pet, or what happened to it as they rode */
+ if(m.t==='flute'){if(!firstPacket(w,m.event))return;w.rp.qzn=String(m.nm||'').slice(0,18);withP(w.rp,()=>qzCall(w.rp));return}/* they played their flute */
  if(m.t==='calf'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d&&near2(d,w.rp)<5)calfFed(d,w.pid);return}/* they fed a mammoth calf */
  if(m.t==='trm'){if(!firstPacket(w,m.event))return;withP(w.rp,scareAll);return}/* their mammoth trumpeted */
  if(m.t==='shv'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)shoveDino(d,m.x,m.y,m.T,m.far);return}/* their pachyrhinosaurus threw it back */
@@ -14851,7 +14886,7 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==
 
 /* ---------- the world, sent and received ---------- */
 /* what a guest needs to draw a creature as the host sees it */
-const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','fed','layT','pX','pY','sad','g','dep','pch','nk','dz','tru','chw'];
+const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','fed','layT','pX','pY','sad','g','dep','pch','nk','dz','tru','chw','qg'];
 const NSMOOTH=['wp','it','alt','eatPh','dep','nk'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
@@ -14866,7 +14901,7 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
      a wingbeat, the stride): only ten a second arrive. A jump in a value (a timer just started) isn't a rate */
   const tn=performance.now(),dtr=d._nat?Math.max(.04,(tn-d._nat)/1000):0;if(!d._nb){d._nb={};d._nr={}}
   const rd=ridden(d);
-  for(const k of NDF){if(rd&&RIDEK.has(k)){if(d._nr)delete d._nr[k];continue}/* (ridden: it goes as its rider does, 09 rideTick) */const v=k in o?o[k]:typeof d[k]==='boolean'?false:typeof d[k]==='number'?0:d[k];
+  for(const k of NDF){if(rd&&(RIDEK.has(k)||d.k==='quetz'&&FLYK.has(k))){if(d._nr)delete d._nr[k];continue}/* (ridden: it goes as its rider does, 09 rideTick) */const v=k in o?o[k]:typeof d[k]==='boolean'?false:typeof d[k]==='number'?0:d[k];
    if(typeof v==='number'&&!NSTILL.has(k)){const pv=d._nb[k];let r=dtr&&typeof pv==='number'?(v-pv)/dtr:0;if(Math.abs(r)>(NFAST.has(k)?40:6)||(!NFAST.has(k)&&r>1.5)||(NMONO.has(k)&&r<0))r=0;/* (a timer that just started jumps up: not a rate) */d._nb[k]=v;d._nr[k]=r}
    else{delete d._nr[k]}d[k]=v}
   d._nat=tn;
@@ -16701,11 +16736,11 @@ function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
  for(const d of dinos)if(live(d)&&!d.tame&&!d.mir&&!d.sp.aq&&!d.sp.fly&&!d.apex&&Math.hypot(d.x-x,d.y-y)<ERU_R+d.r)eruHurt(d,ERU_DMG,x,y,0);
  if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)drops.push({drop:1,k:'stone',x,y,b:R()*7})}
 /* it landed at x,y: are you still there? */
-function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
+function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||P.fly||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
  const n=ERU_DMG*DIFK[WSET.dmg]*helmetFactor(P.helm);flash=1;shake=Math.max(shake,.6);rumble(.9,.6,260);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);ftext(P.x,P.y,'Hit!','#ffb08a',26);
  if(P.mnt)throwOff(x,y,0);P.iv=.8;P.hurt=.3;hurtP(n,'rock');return true}
 /* ---------- burning you: a fire's or the lava's touch, as a vent's ---------- */
-function eruTouch(){if(WPEACE()||!P.alive||state!=='play'||P.burnT>0||P.climb||P.fall||P.jz>0)return;let q=null,n=0,c='',w='';const l=eruLava(P.x,P.y);
+function eruTouch(){if(WPEACE()||!P.alive||P.fly||state!=='play'||P.burnT>0||P.climb||P.fall||P.jz>0)return;let q=null,n=0,c='',w='';const l=eruLava(P.x,P.y);
  if(l){q={x:l[0],y:l[1]};n=10;c='lava'}else for(const f of ERS.fire)if(Math.hypot(f.x-P.x,f.y-P.y)<(f.tr?.55:.45)+P.r){q=f;n=5;c='efire';break}
  if(!q)return;let ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);if(d<.05){ax=-(P.fx||1);ay=-(P.fy||0);d=Math.hypot(ax,ay)||1}
  P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);burst(P.x,P.y,'#ff8a2a',8,12,1,1);ftext(P.x,P.y,'Burned!','#ff9a5a');const k=c==='lava'?1.7:.9;P.kbx=ax/d*k;P.kby=ay/d*k;P.kbt=.22;
@@ -17114,6 +17149,107 @@ function calfTest(){if(!P?.testWorld||!P.alive||P.mnt)return null;const l=cliffH
   at=ring(P,.6,[4,5,3,6,2.2,1.6,8],()=>true);if(!at)return null;
  const m0=ring({x:at[0],y:at[1]},S.r,[2.6,3.4,4.4,5.6,7,9],(x,y)=>Math.hypot(x-P.x,y-P.y)>3.5),m=svDino({k:'mammoth',x:m0?m0[0]:at[0],y:m0?m0[1]:at[1],a:P.ang+PI,hp:S.hp,g:++gid,hun:0});if(!m)return null;
  const c=addBaby(m,.3);c.x=c.tx=at[0];c.y=c.ty=at[1];if(m0)dinos.push(m);else c.mom=null;P.inv.grain=(P.inv.grain|0)+8;let s=P.slots.indexOf('grain');if(s<0){s=P.slots.indexOf(null);if(s>=0)P.slots[s]='grain'}if(s>=0)P.sel=s;hbSync();updInv();return c}
+/* ---------- your quetzalcoatlus ----------
+   The one pet that isn't kept. Once you have one of your own (P.qzn: its name) it lives wild, and comes when you play the bone
+   flute (P.qzh: you've hatched one, so you know how to make it). Get on, Fly, and it takes you over anything; get off and it
+   waits by you till you send it away, walk off, or a hunter comes. It never fights and is never lost.
+   In the world only while it's with you: d.qg is what it's up to: 'come', 'stay' or 'go'. On its back in the air, P.fly is 1 and
+   your own game flies it (flyPlayer); P.qz carries how it looks to the other players. FLY_H: how high it flies over the ground
+   (the end of the wild one's leap, 09). It can't be steered up or down, and never tires: only Flap runs its breath (P.mst) out */
+const FLY_H=66,FLY_V=5.6,FLAP_V=8.6,FLAP_T=11,QZ_R=1.55,FLYK=new Set(['alt','lt','ldT','qlift','bank','pit','flap','lwf','pX','pY']);
+const FOREST={3:1,5:1};
+/* why it can't come down (or take off) at x,y, or null: never on water, lava or tar, nor in a forest, gaps and all */
+function qzNo(x,y,up){const T=tile(Math.floor(x),Math.floor(y));if(!land(x,y))return'It can\'t land on water';if(FOREST[T]||canopyAt(x,y,2)>0)return up?'It needs open sky to take off':'Too many trees to land';
+ if(up)return WX.storm>.5?'It won\'t take off in a storm':null;
+ const g=gz(x,y);if(!canStand(x,y,.7)||tarAt(x,y)||!ptClear(x,y,.75,false))return'No room to land here';for(let i=0;i<8;i++){const u=x+Math.cos(i*PI/4)*.9,v=y+Math.sin(i*PI/4)*.9;if(!walk(u,v)||Math.abs(gz(u,v)-g)>6)return'No room to land here'}return null}
+/* one step of it off the ground, whoever is flying it. c: {a: the way to go (null: round in a wide circle), v: how fast, flap} */
+function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.hurt-=dt;const f1=()=>{d.flap=Math.max(d.flap||0,dt*2)};
+ if(d.st==='takeoff'){/* the wild one's: a few quick strides, a crouch, the vault, and up */const t=d.lt=(d.lt||0)+dt,mx=Math.cos(d.ang),my=Math.sin(d.ang),v=d.sp.wsp*1.8,fwd=f=>{const x=d.x+mx*f*dt,y=d.y+my*f*dt;if(canStand(d.x+mx*.7,d.y+my*.7,.4)&&Math.abs(gz(d.x+mx*.7,d.y+my*.7)-gz(d.x,d.y))<6){d.x=x;d.y=y}};d.flap=0;d.qlift=0;d.bank=d.pit=0;
+  if(t<.6){d.alt=0;d.mv=true;fwd(v);d.wp+=v*dt/1.3;d.lwf=((Math.floor(d.wp*8)%8)+8)%8}
+  else if(t<1){d.alt=0;d.mv=false;fwd(v*Math.max(0,1-(t-.6)/.3))}
+  else if(t<1.36){const u=(t-1)/.36;d.alt=6*sm(u);d.qlift=t<1.18?0:37*sm((t-1.18)/.18);d.mv=false;fwd(v*.6*u)}
+  else if(t<QLT){const u=(t-1.36)/(QLT-1.36),e=u*u*(3-2*u);d.qlift=37*(1-e);d.alt=43+31*u-8.35*u*u-d.qlift;sp=FLY_V*(.2+.6*u)}
+  else{d.st='soar';d.lt=null;d.qlift=0;d.ldT=null;d.wp=Math.floor(d.wp)+.75;d.flap=1.1;d.fv=FLY_V*.8;d.ft=5}}
+ else if(d.st==='descend'){/* round once, tight and down, onto the spot it was over */const L=d.ld,u=Math.min(1,(L.t+=dt)/L.T),s=Math.min(1,(L.v*L.t+(L.w-L.v)*L.t*L.t/(2*L.T))/L.len),h=L.a+L.s*s*TAU;
+  const m=sm(Math.min(1,u*1.12));d.x=L.cx+L.r*L.s*Math.sin(h)+L.dx*m;d.y=L.cy-L.r*L.s*Math.cos(h)+L.dy*m;d.ang=angD(h,0);d.alt=L.h*Math.pow(1-u,1.35);d.qlift=37*sm(qLandU(d.alt));d.mv=true;if(d.alt<14)f1();
+  if(u>=1){d.x=L.x;d.y=L.y;d.st='forage';d.alt=0;d.qlift=37;d.ldT=0;d.ld=null;d.mv=false;d.flap=0;puff(d.x,d.y,'dust');puff(d.x,d.y,'dust')}}
+ else if(d.st==='soar'){d.mv=true;d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*5);d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
+  if(c.flap)f1();else if((d.ft=(d.ft??5)-dt)<=0){d.ft=5+R()*6;d.wp=Math.floor(d.wp);d.flap=(2+Math.floor(R()*2))/1.6}
+  d.alt+=Math.max(-14*dt,Math.min(14*dt,FLY_H-d.alt))}
+ else{/* down */d.alt=0;d.gb=null;d.bank=d.pit=0;d.flap=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;return}
+ if(sp){d.x+=Math.cos(d.ang)*sp*dt;d.y+=Math.sin(d.ang)*sp*dt}d.x=Math.max(2,Math.min(N-2,d.x));d.y=Math.max(2,Math.min(N-2,d.y));flyBase(d,dt);
+ if(dt>0){const air=d.st==='soar'||d.st==='descend'&&d.alt>QLA*.7,tw=air?Math.max(-.6,Math.min(.6,angD(d.ang,a0)/dt*Math.max(sp,3)*.1)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-z0)/dt/90)):0,k=Math.min(1,dt*3);d.bank=(d.bank||0)+(tw-(d.bank||0))*k;d.pit=(d.pit||0)+(pw-(d.pit||0))*k}
+ if(d.flap>0){d.flap=Math.max(0,d.flap-dt);d.wp+=dt*1.6}}
+/* the nearest place it could come down, from right under it out to LAND_R tiles, ahead of it first; or null (d.lnd, looked for a
+   few times a second while you fly, and marked on the ground: 15 landMark) */
+const LAND_R=4.5;
+function qzNear(d){if(!qzNo(d.x,d.y))return[d.x,d.y];for(let q=1;q<=LAND_R;q+=.7)for(let i=0;i<14;i++){const a=d.ang+(i%2?1:-1)*Math.ceil(i/2)*TAU/14,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(!qzNo(x,y))return[x,y]}return null}
+/* start down, onto where it is now or to a spot nearby: once round, drifting across to it on the way */
+function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V),w=1.2,len=TAU*r;d.ld={x:to?to[0]:d.x,y:to?to[1]:d.y,dx:to?to[0]-d.x:0,dy:to?to[1]-d.y:0,a:d.ang,s,r,cx:d.x-Math.sin(d.ang)*r*s,cy:d.y+Math.cos(d.ang)*r*s,v,w,len,T:2*len/(v+w),t:0,h:d.alt};d.st='descend';d.flap=0;d.tw=0}
+const qzUp=d=>{d.st='takeoff';d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
+/* ---------- with you on its back ---------- */
+const onWings=()=>P.mnt===MKIND.indexOf('quetz');
+function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
+ P.fly=1;P.flX=P.x;P.flY=P.y;setRun(false);P.chg=0;P.wz=0;qzUp(d);voxCd(d,'C',2,40)}
+function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4;P.holdLock=1;const to=qzNear(d);if(!to){const no=qzNo(d.x,d.y)||'No room to land here';if(!(now-(P.flM||-9)<1.5)){P.flM=now;toast(no)}return}setRun(false);d.lnd=to;qzDown(d,to)}
+/* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
+function flySafe(){P.fly=0;if(P.flX!=null){P.x=P.flX;P.y=P.flY}}
+/* you, in the air: called instead of the rest of updPlayer */
+function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
+ let a=null;if(moving){const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}
+ const want=d.st==='soar'&&(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run),flap=want&&!P.mex&&P.mst>0;
+ if(flap&&!staInf()){P.mst-=dt*100/FLAP_T;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else if(!flap)P.mst=Math.min(100,(P.mst??100)+dt*9);if(P.mst>25)P.mex=false;
+ const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:a==null?FLY_V*.7:FLY_V,flap});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
+ P.x=d.x;P.y=d.y;P.ang=d.ang;P.fx=Math.cos(d.ang);P.fy=Math.sin(d.ang);P.mv=false;P.run=flap;P.swim=false;P.dep=P.wz=0;P.sea=!land(P.x,P.y);P.it+=dt;P.cd-=dt;P.iv-=dt;P.hurt-=dt;P.sit=null;
+ if((P.flT=(P.flT||0)-dt)<=0){P.flT=.15;if(d.st==='soar'){d.lnd=qzNear(d);if(d.lnd){P.flX=d.lnd[0];P.flY=d.lnd[1]}}}
+ P.sta=Math.min(restCap(),P.sta+dt*6);if(P.fresh>0)P.fresh-=dt;const bt=tile(Math.floor(P.x),Math.floor(P.y));if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
+ survivalTick(dt,bt,false);recoverHealth(dt);if((DISC_T+=dt)>1){DISC_T=0;discover()}if(!P.alive)return;
+ if(P.holdLock&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.holdLock=0;P.stillT=1;P.iT=state==='play'?iTarget():null;
+ if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;if(P.iT&&P.iT.k==='qland')qzLand()}}
+/* what the others need to draw it (netPState), and theirs put on it here */
+const QZS=['forage','takeoff','soar','descend'];
+const qzPack=d=>[Math.max(0,QZS.indexOf(d.st)),d.alt||0,d.lt??-1,d.ldT??-1,d.qlift||0,d.bank||0,d.pit||0,d.flap||0].map(v=>Math.round(v*100)/100);
+/* under its rider, each frame (09 rideTick) */
+function qzRide(d,p,dt){d.goal=d.tgt=null;d.qg='stay';d.pT=0;if(p.remote){const q=Array.isArray(p.qz)?p.qz:null;rideAt(d,p);if(q){d.st=QZS[q[0]]||'forage';d.alt=+q[1]||0;d.lt=q[2]<0?null:q[2];d.ldT=q[3]<0?null:q[3];d.qlift=+q[4]||0;d.bank=+q[5]||0;d.pit=+q[6]||0;d.flap=+q[7]||0}
+   flyBase(d,dt);d.it+=dt;if(d.st==='soar'||d.st==='descend'){d.mv=true;if(d.flap>0)d.wp+=dt*1.6}else{d.mv=!!p.mv;if(d.mv)d.wp+=dt*1.2}return}
+ if(p.ldW>0)p.ldW-=dt;if(!p.fly){const x=d.x,y=d.y;rideAt(d,p);const q=Math.min(.6,Math.hypot(d.x-x,d.y-y));d.mv=dt>0&&q/dt>.3;if(d.st!=='forage'){d.st='forage';d.ldT=null}qzStep(d,dt,{});if(d.mv){d.wp+=q/1.3;d.ldT=null;d.qlift=0}}
+ p.qz=qzPack(d)}
+/* ---------- on its own ---------- */
+/* a clear spot for it by you, on your level, or null */
+function qzSpot(p){if(!land(p.x,p.y))return null;const l=cliffH(p.x,p.y);for(const q of[2.6,3.4,4.4,5.6,7])for(let i=0;i<12;i++){const a=i*TAU/12+q,x=p.x+Math.cos(a)*q,y=p.y+Math.sin(a)*q;if(Math.abs(cliffH(x,y)-l)<4&&!qzNo(x,y)&&!wallOff({x:p.x,y:p.y},{x,y}))return[x,y]}return null}
+/* P is its owner here (09 focusP) */
+function qzTick(d,dt){const o=ownerP(d),dist=o?Math.hypot(o.x-d.x,o.y-d.y):99;d.fed=0;if(!o||!o.alive&&d.qg!=='go')d.qg='go';if(d.bolt>0){d.bolt=0;d.qg='go'}
+ if(d.st==='takeoff'||d.st==='descend'){qzStep(d,dt,{});return}
+ if(d.st!=='soar'){/* standing by you */if(d.st!=='forage')d.st='forage';d.mv=false;if(d.qg!=='go'){const h=huntersBy(d.x,d.y,6.5);d.pT=dist>15?(d.pT||0)+dt:0;if(h||d.pT>4){d.qg='go';if(h)ownTell(d,`A hunter! ${d.nm} flies off`)}}
+  if(d.qg==='go'&&!(d.ldT!=null&&d.ldT<.6)){if(qzNo(d.x,d.y,true)&&(d.wtU=(d.wtU||0)+dt)<3)qzStep(d,dt,{});else{d.wtU=0;if(o)d.ang=Math.atan2(d.y-o.y,d.x-o.x);qzUp(d)}return}
+  qzStep(d,dt,{});if(o&&dist<7){if((d.lkA=(d.lkA||0)-dt)<=0)d.lkA=2+R()*4,d.lkG=Math.atan2(o.y-d.y,o.x-d.x);if(d.lkG!=null&&Math.abs(angD(d.lkG,d.ang))>.7)turn(d,d.lkG,dt,1.6)}return}
+ if(d.qg==='go'){/* away (not off the edge of the map), and gone once it's well out of sight */if(d.goA==null){const a0=o?Math.atan2(d.y-o.y,d.x-o.x):d.ang;d.goA=a0;for(const k of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,3.1]){const x=d.x+Math.cos(a0+k)*44,y=d.y+Math.sin(a0+k)*44;if(x>3&&y>3&&x<N-3&&y<N-3){d.goA=a0+k;break}}}const a=d.goA;qzStep(d,dt,{a,v:FLAP_V,flap:1});if(dist>38||(d.goT=(d.goT||0)+dt)>14){d.dead=true;anyDead=true}return}
+ d.goA=null;
+ /* coming: over to a spot by you, and down. While something hunts you, or there's nowhere, it circles overhead */
+ d.goT=0;if((d.spT=(d.spT||0)-dt)<=0){d.spT=.6;const hot=huntersBy(o.x,o.y,9);d.sp1=hot||o.fly||o.riding?null:qzSpot(o);if(!d.sp1&&dist<14&&(d.tlT=(d.tlT||0)-1)<=0){d.tlT=14;ownTell(d,hot?`${d.nm} won't land with a hunter so close`:`${d.nm} has nowhere to land here`)}}
+ const s=d.sp1,far=dist>16;if(s){const q=Math.hypot(s[0]-d.x,s[1]-d.y),a=Math.atan2(s[1]-d.y,s[0]-d.x);if(q<1&&!qzNo(d.x,d.y)){qzDown(d);return}
+   /* (too close to turn onto it: on past, and round again) */const tight=q<4&&Math.abs(angD(a,d.ang))>1.1;qzStep(d,dt,{a:tight?d.ang:a,v:far?FLAP_V+2:Math.max(3.4,Math.min(FLY_V,q*1.1)),flap:far});return}
+ const a=Math.atan2(o.y-d.y,o.x-d.x);qzStep(d,dt,{a:dist>7?a:a+PI*.55,v:far?FLAP_V+2:FLY_V*.8,flap:far})}
+/* a new one in the world for player pid, at x,y: in the air, or standing */
+function qzAdd(pid,nm,x,y,ang,air){const d=addBig('quetz',x,y,pid,{mode:'wait',nm:nm||MOUNT.quetz.nm,a:ang});Object.assign(d,{baby:false,age:1,sad:1,pX:x,pY:y,cruise:FLY_H,alt:air?FLY_H:0,st:air?'soar':'forage',qg:air?'come':'stay',flap:0,bank:0,pit:0,ldT:null,lt:null,qlift:0,ang,fv:FLAP_V});paraSet(d);d.hp=d.sp.hp;return d}
+/* the host's side of the flute: player p called */
+function qzCall(p){const pid=pidOf(p);let d=bigOf(pid,'quetz');if(d){if(d.qg==='go'){d.qg='come';d.goT=0;if(d.st==='forage')d.qg='stay'}return d}
+ const nm=p.qzn;if(!nm)return null;let a=R()*TAU,x=0,y=0;for(let i=0;i<12;i++,a+=.7){x=p.x+Math.cos(a)*34;y=p.y+Math.sin(a)*34;if(x>6&&y>6&&x<N-6&&y<N-6)break}x=Math.max(4,Math.min(N-4,x));y=Math.max(4,Math.min(N-4,y));
+ d=qzAdd(pid,nm,x,y,Math.atan2(p.y-y,p.x-x),true);vox(d,'C',60);return d}
+const qzAway=d=>petAsk(d,{away:1});
+/* ---------- the bone flute ---------- */
+const TUNE_T=1.7;
+function playFlute(){if(P.tune>0||P.swim||P.riding&&P.row)return;P.tune=TUNE_T;P.cd=TUNE_T+.1;P.tool=null;fluteSnd();const d=bigOf(NPID,'quetz');
+ if(!P.qzn){setTimeout(()=>{if(state==='play')toast('Nothing answers')},TUNE_T*900);return}
+ if(d&&d.qg!=='go'){toast(d.st==='forage'?`${d.nm} is already here`:`${d.nm} is on its way`);return}
+ if(WX.storm>.5){toast(`${P.qzn} won't fly in a storm`);return}
+ toast(`${P.qzn} is on its way`);if(NET.role==='guest'){if(NET.hc)NET.hc.send({t:'flute',event:netId(),nm:P.qzn})}else qzCall(P)}
+/* four low, breathy notes */
+let FLUB=null;function fluteSnd(){if(!AC||muted||!SVOL.fx)return;try{if(!FLUB){const sr=AC.sampleRate,b=AC.createBuffer(1,Math.ceil(sr*TUNE_T),sr),D=b.getChannelData(0),S=[[0,.3,440],[.3,.24,523.25],[.54,.3,587.33],[.84,.8,440]];let lp=0;
+   for(const[t0,L,f]of S){let ph=0;for(let i=0;i<L*sr;i++){const t=i/sr,e=Math.min(1,t/.045)*Math.min(1,(L-t)/(L>.5?.4:.05)),vb=1+.006*Math.sin(TAU*5.4*t)*Math.min(1,t/.25);ph+=TAU*f*vb*(1-.03*Math.exp(-t*30))/sr;lp+=((Math.random()*2-1)-lp)*.22;const j=Math.floor(t0*sr)+i;if(j<D.length)D[j]+=e*(.5*Math.sin(ph)+.11*Math.sin(2*ph)+.05*Math.sin(3*ph)+lp*.16)}}FLUB=b}
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=FLUB;g.gain.value=.34;s.connect(g);g.connect(bus('fx'));s.start()}catch(e){}}
+/* Test World: yours, grown and saddled, beside you, with the flute in your bag */
+function qzTest(){let d=bigOf(NPID,'quetz');if(P.mnt)return mountOf(P);const s=qzSpot(P);if(!s)return null;P.qzh=1;P.qzn=P.qzn||MOUNT.quetz.nm;if(!(P.inv.flute>0))give('flute',1);if(d)Object.assign(d,{x:s[0],y:s[1],st:'forage',alt:0,qg:'stay',ldT:null,qlift:0,ld:null,gb:null});else d=qzAdd(NPID,P.qzn,s[0],s[1],Math.atan2(P.y-s[1],P.x-s[0]),false);P.mst=100;P.mex=false;hbSync();updInv();return d}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();

@@ -219,7 +219,7 @@ const qtzSide=U=>(pc,nc)=>dot3(nc,U)<0?['qtzU',.3]:[null,-.62];
 /* colour by which way the skin faces: D is "up the back" for the pose (tilted on the ground, where the neck rises) */
 const qtzPat=D=>(pc,nc)=>{const d=dot3(nc,D),sp=(hsh3(Math.floor(pc[0]*.6),Math.floor(pc[1]*.6),Math.floor(pc[2]*.6))-.5)*.08;
  if(d<.05)return['qtzB',sp];if(d>.74+.16*(vn3(pc[0]*.3,pc[1]*.3,pc[2]*.3)-.5))return['qtzS',sp];return[null,sp]};
-function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.05+1.45*Math.pow(1-t,2.2))*k;
+function quetzM(an,f,nf,dec,SAD=0){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.05+1.45*Math.pow(1-t,2.2))*k;
  /* Every pose, on the ground or in the air, is built from the same parts in the same order (torso, neck, head, tail,
     two hind legs, two wings), so any two frames blend smoothly into each other: walking into the take-off crouch,
     the vault into the first wingbeats, and the landing flare back down into standing. Each pose just places them.
@@ -268,6 +268,11 @@ function quetzM(an,f,nf,dec){const k=2,q=f/nf,base=PR.length,sk='qtz',nkR=t=>(1.
  E(Hc,[3*k,1.5*k,1.3*k],HR,sk,2,air?pat:qtzPat(mv(HR,[0,1,0])));tube([hp([2,-.3,0]),hp([7,-1.2,0]),hp([12,-2,0])],t=>(1.05-.95*t)*k,'qtzb',2,null,.15,12);
  chain([hp([-1,1.1,0]),hp([-3,2.8,0]),hp([-4,3.5,0])],[.7*k,.4*k,.1*k],'crest',2);
  for(const s of[-1,1])dec.push({eye:1,p:hp([.8,.6,1.2*s]),c:'#140a06',b:1.3});
+ /* the saddle, set along the back however the body is tipped, its girth, and the band at the root of the neck the reins are tied
+    to. The dot (never drawn) says where the saddle's middle is, for its rider (38, 15 playerM) */
+ {const[T0,TR0]=TOR[0],on=v=>add(T0,mv(TR0,v));dec.push({mk:'seat',p:on([.6*k,3.1*k,0]),c:'#000000'});
+  if(SAD){const b0=PR.length;saddleM([.6*k,3.1*k,0],.72);const G=[];for(let i=0;i<=12;i++){const a=i/12*TAU;G.push([.6*k,Math.cos(a)*2.95*k,Math.sin(a)*3*k])}chain(G,G.map(()=>.5),'belt',1);for(let i=b0;i<PR.length;i++){const p=PR[i];p.c=on(p.c);p.R=m3(TR0,p.R)}
+   const c=lrp(NK[0],NK[1],.62),u=nrm(sub(NK[1],NK[0])),w=[-u[1],u[0],0],B=[];for(let i=0;i<=10;i++){const a=i/10*TAU;B.push(add(c,add(scl(w,Math.cos(a)*2.05*k),[0,0,Math.sin(a)*2.05*k])))}chain(B,B.map(()=>.5),'leather',2)}}
  seg(TL[0],TL[1],.6*k,sk,1);
  /* hind legs: a thigh muscle sunk into the hip (body group, so no seam), a thigh tapering to the knee, a slim shin
     thickening a little at the ankle, and a narrow foot with three toes */
@@ -402,6 +407,8 @@ function stegoM(an,f,nf,dec,J=0){const k=1.25,kh=k*(1+.65*J),hn=1-.6*J,SPT=J?bab
    and its "attack" frames are the alarm call: head thrown up and back */
 const paraPat=(pc,nc)=>{const sp=(hsh3(Math.floor(pc[0]),Math.floor(pc[1]),Math.floor(pc[2]))-.5)*.12;
  if(nc[1]<-.35)return['paraB',sp];if(nc[1]>-.15&&Math.sin(pc[0]*.42+vn3(pc[0]*.2,pc[1]*.2,pc[2]*.2)*2.4)>.42)return['paraS',sp];return[null,sp]};
+/* the bone flute, along x */
+function fluteP(k){seg([-4.4*k,1.4*k,0],[4.4*k,1.4*k,0],.62*k,'bone',1);for(const x of[-1.6,.2,2])E([x*k,1.95*k,0],[.3*k,.2*k,.3*k],ID,'hideD',1);seg([2.9*k,1.4*k,0],[3.5*k,1.4*k,0],.78*k,'leather',1)}
 /* the saddle: a hide blanket, a padded leather seat raised at the front and back, lashed with cord (o: the middle of it) */
 function saddleM(o,k=1){const at=(x,y,z)=>[o[0]+x*k,o[1]+y*k,o[2]+z*k];
  E(at(0,-1.4,0),[5.2*k,2*k,6.3*k],ID,'hideD',1);E(at(0,.4,0),[4.2*k,1.1*k,3.6*k],ID,'leather',1);

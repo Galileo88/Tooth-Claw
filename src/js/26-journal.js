@@ -85,7 +85,7 @@ const JRE=[];
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
 [['skull','A big skull worn on your head. Animals hurt you a bit less.'],['larmor','Leather armour. Animals hurt you a quarter less.'],
- ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown parasaurolophus or triceratops of your own. One outruns anything on the ground, the other charges it.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
+ ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown parasaurolophus or triceratops of your own. One outruns anything on the ground, the other charges it.'],['flute','Play it under open sky and your quetzalcoatlus comes to you.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
  ['hcap','Adds 10% cold protection and 10% heat buildup. Wears down in snow.'],
  ['hmoc','Walk and run 5% faster. Adds 5% cold protection and 15% heat buildup.'],
  ['lmoc','Walk and run 15% faster without extra heat.'],
@@ -165,7 +165,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
  for(const k in P.inv)if(P.inv[k]>0){if(JRI['f:'+k])jrSee('f:'+k);else if(JRI['m:'+k])jrSee('m:'+k);else if(JRI['t:'+k])jrSee('t:'+k)}
  for(const k in TOOLS)if(P[k]>0)jrSee('t:'+k);if(P.flask)jrSee('t:flask');if(P.raftMade)jrSee('b:raft');if(P.map)jrSee('t:map');
  for(const k of Object.keys(WEAR))if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k);
- if(P.inv.saddle>0)jrSee('g:saddle')}
+ if(P.inv.saddle>0)jrSee('g:saddle');if(P.inv.flute>0)jrSee('g:flute')}
 
 /* ---------- the pictures ---------- */
 const JRA={};
@@ -355,6 +355,7 @@ const JPIC=(()=>{const T={};
   cut(()=>{l([[44,44],[56,36],[70,40],[78,52],[66,62],[50,60],[42,52],[44,44]],2);l([[86,40],[100,34],[104,48],[92,52],[86,40]],1.8);l([[90,62],[98,70]],2);l([[98,62],[90,70]],2)})});
  D('g_skull',({c,p,e,l,cut})=>{c([[34,58],[36,32],[60,18],[90,22],[108,38],[110,56],[96,64],[60,66]]);p([[86,58],[118,58],[116,72],[90,72]]);
   cut(()=>{e(72,42,8,7);e(50,44,6,6);p([[94,52],[98,46],[100,54]]);for(const x of[92,98,104,110])l([[x,60],[x,70]],1.4)})});
+ D('g_flute',({t,cut,e,l})=>{t(28,78,110,24,9,11);cut(()=>{for(const[x,y]of[[62,56],[76,47],[90,38]])e(x,y,3,2.6)});l([[38,64],[46,76]],3);l([[43,61],[51,73]],3)});
  D('g_saddle',({p,l,e,cut})=>{p([[24,34],[36,28],[48,42],[88,40],[100,24],[112,30],[108,52],[96,60],[42,60],[28,52]]);p([[34,62],[104,62],[110,78],[28,78]]);l([[50,78],[50,92]],3.4);l([[86,78],[86,92]],3.4);l([[42,92],[58,92]],3);l([[78,92],[94,92]],3);cut(()=>{l([[44,50],[94,49]],2);for(const x of[42,56,70,84,96])l([[x,66],[x,74]],1.6)})});
  D('g_larmor',({p,cut,l})=>{p([[38,26],[56,20],[69,30],[82,20],[100,26],[110,42],[98,48],[96,88],[42,88],[40,48],[28,42]]);cut(()=>{l([[69,32],[69,86]],1.6);for(const y of[44,56,68,80])l([[64,y],[74,y]],1.4)})});
  D('g_barmor',({p,l,cut})=>{p([[38,26],[56,20],[69,30],[82,20],[100,26],[110,42],[98,48],[96,88],[42,88],[40,48],[28,42]]);
@@ -559,7 +560,7 @@ function jrPage(e){if(!e)return'';
  else if(e.g==='plant'){const B=[];for(const b in PD)if(PD[b].some(([k])=>k===e.k))B.push(BION[b]);if(e.k==='tree'||e.k==='bush')B.push('tall grass');
   if(B.length)rows+=`<div class="jr"><b>Grows in</b><span>${[...new Set(B)].join(', ')}</span></div>`;if(e.gives)rows+=`<div class="jr"><b>Gives</b><span>${e.gives.split(',').map(it).join(', ')}</span></div>`}
  else if(e.g==='gear'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
-  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
+  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':e.k==='flute'?'Play it: Use':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
  else if(e.g==='build'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
   if(r)rows+=`<div class="jr"><b>Made at</b><span>${r.st==='bench'?'The craft bench':r.st==='hand'?'Anywhere, by hand':'The craft bench'}</span></div>`}
  else if(e.g==='tool'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;

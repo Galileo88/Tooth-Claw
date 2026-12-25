@@ -227,7 +227,7 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[(P.look||LOOK)==='woman'
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){/* your own figure goes in the player layer, nudged by the camera's fraction of a pixel so it never
  wobbles as it follows you; another player (co-op) is drawn with the world instead, on its pixel grid like a creature:
- in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.grab>0||P.eat>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
+ in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.grab>0||P.eat>0||P.tune>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
@@ -237,6 +237,9 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  const swimD=!P.riding&&P.swim;if(!P.riding&&!P.mnt&&P.alive&&(P.wz||0)>.05)W=[W0[0],W0[1]-(P.wz+(P.drown>0?3.5:0)),W0[2]];
  if(P.jz>0)W=[W[0],W[1]+P.jz*HU,W[2]];
  if(P.riding&&P.row!==0&&P.alive&&P.atk<=0&&mset('prow')){md=mset('prow');if(P.look&&P.look!==LOOK){const k='prow~'+P.look;if(MD[k])md=MD[k];else lookQ(k)}if(P.mv)[fa,fb,t]=cyc(P.wp*6,6,0)}
+ /* on your quetzalcoatlus: on its saddle, wherever the pose it was last drawn in has it (dinoM d.sk), tipping with it as it banks */
+ else if(P.mnt&&P.alive&&mountOf(P)?.k==='quetz'){const m=mountOf(P),k=m.sk,h=flyH(m,gz(P.x,P.y))+(m.alt||0)+(m.qlift||0),fl2=m.alt>4,M=fl2?m3(Rz(m.pit||0),Rx(m.bank||0)):ID;let s=[1.2,6.2,0];if(k&&k[0]){const f=F=>F&&F.dec.find(d=>d.mk==='seat'),a=f(k[0]),b=f(k[1]);if(a)s=b?lrp(a.p,b.p,k[2]):a.p}
+  s=mv(M,add(s,[.2,-7.4,0]));const c=Math.cos(P.ang),n=Math.sin(P.ang),w=wpt(P.x,P.y,h);W=[w[0]+c*s[0]-n*s[2],w[1]+s[1],w[2]+n*s[0]+c*s[2]];if(fl2)MROT=M;if(md.fr.length>PO.ride+7)[fa,fb,t]=fl2?cyc(P.it*1.6,4,PO.ride+4):cyc(P.it*1.4,4,PO.ride);else fa=PO.rise+2}
  /* astride your mount: up with its back, wherever the stride has it */
  else if(P.mnt&&P.alive){const m=mountOf(P),[u,v]=m?seatOf(m):[SEAT_UP,.6],run=P.mv&&P.run;if(md.fr.length>PO.ride+7)[fa,fb,t]=run?cyc((m?m.wp:P.wp)*8,4,PO.ride+4):cyc(P.mv?(m?m.wp:P.wp)*8:P.it*1.4,4,PO.ride);else fa=PO.rise+2;W=[W[0]+Math.cos(P.ang)*v,W[1]+u,W[2]+Math.sin(P.ang)*v]}
  else if(P.sit&&P.alive){fa=PO.rise+2;W=[W[0],W[1]+SEAT_H,W[2]]}
@@ -248,6 +251,7 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.atk>0){const u=1-P.atk/.3,k=pick(ATT,u);fa=(P.atkD&&md.fr.length>PO.actd+7?PO.actd:PO.act)+k;if(k<ATT.length-1){fb=fa+1;t=(u-ATT[k])/(ATT[k+1]-ATT[k])}}
  else if(P.climb&&P.climb.off&&P.alive)[fa,fb,t]=cyc(P.wp*8,8,PO.walk);/* stepping in off the lip at the top */
  else if(P.climb&&P.alive)[fa,fb,t]=cyc(P.climb.h*8/20,8,PO.climb);/* a full cycle (both hands) every 20 px climbed */
+ else if(P.tune>0){/* the flute, held up to the mouth */fa=PO.eat+3;fb=PO.eat+4;t=.5+.35*Math.sin(P.it*5);fluteM(W)}
  else if(P.eat>0){const q=(1-P.eat/EAT_T)*8,k=Math.min(7,Math.floor(q));fa=PO.eat+k;fb=k<7?fa+1:-1;t=q-k;eatFood(W,k,t)}
  else if(P.grab>0){const q=(1-P.grab/GRAB_T)*5,k=Math.min(4,Math.floor(q));fa=PO.grab+k;fb=fa+1;t=q-k}
  else if(P.shk>0)[fa,fb,t]=cyc((SHK_T-P.shk)*7,4,PO.shake);
@@ -258,7 +262,14 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!P.mnt&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
- MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;R3.toP=0}return W}
+ MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
+/* the bone flute at the mouth, slanting down to the hand */
+function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
+/* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
+   smoothed ground, so a cliff edge passing underneath doesn't jolt it */
+/* where Land would bring you down: a ring of light dots turning slowly on the ground */
+function landMark(){const d=mountOf(P),q=d&&d.lnd;if(!q||d.st!=='soar'&&d.st!=='descend')return;const g=gz(q[0],q[1]),n=12;for(let i=0;i<n;i++){const a=now*.7+i*TAU/n,W=wpt(q[0]+Math.cos(a)*.95,q[1]+Math.sin(a)*.95,g+1);DB.push(W[0],W[1],W[2],1,.95,.74,i%2?1:2,i%2?1:2)}}
+let FCZ=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),z=d?(flyH(d,g)-g)*.66+(d.alt||0)*.66:0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
 /* a flame sprite at a world point, drawn in front of whatever it's on (near: world units toward the camera) */
 function flameAt(W,tier,ph,near=0){const fl=SPR.flame[tier][Math.floor(now*12+ph*7)%8],b=R3.b;BBB.push(W[0]+b[0]*near,W[1]+b[1]*near,W[2]+b[2]*near,...bbRect(fl))}
 /* a creature set alight by a fire arrow: flames along its back, more of them on a big one */
@@ -281,7 +292,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;const wet=!d.sp
   else if(d.st==='takeoff'&&(d.lt??(d.alt<.5?0:9))<QLT){const L=QF.launch,u=d.lt??0,sm2=x=>x*x*(3-2*x);
    if(u<.6)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else if(u<.85){fa=QF.walk+(d.lwf||0);fb=L;t=sm2((u-.6)/.25)}else if(u<1)fa=L;
    else if(u<1.18){fa=L;fb=L+1;t=sm2((u-1)/.18)}else if(u<1.36){fa=L+1;fb=L+2;t=sm2((u-1.18)/.18)}else{const p=Math.min(3.999,(u-1.36)/(QLT-1.36)*4),i=Math.floor(p);fa=L+2+i;fb=fa+1;t=p-i}}else if(gr){if(d.bite>0)fa=QF.atk+Math.min(3,Math.floor((1-d.bite/.45)*4));else if(d.mv)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else[fa,fb,t]=cyc(d.it*2.5,4,QF.idle)}
-  else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide)}
+  else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide);
+  if(d.tame)d.sk=[md.fr[fa],fb>=0?md.fr[fb]:null,t]}
  else if(d.sp.fly&&!d.dying&&(d.st==='eat'||d.st==='roost'))fa=PTF_PERCH+(d.bite>0?1:0);/* on the ground: wings folded (pecking while it bites) */
  else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
   else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
@@ -435,7 +447,7 @@ function render3D(dt){rdt=dt;
  if(!ready||!R3.ok||!GRN){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);if(ready&&!R3.ok&&!R3.warned){R3.warned=1;toast('This 3D version needs WebGL 2')}return}
  frameNo++;updYaw(dt);cloudTick(dt);basis(yaw);
  /* follow: the player's own pixel plus a smooth lag, as in the 2D version */
- let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall||P.perch?P.jz||0:0))/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
+ let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall||P.perch?P.jz||0:0)+flyCam())/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
  if(!camInit||state==="title"){camW[0]=tgt[0];camW[1]=tgt[1];camW[2]=tgt[2];camInit=true}
  const ck=1-Math.exp(-5*dt);for(let i=0;i<3;i++)camW[i]+=(tgt[i]-camW[i])*ck;
  const XT=dot3(R3.r,tgt),YT=-dot3(R3.u,tgt),XC=dot3(R3.r,camW),YC=-dot3(R3.u,camW);
@@ -454,7 +466,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);if(P.fly){/* a plain dark spot right under you, whatever the sun does: where Land would bring you down */const st=SUN.st;SUN.st=0;shadow(P.x,P.y,gz(P.x,P.y),15,[.03,.05,.06],.5);SUN.st=st;landMark()}else shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  // Behind the loading screen: work that would otherwise wait for the first steps and make them stutter.
  // Pack the ground sprites of the whole world, not only those nearby, and find the cliff tops birds land on.
@@ -480,7 +492,7 @@ function render3D(dt){rdt=dt;
   if(VOLC&&VOLC.tal&&MD.talu&&inV(VOLC.x,VOLC.y,200))for(const t of VOLC.tal)if(inV(t.x,t.y,60)){SCL=t.s;pushM(MD.talu[(VOLC.pal??2)===2?1:0][t.v],0,-1,0,wpt(t.x,t.y,gz(t.x,t.y)),t.ang);SCL=1}
  /* open the window only when the canopy round the player is thick: a lone tree or a small clump stays whole (the
     player shows through it as an outline instead); opens a little faster than it closes */
- {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
+ {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive&&!P.fly?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
   R3.wo=wo+(sm(tg)-wo)*Math.min(1,dt*(tg>wo?4.5:2.2));if(R3.wo<.003)R3.wo=0}
  for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);

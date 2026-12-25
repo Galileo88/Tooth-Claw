@@ -23,7 +23,11 @@ Ideas picked for Terrasaura, smallest first.
 - [ ] **More big pets.** Plant eaters only: no predators (so no T. rex or spinosaurus). In this order:
   - [x] Pachyrhinosaurus: the cold country's triceratops. Its egg comes from wild nests in the snow and only hatches there. It guards you and you can ride it. It hits softer than a triceratops, but its charge throws a whole pack aside and leaves them dazed for 3 seconds. Not keeping you warm.
   - [x] Woolly mammoth: walk up to a wild calf with grain in your hand and feed it 4 times. Run, or put the grain away, and its mother charges. Saddle and ride it once it's grown; Use is a trumpet that sends hunters running. Two grown ones fed in a pen have one calf, no nest box needed.
-  - [ ] Quetzalcoatlus: ride it, flying and landing. The only pet that can go anywhere.
+  - [ ] Quetzalcoatlus: the only pet that can go anywhere. One of your own, ever, and it isn't kept: grown, it lives wild and comes when you play the bone flute.
+    - [x] Ride it: Fly, steer, Flap for speed, Land anywhere but water and forest. Bone flute calls it (not in a storm, nor with a hunter near). Send it away, or walk off and it leaves.
+    - [ ] Its egg: one nest at the Screaming Rocks, back every 4 days. A warm egg.
+    - [ ] Raising it, 7 days: a hatchling that hops after you, then flaps, then makes short glides, then its first flight. The flute can be made once you've hatched one.
+    - [ ] The giant at the Screaming Rocks chases you off in the air.
   - Not the stegosaurus (the plates leave no room for a saddle) or the brachiosaurus (too big to tame).
 - [x] **A volcano that wakes up.** First around day 10, then every 12 to 15 days.
   - Only felt on the volcano's island, with a little ash over the sea as you get near. The day before is grey, with light ash falling. The eruption shakes the island for 4 minutes, and burning rocks fall wherever you are on it.

@@ -20,7 +20,7 @@ body.touch #btns{bottom:max(8px,env(safe-area-inset-bottom))}
 #bCraft{right:0;bottom:100px}
 #bEat{right:100px;bottom:100px}#bJump{right:0;bottom:100px}body.placing #bJump,body.mounted #bJump{display:none!important}
 /* (faded, not taken away, so a thumb already on it still lets go properly) */
-body.noact #bAct{opacity:0}
+body.noact #bAct{opacity:0}body.nolnd #bAct{opacity:.45}
 #bEat{line-height:1.1}
 #bAct.long{white-space:normal;line-height:1.05;font-size:17px}
 #bAct.hold::after{content:'';position:absolute;left:8px;right:8px;bottom:4px;height:5px;background:linear-gradient(90deg,var(--gold) calc(var(--hp) * 100%),rgba(0,0,0,.45) 0)}
