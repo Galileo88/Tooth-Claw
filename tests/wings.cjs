@@ -59,12 +59,13 @@ require('./game-fixture.cjs')(`
  {calm();dinos=[];ROOKS.length=0;const d=qzAdd(NPID,'Skye',S[0]+1.4,S[1],0,false);P.qzn='Skye';mountUp(d);qzFly();d.st='soar';d.alt=FLY_H;d.lt=null;d.x=P.x=S[0];d.y=P.y=S[1];const off=()=>Math.abs(angD(yawT,-.75*PI-d.ang)),go=(n,ix,iy,f)=>{for(let i=0;i<n;i++){now+=.05;d.x=S[0];d.y=S[1];flyPlayer(.05,ix,iy,!!(ix||iy));flyYaw(.05);yaw=yawT;if(f)f(i)}};
   FLYCAM=0;yawT=yaw=2;go(40,1,0);assert.equal(yawT,2,'free: left alone');camTog();assert.equal(FLYCAM,1);
   go(80,0,-1);assert.ok(off()<.12,'behind '+off());{const[x,y]=v2w(-1/8,-1/8);assert.ok(Math.abs(angD(Math.atan2(y,x),d.ang))<.13,'up the screen is ahead')}
-  const a0=d.ang;go(100,0,-1);assert.ok(Math.abs(angD(d.ang,a0))<.15&&off()<.03,'settles straight on');
-  let mx=0,turned=0,pa=d.ang;go(120,1,0,()=>{mx=Math.max(mx,off());turned+=angD(d.ang,pa);pa=d.ang});assert.ok(mx>.5&&mx<PI/4+.4,'swings a little '+mx);assert.ok(Math.abs(turned)>5&&Math.abs(turned)<13,'turned '+turned);
+  const a0=d.ang;go(100,0,-1);assert.ok(Math.abs(angD(d.ang,a0))<.01,'straight on');go(60,.1,-1);assert.ok(Math.abs(angD(d.ang,a0))<.01,'a thumb a little off is still straight');
+  let mx=0,turned=0,pa=d.ang;const turn6=(x,y)=>{mx=turned=0;pa=d.ang;go(120,x,y,()=>{mx=Math.max(mx,off());turned+=angD(d.ang,pa);pa=d.ang});return turned};
+  const soft=turn6(.5,-1);go(60,0,-1);const hard=turn6(1,0);assert.ok(mx>.5&&mx<PI/4+.25,'swings a little '+mx);assert.ok(Math.abs(hard)>5&&Math.abs(hard)<9&&Math.abs(soft)<Math.abs(hard)*.6&&soft*hard>0,'harder further over '+[soft,hard]);assert.ok(turn6(-1,0)*hard<0);turn6(1,0);
   {const v0=v2w(1/16,-1/16),r=Math.atan2(v0[1],v0[0]);const s0=Math.sign(turned);assert.equal(Math.sign(angD(r,-.75*PI-yaw)),s0,'right on the stick is right on screen')}
-  go(100,0,-1);assert.ok(off()<.06,'eases back '+off());
-  /* and it flies just the same either way: the same stick, the same turn */{const f=on=>{FLYCAM=on;yaw=yawT=1;d.ang=.3;d.tw=0;d.fv=FLY_V;d.cs=1;now+=.05;d.x=S[0];d.y=S[1];flyPlayer(.05,1,0,true);return[d.ang,d.tw,d.fv]};const A=f(0),B=f(1);assert.deepEqual(A,B)}
-  yawDrag={id:1,x:0};yawT+=2;go(60,0,0);assert.ok(off()<PI/4+.15,'dragged, held at the edge '+off());yawDrag=null;
+  go(20,0,0);const a1=d.ang;go(80,0,0);assert.ok(Math.abs(angD(d.ang,a1))<.01,'let go, it holds its direction');assert.ok(off()<.12,'eases back '+off());go(120,0,0);assert.ok(Math.abs(angD(d.ang,a1))>.3,'left alone it circles in the end');
+  yawDrag={id:1,x:0};yawT+=2;go(60,0,-1);assert.ok(off()<PI/4+.05&&off()>.6,'dragged, held at the edge '+off());yawDrag=null;
+  /* free, the stick still points where to go on screen */camTog();yaw=yawT=1;go(80,1,0);{const[x,y]=v2w(1/16,-1/16);assert.ok(Math.abs(angD(Math.atan2(y,x),d.ang))<.05&&yawT===1,'free as before')}camTog();
   d.st='descend';d.ld={x:S[0],y:S[1],dx:0,dy:0,a:d.ang,s:1,r:QZ_R,cx:S[0],cy:S[1],v:5,w:1.2,len:9,T:3,t:0,h:60};const y1=yawT;flyYaw(.05);assert.equal(yawT,y1,'still, coming in');camTog();assert.equal(FLYCAM,0);P.fly=0;P.mnt=0;camTog();assert.equal(FLYCAM,0,'only in the air');yaw=yawT=0}
  console.log('PASS quetzalcoatlus: flute, flying, landing, sending away, hunters, storms, saving and co-op');
 }
