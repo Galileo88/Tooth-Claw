@@ -67,7 +67,7 @@ function vox(d,st,range=40,o={}){if(!d)return-1;const v=VOICE[d.k];if(!v)return-
    playing, for exactly as long as it plays. VPOSE: kind -> [attack frame with the mouth widest open, how far to go].
    A standing roar (d.call, e.g. the T-rex warning you off) also lasts as long as the sound. ---------- */
 const VPOSE={rex:[1,1],raptor:[1,1],terrorbird:[1,1],compy:[1,1],imperobator:[1,1],spino:[0,1],para:[1,1],saber:[1,1],elasmo:[1,1],krono:[1,1],
- bronto:[1,.9],mammoth:[0,.9],trike:[1,.55],pachyrhino:[1,.55],pachy:[1,.55],aurochs:[1,.7]};
+ bronto:[1,1]/* (its own bellow pose, 15 dinoM) */,mammoth:[0,.9],trike:[1,.55],pachyrhino:[1,.55],pachy:[1,.55],aurochs:[1,.7]};
 const SENV=new WeakMap(),SPK=new WeakMap();
 /* where a take's hit is (s): the first 10 ms within 3 dB of its loudest, e.g. the snap of a bite. The first, because
    many takes have two hits of nearly the same level (a pick-up and its set-down) and the first is the one to time */

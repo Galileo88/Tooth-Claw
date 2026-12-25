@@ -24,7 +24,7 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
   PR.length=b;const need=fm+.45-hm;if(Math.abs(need)<.05||fm>1e8)break;EAT_LIFT=Math.max(0,EAT_LIFT+need);if(EAT_LIFT===0)break}
  const r=F(a,f,n,d);EAT_LIFT=0;return r};
 /* the parasaurolophus has a trot as well (FL.trot) */
-const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])],FRM=[...FRP,['call',0,1]]/* the mammoth's, with its trumpet last */;
+const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])],FRM=[...FRP,['call',0,1]]/* the mammoth's, with its trumpet last */,FRB=[...FR,['call',0,1]]/* the brachiosaurus's, with its bellow last */;
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
@@ -524,10 +524,13 @@ const braTail=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08;if(nc[1]
 /* J: a young one (1 newborn, .5 youngster): a bigger head, a shorter neck and tail, shorter legs */
 function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',pat=braPat,lpat=noBelly(braPat,'braB');
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
- let F=[[1.2*k,0],[-.6*k,0],[.6*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,pitch=0,nz=0;
+ let F=[[1.2*k,0],[-.6*k,0],[.6*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,pitch=0,nz=0,ht=0,jw=0;
  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.35*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.6*k;hx=.5*k*Math.sin(q*TAU);hy=.4*k*Math.cos(q*4*PI);nz=.6*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.4,lf*1.5,.5);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.6*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.2*k;hx=2*k;hy=-1.5*k;nz=.4*k*Math.sin(q*TAU)}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);ts=q*TAU;tA=1*k;hx=1*k*Math.sin(q*TAU);hy=.8*k+1*k*Math.sin(q*TAU*2);nz=1.5*k*Math.sin(q*TAU)}
+ /* the bellow: all four feet down and the body level, the neck drawn up and back, the muzzle lifted and the mouth open. (It used
+    to borrow the stomp's rear, and walking along as it called, the chest tipped up off its own front legs; Tavis) */
+ else if(an==='call'){F=[[.3*k,0],[-.3*k,0],[.3*k,0],[-.3*k,0]];br=1.05;tA=1*k;hx=-6.5*k;hy=2.2*k;ht=.38;jw=.42}
  /* the stomp (it doesn't bite): rears up on the hind legs with the front feet high and the head thrown up and back,
     then brings the front feet slamming down. Reared, the front legs stay nearly straight, reaching forward and down
     from the shoulders (feet well forward and only a little raised in the body's own frame, which then tips back): with
@@ -576,14 +579,14 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  /* head (from the close-up reference): full cheeks and the eye at the back; a tall rounded nasal dome rising above and
     in front of the eye with the nostril on its front face; a broad, squared muzzle jutting forward beneath the dome;
     a deep lower jaw. Blue on the dome only, tan face, pale lips and jaw */
- const hd=add(nk[6],[1.6*k-1,.5*k+1,0]),HR=Rz(.12),hk=1.4*k*(1+.5*J),hp=v=>add(hd,mv(HR,scl(v,hk))),domeP=(pc,nc)=>[nc[1]>.05&&vn3(pc[0]*.6,pc[1]*.6,pc[2]*.6)>.5?'braC':null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06],
+ const hd=add(nk[6],[1.6*k-1,.5*k+1,0]),HR=Rz(.12+ht),hk=1.4*k*(1+.5*J),hp=v=>add(hd,mv(HR,scl(v,hk))),domeP=(pc,nc)=>[nc[1]>.05&&vn3(pc[0]*.6,pc[1]*.6,pc[2]*.6)>.5?'braC':null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06],
   faceP=(pc,nc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06];
  E(hp([.9,-.15,0]),[1.75*hk,1.5*hk,1.3*hk],HR,sk,3,faceP);
  {const a=nk[5],b=hp([.6,-.3,0]),dd=sub(b,a);E(lrp(a,b,.55),[len(dd)*.55+.6*k,2.3*k,1.9*k],fr3(dd,[0,1,0]),sk,3,faceP)}
  E(hp([3.15,1.55,0]),[1.45*hk,1.75*hk,1.05*hk],m3(HR,Rz(-.25)),sk,3,domeP);
  E(hp([4.2,.1,0]),[1.7*hk,1*hk,1.12*hk],HR,sk,3,faceP);
  E(hp([5.3,-.1,0]),[.8*hk,.92*hk,1.06*hk],HR,sk,3,faceP);
- E(hp([3,-1.15,0]),[2.6*hk,.72*hk,1.05*hk],m3(HR,Rz(-.04)),sk,4,faceP);
+ {const c=Math.cos(jw),s=Math.sin(jw);/* (the jaw swings down from its hinge, under the eye) */E(hp([.9+2.1*c-.45*s,-.7-2.1*s-.45*c,0]),[2.6*hk,.72*hk,1.05*hk],m3(HR,Rz(-.04-jw)),sk,4,faceP)}
  for(const s of[-1,1]){dec.push({eye:1,p:hp([1.5,.5,s*1.22]),c:'#1a120a',c2:'#3a2c1a',b:1.6});dec.push({p:hp([4.25,2.2,s*.42]),c:'#14100a',b:1.3});}
  /* tail: long and thin, held out behind almost level, sloping gently down to a whip tip */
  const tb=[xH-4.5*k,yH+1.2*k,0],tp=[tb],tr=[4.3*k];

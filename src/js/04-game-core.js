@@ -253,7 +253,7 @@ const JOBS=[
  ()=>{SPR.trike=MD.trike=model(FRP.map(([a,f,n])=>d=>bigM(trikeM,SZ.trike)(a,f,n,d)),{blur:2,sg:{2:1,3:1},cg:{2:1}})},
  ()=>{SPR.rex=MD.rex=model(FRC.map(([a,f,n])=>d=>bigM(eatBend((a,f,n,d)=>theroM(SPC.rex,a,f,n,d)),SZ.rex)(a,f,n,d)),{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}});
   SPR.rexLogo=bake(FR.slice(16,24).map(([a,f,n])=>d=>theroM(SPC.rex,a,f,n,d)),[DIR8[7]],{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}})},
- ()=>{SPR.bronto=MD.bronto=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
+ ()=>{SPR.bronto=MD.bronto=model(FRB.map(([a,f,n])=>d=>brontoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{SPR.para=MD.para=model(FRP.map(([a,f,n])=>d=>paraM(a,f,n,d)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{SPR.quetz=MD.quetz=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d)),{ft:QF.idle,blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
  ()=>{MD.flute=model([()=>{const b=PR.length;fluteP(.62);const M=Rz(-.55);for(let i=b;i<PR.length;i++){const p=PR[i];p.c=mv(M,p.c);p.R=m3(M,p.R)}}])},
@@ -263,7 +263,7 @@ const JOBS=[
  ()=>{MD.quetz_s=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d,1)),{ft:QF.idle,blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
    ()=>{SPR.stego=MD.stego=model(FR.map(([a,f,n])=>d=>stegoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},
  /* babies and youngsters (see BABY) */
- ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
+ ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FRB.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['trike'+t]=model(FR.map(([a,f,n])=>d=>bigM((a,f,n,d)=>trikeM(a,f,n,d,J),SZ.trike)(a,f,n,d)),{blur:J>.7?1:2,sg:{2:1,3:1},cg:{2:1}})},
  /* yours, saddled */
  ()=>{MD.trike_s=model(FRP.map(([a,f,n])=>d=>bigM((a,f,n,d)=>trikeM(a,f,n,d,0,0,1),SZ.trike)(a,f,n,d)),{blur:2,sg:{2:1,3:1},cg:{2:1}})},

@@ -1345,7 +1345,7 @@ const eatFix=F=>(a,f,n,d)=>{if(a!=='eat')return F(a,f,n,d);EAT_LIFT=0;
   PR.length=b;const need=fm+.45-hm;if(Math.abs(need)<.05||fm>1e8)break;EAT_LIFT=Math.max(0,EAT_LIFT+need);if(EAT_LIFT===0)break}
  const r=F(a,f,n,d);EAT_LIFT=0;return r};
 /* the parasaurolophus has a trot as well (FL.trot) */
-const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])],FRM=[...FRP,['call',0,1]]/* the mammoth's, with its trumpet last */;
+const FRP=[...FR,...[...Array(8)].map((_,i)=>['trot',i,8])],FRM=[...FRP,['call',0,1]]/* the mammoth's, with its trumpet last */,FRB=[...FR,['call',0,1]]/* the brachiosaurus's, with its bellow last */;
 const FRC=[...FR,...[0,1,2,3].map(i=>['eat',i,4])];
 const DIR8=[...Array(8)].map((_,i)=>i*PI/4);
 const FRS=(L)=>L.flatMap(([a,n])=>[...Array(n)].map((_,i)=>[a,i,n]));
@@ -1845,10 +1845,13 @@ const braTail=(pc,nc)=>{const sp=(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.08;if(nc[1]
 /* J: a young one (1 newborn, .5 youngster): a bigger head, a shorter neck and tail, shorter legs */
 function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',pat=braPat,lpat=noBelly(braPat,'braB');
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
- let F=[[1.2*k,0],[-.6*k,0],[.6*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,pitch=0,nz=0;
+ let F=[[1.2*k,0],[-.6*k,0],[.6*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,ts=0,tA=0,br=1,roll=0,pitch=0,nz=0,ht=0,jw=0;
  if(an==='walk'){/* one foot at a time: left hind, left fore, right hind, right fore */F=[ft(q+.75),ft(q+.25),ft(q),ft(q+.5)];bob=.35*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.6*k;hx=.5*k*Math.sin(q*TAU);hy=.4*k*Math.cos(q*4*PI);nz=.6*k*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.4,lf*1.5,.5);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.6*k*Math.cos(q*4*PI);ts=q*TAU;tA=1.2*k;hx=2*k;hy=-1.5*k;nz=.4*k*Math.sin(q*TAU)}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);ts=q*TAU;tA=1*k;hx=1*k*Math.sin(q*TAU);hy=.8*k+1*k*Math.sin(q*TAU*2);nz=1.5*k*Math.sin(q*TAU)}
+ /* the bellow: all four feet down and the body level, the neck drawn up and back, the muzzle lifted and the mouth open. (It used
+    to borrow the stomp's rear, and walking along as it called, the chest tipped up off its own front legs; Tavis) */
+ else if(an==='call'){F=[[.3*k,0],[-.3*k,0],[.3*k,0],[-.3*k,0]];br=1.05;tA=1*k;hx=-6.5*k;hy=2.2*k;ht=.38;jw=.42}
  /* the stomp (it doesn't bite): rears up on the hind legs with the front feet high and the head thrown up and back,
     then brings the front feet slamming down. Reared, the front legs stay nearly straight, reaching forward and down
     from the shoulders (feet well forward and only a little raised in the body's own frame, which then tips back): with
@@ -1897,14 +1900,14 @@ function brontoM(an,f,nf,dec,J=0){const k=1.9,q=f/nf,st=5.2*k,lf=2.2*k,sk='bra',
  /* head (from the close-up reference): full cheeks and the eye at the back; a tall rounded nasal dome rising above and
     in front of the eye with the nostril on its front face; a broad, squared muzzle jutting forward beneath the dome;
     a deep lower jaw. Blue on the dome only, tan face, pale lips and jaw */
- const hd=add(nk[6],[1.6*k-1,.5*k+1,0]),HR=Rz(.12),hk=1.4*k*(1+.5*J),hp=v=>add(hd,mv(HR,scl(v,hk))),domeP=(pc,nc)=>[nc[1]>.05&&vn3(pc[0]*.6,pc[1]*.6,pc[2]*.6)>.5?'braC':null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06],
+ const hd=add(nk[6],[1.6*k-1,.5*k+1,0]),HR=Rz(.12+ht),hk=1.4*k*(1+.5*J),hp=v=>add(hd,mv(HR,scl(v,hk))),domeP=(pc,nc)=>[nc[1]>.05&&vn3(pc[0]*.6,pc[1]*.6,pc[2]*.6)>.5?'braC':null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06],
   faceP=(pc,nc)=>[null,(hsh3(pc[0]|0,pc[1]|0,pc[2]|0)-.5)*.06];
  E(hp([.9,-.15,0]),[1.75*hk,1.5*hk,1.3*hk],HR,sk,3,faceP);
  {const a=nk[5],b=hp([.6,-.3,0]),dd=sub(b,a);E(lrp(a,b,.55),[len(dd)*.55+.6*k,2.3*k,1.9*k],fr3(dd,[0,1,0]),sk,3,faceP)}
  E(hp([3.15,1.55,0]),[1.45*hk,1.75*hk,1.05*hk],m3(HR,Rz(-.25)),sk,3,domeP);
  E(hp([4.2,.1,0]),[1.7*hk,1*hk,1.12*hk],HR,sk,3,faceP);
  E(hp([5.3,-.1,0]),[.8*hk,.92*hk,1.06*hk],HR,sk,3,faceP);
- E(hp([3,-1.15,0]),[2.6*hk,.72*hk,1.05*hk],m3(HR,Rz(-.04)),sk,4,faceP);
+ {const c=Math.cos(jw),s=Math.sin(jw);/* (the jaw swings down from its hinge, under the eye) */E(hp([.9+2.1*c-.45*s,-.7-2.1*s-.45*c,0]),[2.6*hk,.72*hk,1.05*hk],m3(HR,Rz(-.04-jw)),sk,4,faceP)}
  for(const s of[-1,1]){dec.push({eye:1,p:hp([1.5,.5,s*1.22]),c:'#1a120a',c2:'#3a2c1a',b:1.6});dec.push({p:hp([4.25,2.2,s*.42]),c:'#14100a',b:1.3});}
  /* tail: long and thin, held out behind almost level, sloping gently down to a whip tip */
  const tb=[xH-4.5*k,yH+1.2*k,0],tp=[tb],tr=[4.3*k];
@@ -3559,7 +3562,7 @@ const JOBS=[
  ()=>{SPR.trike=MD.trike=model(FRP.map(([a,f,n])=>d=>bigM(trikeM,SZ.trike)(a,f,n,d)),{blur:2,sg:{2:1,3:1},cg:{2:1}})},
  ()=>{SPR.rex=MD.rex=model(FRC.map(([a,f,n])=>d=>bigM(eatBend((a,f,n,d)=>theroM(SPC.rex,a,f,n,d)),SZ.rex)(a,f,n,d)),{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}});
   SPR.rexLogo=bake(FR.slice(16,24).map(([a,f,n])=>d=>theroM(SPC.rex,a,f,n,d)),[DIR8[7]],{blur:3,sg:{2:1,3:1,4:1},cg:{2:1}})},
- ()=>{SPR.bronto=MD.bronto=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
+ ()=>{SPR.bronto=MD.bronto=model(FRB.map(([a,f,n])=>d=>brontoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{SPR.para=MD.para=model(FRP.map(([a,f,n])=>d=>paraM(a,f,n,d)),{blur:2,sg:{2:1,3:1,4:1},cg:{2:1}})},
  ()=>{SPR.quetz=MD.quetz=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d)),{ft:QF.idle,blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
  ()=>{MD.flute=model([()=>{const b=PR.length;fluteP(.62);const M=Rz(-.55);for(let i=b;i<PR.length;i++){const p=PR[i];p.c=mv(M,p.c);p.R=m3(M,p.R)}}])},
@@ -3569,7 +3572,7 @@ const JOBS=[
  ()=>{MD.quetz_s=model(QTF.map(([a,f,n])=>d=>quetzM(a,f,n,d,1)),{ft:QF.idle,blur:2,sg:{2:1,11:1,12:1},cg:{2:1}})},
    ()=>{SPR.stego=MD.stego=model(FR.map(([a,f,n])=>d=>stegoM(a,f,n,d)),{blur:3,sg:{2:1,3:1},cg:{2:1}})},
  /* babies and youngsters (see BABY) */
- ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FR.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
+ ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['bronto'+t]=model(FRB.map(([a,f,n])=>d=>brontoM(a,f,n,d,J)),{blur:J>.7?2:3,sg:{2:1,3:1},cg:{2:1,3:1}})},
  ()=>{for(const[t,J]of[['_b',1],['_y',.5]])MD['trike'+t]=model(FR.map(([a,f,n])=>d=>bigM((a,f,n,d)=>trikeM(a,f,n,d,J),SZ.trike)(a,f,n,d)),{blur:J>.7?1:2,sg:{2:1,3:1},cg:{2:1}})},
  /* yours, saddled */
  ()=>{MD.trike_s=model(FRP.map(([a,f,n])=>d=>bigM((a,f,n,d)=>trikeM(a,f,n,d,0,0,1),SZ.trike)(a,f,n,d)),{blur:2,sg:{2:1,3:1},cg:{2:1}})},
@@ -9172,7 +9175,8 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;/* your young q
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
   else if(!d.mv&&d.k==='para'&&d.own&&ridden(d))fa=F.atk;/* a rider up: head up, not grazing */
   else if(d.k==='mammoth'&&d.call>0&&md.fr.length===FRM.length){/* (its trumpet: the trunk goes up, and down again) */[fa]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=FRM.length-1;t=sm(Math.max(0,Math.min(1,d.call/.25,(TRM_UP-d.call)/.2)))}
-  else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=F.atk+d.vocF;t=d.vocA}
+  else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=d.k==='bronto'&&md.fr.length===FRB.length?FRB.length-1:F.atk+d.vocF;t=d.vocA}
+  else if(d.k==='bronto'&&d.call>0&&md.fr.length===FRB.length){/* (calling with the sound off, and either side of the sound) */[fa]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=FRB.length-1;t=sm(Math.max(0,Math.min(1,(d.call-.25)/.25,(.9-d.call)/.2)))}
   else if(d.call>0)fa=F.atk+Math.min(3,Math.floor((1-Math.min(d.call,.9)/.9)*4));else if(d.frz>0){fa=F.idle;fb=F.idle;t=0}else if(d.st==='dig'){/* (a tame compy digs nose down, dirt flying out behind) */if(d.tame&&md.fr.length>FL.eat){[fa,fb,t]=cyc(now*3,4,FL.eat);if(R()<rdt*26)parts.push({x:d.x+Math.cos(d.ang)*.12,y:d.y+Math.sin(d.ang)*.12,z:2,vx:-Math.cos(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vy:-Math.sin(d.ang)*(.5+R()*.8)+(R()-.5)*.5,vz:16+R()*14,g:70,l:.45+R()*.25,col:DIRT(tile(Math.floor(d.x),Math.floor(d.y))),s:R()<.6?2:1,pt:1})}else[fa,fb,t]=cyc(now*2.2,4,F.atk)}else if(d.ram&&d.ram.st==='warn'){fa=F.idle;fb=F.atk;t=.5+.5*Math.sin(now*11)}else if(d.bw&&d.bw.st==='warn'&&!d.mv){fa=F.atk;if(d.toss>0){fb=F.atk+1;t=Math.sin(Math.min(1,(.5-d.toss)/.5)*PI)*.85}else{fb=F.idle;t=.2+.1*Math.sin(now*3)}}else if(d.tw>0)fa=F.atk;else if(d.wind>0&&d.wmv&&d.wrun){/* biting on the run: the legs keep going and the head comes up into the bite at the end (the whole
    wind-up uses the running pose, even if it stops short, so it doesn't jump between poses) */[fa,fb,t]=cyc(d.wp*8,8,F.run);const u=d.wind/(d.sp.wind||.4);if(u<.45){fb=F.atk;t=Math.min(1,(.45-u)/.3)}}else if(d.wind>0&&d.k==='bronto'){/* the stomp: first eases from the pose it was in (walking or standing) into the start of the rear, then rears up through the wind-up, highest just before the feet come down */const p=1-d.wind/d.sp.wind;if(p<.25){fa=d.bLF??F.idle;fb=F.atk;t=sm(p/.25)}else{fa=F.atk;fb=F.atk+1;t=Math.min(1,(p-.25)/.6)}}else if(d.wind>0)fa=F.atk;else if(d.eatT>0&&!d.sp.aq&&md.fr.length>FL.eat)[fa,fb,t]=cyc(d.eatPh*2.2,4,FL.eat);else if(d.bite>0)fa=F.atk+1+Math.max(0,Math.min(2,Math.floor((1-d.bite/.3)*3)));
   /* straight out of a bite into the run: ease from the end of the bite into the stride */
@@ -11502,7 +11506,7 @@ function vox(d,st,range=40,o={}){if(!d)return-1;const v=VOICE[d.k];if(!v)return-
    playing, for exactly as long as it plays. VPOSE: kind -> [attack frame with the mouth widest open, how far to go].
    A standing roar (d.call, e.g. the T-rex warning you off) also lasts as long as the sound. ---------- */
 const VPOSE={rex:[1,1],raptor:[1,1],terrorbird:[1,1],compy:[1,1],imperobator:[1,1],spino:[0,1],para:[1,1],saber:[1,1],elasmo:[1,1],krono:[1,1],
- bronto:[1,.9],mammoth:[0,.9],trike:[1,.55],pachyrhino:[1,.55],pachy:[1,.55],aurochs:[1,.7]};
+ bronto:[1,1]/* (its own bellow pose, 15 dinoM) */,mammoth:[0,.9],trike:[1,.55],pachyrhino:[1,.55],pachy:[1,.55],aurochs:[1,.7]};
 const SENV=new WeakMap(),SPK=new WeakMap();
 /* where a take's hit is (s): the first 10 ms within 3 dB of its loudest, e.g. the snap of a bite. The first, because
    many takes have two hits of nearly the same level (a pick-up and its set-down) and the first is the one to time */
