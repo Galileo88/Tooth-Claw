@@ -7407,7 +7407,7 @@ let pfT=-99;function packFull(){if(P&&!(P.did&&P.did.full)){(P.did||(P.did={})).
  else{ftext(P.x,P.y,'Inventory full','#ff9a8a');toast('Your inventory is full: drop or use something to make room')}nSnd('inventory_full',.45)}
 /* add to the pack what fits; returns how many went in */
 function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P.boneSeen=1;if(a>0){P.inv[k]=(P.inv[k]||0)+a;gainText(k,a)}if(a<n)packFull();updInv();return a}
-function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
+function pickLoose(p){if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.er){/* (left by an eruption: 32) */delProp(p);give('stone',1);pickSnd('stone');burst(p.x,p.y,'#c4c8cc',4,4);return}if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
@@ -12852,7 +12852,7 @@ function svApply(sv){svMyPets(sv);migrateTools(sv);migrateHides(sv);DEATH=sv.dea
  const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
- digReset(sv.dig);eruReset(sv.eru);drops=(sv.drops||[]).map(o=>Object.assign({},o));
+ digReset(sv.dig);eruReset(sv.eru);drops=[];for(const o of sv.drops||[])if(o.k==='stone'&&land(o.x,o.y))addProp({k:'stones',x:o.x,y:o.y,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:1});/* (eruption stones used to float: 32) */else drops.push(Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
  syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};
@@ -16661,7 +16661,7 @@ function cineClear(){for(const d of dinos)if(d.cine){d.dead=true;anyDead=true}fo
                       player on the island (thicker near the volcano), lava runs down the mountain and out over the ground
      half a day after the ash thins out and the sky clears; the lava glows for about a day, then it's black rock till the
                       next time
-   A falling rock shows where it's coming down (a dark spot growing on the ground) for ERU_T seconds. It hurts whoever is
+   A falling rock shows where it's coming down (its shadow, wide and faint, drawing in and darkening) for ERU_T seconds. It hurts whoever is
    still there, wild animals too (never a pet), and may set a tree or the grass alight for a while; fire doesn't spread. Rocks
    can hit a camp: one thing each, ERU_CAMP at most in one eruption; what was in it is left in a bundle. Beds are spared.
    Lava doesn't care what's in its way: anything built there burns, with all that's in it, and pets can burn too. (The day
@@ -16788,7 +16788,14 @@ function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
  eruStrike(x,y);
  if(!k.host)return;
  for(const d of dinos)if(live(d)&&!d.tame&&!d.mir&&!d.sp.aq&&!d.sp.fly&&!d.apex&&Math.hypot(d.x-x,d.y-y)<ERU_R+d.r)eruHurt(d,ERU_DMG,x,y,0);
- if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)drops.push({drop:1,k:'stone',x,y,b:R()*7})}
+ if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)eruStone(x,y)}
+/* what's left of one: stones lying on the ground like any others, to pick up by hand (Tavis: they used to float, and jump into the
+   pack). er: picked up, they're gone, not back in the morning as the island's own are. Past ERU_ST of them, the oldest
+   that nobody is near goes, so they don't pile up from one eruption to the next */
+const ERU_ST=40;
+function eruStone(x,y){for(let t=0;t<9;t++){const a=t*2.4,q=t?.45+t*.08:0,u=x+Math.cos(a)*q,v=y+Math.sin(a)*q;if(!walk(u,v)||rampZone(u,v)||eruLava(u,v,.3)||looseBlocked({x:u,y:v}))continue;
+  const L=props.filter(p=>p.er);if(L.length>=ERU_ST){const o=L.find(p=>PL.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>22));if(!o)return null;delProp(o)}
+  const p={k:'stones',x:u,y:v,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:1};addProp(p);return p}return null}
 /* it landed at x,y: are you still there? */
 function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||P.fly||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
  const n=ERU_DMG*DIFK[WSET.dmg]*helmetFactor(P.helm);flash=1;shake=Math.max(shake,.6);rumble(.9,.6,260);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);ftext(P.x,P.y,'Hit!','#ffb08a',26);
@@ -16863,7 +16870,7 @@ function eruAsh(dt,PI2,MZ){const n=eruAshN(),nl=1-.45*dark(),wx=Math.cos(WX.wd)*
   if((frameNo+i)%8===0){f.g=gz(f.x,f.y);const[X]=prj(f.x,f.y,f.h);if(X<-16||X>pbW+16){const p=mk0(true);if(p)ASHP[i]=p;continue}f.o=f.q<ashK(f.x,f.y)}
   if(!f.o)continue;
   const W=wpt(f.x,f.y,f.h),[X,Y]=prjW(W),s=f.b?2:1;PI2.push(Math.round(X),Math.round(Y),s,s,-(dot3(R3.b,W)+MZ),-1,0,0,f.c[0],f.c[1],f.c[2],.8*nl)}}
-/* the rocks, the dark spot each is coming down on, the fires, and the marks they leave */
+/* the rocks, the shadow each is coming down on, the fires, and the marks they leave */
 /* what a rock leaves: not a round shadow but a burst of char, a ragged middle with streaks thrown out from it, no two alike,
    and embers in it that die down in a few seconds. Gone after a minute */
 function eruChar(s){const h=i=>{const v=Math.sin(s.x*127.1+s.y*311.7+i*74.7)*43758.5453;return v-Math.floor(v)},k=Math.min(1,s.l/20),age=60-s.l,at=(a,q)=>{const x=s.x+Math.cos(a)*q/TU,y=s.y+Math.sin(a)*q/TU;return wpt(x,y,gz(x,y))},a0=h(0)*TAU;
@@ -16871,11 +16878,12 @@ function eruChar(s){const h=i=>{const v=Math.sin(s.x*127.1+s.y*311.7+i*74.7)*437
  put(a0,0,5.4+h(1)*1.2,.6);for(let i=0;i<6;i++)put(a0+i*1.05+h(i+2)*.6,4.4+h(i+6)*2.4,2.4+h(i+10)*2,.42);
  for(let i=0;i<9;i++){const a=a0+(i+h(i+20)*.7)*TAU/9,l=1.8+h(i+30)*h(i+31)*4;put(a,6+l,l,.42,.42+.3*h(i+40));if(h(i+50)<.75)put(a+.15,8+l*2+h(i+60)*4,.8+h(i+70)*.8,.5)}
  const e=1-age/9;if(e>0)for(let i=0;i<7;i++){const f=e*(.75+.25*Math.sin(now*7+i*2.1))-h(i+80)*.35;if(f<=0)continue;const W=at(a0+i*2.4,h(i+90)*8);DSC.push(W[0],W[1]+.6,W[2],.8+h(i+100)*.7,1,.3+.45*f,.08+.2*f*f,Math.min(1,f*1.6),1,0,0,0)}}
+const eruShade=k=>{const h=(eruPos(k)[2]-k.g)/340;return[ERU_R*TU*(1+1.7*h),.03,.02,.03,.56-.4*h]};
 function eruDraw(){if(!ERS.rk.length&&!ERS.fire.length&&!ERS.spot.length)return;const see=(x,y)=>Math.hypot(x-R3.fx,y-R3.fy)<R3.vr+4;
  for(const s of ERS.spot)if(see(s.x,s.y))eruChar(s);
- for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g);/* its shadow: a dot that opens out as it comes down, to just the ground it will hurt you on. A clean edge, so you can see it grow and see when you're clear */
-  DSC.push(W[0],W[1]+.7,W[2],2+(ERU_R*TU-2)*u,.03,.02,.03,.3+.22*u,1,0,0,0);
-  const[x,y,za]=eruPos(k);if(MD.erock){SCL=k.s;MROT=m3(Ry(k.sp+k.t*3),Rz(k.sp*2+k.t*5));pushM(MD.erock,0,-1,0,wpt(x,y,za+4),0);MROT=null;SCL=1}}
+ for(const k of ERS.rk){if(!see(k.x,k.y))continue;const u=Math.min(1,k.t/ERU_T),W=wpt(k.x,k.y,k.g);/* its shadow: wide and faint while it's high up, drawing in and darkening as it comes down, to just the ground it will hurt you on as it lands. A clean edge, so you can see when you're clear */
+  const[x,y,za]=eruPos(k);DSC.push(W[0],W[1]+.7,W[2],...eruShade(k),1,0,0,0);
+  if(MD.erock){SCL=k.s;MROT=m3(Ry(k.sp+k.t*3),Rz(k.sp*2+k.t*5));pushM(MD.erock,0,-1,0,wpt(x,y,za+4),0);MROT=null;SCL=1}}
  for(const f of ERS.fire)if(see(f.x,f.y)){const g=gz(f.x,f.y),k=f.l<4?2:f.l<9?1:0;if(f.tr){flameAt(wpt(f.x,f.y,g+20),k,f.ph,14);flameAt(wpt(f.x+.35,f.y-.2,g+11),Math.max(1,k),f.ph+2,14);flameAt(wpt(f.x-.3,f.y+.25,g+3),Math.max(1,k),f.ph+5,10)}else{flameAt(wpt(f.x,f.y,g+1),Math.max(1,k),f.ph);flameAt(wpt(f.x+.35,f.y+.2,g+1),2,f.ph+3)}}}
 /* what of it lights the night: fires, rocks as they near the ground, the running lava */
 function eruLights(L){for(const f of ERS.fire)L.push({x:f.x,y:f.y,up:f.tr?16:6,r:(f.tr?84:54)*Math.min(1,.3+f.l/8)});

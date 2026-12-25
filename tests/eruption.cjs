@@ -78,6 +78,16 @@ require('./game-fixture.cjs')(`
  // Co-op: the host decides, every game sees the same rocks and the same lava, and each looks after its own player.
  {const F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0]+(S[0]>VOLC.x?-1:1)*3,y:S[1]}),out=[],w={rp:F,pid:'pF',send:m=>out.push(JSON.parse(JSON.stringify(m)))};NET.role='host';NET.conns=[w];PL=[P,F];set(-1);go(40,()=>P.iv=9);const e=out.find(m=>m.t==='eru'),r=out.filter(m=>m.t==='ebl');assert.ok(e&&e.fl.length>=2&&e.at===ERU.at);assert.ok(r.length>6);assert.ok(r.some(m=>Math.hypot(m.x-F.x,m.y-F.y)<16)&&r.some(m=>Math.hypot(m.x-P.x,m.y-P.y)<16),'round both');
   const mine=JSON.stringify(ERU.fl);NET.role='guest';NET.conns=[];PL=[P];eruReset();netGuestMsg(e);assert.equal(JSON.stringify(ERU.fl),mine);ERS.rk=[];netGuestMsg(r[0]);assert.equal(ERS.rk.length,1);assert.ok(!ERS.rk[0].host);const at=ERU.at,n=drops.length;go(30,()=>P.iv=9);assert.equal(ERS.rk.length,0);assert.equal(ERU.at,at);assert.equal(drops.length,n,'a guest makes nothing of its own');NET.role=null}
+ // What's left of one lies on the ground like any stone: nothing floats, nothing jumps into the pack, and picked up it's gone for good.
+ {NET.role=null;NET.conns=[];PL=[P];[P.x,P.y]=S;P.alive=true;state='play';eruReset();for(const p of props.filter(p=>p.er))delProp(p);drops=[];let q=null;for(let i=0;i<90&&!q;i++){const x=P.x+Math.cos(i)*(1.5+i*.05),y=P.y+Math.sin(i)*(1.5+i*.05);eruLand({x,y,g:0,s:1,d:0,host:1,t:ERU_T,f:null,w:!land(x,y)});q=props.find(p=>p.er)}
+  assert.ok(q&&q.k==='stones'&&!drops.length,'a stone on the ground');dinos=[];P.inv.stone=0;P.x=q.x;P.y=q.y;P.iv=9;for(let i=0;i<20;i++)updPlayer(.05);assert.ok(!(P.inv.stone>0)&&hasProp(q),'you walk over it');
+  const t=iTarget();assert.ok(t&&t.k==='loose'&&/^Pick up stones/.test(t.label),JSON.stringify(t&&t.label));
+  const sv=svProps().add.filter(p=>p.er);assert.ok(sv.some(p=>p.k==='stones'),'saved');pickLoose(t.p);assert.equal(P.inv.stone,1);assert.ok(!hasProp(t.p)&&!depletedLoose.has(t.p),'gone for good');
+  for(const p of props.filter(p=>p.er))delProp(p);let n=0;for(let i=0;i<4000&&n<ERU_ST+15;i++){const x=3+R()*(N-6),y=3+R()*(N-6);if(land(x,y)&&Math.hypot(x-P.x,y-P.y)>30&&eruStone(x,y))n++}assert.ok(n>ERU_ST);assert.equal(props.filter(p=>p.er).length,ERU_ST);for(const p of props.filter(p=>p.er))delProp(p)}
+ // Its shadow draws in and darkens as it falls, down to just the ground it hurts you on.
+ {let r=1e9,a=0;for(let t=0;t<=ERU_T+.01;t+=ERU_T/12){const s=eruShade({x:9,y:9,d:0,g:5,t});assert.ok(s[0]<r&&s[4]>a,'smaller and darker '+s);r=s[0];a=s[4]}assert.ok(Math.abs(r-ERU_R*TU)<.01);assert.ok(eruShade({x:9,y:9,d:0,g:5,t:0})[0]>ERU_R*TU*2)}
+ // A world saved with floating stones in it opens with them on the ground, and saves them that way.
+ {const o=JSON.parse(JSON.stringify(svMake()));o.drops=[{drop:1,k:'stone',x:S[0]+1,y:S[1],b:1},{drop:1,k:'berry',x:S[0],y:S[1]+1,b:1}];svApply(o);assert.deepEqual(drops.map(d=>d.k),['berry']);const q=props.filter(p=>p.er);assert.equal(q.length,1);assert.equal(q[0].k,'stones');const o2=JSON.parse(JSON.stringify(svMake()));assert.equal(o2.props.add.filter(p=>p.er).length,1);assert.ok(!o2.drops.some(d=>d.k==='stone'))}
  console.log('PASS eruption: timing, sky, rocks, fires, camps, lava, pets, sleep, saving and co-op');
 }
 `);

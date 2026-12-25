@@ -168,7 +168,7 @@ function svApply(sv){svMyPets(sv);migrateTools(sv);migrateHides(sv);DEATH=sv.dea
  const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
- digReset(sv.dig);eruReset(sv.eru);drops=(sv.drops||[]).map(o=>Object.assign({},o));
+ digReset(sv.dig);eruReset(sv.eru);drops=[];for(const o of sv.drops||[])if(o.k==='stone'&&land(o.x,o.y))addProp({k:'stones',x:o.x,y:o.y,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:1});/* (eruption stones used to float: 32) */else drops.push(Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
  syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};
