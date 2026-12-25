@@ -152,7 +152,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;if(P.mnt)return chgOf()&&(P.mv||P.chg>0||chgNow())?{k:'charge',label:'Charge'}:P.mv?null:{k:'dismount',label:'Get off'};
+function iTarget(){if(!P.alive||placing)return null;if(P.mnt)return chgOf()&&(P.mv||P.chg>0||chgNow())?{k:'charge',label:chgOf().call?'Trumpet':'Charge'}:P.mv?null:{k:'dismount',label:'Get off'};
  /* While aiming the hoe, a nearby seed prompt must not take over the highlighted tile. */
  if(hoeReady())return tillTarget();
  const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
@@ -172,6 +172,8 @@ function iTarget(){if(!P.alive||placing)return null;if(P.mnt)return chgOf()&&(P.
  /* a dug hole: plant a seed or coconut in it */
  {let bh=null,bd=.7;for(const p of near(P.x,P.y).p)if(p.k==='hole'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.3-P.r;if(q<bd){bd=q;bh=p}}
   if(bh){const sd=bh.sand?'coco':'tseed',has=P.inv[sd]>0;return{k:'hole',p:bh,label:has?(bh.sand?'Plant coconut':'Plant tree seed'):(bh.sand?'Hole: needs a coconut':'Hole: needs a tree seed')}}}
+ /* a wild mammoth calf, with grain in your hand (37) */
+ {const c=calfBy();if(c)return{k:'calf',d:c,label:'Feed calf',hint:`${c.tru|0}/${CALF_N}`}}
  /* your compys: tap one to name it, or give it orders: follow, stay here or go home */
  {let bt=null,bd=.75;for(const d of dinos)if(d.tame&&live(d)){const q=Math.hypot(d.x-P.x,d.y-P.y)-d.r-P.r;if(q<bd){bd=q;bt=d}}if(bt){const mine=bt.own===NPID;if(armed())return{k:'pet',d:bt,label:petHit({k:'pet',d:bt})?'Attack '+bt.nm:bt.nm,hint:petKeys(bt)};if(canFeed(bt))return{k:'pet',d:bt,feed:1,label:'Feed '+bt.nm,hint:petKeys(bt)};return canRide(bt)?{k:'pet',d:bt,label:'Ride '+bt.nm,hint:petKeys(bt)}:mine&&wantsSaddle(bt)&&P.inv.saddle>0?{k:'pet',d:bt,label:'Saddle '+bt.nm,hint:petKeys(bt)}:{k:'pet',d:bt,label:bt.nm,hint:petHint(bt)+(petKeys(bt)?' · '+petKeys(bt):'')}}}
  /* the nest box: take the eggs your compys laid, put a compy egg in to hatch, or see how it's coming along */

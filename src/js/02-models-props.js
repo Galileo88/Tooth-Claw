@@ -112,9 +112,9 @@ function raftM(){for(let i=0;i<7;i++){const z=(i-3)*4.1;seg([-17+(i%2)*2,1.2,z],
 function furM(){E([0,1.3,0],[5,1.2,3.6],Ry(.3),'fur',1,(pc,nc)=>[null,(hsh3(pc[0]*1.5|0,pc[1]*1.5|0,pc[2]*1.5|0)-.5)*.3]);for(const s of[-1,1])E([3.6,.8,s*2.8],[1.6,.6,1],Ry(s*.6),'fur',2)}
 /* woolly mammoth */
 const furPat=(pc,nc)=>{const sp=(hsh3(pc[0]*1.3|0,pc[1]*1.3|0,pc[2]*1.3|0)-.5)*.22;if(nc[1]<-.55)return['furD',sp];return[null,sp+(Math.sin(pc[1]*1.4+vn3(pc[0]*.4,pc[1]*.4,pc[2]*.4)*5)>.6?-.18:0)]};
-function mammothM(an,f,nf,dec){const k=1.25,q=f/nf,st=4.8*k,lf=2*k;
+function mammothM(an,f,nf,dec,J=0,SAD=0){const k=1.25,q=f/nf,st=4.8*k,lf=2*k,kh=k*(1+.42*J),tk=1-.88*J,FP=J?babyPat(furPat):furPat,DK=J?'furDJ':'furD';
  const ft=ph=>{ph=((ph%1)+1)%1;if(ph<.6)return[st*(.5-ph/.6),0];const s=(ph-.6)/.4;return[-st/2+st*sm(s),lf*Math.sin(PI*s)]};
- let F=[[1.2*k,0],[-.4*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0,tr=0;
+ let F=[[1.2*k,0],[-.4*k,0],[.4*k,0],[-1.2*k,0]],bob=0,hx=0,hy=0,hd=0,ts=0,tA=0,br=1,roll=0,tr=0,up=0;
  /* the walk, after an elephant's: one foot at a time, hind then the front on the same side (left hind, left front,
     right hind, right front); each foot is down for 70% of the stride; the hind feet barely leave the ground and
     swing through low, the front feet lift higher with the wrist folding them back a little */
@@ -122,23 +122,28 @@ function mammothM(an,f,nf,dec){const k=1.25,q=f/nf,st=4.8*k,lf=2*k;
    eH=ph=>{ph=((ph%1)+1)%1;if(ph<.7)return[st*(.5-ph/.7),0];const s=(ph-.7)/.3;return[-st/2+st*sm(s),lf*.5*Math.sin(PI*s)]};
   F=[eF(q+.75),eF(q+.25),eH(q),eH(q+.5)];bob=.3*k*Math.cos(q*4*PI);ts=q*TAU;tA=.8*k;hy=.3*k*Math.sin(q*TAU*2);tr=.2*Math.sin(q*TAU)}
  else if(an==='run'){const g=gait(st*1.5,lf*1.6,.45);F=[g(q),g(q+.5),g(q+.5),g(q)];bob=-.4*k+.8*k*Math.cos(q*4*PI);ts=q*TAU;tA=.6*k;hd=.15;tr=.45;hx=.8*k}
+ else if(an==='trot'){/* yours, hurrying: an elephant's fast walk, the same order of feet as the walk but a longer reach */const g=gait(14,lf*1.5,.42);F=[g(q+.75),g(q+.25),g(q),g(q+.5)];bob=-.3*k+.55*k*Math.cos(q*4*PI);ts=q*TAU;tA=.8*k;hd=.08;hy=.3*k*Math.sin(q*TAU*2);tr=.35+.12*Math.sin(q*TAU)}
  else if(an==='idle'){br=1+.03*Math.sin(q*TAU);tr=.3*Math.sin(q*TAU);hd=.06*Math.sin(q*TAU);ts=q*TAU;tA=.5*k}
  else if(an==='atk'){hx=[-1.5,3,2.5,1][f]*k;hy=[1.5,-1.5,-1,0][f]*k;hd=[-.3,.45,.35,.1][f];tr=[.9,-.2,0,.3][f];bob=[.3,-.4,-.3,0][f]*k}
+ else if(an==='call'){/* the trumpet: head up, trunk curled high */hd=.24;hy=1.2*k;hx=-.6*k;bob=.3*k;up=1}
  else roll=[.35,.85,1.3,1.5][f];
- const y0=15*k+bob,sk='fur',base=PR.length,LG=[[5.4,-2.9],[5.4,2.9],[-6.3,-2.9],[-6.3,2.9]];
+ const y0=15*k+bob,sk=J?'furJ':'fur',base=PR.length,LG=[[5.4,-2.9],[5.4,2.9],[-6.3,-2.9],[-6.3,2.9]];
  for(let i=0;i<4;i++){const x=LG[i][0]*k,z=LG[i][1]*k,ff=F[i],top=[x,y0+.5*k,z],fp=[x+ff[0],ff[1],z],kn=[x+ff[0]*.45+.25*k,7*k+ff[1]*.6,z];
-  smooth([top,kn,add(fp,[0,1.5*k,0])],[2.7*k,2.75*k,2.55*k],8,sk,5+i,furPat);E(add(fp,[.2*k,.9*k,0]),[2.8*k,1*k,2.65*k],ID,'furD',5+i)}
+  smooth([top,kn,add(fp,[0,1.5*k,0])],[2.7*k,2.75*k,2.55*k],8,sk,5+i,FP);E(add(fp,[.2*k,.9*k,0]),[2.8*k,1*k,2.65*k],ID,DK,5+i)}
  /* the lower chest, full and round in front of the front legs so their tops don't show */
- E([6.4*k,y0-1.6*k,0],[4.2*k,4.6*k,5.6*k],ID,sk,1,furPat);
- E([-1.5*k,y0+.5*k,0],[10.5*k,8*k*br,7.6*k*br],ID,sk,1,furPat);E([4.5*k,y0+4*k,0],[6.5*k,6.6*k,6*k],ID,sk,1,furPat);E([-7.5*k,y0,0],[6*k,6.8*k,6.4*k],ID,sk,1,furPat);
- E([0,y0-5.6*k,0],[9*k,2.6*k,6.4*k],ID,'furD',1,furPat);
- const Hc=[11*k+hx,y0+4.5*k+hy,0],HR=Rz(hd),hp=o=>add(Hc,mv(HR,scl(o,k)));
- E(Hc,[4.4*k,5.2*k,4*k],HR,sk,3,furPat);ball(hp([-.6,3.6,0]),2.8*k,sk,3,furPat);
- for(const s of[-1,1])E(hp([-1.3,.8,3.9*s]),[2.6*k,3*k,.75*k],HR,'furD',3);
- smooth([hp([3.6,-1.4,0]),hp([5.2,-4.6,0]),hp([5.6+tr*2,-8.6+tr*2,0]),hp([4.8+tr*4,-12+tr*4,0]),hp([3.6+tr*6,-13.6+tr*7,0])],[1.8*k,1.5*k,1.2*k,.9*k,.6*k],12,'furD',4);
- for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),hp([6.4,-6,2.6*s]),hp([9.4,-6.4,3.2*s]),hp([11.4,-4,3*s]),hp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',s<0?9:10);
- for(const s of[-1,1])dec.push({eye:1,p:hp([3,1.2,3.5*s]),c:'#0e0804',b:1.6});
- chain([[-13*k,y0+1*k,0],[-15.5*k,y0-3*k,tA*Math.sin(ts)],[-16*k,y0-5.5*k,tA*1.4*Math.sin(ts-.8)]],[1*k,.6*k,.4*k],sk,2,furPat);
+ E([6.4*k,y0-1.6*k,0],[4.2*k,4.6*k,5.6*k],ID,sk,1,FP);
+ E([-1.5*k,y0+.5*k,0],[10.5*k,8*k*br,7.6*k*br],ID,sk,1,FP);E([4.5*k,y0+4*k,0],[6.5*k,6.6*k,6*k],ID,sk,1,FP);E([-7.5*k,y0,0],[6*k,6.8*k,6.4*k],ID,sk,1,FP);
+ E([0,y0-5.6*k,0],[9*k,2.6*k,6.4*k],ID,'furD',1,FP);
+ const Hc=[11*k+hx,y0+4.5*k+hy,0],HR=Rz(hd),hp=o=>add(Hc,mv(HR,scl(o,kh))),tp=o=>hp([3+(o[0]-3)*tk,-2.6+(o[1]+2.6)*tk,1.7*Math.sign(o[2])+(o[2]-1.7*Math.sign(o[2]))*tk]);
+ E(Hc,[4.4*kh,5.2*kh,4*kh],HR,sk,3,FP);ball(hp([-.6,3.6,0]),2.8*kh,sk,3,FP);
+ for(const s of[-1,1])E(hp([-1.3,.8,3.9*s]),[2.6*kh,3*kh,.75*kh],HR,DK,3);
+ smooth(up?[hp([3.6,-1.4,0]),hp([7.4,-2.4,0]),hp([10.2,1.2,0]),hp([10.6,6.4,0]),hp([8.4,10.4,0])]:[hp([3.6,-1.4,0]),hp([5.2,-4.6,0]),hp([5.6+tr*2,-8.6+tr*2,0]),hp([4.8+tr*4,-12+tr*4,0]),hp([3.6+tr*6,-13.6+tr*7,0])],[1.8*kh,1.5*kh,1.2*kh,.9*kh,.6*kh],12,DK,4);
+ for(const s of[-1,1])chain([hp([3,-2.6,1.7*s]),tp([6.4,-6,2.6*s]),tp([9.4,-6.4,3.2*s]),tp([11.4,-4,3*s]),tp([11.3,-1.4,2.4*s])],[.95*k,.85*k,.7*k,.5*k,.15*k],'bone',s<0?9:10);
+ for(const s of[-1,1])dec.push({eye:1,p:hp([3,1.2,3.5*s]),c:'#0e0804',b:1.6*(1+.5*J)});
+ chain([[-13*k,y0+1*k,0],[-15.5*k,y0-3*k,tA*Math.sin(ts)],[-16*k,y0-5.5*k,tA*1.4*Math.sin(ts-.8)]],[1*k,.6*k,.4*k],sk,2,FP);
+ if(J)juvLegs(base,dec,5.4*k,y0,-6.3*k,y0,1-.2*J);
+ /* the saddle, behind the hump; its girth; and the band the reins are tied to */
+ if(SAD){saddleM([-2.8*k,y0+8.9*k,0],.98);const G=[];for(let i=0;i<=14;i++){const a=i/14*TAU;G.push([-2.4*k,y0+.2*k+Math.cos(a)*8.4*k,Math.sin(a)*7.9*k])}chain(G,G.map(()=>.6),'belt',1);reinBand(5.4*k,y0+2.6*k,8.2*k,6.3*k,.65)}
  if(roll)xform(base,dec,Rx(roll),y0,y0+(8*k-y0)*Math.min(1,roll/1.5))}
 /* a walking hoofed animal's front foot: on the ground for 70% of the stride, then it curls up and back under the
    knee (the knee folds forward) before reaching out ahead; the hind foot swings through lower (see the cattle-walk

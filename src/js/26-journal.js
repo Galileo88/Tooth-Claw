@@ -20,7 +20,7 @@ const JRE=[];
  ['pachy','Pachycephalosaurus','A plant eater with a hard, round head. It head-butts anything that bothers it.'],
  ['para','Parasaurolophus','A gentle plant eater with a long crest on its head. It honks and runs away when scared. Hatch an egg in a nest box to raise your own.'],
  ['bronto','Brachiosaurus','The biggest animal on the islands. It is gentle, but it stomps if you make it angry.'],
- ['mammoth','Woolly mammoth','A huge, hairy elephant that lives in the snow. It is calm unless you corner it.'],
+ ['mammoth','Woolly mammoth','A huge, hairy elephant that lives in the snow. Hold grain and walk up to a calf to win it over. If you run, its mother charges.'],
  ['aurochs','Aurochs','Wild cows. The bulls charge to keep the herd safe.'],
  ['santuccimeryx','Santuccimeryx','A small, shy deer. It runs away fast.'],
  ['quetz','Quetzalcoatlus','A huge flying reptile. It walks on the ground looking for small animals to eat.'],

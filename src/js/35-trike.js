@@ -52,14 +52,15 @@ function dazeSway(d,dt){const a=now*4.2+(d.ph||0),k=.1*Math.min(1,d.dz*1.5),hz=(
    stretch, not as hard, and ploughs on through a pack, throwing them aside dazed (shoveDino). Your own game does it, as with any blow of yours */
 const CHG_T=.8,CHG_V=7.2,CHG_CD=2.4,CHG_STA=9;
 /* a hunter close enough that Use should mean charge, whatever's in your hand */
-const chgNow=()=>!!chgOf()&&dinos.some(o=>PCHASE[o.k]&&live(o)&&!o.tame&&!o.baby&&!o.sp.fly&&!o.sp.aq&&o.goal!=='flee'&&Math.hypot(o.x-P.x,o.y-P.y)<5&&!lvlGap(o,P));
+const chgNow=()=>!!chgOf()&&dinos.some(o=>PCHASE[o.k]&&live(o)&&!o.tame&&!o.baby&&!o.sp.fly&&!o.sp.aq&&o.goal!=='flee'&&Math.hypot(o.x-P.x,o.y-P.y)<(chgOf().call?8:5)&&!lvlGap(o,P));
 function rideCharge(){const d=mountOf(P);if(!d||!chgOf()||P.chg>0||P.chgCd>now||P.eat>0||P.stun>0)return;P.cd=.3;P.holdLock=1;if(P.mex||P.mst<CHG_STA){if(!(now-(P.chgM||-9)<3)){P.chgM=now;toast(`${d.nm} needs to get its breath back`)}return}
+ if(chgOf().call){trumpet(d);return}/* (your mammoth: 37) */
  if(!staInf())P.mst-=CHG_STA;P.chg=CHG_T;P.chgCd=now+CHG_CD;P.chgH=[];let a=P.ang;
  /* standing with a hunter by you: at it */
  if(!P.mv){let bd=5;for(const o of dinos){const q=Math.hypot(o.x-P.x,o.y-P.y);if(PCHASE[o.k]&&live(o)&&!o.tame&&!o.sp.fly&&!o.sp.aq&&!lvlGap(o,P)&&q<bd){bd=q;a=Math.atan2(o.y-P.y,o.x-P.x)}}}
  P.chgA=a;voxCd(d,'A',1.2,30);nSnd('player_rammed',.25);rumble(.3,.5,120)}
 /* a frame of it: wx,wy the way the stick points (0,0 for none). Returns false when there's no charge on */
-function chargeTick(dt,wx,wy){if(!(P.chg>0))return false;const K=chgOf();if(!K||!P.alive||P.stun>0){P.chg=0;return false}
+function chargeTick(dt,wx,wy){if(!(P.chg>0))return false;const K=chgOf();if(!K||!P.alive||P.stun>0){P.chg=0;return false}if(K.call){P.chg=Math.max(0,P.chg-dt);return false}/* (it goes on as it was) */
  P.chg=Math.max(0,P.chg-dt);if(wx||wy)P.chgA+=Math.max(-2*dt,Math.min(2*dt,angD(Math.atan2(wy,wx),P.chgA)));
  const c=Math.cos(P.chgA),s=Math.sin(P.chgA),v=CHG_V*(P.chg<.15?.55:1),x=P.x,y=P.y;move(P,c*v*dt,s*v*dt);P.fx=c;P.fy=s;turn(P,P.chgA,dt,14);if(R()<dt*26)puff(P.x-c*.9+(R()-.5)*.6,P.y-s*.9+(R()-.5)*.6,'dust');
  const R0=SP[MKIND[+P.mnt]].r,sv=K.daze?1:0;for(const o of dinos){if(o.tame||!live(o)||o.sp.aq||o.sp.fly&&o.alt>14||P.chgH.includes(o)||lvlGap(o,P))continue;const ax=o.x-P.x,ay=o.y-P.y,q=Math.hypot(ax,ay);if(q>R0+o.r+1+sv*.3||(ax*c+ay*s)<q*(sv?.05:.35))continue;
