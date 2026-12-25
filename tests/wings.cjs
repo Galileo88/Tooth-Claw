@@ -55,6 +55,17 @@ require('./game-fixture.cjs')(`
   for(const p of T)delProp(p);
   /* the pterodactyls, low as they fly, go round the volcano */{const g=svDino({k:'ptero',x:VOLC.x+VR+3,y:VOLC.y,a:PI,hp:20,g:9,hun:0,f:{alt:60,cruise:60,cx:VOLC.x,cy:VOLC.y,cr:4}});g.wx=VOLC.x;g.wy=VOLC.y;g.st='soar';g.cd=g.pt=g.wt=999;let mn=99;for(let k=0;k<1200;k++){g.pt=g.cd=999;updDino(g,.05);mn=Math.min(mn,Math.hypot(g.x-VOLC.x,g.y-VOLC.y))}assert.ok(mn>VR-1.1,'ptero through it '+mn+' '+VR)}
   /* the wild ones too */{const g=svDino({k:'quetz',x:LIFEP.x+14,y:LIFEP.y,a:PI,hp:50,g:9,hun:0,f:{alt:115,cruise:115,cx:LIFEP.x,cy:LIFEP.y+1,cr:9}});g.fm='gl';g.gx=LIFEP.x-20;g.gy=LIFEP.y;g.fmT=45;g.rt=g.qr=g.cd=999;P.x=S[0];P.y=S[1];let mn=99;for(let t=0;t<60;t+=.05){updQuetz(g,.05);mn=Math.min(mn,Math.hypot(g.x-LIFEP.x,g.y-LIFEP.y))}assert.ok(mn>5.9,'wild one through it '+mn)}}
+ // The view: free it stays put; fixed it keeps behind you, never more than 45 degrees off once there; the stick steers.
+ {calm();dinos=[];ROOKS.length=0;const d=qzAdd(NPID,'Skye',S[0]+1.4,S[1],0,false);P.qzn='Skye';mountUp(d);qzFly();d.st='soar';d.alt=FLY_H;d.lt=null;d.x=P.x=S[0];d.y=P.y=S[1];const off=()=>Math.abs(angD(yawT,-.75*PI-d.ang)),go=(n,ix,iy,f)=>{for(let i=0;i<n;i++){now+=.05;d.x=S[0];d.y=S[1];flyPlayer(.05,ix,iy,!!(ix||iy));flyYaw(.05);yaw=yawT;if(f)f(i)}};
+  FLYCAM=0;yawT=yaw=2;go(40,1,0);assert.equal(yawT,2,'free: left alone');camTog();assert.equal(FLYCAM,1);
+  go(80,0,-1);assert.ok(off()<.12,'behind '+off());{const[x,y]=v2w(-1/8,-1/8);assert.ok(Math.abs(angD(Math.atan2(y,x),d.ang))<.13,'up the screen is ahead')}
+  const a0=d.ang;go(100,0,-1);assert.ok(Math.abs(angD(d.ang,a0))<.15&&off()<.03,'settles straight on');
+  let mx=0,turned=0,pa=d.ang;go(120,1,0,()=>{mx=Math.max(mx,off());turned+=angD(d.ang,pa);pa=d.ang});assert.ok(mx>.5&&mx<PI/4+.4,'swings a little '+mx);assert.ok(Math.abs(turned)>5&&Math.abs(turned)<13,'turned '+turned);
+  {const v0=v2w(1/16,-1/16),r=Math.atan2(v0[1],v0[0]);const s0=Math.sign(turned);assert.equal(Math.sign(angD(r,-.75*PI-yaw)),s0,'right on the stick is right on screen')}
+  go(100,0,-1);assert.ok(off()<.06,'eases back '+off());
+  /* and it flies just the same either way: the same stick, the same turn */{const f=on=>{FLYCAM=on;yaw=yawT=1;d.ang=.3;d.tw=0;d.fv=FLY_V;d.cs=1;now+=.05;d.x=S[0];d.y=S[1];flyPlayer(.05,1,0,true);return[d.ang,d.tw,d.fv]};const A=f(0),B=f(1);assert.deepEqual(A,B)}
+  yawDrag={id:1,x:0};yawT+=2;go(60,0,0);assert.ok(off()<PI/4+.15,'dragged, held at the edge '+off());yawDrag=null;
+  d.st='descend';d.ld={x:S[0],y:S[1],dx:0,dy:0,a:d.ang,s:1,r:QZ_R,cx:S[0],cy:S[1],v:5,w:1.2,len:9,T:3,t:0,h:60};const y1=yawT;flyYaw(.05);assert.equal(yawT,y1,'still, coming in');camTog();assert.equal(FLYCAM,0);P.fly=0;P.mnt=0;camTog();assert.equal(FLYCAM,0,'only in the air');yaw=yawT=0}
  console.log('PASS quetzalcoatlus: flute, flying, landing, sending away, hunters, storms, saving and co-op');
 }
 `);
