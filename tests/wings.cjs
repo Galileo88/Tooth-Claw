@@ -81,6 +81,15 @@ require('./game-fixture.cjs')(`
   {const[t]=turned(30,0,1);assert.ok(Math.abs(t)>2.6,'back, it comes about '+t)}
   go(5,0,0);const y0=yawT;yawT+=2;go(40,0,0);assert.ok(Math.abs(yawT-y0-2)<1e-9,'look about');
   FLYCAM=0;yaw=yawT=1;go(40,1,0);{const w=v2w(1/16,-1/16);assert.ok(Math.abs(angD(Math.atan2(w[1],w[0]),P.ang))<.05&&yawT===1,'free as before')}yaw=yawT=0;P.mnt=0}
+ // The stick holds a line: a thumb a little off straight doesn't wander, straightening up straightens you, and the view gets back behind.
+ for(const k of['trike','quetz']){calm();dinos=[];ROOKS.length=0;P.qzn=null;const d=k==='quetz'?qzAdd(NPID,'Skye',S[0]+1.4,S[1],0,false):addBig(k,S[0]+1.4,S[1],NPID,{sad:1,age:1,baby:false,mode:'wait'});if(k!=='quetz'){d.baby=false;d.age=1;d.sad=1;paraSet(d)}mountUp(d);if(k==='quetz'){qzFly();d.st='soar';d.alt=66;d.lt=null}
+  const H=()=>k==='quetz'?d.ang:P.ang,go=(n,x,y)=>{const a=H();for(let i=0;i<n;i++){now+=1/60;frameNo++;P.x=d.x=S[0];P.y=d.y=S[1];P.chg=0;joy.on=!!(x||y);joy.x=x;joy.y=y;updPlayer(1/60);flyYaw(1/60);yaw=yawT;rideTick(1/60)}joy.on=false;return angD(H(),a)*180/PI},lean=(o,m=1)=>[Math.sin(o*PI/180)*m,-Math.cos(o*PI/180)*m];
+  FLYCAM=1;yaw=yawT=0;P.ang=d.ang=0;P.fcA=null;go(300,0,-1);
+  assert.ok(Math.abs(go(180,...lean(15)))<.5,k+' 15 off is straight');go(60,0,-1);{const t=Math.abs(go(180,...lean(20)));assert.ok(t>.5&&t<16,k+' a slight lean, a slight turn '+t)}go(60,0,-1);
+  {const t=Math.abs(go(60,...lean(45))),u=Math.abs(go(60,...lean(90)));assert.ok(t>8&&u>t*2,k+' harder over, harder round '+[t,u])}
+  const o=Math.abs(go(60,0,-1)),v=Math.abs(angD(yawT,-.75*PI-H()))*180/PI;assert.ok(o<7,k+' straightens up '+o);assert.ok(v<6,k+' the view behind '+v);
+  {const w=Math.abs(go(30,...lean(90,.25)));go(60,0,-1);assert.ok(w<Math.abs(go(30,...lean(90)))*.6,k+' a small push steers less')}
+  P.mnt=0;P.fly=0;FLYCAM=0;yaw=yawT=0}
  console.log('PASS quetzalcoatlus: flute, flying, landing, sending away, hunters, storms, saving and co-op');
 }
 `);

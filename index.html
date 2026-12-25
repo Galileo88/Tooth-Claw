@@ -12137,14 +12137,15 @@ const spinEnd=e=>{if(yawDrag&&e.pointerId===yawDrag.id){yawDrag=null;document.bo
    that opened mid-drag, or the canvas losing hold of it (iOS interrupting a touch). Otherwise the stale drag stayed
    set and every later drag was ignored: the camera could no longer be turned */
 addEventListener('pointerup',spinEnd,true);addEventListener('pointercancel',spinEnd,true);cv.addEventListener('lostpointercapture',spinEnd);
-const pad=$('pad'),base=$('base'),knob=$('knob');let padId=null,bx=0,by=0;
+const pad=$('pad'),base=$('base'),knob=$('knob');let padId=null,bx=0,by=0,padM=52;
 /* the stick moves by transform, not left/top: on iPhone moving it by left/top left thin lines of old picture behind (dg309) */
 const stickAt=(el,x,y)=>{el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`};
 function homeStick(){const r=pad.getBoundingClientRect(),m=innerHeight<=520?78:100;bx=Math.min(m,r.width/2);by=r.height-m;stickAt(base,bx,by);stickAt(knob,bx,by);base.style.opacity=knob.style.opacity=.55}
-pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(e.pointerId);const r=pad.getBoundingClientRect();bx=e.clientX-r.left;by=e.clientY-r.top;
+pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(e.pointerId);const r=pad.getBoundingClientRect();bx=e.clientX-r.left;by=e.clientY-r.top;padM=Math.min(52,(base.offsetWidth||96)*.55);
  stickAt(base,bx,by);stickAt(knob,bx,by);base.style.opacity=knob.style.opacity=1;joy.on=true;joy.x=joy.y=0;e.preventDefault()});
-pad.addEventListener('pointermove',e=>{if(e.pointerId!==padId)return;const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-bx,dy=e.clientY-r.top-by;const q=Math.hypot(dx,dy),M=52;
- if(q>M){dx*=M/q;dy*=M/q}stickAt(knob,bx+dx,by+dy);joy.x=dx/M;joy.y=dy/M});
+pad.addEventListener('pointermove',e=>{if(e.pointerId!==padId)return;const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-bx,dy=e.clientY-r.top-by;const q=Math.hypot(dx,dy),M=padM;
+ /* a thumb slid past the ring takes the ring along, so the way back answers at once instead of after sliding all the way in again */
+ if(q>M){bx+=dx*(1-M/q);by+=dy*(1-M/q);dx*=M/q;dy*=M/q;stickAt(base,bx,by)}stickAt(knob,bx+dx,by+dy);joy.x=dx/M;joy.y=dy/M});
 const padEnd=e=>{if(e.pointerId!==padId)return;padId=null;joy.on=false;joy.x=joy.y=0;homeStick()};
 pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',padEnd);
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
@@ -17237,7 +17238,7 @@ function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.
  else if(d.st==='descend'){/* round once, tight and down, onto the spot it was over */const L=d.ld,u=Math.min(1,(L.t+=dt)/L.T),s=Math.min(1,(L.v*L.t+(L.w-L.v)*L.t*L.t/(2*L.T))/L.len),h=L.a+L.s*s*TAU;
   const m=sm(Math.min(1,u*1.12));d.x=L.cx+L.r*L.s*Math.sin(h)+L.dx*m;d.y=L.cy-L.r*L.s*Math.cos(h)+L.dy*m;d.ang=angD(h,0);d.alt=L.h*Math.pow(1-u,1.35);d.qlift=37*sm(qLandU(d.alt));d.mv=true;if(d.alt<14)f1();
   if(u>=1){d.x=L.x;d.y=L.y;d.st='forage';d.alt=0;d.qlift=37;d.ldT=0;d.ld=null;d.mv=false;d.flap=0;puff(d.x,d.y,'dust');puff(d.x,d.y,'dust')}}
- else if(d.st==='soar'){d.mv=true;{const v=c.v||FLY_V,a=c.a==null?d.ang:c.a,b=skyRound(d,a,v);if(b!==a)c.a=b}d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*5);d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
+ else if(d.st==='soar'){d.mv=true;{const v=c.v||FLY_V,a=c.a==null?d.ang:c.a,b=skyRound(d,a,v);if(b!==a)c.a=b}d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*(c.st&&Math.abs(rate)<Math.abs(d.tw||0)?14:5));d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
   if(c.flap)f1();else if((d.ft=(d.ft??5)-dt)<=0){d.ft=5+R()*6;d.wp=Math.floor(d.wp);d.flap=(2+Math.floor(R()*2))/1.6}
   /* up over what's ahead in good time, beating its wings to climb; gently down again behind it */
   const tz=Math.max(c.h||FLY_H,skyTop(d,dt,sp)),e=tz-d.alt,vz=Math.max(-13,Math.min(46,e*2.4));d.vz=(d.vz||0)+(vz-(d.vz||0))*Math.min(1,dt*(vz>(d.vz||0)?7:3));d.alt+=d.vz*dt;if(e>9)f1()}
@@ -17269,26 +17270,33 @@ let FLYCAM=0;try{FLYCAM=localStorage.getItem('tcFlyCam')==='1'?1:0}catch(e){}
 const FC_R=PI/4,FC_T=1.3;
 function camSet(v){FLYCAM=v?1:0;try{localStorage.setItem('tcFlyCam',FLYCAM?'1':'0')}catch(e){}}
 function camTog(){if(state!=='play'||!P||!P.mnt)return;camSet(!FLYCAM);uiSnd('click')}
-/* the heading to steer for, fixed: from the stick as pushed (screen way) */
-function fixedWay(d,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14);return d.ang+Math.sign(s)*FC_T*Math.min(1,q/1.3)/2.6}
+/* how hard the stick turns you, fixed: 0 is straight on, 1 is right over to a side, more is pulled back. A thumb never points quite
+   straight, so within FC_S of up is straight, and past it the turn comes in gently. A small push steers less (near the middle a
+   thumb's wobble swings the angle about) */
+const FC_S=.27;
+function stickTurn(ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-FC_S)/(PI/2-FC_S);return Math.sign(s)*Math.pow(q,1.3)*Math.min(1,Math.hypot(ix,iy)/.6)}
+/* the heading to steer for, in the air */
+function fixedWay(d,ix,iy){return d.ang+Math.max(-1,Math.min(1,stickTurn(ix,iy)))*FC_T/2.6}
 /* the same on the ground (11 updPlayer): the stick turned into one that points the way it should go, bit by bit. Pushed right back it
    comes about quicker */
 const GR_T=2.1;
-function fixedStick(dt,ix,iy){const s=Math.atan2(ix,-iy),q=Math.max(0,Math.abs(s)-.14),w=P.ang+Math.sign(s)*GR_T*Math.min(1.4,q/1.3)*dt,c=Math.cos(yaw),n=Math.sin(yaw),x=Math.cos(w),y=Math.sin(w),a=c*x-n*y,b=n*x+c*y,m=Math.hypot(ix,iy)/Math.hypot((a-b)*8,(a+b)*4);return[(a-b)*8*m,(a+b)*4*m]}
+function fixedStick(dt,ix,iy){const w=P.ang+GR_T*Math.max(-1.4,Math.min(1.4,stickTurn(ix,iy)))*dt,c=Math.cos(yaw),n=Math.sin(yaw),x=Math.cos(w),y=Math.sin(w),a=c*x-n*y,b=n*x+c*y,m=Math.hypot(ix,iy)/Math.hypot((a-b)*8,(a+b)*4);return[(a-b)*8*m,(a+b)*4*m]}
 /* the edge of the world turns it back, whatever the stick says: off it at the angle it came, like the old screensaver, in one
    smooth turn (d.edA: the way it'll be going). Null when it's nowhere near */
 const EDGE_M=v=>5+v*.8;/* (sooner the faster it's going) */
 function edgeTurn(d){if(d.edA!=null){if(Math.abs(angD(d.edA,d.ang))>.1)return d.edA;d.edA=null}const c=Math.cos(d.ang),s=Math.sin(d.ang),m=EDGE_M(d.fv||FLY_V),x=d.x<m&&c<0||d.x>N-m&&c>0,y=d.y<m&&s<0||d.y>N-m&&s>0;
  if(!x&&!y)return null;/* (skimming along it: enough of an angle to get clear) */const k=v=>Math.sign(v)*Math.max(.12,Math.abs(v));return d.edA=Math.atan2(y?-k(s):s,x?-k(c):c)}
-/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land, or standing about, it holds still */
-function flyYaw(dt){const d=FLYCAM&&P&&P.mnt?mountOf(P):null;if(!d||(P.fly?d.st==='descend':!P.mv&&!(P.chg>0))||!(dt>0))return;const e=angD(yawT,-.75*PI-(P.fly?d.ang:P.ang)),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
- let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-1.4*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-9*dt));yawT+=Math.max(-3.1*dt,Math.min(3.1*dt,n-e))}
+/* each frame, before the view turns (15 updYaw): yawT eased round to behind you. Coming in to land, or standing about, it holds still.
+   While you turn it trails (P.fcW: how fast you're turning); going straight it gets back behind you quicker */
+function flyYaw(dt){const d=FLYCAM&&P&&P.mnt?mountOf(P):null;if(!d||(P.fly?d.st==='descend':!P.mv&&!(P.chg>0))||!(dt>0))return;const h=P.fly?d.ang:P.ang,w=P.fcA==null?0:Math.abs(angD(h,P.fcA))/dt;P.fcA=h;P.fcW=(P.fcW||0)+(Math.min(2,w)-(P.fcW||0))*Math.min(1,dt*10);
+ const e=angD(yawT,-.75*PI-h),hold=yawDrag||keys.KeyQ||Math.abs(GP.rx||0)>.05;
+ let n=hold?e:Math.sign(e)*Math.max(0,Math.abs(e)*Math.exp(-(1.4+2*Math.max(0,1-P.fcW/.7))*dt)-.05*dt);const x=Math.abs(n)-FC_R;if(x>0)n-=Math.sign(n)*x*(1-Math.exp(-9*dt));yawT+=Math.max(-3.1*dt,Math.min(3.1*dt,n-e))}
 function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
  let a=d.ang;if(moving){if(FLYCAM)a=fixedWay(d,ix,iy);else{const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}}
  if(d.st==='soar'){const g=giantTurn(dt),e=edgeTurn(d);if(e!=null)a=e;else if(g!=null)a=g}else d.edA=null;
  const want=d.st==='soar'&&(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run),flap=want&&!P.mex&&P.mst>0;
  if(flap&&!staInf()){P.mst-=dt*100/FLAP_T;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else if(!flap)P.mst=Math.min(100,(P.mst??100)+dt*9);if(P.mst>25)P.mex=false;
- const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:FLY_V,flap});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
+ const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:FLY_V,flap,st:FLYCAM/* (steered: straighten the stick and it straightens at once) */});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
  P.x=d.x;P.y=d.y;P.ang=d.ang;P.fx=Math.cos(d.ang);P.fy=Math.sin(d.ang);P.mv=false;P.run=flap;P.swim=false;P.dep=P.wz=0;P.sea=!land(P.x,P.y);P.it+=dt;P.cd-=dt;P.iv-=dt;P.hurt-=dt;P.sit=null;
  if((P.flT=(P.flT||0)-dt)<=0){P.flT=.15;if(d.st==='soar'){d.lnd=giantSky(d.x,d.y)?null:qzNear(d);if(d.lnd){P.flX=d.lnd[0];P.flY=d.lnd[1]}}}
  P.sta=Math.min(restCap(),P.sta+dt*6);if(P.fresh>0)P.fresh-=dt;const bt=tile(Math.floor(P.x),Math.floor(P.y));if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
