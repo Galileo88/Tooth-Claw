@@ -302,10 +302,10 @@ const LEANW=(p,h,palm)=>{const w=state==='title'?null:windL(p,palm);if(!(p.lx||p
 const treeA=p=>p.ts==='dead'?p.ph*2.7:p.ta??(p.ta=hsh3(Math.floor(p.x*71),Math.floor(p.y*83),13)*TAU);
 const treeS=p=>p.sz??(p.sz=.72+.56*(hsh3(Math.floor(p.x*97),Math.floor(p.y*89),7)+hsh3(Math.floor(p.y*61),Math.floor(p.x*53),11))/2);
 function crownH(p){if(p.chH==null){const st=p.k==='palm'?MD.palm:mset(p.ts||'tree'),md=st&&st[p.v%st.length];p.chH=(md&&md.h?md.h/HU:40)*treeS(p)}return p.chH}
-function canopyAt(x,y,r){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
+function canopyAt(x,y,r,noLife){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
  if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}
  /* the Tree of Life's crown (31) reaches over 4 tiles out from its trunk */
- if(LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
+ if(!noLife&&LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
 const underTrees=(x,y)=>canopyAt(x,y,1.3)>0;
 function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.max(0,(d.bite||0)-dt);if(d.carry>0)d.carry-=dt;
  if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(20+d.dying*70));if(!d.down){d.x+=Math.cos(d.ang)*dt*1.5;d.y+=Math.sin(d.ang)*dt*1.5}
@@ -357,8 +357,9 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
   if(pl&&!WPEACE()&&d.cd<=0&&pd<11*WAW()&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
  /* keep over the treetops: look along the heading and clear the tallest crown ahead (climbing harder when far below it) */
  {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5,6,7.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
- d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* (and round the volcano: 38) */const sky=d.st==='soar'||d.st==='climb'||d.st==='perchgo';let ta=Math.atan2(ty-d.y,tx-d.x);if(sky&&VOLC&&Math.abs(d.x-VOLC.x)<24&&Math.abs(d.y-VOLC.y)<24){const b=skyRound(d,ta,sp);if(b!==ta){ta=b;tr=Math.max(tr,2.2)}}
+ turn(d,ta,dt,tr);
+ d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(sky&&VOLC&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<14)skyOut(d,dt);
  /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
  if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
  else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}

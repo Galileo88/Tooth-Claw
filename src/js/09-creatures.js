@@ -1234,7 +1234,9 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   /* a landing broken off part-way: hand the hang of the air pose back to the height, gently */
   if(d.qlift>0){const m=Math.min(d.qlift,dt*40);d.qlift-=m;d.alt+=m}sp=s.spd*.7;tx=d.x+Math.cos(d.ang)*6;ty=d.y+Math.sin(d.ang)*6;talt=d.cruise;d.flap=1;if(d.alt>d.cruise-10){d.st='soar';d.flap=(Math.ceil(d.wp)-d.wp)/1.6+dt;d.ft=8+R()*10;d.cx=d.x;d.cy=d.y;d.cd=30+R()*30;d.wt=0;d.rt=25+R()*25;d.lt=null;d.qfl=0;d.fm=null}}
  const qa0=d.ang,qz0=d.alt;
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* over the tallest trees, and round the Tree of Life (38) */
+ if(d.st==='soar'){talt=Math.max(talt,skyTop(d,dt,sp));const a=Math.atan2(ty-d.y,tx-d.x),b=skyRound(d,a,sp+2);if(b!==a){tx=d.x+Math.cos(b)*6;ty=d.y+Math.sin(b)*6;tr=Math.max(tr,1.9)}}
+ turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(d.st==='soar')skyOut(d,dt);
  d.alt+=Math.max(-dt*26,Math.min(dt*(d.st==='takeoff'?22:14),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);
  /* banked into the turn (steeper the tighter and faster it turns), nose up when climbing, down when gliding down */
  if(dt>0){const air=d.alt>4&&!d.dying&&!(d.st==='takeoff'&&d.lt<QLT)&&!(d.st==='descend'&&d.alt<QLA),tw=air?Math.max(-.62,Math.min(.62,angD(d.ang,qa0)/dt*sp*.34)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-qz0)/dt/70)):0,k=Math.min(1,dt*1.8);

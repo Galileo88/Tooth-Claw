@@ -6547,7 +6547,9 @@ function updQuetz(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.bite=Math.max(0,(d.bi
   /* a landing broken off part-way: hand the hang of the air pose back to the height, gently */
   if(d.qlift>0){const m=Math.min(d.qlift,dt*40);d.qlift-=m;d.alt+=m}sp=s.spd*.7;tx=d.x+Math.cos(d.ang)*6;ty=d.y+Math.sin(d.ang)*6;talt=d.cruise;d.flap=1;if(d.alt>d.cruise-10){d.st='soar';d.flap=(Math.ceil(d.wp)-d.wp)/1.6+dt;d.ft=8+R()*10;d.cx=d.x;d.cy=d.y;d.cd=30+R()*30;d.wt=0;d.rt=25+R()*25;d.lt=null;d.qfl=0;d.fm=null}}
  const qa0=d.ang,qz0=d.alt;
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* over the tallest trees, and round the Tree of Life (38) */
+ if(d.st==='soar'){talt=Math.max(talt,skyTop(d,dt,sp));const a=Math.atan2(ty-d.y,tx-d.x),b=skyRound(d,a,sp+2);if(b!==a){tx=d.x+Math.cos(b)*6;ty=d.y+Math.sin(b)*6;tr=Math.max(tr,1.9)}}
+ turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(d.st==='soar')skyOut(d,dt);
  d.alt+=Math.max(-dt*26,Math.min(dt*(d.st==='takeoff'?22:14),talt-d.alt));d.alt=Math.max(0,d.alt);flyBase(d,dt);
  /* banked into the turn (steeper the tighter and faster it turns), nose up when climbing, down when gliding down */
  if(dt>0){const air=d.alt>4&&!d.dying&&!(d.st==='takeoff'&&d.lt<QLT)&&!(d.st==='descend'&&d.alt<QLA),tw=air?Math.max(-.62,Math.min(.62,angD(d.ang,qa0)/dt*sp*.34)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-qz0)/dt/70)):0,k=Math.min(1,dt*1.8);
@@ -6874,10 +6876,10 @@ const LEANW=(p,h,palm)=>{const w=state==='title'?null:windL(p,palm);if(!(p.lx||p
 const treeA=p=>p.ts==='dead'?p.ph*2.7:p.ta??(p.ta=hsh3(Math.floor(p.x*71),Math.floor(p.y*83),13)*TAU);
 const treeS=p=>p.sz??(p.sz=.72+.56*(hsh3(Math.floor(p.x*97),Math.floor(p.y*89),7)+hsh3(Math.floor(p.y*61),Math.floor(p.x*53),11))/2);
 function crownH(p){if(p.chH==null){const st=p.k==='palm'?MD.palm:mset(p.ts||'tree'),md=st&&st[p.v%st.length];p.chH=(md&&md.h?md.h/HU:40)*treeS(p)}return p.chH}
-function canopyAt(x,y,r){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
+function canopyAt(x,y,r,noLife){let h=0;for(let j=Math.floor(y-r-1);j<=Math.floor(y+r+1);j++)for(let i=Math.floor(x-r-1);i<=Math.floor(x+r+1);i++){if(i<0||j<0||i>=N||j>=N)continue;const L=pg[j*N+i];
  if(L)for(const p of L)if((p.k==='tree'||p.k==='palm')&&p.hp>0&&Math.hypot(p.x-x,p.y-y)<r)h=Math.max(h,crownH(p))}
  /* the Tree of Life's crown (31) reaches over 4 tiles out from its trunk */
- if(LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
+ if(!noLife&&LIFEP&&Math.abs(LIFEP.x-x)<r+4.6&&Math.abs(LIFEP.y-y)<r+4.6&&Math.hypot(LIFEP.x-x,LIFEP.y-y)<r+4.4)h=Math.max(h,(MD.lmlife?MD.lmlife.h:226)/HU);return h}
 const underTrees=(x,y)=>canopyAt(x,y,1.3)>0;
 function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.max(0,(d.bite||0)-dt);if(d.carry>0)d.carry-=dt;
  if(d.dying){d.dying+=dt;d.alt=Math.max(0,d.alt-dt*(20+d.dying*70));if(!d.down){d.x+=Math.cos(d.ang)*dt*1.5;d.y+=Math.sin(d.ang)*dt*1.5}
@@ -6929,8 +6931,9 @@ function updFly(d,dt){const s=d.sp;d.cd-=dt;d.hurt-=dt;d.flap-=dt;d.bite=Math.ma
   if(pl&&!WPEACE()&&d.cd<=0&&pd<11*WAW()&&(d.hun>.55||d.prov>0)&&dark()<.45&&!nearFire(P.x,P.y,3.5)&&!underTrees(P.x,P.y)&&!dinos.some(o=>o.sp.fly&&o.st==='dive')&&R()<dt*.02){d.st='dive';d.dt=0;d.prey=null;vox(d,'T',30)}}
  /* keep over the treetops: look along the heading and clear the tallest crown ahead (climbing harder when far below it) */
  {const ca=Math.cos(d.ang),sa=Math.sin(d.ang),ld=d.st==='land'||(d.st==='perchgo'&&Math.hypot(d.px-d.x,d.py-d.y)<7);let c=canopyAt(d.x,d.y,ld?.9:1.4);if(!ld)for(const k of[1.5,3,4.5,6,7.5])c=Math.max(c,canopyAt(d.x+ca*k,d.y+sa*k,1.4));if(c>0)talt=Math.max(talt,c+15)}
- turn(d,Math.atan2(ty-d.y,tx-d.x),dt,tr);
- d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));
+ /* (and round the volcano: 38) */const sky=d.st==='soar'||d.st==='climb'||d.st==='perchgo';let ta=Math.atan2(ty-d.y,tx-d.x);if(sky&&VOLC&&Math.abs(d.x-VOLC.x)<24&&Math.abs(d.y-VOLC.y)<24){const b=skyRound(d,ta,sp);if(b!==ta){ta=b;tr=Math.max(tr,2.2)}}
+ turn(d,ta,dt,tr);
+ d.x=Math.max(1,Math.min(N-1,d.x+Math.cos(d.ang)*sp*dt));d.y=Math.max(1,Math.min(N-1,d.y+Math.sin(d.ang)*sp*dt));if(sky&&VOLC&&Math.hypot(d.x-VOLC.x,d.y-VOLC.y)<14)skyOut(d,dt);
  /* cruising, the height eases up and down (dg263); diving, landing and the rest keep their steady rates */
  if(d.alt>4&&(d.st==='soar'||d.st==='circ'||d.st==='climb'||d.st==='wander'))glide(d,'alt',talt,dt,1.5,talt>d.alt+12?48:30,34);
  else{d.alt+=Math.max(-dt*(d.st==='dive'||d.st==='land'?62:34),Math.min(dt*(talt>d.alt+12?48:22),talt-d.alt));d.altv=0}d.alt=Math.max(0,d.alt);flyBase(d,dt);if(d.flap>0||d.st==='climb')d.wp+=dt*2.6;d.mv=true;d.it+=dt}
@@ -17204,6 +17207,20 @@ const FOREST={3:1,5:1};
 function qzNo(x,y,up){const T=tile(Math.floor(x),Math.floor(y));if(!land(x,y))return'It can\'t land on water';if(FOREST[T]||canopyAt(x,y,2)>0)return up?'It needs open sky to take off':'Too many trees to land';
  if(up)return WX.storm>.5?'It won\'t take off in a storm':null;
  const g=gz(x,y);if(!canStand(x,y,.7)||tarAt(x,y)||!ptClear(x,y,.75,false))return'No room to land here';for(let i=0;i<8;i++){const u=x+Math.cos(i*PI/4)*.9,v=y+Math.sin(i*PI/4)*.9;if(!walk(u,v)||Math.abs(gz(u,v)-g)>6)return'No room to land here'}return null}
+/* ---------- big trees in its way (yours and the wild ones) ----------
+   Anything it can clear, it rises over: how high it must be to pass over the tallest crown on its way (looking further ahead the
+   faster it goes), looked for a few times a second. The ancient trees stand up to twice as high as it flies */
+function skyTop(d,dt,v){if((d.skT=(d.skT||0)-dt)<=0){d.skT=.16;let c=0;const L=3+v*1.5;for(let q=0;q<=L;q+=2.2)c=Math.max(c,canopyAt(d.x+Math.cos(d.ang)*q,d.y+Math.sin(d.ang)*q,2.2,true));d.sky=c>0?c+13:0}return d.sky||0}
+/* the Tree of Life and the volcano it can't: it bends its way round them, whichever side it's nearer to passing. skyTall: what's too
+   tall, and how near its middle anything may fly: a wing's tip off the leaves, or off the slope where it stands as high as they fly */
+function skyTall(){const L=[];if(LIFEP)L.push([LIFEP.x,LIFEP.y,6.9]);if(VOLC)L.push([VOLC.x,VOLC.y,VOLC.fr??=volcFR()]);return L}
+function volcFR(){let m=VOLC.rim;for(let i=0;i<48;i++){const a=i*TAU/48,c=Math.cos(a),s=Math.sin(a);let d=VOLC.rb*1.3;while(d>m&&volcXY(VOLC.x+c*d,VOLC.y+s*d)<42)d-=.1;m=Math.max(m,d)}return m+1.6}
+/* a: the way it means to go, v: how fast; gives the way to go instead */
+function skyRound(d,a,v){let R=0,dx=0,dy=0,q=1e9;for(const[x,y,z]of skyTall()){const l=Math.hypot(x-d.x,y-d.y);if(l<z+3+v*.7&&l-z<q-R){R=z;q=l;dx=x-d.x;dy=y-d.y}}
+ if(!R)return a;const b=Math.atan2(dy,dx),R0=R+.7,w=q>R0?Math.asin(R0/q):PI/2+Math.min(.9,(R0-q)*.9),u=angD(a,b);if(Math.abs(u)>=w)return a;
+ const h=angD(d.ang,b),s=Math.abs(h)>.12?Math.sign(h):u<0?-1:1;return b+s*(w+.04)}
+/* and never through one, however it was turned: eased back out to the edge */
+function skyOut(d,dt){for(const[x,y,R]of skyTall()){const dx=d.x-x,dy=d.y-y,q=Math.hypot(dx,dy);if(q>=R-.3||q<1e-3)continue;const m=Math.min(R-.3-q,dt*3);d.x+=dx/q*m;d.y+=dy/q*m}}
 /* one step of it off the ground, whoever is flying it. c: {a: the way to go (null: round in a wide circle), v: how fast, flap} */
 function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.hurt-=dt;const f1=()=>{d.flap=Math.max(d.flap||0,dt*2)};
  if(d.st==='takeoff'){/* the wild one's: a few quick strides, a crouch, the vault, and up */const t=d.lt=(d.lt||0)+dt,mx=Math.cos(d.ang),my=Math.sin(d.ang),v=d.sp.wsp*1.8,fwd=f=>{const x=d.x+mx*f*dt,y=d.y+my*f*dt;if(canStand(d.x+mx*.7,d.y+my*.7,.4)&&Math.abs(gz(d.x+mx*.7,d.y+my*.7)-gz(d.x,d.y))<6){d.x=x;d.y=y}};d.flap=0;d.qlift=0;d.bank=d.pit=0;
@@ -17215,11 +17232,12 @@ function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.
  else if(d.st==='descend'){/* round once, tight and down, onto the spot it was over */const L=d.ld,u=Math.min(1,(L.t+=dt)/L.T),s=Math.min(1,(L.v*L.t+(L.w-L.v)*L.t*L.t/(2*L.T))/L.len),h=L.a+L.s*s*TAU;
   const m=sm(Math.min(1,u*1.12));d.x=L.cx+L.r*L.s*Math.sin(h)+L.dx*m;d.y=L.cy-L.r*L.s*Math.cos(h)+L.dy*m;d.ang=angD(h,0);d.alt=L.h*Math.pow(1-u,1.35);d.qlift=37*sm(qLandU(d.alt));d.mv=true;if(d.alt<14)f1();
   if(u>=1){d.x=L.x;d.y=L.y;d.st='forage';d.alt=0;d.qlift=37;d.ldT=0;d.ld=null;d.mv=false;d.flap=0;puff(d.x,d.y,'dust');puff(d.x,d.y,'dust')}}
- else if(d.st==='soar'){d.mv=true;d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*5);d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
+ else if(d.st==='soar'){d.mv=true;{const v=c.v||FLY_V,a=c.a==null?d.ang:c.a,b=skyRound(d,a,v);if(b!==a)c.a=b}d.fv=(d.fv??FLY_V)+((c.v||FLY_V)-(d.fv??FLY_V))*Math.min(1,dt*1.8);sp=d.fv;const rate=c.a==null?(d.cs||1)*.62:Math.max(-1.9,Math.min(1.9,angD(c.a,d.ang)*2.6));d.tw=(d.tw||0)+(rate-(d.tw||0))*Math.min(1,dt*5);d.ang=angD(d.ang+d.tw*dt,0);if(c.a!=null&&Math.abs(d.tw)>.2)d.cs=Math.sign(d.tw);
   if(c.flap)f1();else if((d.ft=(d.ft??5)-dt)<=0){d.ft=5+R()*6;d.wp=Math.floor(d.wp);d.flap=(2+Math.floor(R()*2))/1.6}
-  d.alt+=Math.max(-14*dt,Math.min(14*dt,(c.h||FLY_H)-d.alt))}
+  /* up over what's ahead in good time, beating its wings to climb; gently down again behind it */
+  const tz=Math.max(c.h||FLY_H,skyTop(d,dt,sp)),e=tz-d.alt,vz=Math.max(-13,Math.min(46,e*2.4));d.vz=(d.vz||0)+(vz-(d.vz||0))*Math.min(1,dt*(vz>(d.vz||0)?7:3));d.alt+=d.vz*dt;if(e>9)f1()}
  else{/* down */d.alt=0;d.gb=null;d.bank=d.pit=0;d.flap=0;if(d.ldT!=null)d.ldT+=dt;d.qlift=d.ldT!=null&&d.ldT<.35?37*(1-sm(d.ldT/.35)):0;return}
- if(sp){d.x+=Math.cos(d.ang)*sp*dt;d.y+=Math.sin(d.ang)*sp*dt}d.x=Math.max(2,Math.min(N-2,d.x));d.y=Math.max(2,Math.min(N-2,d.y));flyBase(d,dt);
+ if(sp){d.x+=Math.cos(d.ang)*sp*dt;d.y+=Math.sin(d.ang)*sp*dt}d.x=Math.max(2,Math.min(N-2,d.x));d.y=Math.max(2,Math.min(N-2,d.y));if(d.st==='soar')skyOut(d,dt);flyBase(d,dt);
  if(dt>0){const air=d.st==='soar'||d.st==='descend'&&d.alt>QLA*.7,tw=air?Math.max(-.6,Math.min(.6,angD(d.ang,a0)/dt*Math.max(sp,3)*.1)):0,pw=air?Math.max(-.22,Math.min(.22,(d.alt-z0)/dt/90)):0,k=Math.min(1,dt*3);d.bank=(d.bank||0)+(tw-(d.bank||0))*k;d.pit=(d.pit||0)+(pw-(d.pit||0))*k}
  if(d.flap>0){d.flap=Math.max(0,d.flap-dt);d.wp+=dt*1.6}}
 /* the nearest place it could come down, from right under it out to LAND_R tiles, ahead of it first; or null (d.lnd, looked for a
@@ -17227,8 +17245,8 @@ function qzStep(d,dt,c){const a0=d.ang,z0=d.alt;let sp=0;d.it+=dt;if(d.hurt>0)d.
 const LAND_R=4.5;
 function qzNear(d){if(!qzNo(d.x,d.y))return[d.x,d.y];for(let q=1;q<=LAND_R;q+=.7)for(let i=0;i<14;i++){const a=d.ang+(i%2?1:-1)*Math.ceil(i/2)*TAU/14,x=d.x+Math.cos(a)*q,y=d.y+Math.sin(a)*q;if(!qzNo(x,y))return[x,y]}return null}
 /* start down, onto where it is now or to a spot nearby: once round, drifting across to it on the way */
-function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V),w=1.2,len=TAU*r;d.ld={x:to?to[0]:d.x,y:to?to[1]:d.y,dx:to?to[0]-d.x:0,dy:to?to[1]-d.y:0,a:d.ang,s,r,cx:d.x-Math.sin(d.ang)*r*s,cy:d.y+Math.cos(d.ang)*r*s,v,w,len,T:2*len/(v+w),t:0,h:d.alt};d.st='descend';d.flap=0;d.tw=0}
-const qzUp=d=>{d.st='takeoff';d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
+function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V),w=1.2,len=TAU*r;d.ld={x:to?to[0]:d.x,y:to?to[1]:d.y,dx:to?to[0]-d.x:0,dy:to?to[1]-d.y:0,a:d.ang,s,r,cx:d.x-Math.sin(d.ang)*r*s,cy:d.y+Math.cos(d.ang)*r*s,v,w,len,T:2*len/(v+w),t:0,h:d.alt};d.st='descend';d.flap=0;d.tw=d.vz=0}
+const qzUp=d=>{d.st='takeoff';d.vz=0;d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
 /* ---------- with you on its back ---------- */
 const onWings=()=>P.mnt===MKIND.indexOf('quetz');
 function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
