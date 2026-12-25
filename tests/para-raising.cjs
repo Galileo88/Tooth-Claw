@@ -20,7 +20,7 @@ require('./game-fixture.cjs')(`
  nboxTap(box);assert.deepEqual([box.inc,box.ik,box.own,P.inv.paraegg,P.inv.cmpegg],[1,'para',NPID,0,1]);assert.equal(kitContents(box).paraegg,1);
  P.inv.cmpegg=0;const b2=addProp({k:'nbox',x:S[0]+2,y:S[1]+3,v:0,sh:0,rg:0});said.length=0;
  // It hatches in half a day, as yours; a night asleep counts.
- nboxTick(HATCH_T-1);assert.equal(pets().length,0);nboxTick(2);const d=paraOf(NPID);assert.ok(d&&d.baby&&d.tame);assert.ok(heard('hatched'));assert.ok(!box.inc&&!box.ik&&!box.own);
+ nboxTick(2*HATCH_T-1);assert.equal(pets().length,0);nboxTick(2);const d=paraOf(NPID);assert.ok(d&&d.baby&&d.tame);assert.ok(heard('hatched'));assert.ok(!box.inc&&!box.ik&&!box.own);
  assert.equal(tames().length,0,'not a compy');assert.equal(pets().length,1);assert.equal(d.mdk,'para_b');assert.ok(d.hp===12&&d.sp.hp===12);
  // It grows up by itself in three days; no pet needs feeding.
  P.x=d.x-.8;P.y=d.y;P.inv.berry=9;petTap(d);assert.equal(state,'name','its panel');assert.ok($('nmHome').textContent.includes('Grown in about'));NM.mode='follow';$('nmIn').value='  Honk  ';nameDone(1);assert.deepEqual([d.nm,d.mode,state],['Honk','follow','play']);

@@ -14,7 +14,7 @@ require('./game-fixture.cjs')(`
   feed(a);assert.ok(a.fed&&P.inv[f]===8,k+' eats');tick(3);assert.ok(!box.inc,'one is not enough');feed(a);assert.equal(P.inv[f],8);assert.equal(last(),a.nm+' has eaten');
   feed(b);tick(2);assert.deepEqual([box.inc,boxKind(box),P.inv[f]],[2,k,7]);assert.equal(last(),'2/4 '+nm+' eggs');if(k!=='compy')assert.equal(box.own,NPID);assert.ok(!a.fed&&!b.fed&&a.layT>0&&b.layT>0);
   /* they rest a day, then can again; the young grow up to be more */
-  feed(a);assert.ok(last().includes('resting'));assert.equal(P.inv[f],7);tick(HATCH_T+2);assert.equal(petsHere(k,P),4);assert.equal(petCount(k,P),4);tick(CYCLE*.6);assert.ok(!(a.layT>0));
+  feed(a);assert.ok(last().includes('resting'));assert.equal(P.inv[f],7);tick(2*HATCH_T+2);assert.equal(petsHere(k,P),4);assert.equal(petCount(k,P),4);tick(CYCLE*.6);assert.ok(!(a.layT>0));
   /* four on the island: no more, and no food wasted */feed(a);assert.equal(last(),petTally(k,a));assert.ok(petTally(k,a).endsWith('4/4'));assert.equal(P.inv[f],7);
   /* one gone: room for one egg */const y=dinos.find(d=>d.k===k&&d!==a&&d!==b);dinos=dinos.filter(d=>d!==y);feed(a);feed(b);tick(2);assert.equal(box.inc,1);assert.equal(petCount(k,P),4)}
  // When they won't: alone, too young, a different kind, no box, a box of another kind or full, or nowhere shut in.

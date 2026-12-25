@@ -19,7 +19,7 @@ require('./game-fixture.cjs')(`
  // The nest box takes one, in the warm; and one's the most you can have, anywhere.
  const box=addProp({k:'nbox',x:S[0]+3,y:S[1],v:0,sh:0,rg:0});assert.equal(boxLabel(box)[0],'Put in quetzalcoatlus egg');P.inv.qtzegg=2;nboxTap(box);assert.deepEqual([box.inc,box.ik,P.inv.qtzegg],[1,'quetz',1]);assert.ok(heard('1/1 quetzalcoatlus egg'));assert.equal(qzCount(),1);
  {const b2=addProp({k:'nbox',x:S[0]-4,y:S[1],v:0,sh:0,rg:0});assert.equal(boxLabel(b2)[0],'Quetzalcoatlus 1/1');nboxTap(b2);assert.equal(P.inv.qtzegg,1);assert.ok(heard('Quetzalcoatlus 1/1'));delProp(b2);P.inv.qtzegg=0}
- nboxTick(HATCH_T+1);let d=mine();assert.ok(d&&d.baby&&young(d)&&!box.inc);assert.equal(d.mdk,'quetz_b');assert.ok(d.bsz<.3&&!d.sp.fly);assert.equal(qzCount(),1);rideTick(.05);assert.ok(P.qzh&&!P.qzn&&UNL.flute({},{}),'the flute can be made');
+ nboxTick(2*HATCH_T+1);let d=mine();assert.ok(d&&d.baby&&young(d)&&!box.inc);assert.equal(d.mdk,'quetz_b');assert.ok(d.bsz<.3&&!d.sp.fly);assert.equal(qzCount(),1);rideTick(.05);assert.ok(P.qzh&&!P.qzn&&UNL.flute({},{}),'the flute can be made');
  // A hatchling is an ordinary pet: orders, a home, one follower, an attack button, a name.
  assert.equal(homeBtn(d),'home');assert.ok(petKeys(d).includes('follow'));{const t=addBig('trike',S[0]-2,S[1],NPID,{mode:'follow'});petOrder(d,'follow');assert.ok(t.mode!=='follow'&&d.mode==='follow');t.dead=true;dinos=dinos.filter(q=>q!==t)}
  assert.ok(paraState(d).startsWith('Hatchling. Flies in about 3 days'));assert.ok(!canRide(d)&&!wantsSaddle(d));

@@ -11,7 +11,7 @@ require('./game-fixture.cjs')(`
  const box=addProp({k:'nbox',x:S[0]+3,y:S[1]+3,v:0,sh:0,rg:0}),nest={k:'trike',x:S[0],y:S[1],eggs:3,sz:1};
  assert.equal(eggOf(nest,P.inv,NPID),'trikegg');P.inv.trikegg=4;assert.equal(eggOf(nest,P.inv,NPID),'egg');P.inv.trikegg=1;assert.equal(eggOf({k:'para'},P.inv,NPID),'paraegg');assert.ok(ICONM.nbox!==undefined||true);assert.ok(NAMES.trikegg&&HB_ALL.includes('trikegg')&&UNL.nbox({trikegg:1},{}));
  assert.equal(nboxEgg(box),'trikegg');nboxTap(box);assert.deepEqual([box.inc,box.ik,box.own,P.inv.trikegg],[1,'trike',NPID,0]);assert.equal(kitContents(box).trikegg,1);assert.ok(heard('1/4 triceratops eggs'));assert.deepEqual([petRoom('trike',box),petRoom('para',box)],[3,4]);
- nboxTick(HATCH_T+1);let d=bigOf(NPID,'trike');assert.ok(d&&d.baby&&d.tame&&d.mdk==='trike_b');assert.ok(heard('triceratops hatched'));assert.equal(d.sp.hp,20);assert.ok(!wantsSaddle(d));
+ nboxTick(2*HATCH_T+1);let d=bigOf(NPID,'trike');assert.ok(d&&d.baby&&d.tame&&d.mdk==='trike_b');assert.ok(heard('triceratops hatched'));assert.equal(d.sp.hp,20);assert.ok(!wantsSaddle(d));
  let days=0;for(;days<7*CYCLE&&d.baby;days+=5)petTick(5);assert.ok(Math.abs(days/CYCLE-3)<.05,'days '+days/CYCLE);assert.deepEqual([d.sp.hp,d.sp.dmg,d.r,d.mdk],[130,22,SP.trike.r,null]);assert.equal(SP.trike.dmg,18,'wild ones as they were');assert.ok(paraState(d).includes('Fully grown'));
  // The same saddle.
  assert.ok(UNL.saddle());P.inv.saddle=1;assert.ok(wantsSaddle(d));petTap(d);P.grabFn();P.grab=0;assert.deepEqual([d.sad,d.mdk,P.inv.saddle],[1,'trike_s',0]);assert.ok(canRide(d));
