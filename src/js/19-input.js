@@ -59,14 +59,15 @@ const spinEnd=e=>{if(yawDrag&&e.pointerId===yawDrag.id){yawDrag=null;document.bo
    that opened mid-drag, or the canvas losing hold of it (iOS interrupting a touch). Otherwise the stale drag stayed
    set and every later drag was ignored: the camera could no longer be turned */
 addEventListener('pointerup',spinEnd,true);addEventListener('pointercancel',spinEnd,true);cv.addEventListener('lostpointercapture',spinEnd);
-const pad=$('pad'),base=$('base'),knob=$('knob');let padId=null,bx=0,by=0;
+const pad=$('pad'),base=$('base'),knob=$('knob');let padId=null,bx=0,by=0,padM=52;
 /* the stick moves by transform, not left/top: on iPhone moving it by left/top left thin lines of old picture behind (dg309) */
 const stickAt=(el,x,y)=>{el.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`};
 function homeStick(){const r=pad.getBoundingClientRect(),m=innerHeight<=520?78:100;bx=Math.min(m,r.width/2);by=r.height-m;stickAt(base,bx,by);stickAt(knob,bx,by);base.style.opacity=knob.style.opacity=.55}
-pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(e.pointerId);const r=pad.getBoundingClientRect();bx=e.clientX-r.left;by=e.clientY-r.top;
+pad.addEventListener('pointerdown',e=>{padId=e.pointerId;pad.setPointerCapture(e.pointerId);const r=pad.getBoundingClientRect();bx=e.clientX-r.left;by=e.clientY-r.top;padM=Math.min(52,(base.offsetWidth||96)*.55);
  stickAt(base,bx,by);stickAt(knob,bx,by);base.style.opacity=knob.style.opacity=1;joy.on=true;joy.x=joy.y=0;e.preventDefault()});
-pad.addEventListener('pointermove',e=>{if(e.pointerId!==padId)return;const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-bx,dy=e.clientY-r.top-by;const q=Math.hypot(dx,dy),M=52;
- if(q>M){dx*=M/q;dy*=M/q}stickAt(knob,bx+dx,by+dy);joy.x=dx/M;joy.y=dy/M});
+pad.addEventListener('pointermove',e=>{if(e.pointerId!==padId)return;const r=pad.getBoundingClientRect();let dx=e.clientX-r.left-bx,dy=e.clientY-r.top-by;const q=Math.hypot(dx,dy),M=padM;
+ /* a thumb slid past the ring takes the ring along, so the way back answers at once instead of after sliding all the way in again */
+ if(q>M){bx+=dx*(1-M/q);by+=dy*(1-M/q);dx*=M/q;dy*=M/q;stickAt(base,bx,by)}stickAt(knob,bx+dx,by+dy);joy.x=dx/M;joy.y=dy/M});
 const padEnd=e=>{if(e.pointerId!==padId)return;padId=null;joy.on=false;joy.x=joy.y=0;homeStick()};
 pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',padEnd);
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
