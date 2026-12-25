@@ -72,7 +72,7 @@ pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',pa
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
 const bAct=$('bAct');bAct.addEventListener('pointerdown',e=>{e.preventDefault();actHeld=true;actQ=true;bAct.classList.add('on')});
 for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListener(ev,()=>{actHeld=false;bAct.classList.remove('on')});
-$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else setRun(!runOn)});
+$('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else if(state==='play'&&P&&onWings()&&!P.fly)qzFly();else setRun(!runOn)});
 let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
 $('bJump').addEventListener('click',e=>{if(infoD&&petBy()===infoD)nameCompy(infoD);infoD=null;e.currentTarget.blur()});

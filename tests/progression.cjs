@@ -33,7 +33,7 @@ require('./game-fixture.cjs')(`
  const at={x:P.x+.6,y:P.y},prop=(k,data={})=>addProp({...at,k,sh:0,v:0,rg:0,...data});
  const craftAt=id=>assert.equal(craft1(id),true,id);
  updInv();renderHandCraft();
- assert.equal(REC.length,72);
+ assert.equal(REC.length,73);
  for(const [id,slot,materials] of [['hcap','head',{hide:3,cord:2}],['hmoc','feet',{hide:4,cord:2}],['lmoc','feet',{leather:4,cord:2}]]){
   const recipe=REC.find(r=>r.id===id);
   assert.equal(WEAR[id],slot);assert.equal(stOf(recipe),'bench');

@@ -730,6 +730,7 @@ const ICONM={
   for(const z of[-1,0,1])E([5.4,2.1,z*.9],[.4,.7,.35],ID,'bone',2);E([-3.6,6.6,0],[1.4,.7,.7],Rz(.6),'bone',3)},
  /* leather pouch: a round leather bag with a darker fold-over flap, a toggle and a belt loop */
  saddle:()=>saddleM([0,3.4,0],.78),
+ flute:()=>fluteP(1.25),
  pouch:()=>{E([0,3.6,0],[3.4,3.2,2],ID,'leather',1);E([0,5.6,.7],[3.2,1.5,1.4],ID,'armL',2);E([0,4.6,2.1],[.6,.6,.4],ID,'bone',3);seg([-2,7,0],[2,7,0],.45,'cord',3)},
  larmor:()=>armIcon(1),barmor:()=>armIcon(2),iarmor:()=>armIcon(3),
  ihelm:()=>{const ip=pc=>[null,(hsh3(pc[0]*2|0,pc[1]*2|0,pc[2]*2|0)-.5)*.14];E([0,3.6,0],[4.3,3.1,4.3],ID,'ihmr',1,ip);E([0,6.1,0],[2.3,2.2,2.3],ID,'ihmr',1,ip);ball([0,8.3,0],.5,'ihmr',2);/* a pointed iron war helm */chain([[0,3.2,4.4],[0,6.6,2.4],[0,8.4,0],[0,6.6,-2.4],[0,3.2,-4.4]],[.45,.5,.5,.5,.45],'miron',2);E([0,1.3,0],[4.6,.6,4.6],ID,'miron',2);E([0,.1,4.45],[.5,1.6,.45],ID,'ihmr',3);for(const s of[-1,1])E([s*4.1,-.6,1.4],[.45,2,1.6],ID,'ihmr',2,ip)},

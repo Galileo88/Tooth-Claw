@@ -137,11 +137,11 @@ function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
  for(const d of dinos)if(live(d)&&!d.tame&&!d.mir&&!d.sp.aq&&!d.sp.fly&&!d.apex&&Math.hypot(d.x-x,d.y-y)<ERU_R+d.r)eruHurt(d,ERU_DMG,x,y,0);
  if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)drops.push({drop:1,k:'stone',x,y,b:R()*7})}
 /* it landed at x,y: are you still there? */
-function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
+function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||P.fly||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;
  const n=ERU_DMG*DIFK[WSET.dmg]*helmetFactor(P.helm);flash=1;shake=Math.max(shake,.6);rumble(.9,.6,260);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);ftext(P.x,P.y,'Hit!','#ffb08a',26);
  if(P.mnt)throwOff(x,y,0);P.iv=.8;P.hurt=.3;hurtP(n,'rock');return true}
 /* ---------- burning you: a fire's or the lava's touch, as a vent's ---------- */
-function eruTouch(){if(WPEACE()||!P.alive||state!=='play'||P.burnT>0||P.climb||P.fall||P.jz>0)return;let q=null,n=0,c='',w='';const l=eruLava(P.x,P.y);
+function eruTouch(){if(WPEACE()||!P.alive||P.fly||state!=='play'||P.burnT>0||P.climb||P.fall||P.jz>0)return;let q=null,n=0,c='',w='';const l=eruLava(P.x,P.y);
  if(l){q={x:l[0],y:l[1]};n=10;c='lava'}else for(const f of ERS.fire)if(Math.hypot(f.x-P.x,f.y-P.y)<(f.tr?.55:.45)+P.r){q=f;n=5;c='efire';break}
  if(!q)return;let ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);if(d<.05){ax=-(P.fx||1);ay=-(P.fy||0);d=Math.hypot(ax,ay)||1}
  P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);burst(P.x,P.y,'#ff8a2a',8,12,1,1);ftext(P.x,P.y,'Burned!','#ff9a5a');const k=c==='lava'?1.7:.9;P.kbx=ax/d*k;P.kby=ay/d*k;P.kbt=.22;

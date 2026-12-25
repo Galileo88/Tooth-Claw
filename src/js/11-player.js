@@ -14,7 +14,7 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
  hudC.hb=null;updInv()}
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
-const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','trikegg','prhegg','saddle','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','kbgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
+const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','trikegg','prhegg','saddle','flute','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','kbgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
  TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',kbgate:'bgate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* what's in your hand when slot item id is selected: fire arrows are held with the bow that shoots them */
 const isTorch=id=>id==='torch'||id==='ttorch',
@@ -82,7 +82,7 @@ const fightNow=()=>{const h=held(),id=h==='farrow'?toolFor(h):h;/* (fire arrows 
 /* a pet of yours is killed like any other animal: by a weapon in your hand, standing right by it. So that it's never by mistake,
    not while anything wild is about (within 5 tiles), and a swing at a tree or a rock is still that. t: what Use would act on */
 const armed=()=>{const h=held(),id=h==='farrow'?toolFor(h):h;return!!(TOOLS[id]&&P[id])};
-const petHit=t=>t&&t.k==='pet'&&armed()&&(!t.d.own||t.d.own===NPID)&&!dinos.some(o=>live(o)&&!o.tame&&!o.sp.aq&&!(o.sp.fly&&o.alt>14)&&Math.hypot(o.x-P.x,o.y-P.y)<5);
+const petHit=t=>t&&t.k==='pet'&&t.d.k!=='quetz'&&armed()&&(!t.d.own||t.d.own===NPID)&&!dinos.some(o=>live(o)&&!o.tame&&!o.sp.aq&&!(o.sp.fly&&o.alt>14)&&Math.hypot(o.x-P.x,o.y-P.y)<5);
 /* food in hand: the Use button eats it, whatever is in front of you (boarding or landing a raft aside) */
 const foodHeld=()=>!!FOODS[held()];
 /* eating takes a moment: the food goes up to the mouth and is bitten at EAT_B of the way through (that's when it counts),
@@ -96,7 +96,7 @@ function eatTick(dt){if(!(P.eat>0))return;if(!P.alive||P.swim||(P.hurt>.2&&!P.ea
 const saddleUse=()=>foodHeld()||held()==='heal'||held()==='flask'&&P.flaskW>0;
 /* riding along with nothing in hand to use up there: the big button has nothing to do till you stop (Get off) */
 const mountIdle=()=>!!P.mnt&&!P.iT&&!saddleUse()&&held()!=='map';
-const heldOverride=t=>t&&(t.k==='dismount'&&saddleUse()||t.k==='charge'&&saddleUse()&&!chgNow()||(foodHeld()&&t.k!=='raftctx'&&!t.feed)||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
+const heldOverride=t=>t&&t.k!=='qland'&&(t.k==='dismount'&&saddleUse()||t.k==='charge'&&saddleUse()&&!chgNow()||(foodHeld()&&t.k!=='raftctx'&&!t.feed)||t.k==='drink'&&held()==='flask'||(t.k==='drink'||t.k==='raftctx')&&!!fishInReach());
 /* spear fishing, from the shore or the shallows (not swimming) or from the raft: with a spear in hand, a fish of
    a school within the spear's reach can be jabbed. About half the jabs land one (raw fish); hit or miss, the school
    darts off a few tiles, so it can't be emptied in one go */
@@ -110,13 +110,14 @@ function spearFish(){const t=fishInReach();if(!t)return false;const id=held();P.
  if(hit){if(room('fish')<1){packFull();return true}const i=sc.f.indexOf(t.f);if(i>=0)sc.f.splice(i,1);burst(t.f.x,t.f.y,'#c8303a',3,2,1);give('fish',1);countWork('fished');countWork('fish_'+id);logEv('speared a fish')}
  else ftext(t.f.x,t.f.y,'Missed','#d8f0ff',14);
  const ax=sc.x-P.x,ay=sc.y-P.y,q=Math.hypot(ax,ay)||1;sc.tx=sc.x+ax/q*3.5;sc.ty=sc.y+ay/q*3.5;sc.wt=1.5;sc.scare=1.5;wear(id);return true}
-function useBtn(){if(P.mnt){/* one use a press: held down past your last berry, it would get you off */if(chgNow())rideCharge();else if(saddleUse()){act();P.holdLock=1}else if(P.mv&&held()==='map')act();else interact();return}const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t?.k==='pet'&&armed()){act();return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
+function useBtn(){if(P.fly)return;if(P.mnt){/* one use a press: held down past your last berry, it would get you off */if(chgNow())rideCharge();else if(saddleUse()){act();P.holdLock=1}else if(P.mv&&held()==='map')act();else interact();return}const t=iTarget();if(t?.k==='till'){tillAhead(t);return}if(t?.k==='pet'&&armed()){act();return}if(t&&!fightNow()&&!heldOverride(t)){interact();return}act()}
 function act(){const id=held()||'fist';
  if(P.mnt&&!FOODS[id]&&!['heal','map','flask'].includes(id)){if(!(now-(P.mntM||-9)<4)){P.mntM=now;toast('Get off first')}P.cd=.4;return}
  if(FOODS[id]){startEat(id);return}
  if(id==='heal'){startEat('heal');return}
  if(KIT[id]){if(!placing)startPlace(KIT[id]);return}
  if(id==='map'){openMap();return}
+ if(id==='flute'){playFlute();return}
  if(fam(id)==='bow'&&P[id]||id==='farrow'){shoot();return}
  if(id==='flask'){useFlask();return}
  if(isTorch(id)){plantTorch(id);return}
@@ -152,7 +153,7 @@ const toolFits=p=>(p.k!=='tree'&&!(p.k==='palm'&&!(p.co>0))||fam(held())==='axe'
 /* the Use button: with empty hands it does whatever is in front of you (pick up, pick berries, drink, chop, launch the
    raft...); holding a tool or weapon it swings, holding food it eats, holding a kit it places. Nothing in front of
    empty hands: a punch */
-function iTarget(){if(!P.alive||placing)return null;if(P.mnt)return chgOf()&&(P.mv||P.chg>0||chgNow())?{k:'charge',label:chgOf().call?'Trumpet':'Charge'}:P.mv?null:{k:'dismount',label:'Get off'};
+function iTarget(){if(!P.alive||placing)return null;if(P.fly){const d=mountOf(P);return d&&d.st==='soar'?{k:'qland',label:'Land',no:!d.lnd}:null}if(P.mnt)return chgOf()&&(P.mv||P.chg>0||chgNow())?{k:'charge',label:chgOf().call?'Trumpet':'Charge'}:P.mv?null:{k:'dismount',label:'Get off',hint:onWings()?(inMode==='pad'?'A':'Space')+': fly':''};
  /* While aiming the hoe, a nearby seed prompt must not take over the highlighted tile. */
  if(hoeReady())return tillTarget();
  const rc=raftCtx();if(held()==='raft'&&rc==='Launch'&&!tabNear())return{k:'raftctx',label:'Launch raft'};/* a painted stone comes first (dg306) */
@@ -652,9 +653,11 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(GP.lx||GP.ly){ix=GP.lx;iy=GP.ly}
  /* an action roots the player for its swing, so you can't glide around mid-chop */
  const mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.15;
+ if(P.fly){flyPlayer(dt,ix,iy,moving);return}/* (on your quetzalcoatlus, in the air: 38) */
+ if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
- const rooted=P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
+ const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
  if(P.ex&&P.sta>30)P.ex=false;const running=P.mnt?wantRun&&!P.mex&&P.mst>0:wantRun&&!P.ex&&P.sta>0;if(P.mnt)mountSta(dt,running,moving);
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,

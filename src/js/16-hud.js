@@ -202,7 +202,8 @@ const PETPX=['......##.','.....####','.....##..','#...###..','.######..','...###
 const PARAPX=['.....#.....','......##...','#......###.','.#...##.##.','..#####....','..#####....','..#..#.....','..#..#.....'];
 const TRIKEPX=['...##......','.#.##......','.######....','##.########','..#########','...#######.','...##..##..','...##..##..'];
 const MAMPX=['......###..','.########..','.#########.','.##########','.######.#.#','.##..##.#.#','.##..##..##','.##..##....'];
-const PRHPX=['......#.#..','......###..','..########.','.##########','########.##','..######..#','..##..##...','..##..##...'],PETPXS={para:PARAPX,trike:TRIKEPX,pachyrhino:PRHPX,mammoth:MAMPX};
+const QTZPX=['##........#','.###....###','..###..###.','...#######.','....####...','.....##....','.....#.....','...........'];
+const PRHPX=['......#.#..','......###..','..########.','.##########','########.##','..######..#','..##..##...','..##..##...'],PETPXS={para:PARAPX,trike:TRIKEPX,pachyrhino:PRHPX,mammoth:MAMPX,quetz:QTZPX};
 function petMarks(g,at,F){const L=pets();if(!L.length)return;
  const u=Math.max(2,Math.round(2*F)),fs=Math.round(13*F),used=[];
  for(const d of L){const[X,Y]=at(d.x,d.y),x0=Math.round(X-4.5*u),y0=Math.round(Y-4*u);
@@ -271,7 +272,7 @@ const UNL={
  mallet:(s,d)=>d.bench,sickle:(s,d)=>d.berries>=5,hoe:s=>s.bseed||s.wseed,
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
- saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
+ flute:()=>!!P.qzh,saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg||s.trikegg||s.prhegg,cairn:(s,d)=>d.map2,
@@ -321,6 +322,7 @@ const RECIPE_HINTS={
  "skull": "Harvest bone from a creature with at least 50 base HP",
  "barmor": "Make leather armour and process bone",
  "pouch": "Fill your pack and produce leather",
+ "flute": "Hatch a quetzalcoatlus",
  "saddle": "Raise a parasaurolophus or triceratops of your own until it is fully grown",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
@@ -965,13 +967,13 @@ function nameCompy(d){openName(d,'pet')}
 /* the naming panel: a cairn's name; or a pet's name, and its orders: wait, go home or follow. Tapping an
    order gives it there and then */
 function openName(p,kind,first){if(!p||state!=='play')return;faceTo(p);NM={p,first,kind,mode:p.mode,pen:kind==='pet'&&!!penOf({x:p.x,y:p.y})};state='name';const ov=$('nameov'),inp=$('nmIn');inp.value=p.nm||(kind==='pet'?tameName():cairnName());ov.classList.add('on');
- $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet';$('nmFree').hidden=$('nmSad').hidden=true;nmModeUI();if(kind==='pet'){p.st='wander';p.hurt=0}
+ $('nmLbl').textContent=kind==='pet'?'Your '+(MOUNT[p.k]?.full||'compy'):'Name this cairn';$('nmMode').hidden=kind!=='pet'||p.k==='quetz';$('nmFree').hidden=$('nmSad').hidden=true;nmModeUI();if(kind==='pet'){p.st=p.k==='quetz'?'forage':'wander';p.hurt=0}
  if(window.wallReady){const w=wallReady(ov);if(w)w.then(()=>{},()=>{})}
  nSnd('ui_select',.4);if(kind!=='pet'||!document.body.classList.contains('touch'))setTimeout(()=>{if(state==='name'){inp.focus();inp.select()}},60)}
 function nameDone(ok){if(state!=='name'||!NM)return;const p=NM.p,v=$('nmIn').value.replace(/\s+/g,' ').trim().slice(0,18);
- if(ok){if(NM.kind==='pet'){NM.set?petSetHome(p,v||p.nm):petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
+ if(ok){if(NM.kind==='pet'&&p.k==='quetz'){petAsk(p,{nm:v||p.nm});P.qzn=p.nm;nSnd('ui_select',.4)}else if(NM.kind==='pet'){NM.set?petSetHome(p,v||p.nm):petOrder(p,NM.mode==='stay'&&!petHome(p)?'wait':NM.mode,v||p.nm)}else{p.nm=v||p.nm||cairnName();toast(`${p.nm} marked on your map`);nSnd('ui_select',.4)}}
  NM=null;state='play';$('nameov').classList.remove('on');$('nmIn').blur();hudC.rc=null}
-function nmModeUI(){if(!NM||NM.kind!=='pet')return;const hw=homeBtn(NM.p),hb=!!hw;for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb;if(b.dataset.m==='stay')b.textContent=hw==='set'?'Set home':'Go home'}
+function nmModeUI(){if(!NM||NM.kind!=='pet')return;if(NM.p.k==='quetz'){$('nmHome').textContent='It lives in the wild. Play the bone flute and it comes to you.';return}const hw=homeBtn(NM.p),hb=!!hw;for(const b of document.querySelectorAll('#nmMode .sq')){b.classList.toggle('on',b.dataset.m===NM.mode);b.disabled=b.dataset.m==='stay'&&!hb;if(b.dataset.m==='stay')b.textContent=hw==='set'?'Set home':'Go home'}
  $('nmFree').hidden=false;$('nmSad').hidden=!NM.p.sad;$('nmFree').textContent=NM.free?'Really?':'Set free';$('nmFree').classList.toggle('on',!!NM.free);
  $('nmHome').textContent=NM.free?'Wild again, for good. Tap again to set it free.':petTally(NM.p.k,NM.p)+'. '+(NM.p.layT>0||NM.p.fed?feedNo(NM.p)+'. ':'')+(MOUNT[NM.p.k]?paraState(NM.p)+' ':'')+(!hb?'It has no home. Set one in a closed pen.':NM.mode!=='wait'?'':NM.pen?'Safe in this pen.':'Out in the open, hunters can still get it.')}
 function nmSaddle(){if(state!=='name'||!NM||!NM.p.sad)return;petUnsaddle(NM.p);nmModeUI()}
