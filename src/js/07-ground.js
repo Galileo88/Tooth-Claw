@@ -76,6 +76,7 @@ function initGround(){seaMask();GW=N*32;GH=N*16+CLIFF+4;CXN=Math.ceil(GW/CS);CYN
  for(const D of[DL,DW])for(let it=0;it<2;it++){for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const k=j*N+i;if(D[k])D[k]=Math.min(D[k],D[k-1]+1,D[k-N]+1,D[k-N-1]+1.414,D[k-N+1]+1.414)}
   for(let j=N-2;j>0;j--)for(let i=N-2;i>0;i--){const k=j*N+i;if(D[k])D[k]=Math.min(D[k],D[k+1]+1,D[k+N]+1,D[k+N+1]+1.414,D[k+N-1]+1.414)}}
  for(let k=0;k<N*N;k++)SDT[k]=T[k]?DL[k]-.5:-(DW[k]-.5);
+ lmShore();
  NEAR=new Uint8Array(N*N);for(let k=0;k<N*N;k++)NEAR[k]=Math.abs(SDT[k])<3.6?1:0;
  mb=mkC(N,N);const m=mb.getContext('2d'),mi=m.createImageData(N,N),MC=[[22,104,124],[226,204,140],[96,168,70],[46,106,52],[96,104,60],[34,74,60],[196,112,70],[128,122,110],[56,50,48],[236,242,248],[150,160,140],[170,212,232],0,0,0,[150,164,72]];
  for(let k=0;k<N*N;k++){const c=BLK[k]?(T[k]===8?[90,70,62]:[214,214,220]):!T[k]&&LMQ&&LMQ[k]?(LMQ[k]===80?[26,22,26]:[62,170,190]):FORD&&FORD[k]>=128?[140,176,170]:MC[T[k]];mi.data.set([c[0],c[1],c[2],255],k*4)}m.putImageData(mi,0,0)}
