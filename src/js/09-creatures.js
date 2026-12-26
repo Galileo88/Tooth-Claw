@@ -1089,9 +1089,9 @@ function nestDraw(n){if(!MD.nest||(n.fade&&Math.floor(n.fade*14)%2))return;const
 function carcM(c){const md=MD[c.mdk||c.k]||MD[c.k];if(!md||(c.fade&&!c.aq&&Math.floor(c.fade*14)%2))return;
  /* a sea body that's finished (stripped, or eaten): its skeleton stays just under the surface, settling a little as it
     fades away over about four seconds (no blinking, no jump; dg207, dg213). Bones that sink can't be taken */
- if(c.aq&&(c.fade||(c.meat<.5&&!(c.hide>0)))){if(!MD.bones)return;/* finished: less than half a portion left, no hide (dg209) */const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+.4*s)*(c.sp.hz||20)*(c.bsz||1),tl=s<.25?0:s<.5?32:s<.75?64:96;/* settles a little and fades out (72%, 45%, 22%), rather than sinking out of sight (dg213) */
-  SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,h)),c.ang,128|tl);SCL=1;return}
- if(c.bones&&MD.bones){const g=gz(c.x,c.y);SCL=(c.bsz||1)*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,snapW(wpt(c.x,c.y,g)),c.ang);SCL=1;shadow(c.x,c.y,g,c.sp.sh*.7);return}
+ if(c.aq&&(c.fade||(c.meat<.5&&!(c.hide>0)))){/* finished: less than half a portion left, no hide (dg209) */const s=Math.min(1,(c.fade||0)/4),h=-CLIFF-(.15+.4*s)*(c.sp.hz||20)*(c.bsz||1),tl=s<.25?0:s<.5?32:s<.75?64:96;/* settles a little and fades out (72%, 45%, 22%), rather than sinking out of sight (dg213) */
+  skelPush(c,md,snapW(wpt(c.x,c.y,h-skelTall(c))),128|tl);return}
+ if(c.bones){const g=gz(c.x,c.y);skelPush(c,md,snapW(wpt(c.x,c.y,g)));shadow(c.x,c.y,g,c.sp.sh*.7);return}
  /* The fallen pose and bones share the same ground level. Only the shadow shrinks as meat is taken. */
  const ja=c.jolt>0?Math.sin(c.jolt*55)*.035*c.jolt*4:0;if(c.skinned)MSWAP=SKINSW;const F=c.aq?FA:FL,k=1-Math.max(0,c.meat)/c.max,g=gz(c.x,c.y),h=c.aq?-CLIFF:g;
  /* a body in the sea rolls over onto its back in its first 1.2 s (die frames 0-1 blended into 2), floats belly up while
