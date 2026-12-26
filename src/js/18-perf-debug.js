@@ -99,6 +99,9 @@ view ${pbW}x${pbH} px, x${S} · screen ${innerWidth}x${innerHeight} @${DPR}
 ${HLOG.slice(-5).map(l=>l.slice(9,150)).join('\n')}`;
  PRF.upd=PRF.wld=PRF.rnd=PRF.n=0;if(PRF.gn>8){PRF.gs/=PRF.gn;PRF.gn=1}}
 function stepSimulation(dt){
+ /* a screen is up over the buttons: the action button isn't held, whatever became of the finger that opened it. (A phone can miss the
+    finger lifting as the screen covers the button; the button then stayed down, and closing a story stone opened it again: Tavis) */
+ if(state!=='play'&&state!=='ending')actHeld=actQ=false;
  const inventory=state==='craft'||state==='bag';
  const liveMenu=(inventory&&NET.role==='host')||state==='pause'||state==='tablet';
  if(state==='play'||state==='ending')update(dt);

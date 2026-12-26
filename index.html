@@ -775,6 +775,8 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 #tbHeading{margin:0 44px 12px 0;font:400 clamp(27px,4vw,40px)/1.12 'Kindlewild',sans-serif;color:#ffd581;text-shadow:0 2px #1b1611}
 #tbText{margin:0;font-size:clamp(17px,2.6vw,23px);line-height:1.35;color:#f3e6c8}
 @media(orientation:portrait){#tabov{flex-direction:column;gap:14px}#tbScene{--tw:min(50vw,29dvh)}#tbStory{width:min(410px,90vw);height:min(255px,38dvh)}}
+/* the panel with the way out on it is never left hidden, its wall painted or not */
+#tabov #tbStory{visibility:visible}
 #tabov #tbClose{position:absolute;top:-12px;right:-12px;width:44px;height:44px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}#tabov #tbClose svg{width:18px;height:18px;display:block;pointer-events:none}
 #tbTurn{min-width:140px;height:46px;font-size:19px;padding:0 18px}
 @media(max-height:520px){#tbTurn{height:38px;font-size:16px}#tabov .tbw{gap:6px}}
@@ -12062,6 +12064,9 @@ view ${pbW}x${pbH} px, x${S} · screen ${innerWidth}x${innerHeight} @${DPR}
 ${HLOG.slice(-5).map(l=>l.slice(9,150)).join('\n')}`;
  PRF.upd=PRF.wld=PRF.rnd=PRF.n=0;if(PRF.gn>8){PRF.gs/=PRF.gn;PRF.gn=1}}
 function stepSimulation(dt){
+ /* a screen is up over the buttons: the action button isn't held, whatever became of the finger that opened it. (A phone can miss the
+    finger lifting as the screen covers the button; the button then stayed down, and closing a story stone opened it again: Tavis) */
+ if(state!=='play'&&state!=='ending')actHeld=actQ=false;
  const inventory=state==='craft'||state==='bag';
  const liveMenu=(inventory&&NET.role==='host')||state==='pause'||state==='tablet';
  if(state==='play'||state==='ending')update(dt);
@@ -12172,6 +12177,10 @@ pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',pa
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
 const bAct=$('bAct');bAct.addEventListener('pointerdown',e=>{e.preventDefault();actHeld=true;actQ=true;bAct.classList.add('on')});
 for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListener(ev,()=>{actHeld=false;bAct.classList.remove('on')});
+/* a screen the button opens comes up under the finger still on it: lifting that finger isn't a tap on the screen (some phones took it
+   for one on the dark round it, and closed it again) */
+{let on=null;addEventListener('pointerdown',e=>{on=e.target},true);
+ addEventListener('click',e=>{if(on&&bAct.contains(on)&&!bAct.contains(e.target)&&e.pointerType!=='mouse'&&e.detail){e.stopImmediatePropagation();e.preventDefault()}},true)}
 $('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else if(state==='play'&&P&&onWings()&&!P.fly)qzFly();else setRun(!runOn)});
 let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
@@ -16495,7 +16504,7 @@ function tabLay(){const R=$('tbRot'),w=R.offsetWidth||200,E=R._E,sc=E?w/E.W:1,T=
   const Tw=T;/* exactly the stone's depth: poking through the faces made iPhone flicker (dg308) */Object.assign(c.style,{width:cw.toFixed(2)+'px',height:Tw.toFixed(2)+'px',left:(q.mx*sc-cw/2).toFixed(2)+'px',top:(q.my*sc-Tw/2).toFixed(2)+'px',transform:`rotateZ(${q.a.toFixed(4)}rad) rotateX(90deg)`})}}
 /* spinning: dragged, flung (it slows to a stop), steered by a stick or the arrows, or eased toward a goal (opening,
    Turn) */
-function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
+function tabSpin(t){if(!TB)return;if(state!=='tablet'){tabClose();return}/* (killed, or the host left, while you read) */const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
  if(TB.stx||TB.sty){TB.vy=(TB.stx||0)*220;TB.vx=-(TB.sty||0)*160;TB.gx=TB.gy=null}
  if(!TB.drag){if(TB.gy!=null){const k=Math.min(1,dt*6);TB.ry+=(TB.gy-TB.ry)*k;TB.rx+=(TB.gx-TB.rx)*k;if(Math.abs(TB.gy-TB.ry)<.05&&Math.abs(TB.gx-TB.rx)<.05)TB.gx=TB.gy=null}
   else{TB.ry+=TB.vy*dt;TB.rx+=TB.vx*dt;const f=Math.pow(.06,dt);TB.vx*=f;TB.vy*=f}}
@@ -16510,11 +16519,13 @@ function tabTurn(){if(state!=='tablet'||!TB)return;uiSnd('click');const base=Mat
   TB.ry+=dx*.55;TB.rx-=dy*.55;TB.vy=TB.vy*.5+dx*.55/dt*.5;TB.vx=TB.vx*.5-dy*.55/dt*.5;TB.moved+=Math.abs(dx)+Math.abs(dy);d.x=e.clientX;d.y=e.clientY;d.t=n});
  const up=()=>{if(!TB||!TB.drag)return;if(performance.now()-TB.drag.t>90)TB.vx=TB.vy=0;TB.drag=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  addEventListener('resize',()=>{if(state==='tablet')tabLay()})}
-function tabClose(){if(state!=='tablet')return;const t=TB;TB=null;state='play';$('tabov').classList.remove('on');hudC.rc=null;
+function tabClose(){if(!TB)return;TB=null;if(state==='tablet'){state='play';actHeld=actQ=false;P.holdLock=1;P.cd=Math.max(P.cd,.25)}/* (let go before it opens again) */$('tabov').classList.remove('on');hudC.rc=null;
  /* (the 'Turn the stone over' tip after closing a stone is gone: Tavis, dg317) */}
 /* until each is painted (part 2): a placeholder front, and on the back the next place's own journal painting */
 for(let i=0;i<TABN;i++){JPIC['st_'+i]=JPIC['st_'+i]||JPIC.st_ph;const nx=TABAT[i+1];JPIC['sb_'+i]=JPIC['sb_'+i]||(nx==='spring'?JPIC.sbx_spring:nx&&nx!=='edge'&&JPIC['l_'+nx]||JPIC.sbx_beach)}
 $('tbTurn').addEventListener('click',tabTurn);$('tbClose').addEventListener('click',tabClose);
+/* and the finger lifting off it is enough, should the click never come */
+$('tbClose').addEventListener('pointerup',()=>{const t=TB;if(t)setTimeout(()=>{if(TB===t)tabClose()},300)});
 $('tabov').addEventListener('click',e=>{if(e.target===$('tabov')&&!(TB&&TB.moved>6))tabClose()});
 $('jrnl').addEventListener('click',e=>{if(e.target.closest('[data-jturn]')){JST^=1;jrDirty=1;uiSnd('click');jrRender()}});
 /* the name of the place the next stone stands at (the landmark of its kind nearest it), for the journal's hint (dg280) */

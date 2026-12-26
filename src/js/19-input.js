@@ -73,6 +73,10 @@ pad.addEventListener('pointerup',padEnd);pad.addEventListener('pointercancel',pa
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)mouseL=true});addEventListener('pointerup',e=>{if(e.button===0)mouseL=false});
 const bAct=$('bAct');bAct.addEventListener('pointerdown',e=>{e.preventDefault();actHeld=true;actQ=true;bAct.classList.add('on')});
 for(const ev of['pointerup','pointercancel','pointerleave'])bAct.addEventListener(ev,()=>{actHeld=false;bAct.classList.remove('on')});
+/* a screen the button opens comes up under the finger still on it: lifting that finger isn't a tap on the screen (some phones took it
+   for one on the dark round it, and closed it again) */
+{let on=null;addEventListener('pointerdown',e=>{on=e.target},true);
+ addEventListener('click',e=>{if(on&&bAct.contains(on)&&!bAct.contains(e.target)&&e.pointerType!=='mouse'&&e.detail){e.stopImmediatePropagation();e.preventDefault()}},true)}
 $('bRun').addEventListener('pointerdown',e=>{e.preventDefault();const d=petBy();if(d)petFlip(d);else if(state==='play'&&P&&P.riding)rowToggle();else if(state==='play'&&P&&onWings()&&!P.fly)qzFly();else setRun(!runOn)});
 let infoD=null;/* (the panel opens as the finger lifts, or the same tap would press what's in it) */
 $('bJump').addEventListener('pointerdown',e=>{e.preventDefault();infoD=petBy();if(!infoD&&state==='play')jumpQ=true});
