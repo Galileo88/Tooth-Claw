@@ -602,8 +602,7 @@ function render3D(dt){rdt=dt;
   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
  {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
-   if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
-   else if(p.pf==='ash'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5));PI2.push(X-36,Y-36,72,72,dd,254+8*((p.pv|0)*7+k),tp,36,0,0,0,0)}
+   if(p.pf==='plume'||p.pf==='ash'){const q=smokeLook(1-p.l/p.L,R3.r[0]*(p.ox||0)+R3.r[2]*(p.oy||0),p.pf==='ash'),h=Math.round(q.r);PI2.push(X-h,Y-h,h*2,h*2,dd,-2-(p.pv|0)%SMK_N-q.th,tp,h,q.c[0],q.c[1],q.c[2],q.a)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
    else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1);if(p.gl!=null&&p.l>p.gl)GLW.push(X,Y,p.s,p.s,dd)/* lit by something glowing (a meteor's splash): shines through the night while it lasts */}}
@@ -622,7 +621,7 @@ function render3D(dt){rdt=dt;
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
   if(state!=='title'&&P&&(ASHP.length||eruAshN()>0))eruAsh(rdt,PI2,MZ);
-  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(3294,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));for(let v=0;v<2;v++)plumeFrames(v+1,['#141213','#211e1f','#322e2e','#464140','#5c5654']).forEach((im,i)=>g.drawImage(im,2286+(v*7+i)*72,0));TX.pa=mkTex(3294,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(270+SMK_N*72,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));smokeTiles().forEach((im,i)=>g.drawImage(im,270+i*72,0));TX.pa=mkTex(270+SMK_N*72,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
   if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);

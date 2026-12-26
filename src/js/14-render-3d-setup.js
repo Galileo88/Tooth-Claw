@@ -517,11 +517,14 @@ void main(){int sx=int(gl_FragCoord.x),sy=uHs-1-int(gl_FragCoord.y);ivec2 q=at(s
  oc=vec4(col,1.);}`;
 
 /* particles: drawn last, straight to the screen, translucent, but hidden by whatever stands in front of them */
-const VS_PT=`in vec2 aQ;in vec4 iR;in vec4 iD;in vec4 iC;uniform vec2 uScr,uOffF;uniform float uSf;out vec2 vUV;flat out vec4 vDd;flat out vec4 vC;
-void main(){vec2 p=(iR.xy+aQ*iR.zw)*uSf-uOffF;vUV=aQ*iR.zw;vDd=iD;vC=iC;gl_Position=vec4(p.x/uScr.x*2.-1.,1.-p.y/uScr.y*2.,0.,1.);}`;
-const FS_PT=`uniform vec4 uWx;uniform sampler2D tA,tCd,tP,tPd,tF,tFd;uniform ivec2 uOff,uOffP,uSzI;uniform int uS,uHs,uHb;uniform vec3 uWin;uniform float uWo;in vec2 vUV;flat in vec4 vDd;flat in vec4 vC;layout(location=0) out vec4 oc;
+const VS_PT=`in vec2 aQ;in vec4 iR;in vec4 iD;in vec4 iC;uniform vec2 uScr,uOffF;uniform float uSf;out vec2 vUV;flat out vec4 vDd;flat out vec4 vC;flat out float vSz;
+void main(){vec2 p=(iR.xy+aQ*iR.zw)*uSf-uOffF;vUV=aQ*iR.zw;vDd=iD;vC=iC;vSz=iR.z;gl_Position=vec4(p.x/uScr.x*2.-1.,1.-p.y/uScr.y*2.,0.,1.);}`;
+const FS_PT=`uniform vec4 uWx;uniform sampler2D tA,tCd,tP,tPd,tF,tFd;uniform ivec2 uOff,uOffP,uSzI;uniform int uS,uHs,uHb;uniform vec3 uWin;uniform float uWo;in vec2 vUV;flat in vec4 vDd;flat in vec4 vC;flat in float vSz;layout(location=0) out vec4 oc;
 ivec2 at(int sx,int sy,ivec2 o){return clamp(ivec2((sx+o.x)/uS,uHb-1-(sy+o.y)/uS),ivec2(0),uSzI-1);}
-void main(){ivec2 uv=ivec2(floor(vUV));vec4 c=vDd.y>=0.?texelFetch(tA,ivec2(int(vDd.y)*9+uv.x,uv.y),0):vC;if(c.a<.01)discard;
+void main(){ivec2 uv=ivec2(floor(vUV));vec4 c;
+ /* smoke (03 smokeTiles): below -2, which billow and how far it has worn away */
+ if(vDd.y<=-2.){float q=-vDd.y,th=fract(q);ivec2 e=min(ivec2((vec2(uv)+.5)*72./vSz),ivec2(71));vec4 s=texelFetch(tA,ivec2(270+(int(q)-2)*72+e.x,e.y),0);c=vec4(vC.rgb*(.54+.92*(min(floor(s.r*5.),4.)+.5)/5.),vC.a*smoothstep(th,th+.3,s.g));}
+ else c=vDd.y>=0.?texelFetch(tA,ivec2(int(vDd.y)*9+uv.x,uv.y),0):vC;if(c.a<.01)discard;
  if(vDd.z<.5){int sx=int(gl_FragCoord.x),sy=uHs-1-int(gl_FragCoord.y);ivec2 q=at(sx,sy,uOff),qp=at(sx,sy,uOffP);
   float pd=vDd.x-3.-max(0.,float(uv.y)-vDd.w)*2.;
   if(texelFetch(tCd,q,0).r<pd)discard;
