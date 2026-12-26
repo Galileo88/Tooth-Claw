@@ -18,6 +18,6 @@ function petFeed(d){faceTo(d);const no=feedNo(d);if(no){toast(no);P.cd=.4;return
 let layK=0;
 function layTick(dt){for(const d of dinos)if(d.layT>0&&d.tame)d.layT=Math.max(0,d.layT-dt);if((layK-=dt)>0)return;layK=.8;
  for(const d of dinos){if(!d.fed||!d.tame||!live(d)||d.layT>0)continue;const L=penHere(d);if(!L)continue;const m=mates(d,L).find(o=>o.fed);if(!m)continue;
-  if(noEgg(d.k)){if(petRoom(d.k,d,d.own)<1)continue;const c=addBig(d.k,(d.x+m.x)/2,(d.y+m.y)/2,d.own,{mode:'stay',hx:d.x,hy:d.y});c.hs=1;c.mode='stay';d.fed=m.fed=0;d.layT=m.layT=layRest();burst(c.x,c.y,'#fff3c8',10,8,1);voxCd(c,'B',1,20);ownTell(c,'A calf is born! Tap it to give it a name');break}
+  if(noEgg(d.k)){if(petRoom(d.k,d,d.own)<1)continue;const[u,v]=youngSpot(d,L,Math.atan2(m.y-d.y,m.x-d.x),d.r+.5,[],[(d.x+m.x)/2,(d.y+m.y)/2]),c=addBig(d.k,u,v,d.own,{mode:'stay',hx:d.x,hy:d.y});c.hs=1;c.mode='stay';d.fed=m.fed=0;d.layT=m.layT=layRest();burst(c.x,c.y,'#fff3c8',10,8,1);voxCd(c,'B',1,20);ownTell(c,'A calf is born! Tap it to give it a name');break}
   let n=Math.min(LAY_N,petRoom(d.k,d,d.own)),b0=null;for(const b of layBoxes(d,L)){const a=Math.min(n,BOX_MAX-(b.inc|0));if(a<1)break;boxAdd(b,d.k,a,d.own);burst(b.x,b.y,'#fff3c8',8,6,1);n-=a;b0=b}
   if(!b0)continue;/* (no room any more: they lay when there is) */d.fed=m.fed=0;d.layT=m.layT=layRest();ownTell(d,boxTally(b0));if(Math.hypot(b0.x-P.x,b0.y-P.y)<16)sfxAt('peep',b0.x,b0.y,16)}}

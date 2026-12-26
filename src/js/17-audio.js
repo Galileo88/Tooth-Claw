@@ -379,7 +379,7 @@ function loopTick(){if(!AC)return;if(!NPW){NPW=1;sBuf(NPACKF)}if(AC.state!=='run
  if(tv||LOOPS.tarpit)nLoopSet(nLoop('tarpit','amb',null,1),TARV*tv,tv?.6:.8,tp);
  /* catching your breath (the user's loops, by character): fades in below 25 stamina, full while exhausted (stamina
     ran out; it lasts until stamina is back over 30), easing off as you recover; not while drowning or asleep */
- const br=on&&P.alive&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=(P?.look||LOOK)==='woman'?'breath_f':'breath_m';
+ const br=on&&P.alive&&!P.mnt/* (it did the running) */&&!(P.slp>0)&&!(P.drown>0)?(P.ex?Math.max(.4,1-P.sta/30*.6):P.sta<25?.6*(1-P.sta/25):0):0,bk=(P?.look||LOOK)==='woman'?'breath_f':'breath_m';
  for(const k of['breath_m','breath_f'])if(k===bk||LOOPS[k])nLoopSet(nLoop(k,'fx'),k===bk?br*BREATHV*(k==='breath_f'?2:1):0,br>0?.5:1.2)}catch(e){}}
 /* ---------- wings: one flap sound per wingbeat (each time the wing cycle d.wp passes a whole beat while flying and
    flapping). The quetzalcoatlus: deep, slow and heard far off; pterodactyls: light. [range tiles, volume, pitch, longest s]

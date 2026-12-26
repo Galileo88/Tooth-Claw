@@ -181,11 +181,11 @@ function petKeys(d){if(d.own&&d.own!==NPID)return'';const pad=inMode==='pad';if(
 function paraState(d){if(!d.baby)return'Fully grown.';const n=(1-d.age)*MOUNT[d.k].grow/CYCLE;if(d.k==='quetz')return n>0?`${QYN[qyStage(d)]}. Flies in ${n<1?'less than a day':`about ${Math.round(n)} day${Math.round(n)>1?'s':''}`}.`:`Ready to fly. ${qyNo(d)||'Any moment now'}.`;
  return(n<1?'Grown in less than a day':`Grown in about ${Math.round(n)} day${Math.round(n)>1?'s':''}`)+'.'}
 /* ---------- riding it ----------
-   Saddled and grown, you get on (P.mnt) and it goes as you do: a parasaurolophus's run beats anything on the ground, for MOUNT_STA
-   seconds on its own stamina (P.mst; yours rests). No fighting, climbing, jumping or deep water from its back. A hard
+   Saddled and grown, you get on (P.mnt) and it goes as you do: a parasaurolophus's run beats anything on the ground, for MOUNT's sta
+   seconds on a full stamina bar (yours: there's only the one). No fighting, climbing, jumping or deep water from its back. A hard
    hit, or one too many, throws you off and it bolts. Your own game moves you; every game puts the animal under its
    rider (rideTick), and the host leaves it alone meanwhile */
-const MOUNT_STA=MOUNT.para.sta,BOLT_T=5,RIDEK=new Set(['wp','mv','run','trot','it','st','hurt']);
+const BOLT_T=5,RIDEK=new Set(['wp','mv','run','trot','it','st','hurt']);
 let MEP=null;const meP=()=>P.remote?MEP:P;
 const wantsSaddle=d=>!!MOUNT[d.k]&&!!d.own&&!d.baby&&!d.sad,canRide=d=>!!MOUNT[d.k]&&d.own===NPID&&!d.baby&&!!d.sad&&live(d)&&!(d.bolt>0);
 /* its rider, or null */
@@ -195,10 +195,10 @@ function ridden(d){if(!d.own||d.baby||!live(d))return null;const p=d.own===NPID?
 function paraTest(k='para'){if(!P?.testWorld||!P.alive)return null;if(k==='quetz')return qzTest();if(k.startsWith('quetz'))return qyTest(+k[5]);if(P.mnt)return mountOf(P);let d=bigOf(NPID,k);let at=null;const l=cliffH(P.x,P.y);
  for(const q of[1.25,1.45,2.2,3,4,5.5,7]){for(let i=0;i<16&&!at;i++){const a=P.ang+(i%2?1:-1)*Math.ceil(i/2)*PI/8,x=P.x+Math.cos(a)*q,y=P.y+Math.sin(a)*q;if(land(x,y)&&canStand(x,y,SP[k].r)&&pStand(x,y,l)&&cliffH(x,y)===l&&clearLine(P.x,P.y,x,y,.3,false))at=[x,y]}if(at)break}
  if(!at)return null;if(!d)d=addBig(k,at[0],at[1],NPID,{mode:'follow'});
- Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;petAlone(d);P.mst=100;P.mex=false;return d}
+ Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;petAlone(d);P.sta=restCap();P.ex=false;return d}
 function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=MKIND.indexOf(d.k);P.mtid=d.tid;P.x=d.x;P.y=d.y;
  if(!pStand(d.x,d.y)){P.mnt=0;P.x=x;P.y=y;toast('Not enough room to get on here');return}
- P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});hopOn(d.k);voxCd(d,'C',2,22)}
+ P.sit=null;P.jz=0;P.ang=d.ang;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});hopOn(d.k);voxCd(d,'C',2,22)}
 /* off to one side, wherever there's room */
 function dismount(){const a=P.ang;hopOff(MKIND[P.mnt]);P.mnt=0;P.chg=0;P.cd=.35;P.holdLock=1;setRun(false);
  for(const q of[1.05,.8,1.4])for(const k of[.5,-.5,.75,-.75,.25,-.25,1,0]){const x=P.x+Math.cos(a+k*PI)*q,y=P.y+Math.sin(a+k*PI)*q;if(land(x,y)&&pStand(x,y,cliffH(P.x,P.y))&&clearLine(P.x,P.y,x,y,.2,false)){P.x=x;P.y=y;return}}}
@@ -208,8 +208,9 @@ function throwOff(fx,fy,n){const d=mountOf(P),ax=P.x-fx,ay=P.y-fy,q=Math.hypot(a
 /* something bites at you up there: your mount takes it */
 function rideHit(o){const d=mountOf(P),C=mountCfg();if(!d){P.mnt=0;return}const n=o.sp.dmg||8,left=d.hp-n;P.iv=.5;muHit(o);shake=Math.max(shake,.3);flash=Math.max(flash,.3);rumble(.4,.3,150);petAsk(d,{hurt:n,fx:o.x,fy:o.y});
  if(n>=C.hit||left<d.sp.hp*C.low)throwOff(o.x,o.y,6)}
-/* its stamina, each frame you ride */
-function mountSta(dt,running,moving){if(running&&!staInf()){P.mst-=dt*100/mountCfg().sta;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else P.mst=Math.min(100,P.mst+dt*(moving?4:9));if(P.mst>25)P.mex=false}
+/* there's one stamina bar, yours, on foot or riding (Tavis). Running on a mount uses it up at the mount's own rate: how many seconds
+   a full one lasts (MOUNT sta), against RUN_STA on your own feet */
+const RUN_STA=12,staDrain=()=>100/(P.mnt?mountCfg().sta:RUN_STA);
 /* every ridden one goes under its rider: yours here, a friend's where they're drawn */
 function rideAt(d,p){d.x=p.remote?p._x??p.x:p.x;d.y=p.remote?p._y??p.y:p.y;d.ang=p.remote?p._ang??p.ang:p.ang}
 /* how far one full step carries it, in tiles, and which run of frames shows it: walking, trotting (a grown parasaurolophus
@@ -220,7 +221,6 @@ const strideOf=d=>d.trot?d.sp.tcyc||d.sp.rcyc:d.run?d.sp.rcyc:d.sp.cyc,gaitF=(d,
 /* (on a mammoth, Use's trumpet lifts its trunk for as long as P.chg lasts) */
 const RIDE_DROP=['call','frz','tw','wind','bite','bru','rec','toss','eatT','eW','pivT'];
 function rideTick(dt){if(!P)return;qyMine();for(const p of PL.length?PL:[P])p.rm=null;if(!P.remote)P.wht=held()==='grain'?1:0;if(!P.remote)MEP=P;if(P.mnt&&P.alive){const m=mountOf(P);if(!m||m.baby){if((P.mntX=(P.mntX||0)+dt)>1){P.mnt=0;P.mntX=0}}else P.mntX=0}
- if(!P.mnt&&P.mst<100)P.mst=Math.min(100,P.mst+dt*6);/* it gets its breath back while you're off */
  for(const d of dinos){const p=ridden(d);if(!p)continue;if(d.k==='quetz'){qzRide(d,p,dt);continue}for(const k of RIDE_DROP)if(d[k]>0&&!(p.chg>0&&(k==='bite'||k==='bru'||k==='call')))d[k]=0;d.dg=d.ram=null;const x=d.x,y=d.y;rideAt(d,p);p.rm=d;if(dt>0){d.vx=Math.max(-5,Math.min(5,(d.x-x)/dt));d.vy=Math.max(-5,Math.min(5,(d.y-y)/dt))}/* (so the others see it coming and go round: 33) */const q=Math.hypot(d.x-x,d.y-y),v=dt>0?q/dt:0;d.mv=!!p.mv&&v>.3;
   if(horned(d.k)){d.run=d.mv&&v>(d.run?1.1:1.4);d.trot=d.mv&&v>(d.trot?2.9:3.2)}else{d.run=d.mv&&!!p.run;d.trot=d.mv&&!d.run&&v>(d.trot?1.35:1.6)}if(p.chg>0&&MOUNT[d.k].chg?.call)d.call=p.chg;else if(p.chg>0){d.bite=.18;d.bru=.3}/* (charging: head down) */d.st='wander';d.goal=d.tgt=null;d.tx=d.x;d.ty=d.y;d.ta=d.ang;if(!(d.hurt<=0))d.hurt-=dt;
   if(d.mv){const w=d.wp;d.wp+=Math.min(q,.6)/strideOf(d);if(Math.floor(w*2)!==Math.floor(d.wp*2))step(d)}else d.it+=dt;rideTrees(d)}}
@@ -332,8 +332,9 @@ function tameWatch(d,dt){if(d.wrn>0)d.wrn=Math.max(0,d.wrn-dt);if(d.lkT>0)d.lkT-
   const hunt=o.st==='chase',told=now-(o.wrT??-1e9)<WARN_GAP&&!(hunt&&!o.wrC&&now-o.wrL>10);if(told){o.wrT=now;if(!hunt)o.wrC=0;continue}
   if(q>=bq||near2(o,P)<4||now-MUC.t<6)continue;
   if(!(d.mode==='follow'?seesLvl(o,P):!lvlGap(o,d)))continue;
-  if(tames().some(t=>t!==d&&near2(t,o)<q&&tellsYou(t)))continue;/* the nearest one tells you */
-  way??=comesFrom(d.x,d.y,WARN_R+1);if(!way(o.x,o.y))continue;b=o;bq=q}
+  way??=comesFrom(d.x,d.y,WARN_R+1);if(!way(o.x,o.y))continue;
+  /* the nearest one tells you, of those that could: not one it can't get to, or on another level */
+  if(tames().some(t=>t!==d&&near2(t,o)<q&&tellsYou(t)&&(t.mode==='follow'?seesLvl(o,P):!lvlGap(o,t))&&near2(t,o)<=WARN_R&&comesFrom(t.x,t.y,WARN_R+1)(o.x,o.y)))continue;b=o;bq=q}
  if(!b)return;
  for(const o of dinos)if(o.g===b.g||o===b){o.wrT=o.wrL=now;o.wrC=b.st==='chase'?1:0}
  d.wrn=WARN_T;d.wr2=.42;d.wrO=b;vox(d,'C',WARN_HEAR,{pitch:1.2,max:.5,vol:1.3});
@@ -402,8 +403,8 @@ const EGG_WHY={hot:'Too hot here for any egg',cold:'Too cold here for this egg',
 /* the nest box: an egg in it keeps warm for hatchT(its kind), then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
 function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;
-  const k=boxKind(p),own=MOUNT[k]?p.own||NPID:null,a0=R()*TAU;let n=0,d=null;
-  while(T.length&&T[0]<=0){if(k==='quetz'?petsHere(k,p,own)>1:petsHere(k,p,own||NPID)>=PET_MAX)break;/* (none to spare: it waits, warm) */T.shift();const a=a0+n*TAU/BOX_MAX,q=own?.75:.6,x=p.x+Math.cos(a)*q,y=p.y+Math.sin(a)*q;d=own?addBig(k,x,y,own,{hx:p.x,hy:p.y}):addTame(x,y,{hx:p.x,hy:p.y});d.box=p;n++}
+  const k=boxKind(p),own=MOUNT[k]?p.own||NPID:null,a0=R()*TAU;let n=0,d=null;const L=penOf(p),U=[];
+  while(T.length&&T[0]<=0){if(k==='quetz'?petsHere(k,p,own)>1:petsHere(k,p,own||NPID)>=PET_MAX)break;/* (none to spare: it waits, warm) */T.shift();const[x,y]=youngSpot(p,L,a0+n*TAU/BOX_MAX,own?.75:.6,U);U.push([x,y]);d=own?addBig(k,x,y,own,{hx:p.x,hy:p.y}):addTame(x,y,{hx:p.x,hy:p.y});d.box=p;n++}
   for(let i=0;i<T.length;i++)T[i]=Math.max(0,T[i]);p.inc=T.length;p.it=T[0]||0;if(!p.inc){delete p.ik;delete p.own;delete p.its}if(!n)continue;netDirty(p);
   burst(p.x,p.y,own?'#d8c89a':'#f4ecd2',10+n*2,3,1.2);if(Math.hypot(p.x-P.x,p.y-P.y)<16){sfxAt('crack',p.x,p.y,20);if(own)voxCd(d,'B',1,20);else setTimeout(()=>sfxAt('peep',p.x,p.y,20),250);ftext(p.x,p.y,'Hatched!','#fff3c8',10)}
   ownTell(d,(n>1?`${n} ${own?MOUNT[k].full:'compys'} hatched in your nest box! Tap each one`:`A ${own?MOUNT[k].full:'compy'} hatched in your nest box! Go and tap it`)+' to give it a name');if(!own)feat('hatchling')}}

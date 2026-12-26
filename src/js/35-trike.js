@@ -48,14 +48,14 @@ function dazeSway(d,dt){const a=now*4.2+(d.ph||0),k=.1*Math.min(1,d.dz*1.5),hz=(
 /* ---------- the charge, riding it ----------
    Use, on the move or with a hunter close by: head down for CHG_T seconds at CHG_V, the way you're going (the stick only
    bends it). Everything wild it meets takes the horns once and is thrown back; it stops dead at something big, or a wall.
-   It costs some of its stamina, and it needs CHG_CD between charges. The pachyrhinosaurus hits a wider
+   It costs some stamina, and it needs CHG_CD between charges. The pachyrhinosaurus hits a wider
    stretch, not as hard, and ploughs on through a pack, throwing them aside dazed (shoveDino). Your own game does it, as with any blow of yours */
 const CHG_T=.8,CHG_V=7.2,CHG_CD=2.4,CHG_STA=9;
 /* a hunter close enough that Use should mean charge, whatever's in your hand */
 const chgNow=()=>!!chgOf()&&dinos.some(o=>PCHASE[o.k]&&live(o)&&!o.tame&&!o.baby&&!o.sp.fly&&!o.sp.aq&&o.goal!=='flee'&&Math.hypot(o.x-P.x,o.y-P.y)<(chgOf().call?8:5)&&!lvlGap(o,P));
-function rideCharge(){const d=mountOf(P);if(!d||!chgOf()||P.chg>0||P.chgCd>now||P.eat>0||P.stun>0)return;P.cd=.3;P.holdLock=1;if(P.mex||P.mst<CHG_STA){if(!(now-(P.chgM||-9)<3)){P.chgM=now;toast(`${d.nm} needs to get its breath back`)}return}
+function rideCharge(){const d=mountOf(P);if(!d||!chgOf()||P.chg>0||P.chgCd>now||P.eat>0||P.stun>0)return;P.cd=.3;P.holdLock=1;if(P.ex||P.sta<(chgOf().call?TRM_STA:CHG_STA)){if(!(now-(P.chgM||-9)<3)){P.chgM=now;toast(`${d.nm} needs to get its breath back`)}return}
  if(chgOf().call){trumpet(d);return}/* (your mammoth: 37) */
- if(!staInf())P.mst-=CHG_STA;P.chg=CHG_T;P.chgCd=now+CHG_CD;P.chgH=[];let a=P.ang;
+ if(!staInf())P.sta-=CHG_STA;P.chg=CHG_T;P.chgCd=now+CHG_CD;P.chgH=[];let a=P.ang;
  /* standing with a hunter by you: at it */
  if(!P.mv){let bd=5;for(const o of dinos){const q=Math.hypot(o.x-P.x,o.y-P.y);if(PCHASE[o.k]&&live(o)&&!o.tame&&!o.sp.fly&&!o.sp.aq&&!lvlGap(o,P)&&q<bd){bd=q;a=Math.atan2(o.y-P.y,o.x-P.x)}}}
  P.chgA=a;voxCd(d,'A',1.2,30);nSnd('player_rammed',.25);rumble(.3,.5,120)}

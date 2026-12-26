@@ -13,7 +13,7 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
 const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','od','mg','bt','ct','ft2']),
- SV_PP=new Set(['hop','mnt','mtid','chg','chgA','chgH','chgCd','chgM','mst','mex','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','rm','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
+ SV_PP=new Set(['hop','mnt','mtid','chg','chgA','chgH','chgCd','chgM','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','rm','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
@@ -139,7 +139,7 @@ function migrateHides(sv){
 function svMyPets(sv){if(!sv.dev||sv.dev===NPID||sv.wcid||Object.keys(sv.mp||{}).length)return;
  for(const o of[...(sv.dinos||[]),...(sv.props?.add||[])]){if(o.own===sv.dev)o.own=NPID;if(o.fo===sv.dev)o.fo=NPID}}
 function svApply(sv){svMyPets(sv);migrateTools(sv);migrateHides(sv);DEATH=sv.death||'reload';wsTake(sv.ws||{inf:SPRINT_INF?1:0});wsApply();PID=sv.pid||0;const byI=props.slice(),pr=sv.props||{};
- for(const i of pr.gone||[])if(byI[i])delProp(byI[i]);
+ for(const i of pr.gone||[])if(byI[i]&&!byI[i].gy)delProp(byI[i]);/* (nothing takes a geyser away: one that's gone was lost to an old eruption's tidying up, 32, and is back) */
  for(const[i,d0]of pr.ch||[]){const p=byI[i];if(!p||(d0.k&&d0.k!==p.k))continue;svTouch(p);let d=d0;
   /* a whole record: turned back into just what differs from the thing as generated (so nothing unchanged is touched) */
   if(d0['=']){const cur=svPick(p,SV_PT),del=[];d={};for(const k in d0)if(k!=='='&&!svSame(d0[k],cur[k]))d[k]=d0[k];for(const k in cur)if(!(k in d0))del.push(k);if(del.length)d['-']=del}
@@ -168,7 +168,7 @@ function svApply(sv){svMyPets(sv);migrateTools(sv);migrateHides(sv);DEATH=sv.dea
  const D=(sv.dinos||[]).map(svDino);for(const e of D)if(e){if(e.sp.aq)restoreSwimmer(e);dinos.push(e)}
  (sv.dinos||[]).forEach((o,i)=>{if(D[i]&&o.b)D[i].mom=o.m>=0&&D[o.m]?D[o.m]:null});
  for(const n of sv.nests||[]){const m=n.m>=0?D[n.m]||null:null,o={nest:1,k:n.k,g:n.g,mom:m,x:n.x,y:n.y,eggs:n.eggs,max:n.max,cr:n.cr,t:n.t,sz:n.sz,ph:n.ph,r:.5};nests.push(o);if(m)m.nest=o}
- digReset(sv.dig);eruReset(sv.eru);drops=[];for(const o of sv.drops||[])if(o.k==='stone'&&land(o.x,o.y))addProp({k:'stones',x:o.x,y:o.y,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:1});/* (eruption stones used to float: 32) */else drops.push(Object.assign({},o));
+ digReset(sv.dig);eruReset(sv.eru);drops=[];for(const o of sv.drops||[])if(o.k==='stone'&&land(o.x,o.y))addProp({k:'stones',x:o.x,y:o.y,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:2});/* (eruption stones used to float, and a compy's find still does: 32) */else drops.push(Object.assign({},o));
  carcs=(sv.carcs||[]).filter(c=>SP[c.k]).map(c=>Object.assign({},c,{sp:SP[c.k],by:null}));
  syncSurvival();svFogLoad(sv.fog)}
 const svWhen=t=>{try{return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}catch(e){return''}};
