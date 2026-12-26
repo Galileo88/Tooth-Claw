@@ -5518,12 +5518,12 @@ function paraTest(k='para'){if(!P?.testWorld||!P.alive)return null;if(k==='quetz
  Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;petAlone(d);P.mst=100;P.mex=false;return d}
 function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=MKIND.indexOf(d.k);P.mtid=d.tid;P.x=d.x;P.y=d.y;
  if(!pStand(d.x,d.y)){P.mnt=0;P.x=x;P.y=y;toast('Not enough room to get on here');return}
- P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});nSnd('move_items_inventory',.4);voxCd(d,'C',2,22)}
+ P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});hopOn(d.k);voxCd(d,'C',2,22)}
 /* off to one side, wherever there's room */
-function dismount(){const a=P.ang;P.mnt=0;P.chg=0;P.cd=.35;P.holdLock=1;setRun(false);
+function dismount(){const a=P.ang;hopOff(MKIND[P.mnt]);P.mnt=0;P.chg=0;P.cd=.35;P.holdLock=1;setRun(false);
  for(const q of[1.05,.8,1.4])for(const k of[.5,-.5,.75,-.75,.25,-.25,1,0]){const x=P.x+Math.cos(a+k*PI)*q,y=P.y+Math.sin(a+k*PI)*q;if(land(x,y)&&pStand(x,y,cliffH(P.x,P.y))&&clearLine(P.x,P.y,x,y,.2,false)){P.x=x;P.y=y;return}}}
 /* off the hard way: from fx,fy, hurt for n */
-function throwOff(fx,fy,n){const d=mountOf(P),ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;P.mnt=0;P.chg=0;setRun(false);P.kbx=ax/q*1.3-ay/q*.8;P.kby=ay/q*1.3+ax/q*.8;P.kbt=.22;P.stun=.7;P.iv=1;P.hurt=.3;shake=Math.max(shake,.5);
+function throwOff(fx,fy,n){const d=mountOf(P),ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;hopOff(null,1);P.mnt=0;P.chg=0;setRun(false);P.kbx=ax/q*1.3-ay/q*.8;P.kby=ay/q*1.3+ax/q*.8;P.kbt=.22;P.stun=.7;P.iv=1;P.hurt=.3;shake=Math.max(shake,.5);
  nSnd('player_rammed',.7);ftext(P.x,P.y,'Thrown off!','#ffe08a',30);if(d)petAsk(d,{bolt:1,fx,fy});if(n>0)hurtP(n,'thrown')}
 /* something bites at you up there: your mount takes it */
 function rideHit(o){const d=mountOf(P),C=mountCfg();if(!d){P.mnt=0;return}const n=o.sp.dmg||8,left=d.hp-n;P.iv=.5;muHit(o);shake=Math.max(shake,.3);flash=Math.max(flash,.3);rumble(.4,.3,150);petAsk(d,{hurt:n,fx:o.x,fy:o.y});
@@ -6993,7 +6993,7 @@ function armWear(){P.dur=P.dur||{};for(const sl of['body','head']){const id=P.wo
 function hitPlayer(d){if(WPEACE()||P.fly)return;/* (out of reach up there: 38) *//* World settings, Peaceful: nothing hurts you */if(P.remote){if(NET.role==='host')netHit(P,d);return}/* a co-op friend: their own game plays the bite */if(P.iv>0||!P.alive||lvlGap(d,P))return;if(P.mnt){rideHit(d);return}if(P.climb&&!d.sp.fly&&P.climb.h-P.climb.v.h0>14)return;if(P.perch&&!d.sp.fly)return;/* up a vine, out of reach of anything on the ground */muHit(d);try{logInc(`hit by ${d.k}#${d.lid||(d.lid=++LOGR.n)}`,pbW,pbH)}catch(e){}loseHealth(d.sp.dmg*(d.apex?1.7:1)*DIFK[WSET.dmg]*ARMK[P.armor|0]*helmetFactor(P.helm));/* the skull helmet takes a further 15% off */armWear();P.iv=.3;P.hurt=.3;if(!(now-(d.bSndT??-9)<1.5)){voxCd(d,'T',1,20);if(d.sp.carn)biteSnd(d.r>.7?'big':'small',P.x,P.y,10,1.1)}flash=1;rumble(d.k==='rex'||d.k==='spino'||d.k==='krono'||d.k==='bronto'?.9:.5,.6,d.k==='rex'?320:180);shake=Math.max(shake,d.k==='rex'?.6:.25);pHurtSnd();burst(P.x,P.y,'#e03a3a',8,14,1,1);
  const ax=P.x-d.x,ay=P.y-d.y,q=Math.hypot(ax,ay)||1;move(P,ax/q*.45,ay/q*.45);if(P.hp<=0)die(CAUSE[d.k])}
 function hurtP(a,cause){if(P.remote){if(NET.role==='host')netHurt(P,a,cause);return}/* a co-op friend's health is theirs to keep (bites reach them through hitPlayer) */loseHealth(a);P.sit=null;if(P.hp<=0){P.cause=cause;die(CAUSE[cause])}}
-function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;P.mnt=0;if(P.fly)flySafe();try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
+function die(cause){if(!P.alive)return;P.climb=null;P.perch=null;P.mnt=0;P.hop=0;if(P.fly)flySafe();try{logInc('died: '+cause,pbW,pbH)}catch(e){}endPlace();if(P.slp>0){P.slp=0;fadeTo(0,0)}P.hp=0;P.alive=false;P.dying=.001;state='dead';rumble(1,.8,600);$('toast').classList.remove('on');nSnd(lookK('death'),.7);let best=1;
  try{best=Math.max(dayN,+localStorage.getItem('dinoIsleBest')||0);localStorage.setItem('dinoIsleBest',best)}catch(e){best=dayN}
  const perma=DEATH==='perma',ag=$('again');if(perma)SAVES.dropWorld(PID);
  $('dTitle').textContent=perma?'This world has ended.':`You made it to day ${dayN}.`;$('dCause').textContent=cause;
@@ -7655,6 +7655,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
+ hopTick(dt);
  if(P.kbt>0){const u=Math.min(dt,P.kbt)/.22;move(P,P.kbx*u,P.kby*u);P.kbt-=dt}if(P.stun>0)P.stun-=dt;
  /* a thermal vent burns you if you touch it, and throws you back off it */
  if(P.burnT>0)P.burnT-=dt;else if(P.alive&&!P.riding)for(const q of THERM){if(q.gy&&!(q.er>0))continue;const ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);
@@ -7671,7 +7672,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
- const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
+ const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0||P.hop>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
  if(P.ex&&P.sta>30)P.ex=false;const running=P.mnt?wantRun&&!P.mex&&P.mst>0:wantRun&&!P.ex&&P.sta>0;if(P.mnt)mountSta(dt,running,moving);
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,
@@ -7709,7 +7710,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
     take off at its edge on the move (moving, you leap forward a little faster than a walk). Boulders are the highest
     thing you can jump: trees, walls and fires still stop you. Costs a little stamina; not while swimming, rafting,
     mid-swing or worn out */
- if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.mnt&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
+ if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.mnt&&!(P.hop>0)&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
  if(P.fall)dropStep(dt);else if(P.climb||P.perch){}else if(P.jz>0){P.jv-=JUMP_G*dt;P.jz+=P.jv*dt;if(P.jz<=0||P.swim||!land(P.x,P.y)){P.jz=0;P.jv=0;move(P,0,0);if(land(P.x,P.y)){puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}}
  if(P.climb||P.fall){actQ=useQ=false}/* hands full on a vine, or falling: no actions */
  else if(placing){if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;doPlace()}}else if(useQ&&P.cd<=0){useQ=false;act()}else if((actQ||held)&&P.cd<=0&&!P.holdLock){actQ=false;useBtn()}
@@ -9123,7 +9124,7 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[(P.look||LOOK)==='woman'
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){/* your own figure goes in the player layer, nudged by the camera's fraction of a pixel so it never
  wobbles as it follows you; another player (co-op) is drawn with the world instead, on its pixel grid like a creature:
- in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.grab>0||P.eat>0||P.tune>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
+ in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.hop>0||P.grab>0||P.eat>0||P.tune>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
@@ -9158,7 +9159,8 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!P.mnt&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
- MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
+ let pa=P.ang;{const H=hopDraw(P,W,pa);if(H){W=H.W;pa=H.a;if(md.fr.length>PO.ride+7){fa=H.fa;fb=H.fb;t=H.t}}}
+ MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,pa,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
 /* the bone flute at the mouth, slanting down to the hand */
 function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
 /* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
@@ -9196,7 +9198,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;/* your young q
  else{const F=d.sp.aq?FA:FL;d.vocOn=0;
   if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
-  else if(!d.mv&&d.k==='para'&&d.own&&ridden(d))fa=F.atk;/* a rider up: head up, not grazing */
+  else if(!d.mv&&d.k==='para'&&d.own&&(d.rU=Math.max(0,Math.min(1,(d.rU||0)+(ridden(d)?rdt:-rdt)/.35)))>0){/* a rider up: head up, not grazing (it comes up as you get on, and goes down again after) */fa=F.atk;if(d.rU<1){[fa]=cyc(d.it*3.5,4,F.idle);fb=F.atk;t=sm(d.rU)}}
   else if(d.k==='mammoth'&&d.call>0&&md.fr.length===FRM.length){/* (its trumpet: the trunk goes up, and down again) */[fa]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=FRM.length-1;t=sm(Math.max(0,Math.min(1,d.call/.25,(TRM_UP-d.call)/.2)))}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=d.k==='bronto'&&md.fr.length===FRB.length?FRB.length-1:F.atk+d.vocF;t=d.vocA}
   else if(d.k==='bronto'&&d.call>0&&md.fr.length===FRB.length){/* (calling with the sound off, and either side of the sound) */[fa]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=FRB.length-1;t=sm(Math.max(0,Math.min(1,(d.call-.25)/.25,(.9-d.call)/.2)))}
@@ -9363,7 +9365,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);/* (flying, the only shadow is your mount's) */if(!P.fly)shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);/* (flying, the only shadow is your mount's) */if(!P.fly&&!hopShade(P,PW))shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  // Behind the loading screen: work that would otherwise wait for the first steps and make them stutter.
  // Pack the ground sprites of the whole world, not only those nearby, and find the cliff tops birds land on.
@@ -12726,7 +12728,7 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
 const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','od','mg','bt','ct','ft2']),
- SV_PP=new Set(['mnt','mtid','chg','chgA','chgH','chgCd','chgM','mst','mex','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','rm','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
+ SV_PP=new Set(['hop','mnt','mtid','chg','chgA','chgH','chgCd','chgM','mst','mex','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','rm','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
@@ -14807,7 +14809,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','chg','wht','fly','qz','tune','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','hop','chg','wht','fly','qz','tune','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -14816,7 +14818,7 @@ function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s
  const now=performance.now(),dtr=p._at?Math.max(.04,(now-p._at)/1000):.1,v=p._b&&typeof s.wp==='number'&&s.wp>=p._b.wp?Math.min(8,(s.wp-p._b.wp)/dtr):0;
  p._wpv=(p._wpv||0)*.4+v*.6;const ch=p.climb?p.climb.h:null,pch=p._b?p._b.ch:null;p._chv=ch!=null&&pch!=null?Math.max(-300,Math.min(300,(ch-pch)/dtr)):0;
  p._b={ch};for(const k of NANI)p._b[k]=p[k];p._at=now}
-const NANI=['jz','jv','wp','it','dying','atk','eat','hurt','shk','skn','wake','grab','iv'],NDOWN=['atk','eat','hurt','shk','skn','wake','grab','iv'];
+const NANI=['jz','jv','wp','it','dying','atk','eat','hurt','shk','skn','wake','grab','iv','hop'],NDOWN=['atk','eat','hurt','shk','skn','wake','grab','iv','hop'];
 function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.now()-p._at)/1000);
  if(typeof b.wp==='number')p.wp=b.wp+p._wpv*e;
  /* a jump carries on along its arc (same pull as the player's own) until it lands */
@@ -15035,7 +15037,7 @@ function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
  netPing()
  /* other players drawn where they are, eased between updates */
  const L=NET.role==='host'?PL.slice(1):Object.values(NET.others),k=Math.min(1,dt*12);
- for(const p of L){if(p._x==null){p._x=p.x;p._y=p.y}p._x+=(p.x-p._x)*k;p._y+=(p.y-p._y)*k;
+ for(const p of L){if(p._x==null||(p.mnt|0)!==(p._mn|0)){p._x=p.x;p._y=p.y;p._mn=p.mnt|0}/* (on or off a mount: straight there, and the hop, 42, is drawn between; eased, the mount slid over to them) */p._x+=(p.x-p._x)*k;p._y+=(p.y-p._y)*k;
   /* turning, and a raft (where it is and which way it points), eased the same way: they came 10 times a second */
   const ea=(a,b)=>a==null?b:a+angD(b,a)*k;p._ang=ea(p._ang,p.ang||0);
   if(p.riding&&p.rx!=null){if(p._rx==null||Math.hypot(p.rx-p._rx,p.ry-p._ry)>3){p._rx=p.rx;p._ry=p.ry}else{p._rx+=(p.rx-p._rx)*k;p._ry+=(p.ry-p._ry)*k}p._ra=ea(p._ra,p.ra??p.ang)}else p._rx=p._ra=null}}
@@ -15048,7 +15050,7 @@ function netHit(p,d){const w=NET.conns.find(c=>c.rp===p);if(w){if(!d.nid)d.nid=+
 /* ---------- drawing the other players ---------- */
 function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host'?PL.slice(1):Object.values(NET.others);
  for(const p of L){if(p._x==null)continue;const sx=p.x,sy=p.y,sa=p.ang,srx=p.rx,sry=p.ry,sra=p.ra;p.x=p._x;p.y=p._y;if(p._ang!=null)p.ang=p._ang;if(p._rx!=null){p.rx=p._rx;p.ry=p._ry;p.ra=p._ra}
-  netAnim(p);withP(p,()=>{try{playerM()}catch(e){}});if(!p.fly)shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy;p.ang=sa;p.rx=srx;p.ry=sry;p.ra=sra}}
+  netAnim(p);let pw=null;withP(p,()=>{try{pw=playerM()}catch(e){}});if(!p.fly&&!(pw&&hopShade(p,pw)))shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy;p.ang=sa;p.rx=srx;p.ry=sry;p.ra=sra}}
 /* a friend of the other look (man or woman): their models are built when first needed, one at a time */
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;
@@ -17319,7 +17321,7 @@ function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V
 const qzUp=d=>{d.st='takeoff';d.vz=0;d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
 /* ---------- with you on its back ---------- */
 const onWings=()=>P.mnt===MKIND.indexOf('quetz');
-function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
+function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.hop>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
  P.fly=1;P.flX=P.x;P.flY=P.y;setRun(false);P.chg=0;P.wz=0;qzUp(d);voxCd(d,'C',2,40)}
 function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4;P.holdLock=1;if(giantSky(P.x,P.y)){if(!(now-(P.flM||-9)<1.5)){P.flM=now;toast('Not with the giant after you')}return}const to=qzNear(d);if(!to){const no=qzNo(d.x,d.y)||'No room to land here';if(!(now-(P.flM||-9)<1.5)){P.flM=now;toast(no)}return}setRun(false);d.lnd=to;qzDown(d,to)}
 /* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
@@ -17741,6 +17743,38 @@ function skelOf(k,d){const f=SKFIT[k]||1;lmX([f,0,0,0,f,0,0,0,f],[0,0,0],()=>SKE
 const skelTall=c=>MD.skl[c.k]?MD.skl[c.k].h*(c.bsz||1)*.4:0;
 /* the bones a carcass leaves, laid where it lay; a young one's are smaller. lie: how it's turned */
 function skelPush(c,md,W,fl){const s=MD.skl[c.k],k=c.bsz||1,g=MD[c.k];if(s){SCL=k*(g&&md!==g?md.rad/g.rad:1);pushM(s,0,-1,0,W,c.ang,fl)}else if(MD.bones){SCL=k*md.rad/MD.bones.rad*.92;pushM(MD.bones,0,-1,0,W,c.ang,fl)}SCL=1}
+/* ---------- getting on and off your mount ----------
+   Where you are changes at once (09 mountUp, dismount, throwOff); what you see is a hop between the two spots: a crouch, up and
+   over onto its back, or down off it, landing bent at the knees. P.hop: seconds of it left, which root you to the spot
+   meanwhile (11 updPlayer). Friends in co-op are sent it (27 NRS), so they see it too. A big mount takes a little longer */
+const hopT=k=>.34+(MOUNT[k]||MOUNT.para).up*.0075,HOP_THR=.36,HOP_C=.15/* the share of it spent crouching */;
+function hopOn(k){P.hop=hopT(k);P.jz=P.jv=0;nSnd(lookK('jump'),.45)}
+function hopOff(k,thrown){P.hop=thrown?HOP_THR:hopT(k)*.92;P.jz=P.jv=0}
+/* your own, each frame: a tap meanwhile is dropped, or a double tap would get you on and straight off again */
+function hopTick(dt){if(!(P.hop>0))return;if(!P.alive){P.hop=0;return}P.hop=Math.max(0,P.hop-dt);if(P.hop>0){actQ=useQ=jumpQ=false;P.cd=Math.max(P.cd,.05);return}
+ if(P.mnt){nSnd('move_items_inventory',.4);rumble(.15,.1,60)}else if(land(P.x,P.y)){for(let i=0;i<3;i++)puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}
+/* a throw from height y0 to y1 that peaks c above the higher: how high it is v of the way through */
+function hopArc(y0,y1,c,v){const d=Math.abs(y1-y0),b=8*d+16*c,h=(b+Math.sqrt(Math.max(0,b*b-64*d*d)))/32;return y0+(y1-y0)*v+4*h*v*(1-v)}
+/* the hop as drawn (15 playerM). W: where you'd stand or sit now, a: which way you'd face. Gives where you are and the pose,
+   or null when there's no hop on. It starts from wherever you were last drawn, so nothing jumps; too far from there to be a hop (you
+   were put somewhere else), and there's none */
+/* getting on, you go up beside it and then across, whichever side you're nearer (dead ahead or behind, the side towards the view), so you
+   don't pass through its head or its flank. The point the way bends round */
+function hopSide(p,F,S,a){const m=mountOf(p),c=Math.cos(a),n=Math.sin(a),l=-(F[0]-S[0])*n+(F[2]-S[2])*c,sd=Math.abs(l)>TU*.25?Math.sign(l):Math.sign(-R3.b[0]*n+R3.b[2]*c)||1,q=Math.max(Math.abs(l),((m?crdB(m).w:.4)+.45)*TU)*sd;return[S[0]-n*q,S[2]+c*q]}
+const HOPS=new WeakMap();
+function hopDraw(p,W,a){let s=HOPS.get(p);if(!s)HOPS.set(p,s={W,a,m:p.mnt|0,h:0,on:null});const h=p.alive&&p.hop>0?p.hop:0,m=p.mnt|0;
+ if(!h)s.on=null;else if(h>s.h+.02||m!==s.m){const dx=W[0]-s.W[0],dz=W[2]-s.W[2];s.on=Math.hypot(dx,dz)>TU*4?null:{W:s.W,a:s.a,T:h,m,thr:!m&&p.stun>0||!m&&p.hurt>0,to:Math.hypot(dx,dz)>2?Math.atan2(dz,dx):a,by:m?hopSide(p,s.W,W,a):null}}
+ s.h=h;s.m=m;const o=s.on;let r=null;if(o){const u=Math.min(1,Math.max(0,1-h/o.T)),R=PO.ride,C=HOP_C;let v,fa,fb,t,b;
+  if(o.m){/* on: turn to it and bend, then up, turning to face the way it does as you come down astride it */
+   v=Math.max(0,(u-C)/(1-C));b=u<C?o.a+angD(o.to,o.a)*u/C:o.to+angD(a,o.to)*sm(Math.min(1,v*1.25));
+   if(u<C){fa=PO.idle;fb=PO.rise+3;t=sm(u/C)*.6}else if(v<.3){fa=PO.rise+3;fb=PO.run+1;t=.5+.5*sm(v/.3)}else{fa=PO.run+1;fb=R;t=sm((v-.3)/.7)}}
+  else if(o.thr){v=u;b=o.a+angD(a,o.a)*v;fa=PO.hurt;fb=v>.7?PO.rise+3:-1;t=v>.7?(v-.7)/.3*.7:0}
+  else{/* off: a leg over and down, landing bent at the knees */
+   v=Math.min(1,u/(1-C));b=o.a+angD(a,o.a)*sm(v);if(v<.45){fa=R;fb=PO.run+3;t=sm(v/.45)}else if(v<1){fa=PO.run+3;fb=PO.rise+4;t=sm((v-.45)/.55)}else{const k=(u-1+C)/C;fa=k<.4?PO.rise+4:PO.rise+3;fb=k<.4?PO.rise+3:PO.idle;t=k<.4?k:.4+.6*sm((k-.4)/.6)}}
+  const y=hopArc(o.W[1],W[1],o.thr?2:4.5,v),k=1-v,mx=o.by?o.by[0]:(o.W[0]+W[0])/2,mz=o.by?o.by[1]:(o.W[2]+W[2])/2;r={W:[k*k*o.W[0]+2*k*v*mx+v*v*W[0],y,k*k*o.W[2]+2*k*v*mz+v*v*W[2]],a:b,fa,fb,t}}
+ s.W=r?r.W:W;s.a=r?r.a:a;return r}
+/* its shadow keeps under you, a little smaller the higher you are */
+function hopShade(p,W){const s=HOPS.get(p);if(!s||!s.on)return false;const x=W[0]/TU,y=W[2]/TU,g=gz(x,y);shadow(x,y,g,Math.max(3.5,6-Math.max(0,W[1]/HU-g)*.12));return true}
 prfShow();boot();requestAnimationFrame(frame);
 
 })();

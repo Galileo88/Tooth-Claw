@@ -1,6 +1,7 @@
 /* Run with node tests/mount-bumps.cjs. Riding into other animals: nobody is flung about, nothing sticks or shakes, big ones hold
    you up and small ones give way, and hunters can still get at your mount. */
 require('./game-fixture.cjs')(`
+for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(...a);P.hop=0};if(k==='mountUp')mountUp=g;else dismount=g}/* (the hop between, 42, has its own test) */
 {
  state='play';P.alive=true;P.wake=0;parts=[];texts=[];drops=[];carcs=[];nests=[];pg.fill(null);walls=[];fires=[];dinos=[];NBOXES.length=0;THERM.length=0;props=[];svBase();
  clk=phaseClk(.45);time=clkPhase(clk);WSET.dmg='normal';WSET.needs=0;now=1000;gid=1;MUC.t=-1e9;PL=[P];MEP=P;for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};for(const k of Object.keys(SP))SPR[k]??={};toast=()=>{};vox=()=>1;sfx=sfxAt=()=>0;manage=()=>{};

@@ -1,6 +1,7 @@
 /* Run with node tests/mammoth.cjs. Your own woolly mammoth: winning over a wild calf with grain, its mother, growing up, the
    gate, riding, the trumpet, guarding, a calf of their own, saving and co-op. */
 require('./game-fixture.cjs')(`
+for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(...a);P.hop=0};if(k==='mountUp')mountUp=g;else dismount=g}/* (the hop between, 42, has its own test) */
 {
  state='play';P.alive=true;P.wake=0;parts=[];texts=[];drops=[];carcs=[];nests=[];pg.fill(null);walls=[];fires=[];dinos=[];NBOXES.length=0;THERM.length=0;props=[];svBase();
  clk=phaseClk(.45);time=clkPhase(clk);WSET.dmg='normal';now=1000;gid=1;MUC.t=-1e9;PL=[P];MEP=P;for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};for(const k of Object.keys(SP))SPR[k]??={};

@@ -39,7 +39,7 @@ function ntBCJoin(code,onOpen){const id='g'+Math.random().toString(36).slice(2,8
  ch.postMessage({f:id,to:'host',ty:'conn'});return w}
 
 /* ---------- what a player looks like to the others ---------- */
-const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','chg','wht','fly','qz','tune','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
+const NRS=['dn','pnm','jv','x','y','ang','atk','atkD','bknife','iknife','knife','drown','dying','alive','eat','eatK','gait','grab','hurt','it','iv','jz','mv','ra','riding','mnt','mtid','hop','chg','wht','fly','qz','tune','row','rvx','rvy','rx','ry','shk','skn','swim','tool','wake','wp','wz','armor','coat','helm','cap','shoes','hp','run','sta','r','slp','look',...CHAR_KEYS];
 function netPState(p){const o={pid:p.pid||NPID};for(const k of NRS){const v=p[k];if(v!==undefined)o[k]=typeof v==='number'?Math.round(v*100)/100:v}
  if(p.climb)o.cl={h:p.climb.h||0,h0:p.climb.v?p.climb.v.h0:0,off:p.climb.off?1:0};if(p.sit)o.sit=1;if(p.perch)o.perch=1;if(p.fall)o.fall=1;if(!o.look)o.look=LOOK;return o}
 function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s.cl.h,v:{h0:s.cl.h0,nx:0,ny:0},off:s.cl.off?{}:null}:null;
@@ -48,7 +48,7 @@ function netApplyP(p,s){for(const k of NRS)if(k in s)p[k]=s[k];p.climb=s.cl?{h:s
  const now=performance.now(),dtr=p._at?Math.max(.04,(now-p._at)/1000):.1,v=p._b&&typeof s.wp==='number'&&s.wp>=p._b.wp?Math.min(8,(s.wp-p._b.wp)/dtr):0;
  p._wpv=(p._wpv||0)*.4+v*.6;const ch=p.climb?p.climb.h:null,pch=p._b?p._b.ch:null;p._chv=ch!=null&&pch!=null?Math.max(-300,Math.min(300,(ch-pch)/dtr)):0;
  p._b={ch};for(const k of NANI)p._b[k]=p[k];p._at=now}
-const NANI=['jz','jv','wp','it','dying','atk','eat','hurt','shk','skn','wake','grab','iv'],NDOWN=['atk','eat','hurt','shk','skn','wake','grab','iv'];
+const NANI=['jz','jv','wp','it','dying','atk','eat','hurt','shk','skn','wake','grab','iv','hop'],NDOWN=['atk','eat','hurt','shk','skn','wake','grab','iv','hop'];
 function netAnim(p){const b=p._b;if(!b)return;const e=Math.min(.15,(performance.now()-p._at)/1000);
  if(typeof b.wp==='number')p.wp=b.wp+p._wpv*e;
  /* a jump carries on along its arc (same pull as the player's own) until it lands */
@@ -267,7 +267,7 @@ function netTick(dt){const t=performance.now();if(NET.role)stationTick(dt);
  netPing()
  /* other players drawn where they are, eased between updates */
  const L=NET.role==='host'?PL.slice(1):Object.values(NET.others),k=Math.min(1,dt*12);
- for(const p of L){if(p._x==null){p._x=p.x;p._y=p.y}p._x+=(p.x-p._x)*k;p._y+=(p.y-p._y)*k;
+ for(const p of L){if(p._x==null||(p.mnt|0)!==(p._mn|0)){p._x=p.x;p._y=p.y;p._mn=p.mnt|0}/* (on or off a mount: straight there, and the hop, 42, is drawn between; eased, the mount slid over to them) */p._x+=(p.x-p._x)*k;p._y+=(p.y-p._y)*k;
   /* turning, and a raft (where it is and which way it points), eased the same way: they came 10 times a second */
   const ea=(a,b)=>a==null?b:a+angD(b,a)*k;p._ang=ea(p._ang,p.ang||0);
   if(p.riding&&p.rx!=null){if(p._rx==null||Math.hypot(p.rx-p._rx,p.ry-p._ry)>3){p._rx=p.rx;p._ry=p.ry}else{p._rx+=(p.rx-p._rx)*k;p._ry+=(p.ry-p._ry)*k}p._ra=ea(p._ra,p.ra??p.ang)}else p._rx=p._ra=null}}
@@ -280,7 +280,7 @@ function netHit(p,d){const w=NET.conns.find(c=>c.rp===p);if(w){if(!d.nid)d.nid=+
 /* ---------- drawing the other players ---------- */
 function netDraw(){if(!NET.role||state==='title')return;const L=NET.role==='host'?PL.slice(1):Object.values(NET.others);
  for(const p of L){if(p._x==null)continue;const sx=p.x,sy=p.y,sa=p.ang,srx=p.rx,sry=p.ry,sra=p.ra;p.x=p._x;p.y=p._y;if(p._ang!=null)p.ang=p._ang;if(p._rx!=null){p.rx=p._rx;p.ry=p._ry;p.ra=p._ra}
-  netAnim(p);withP(p,()=>{try{playerM()}catch(e){}});if(!p.fly)shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy;p.ang=sa;p.rx=srx;p.ry=sry;p.ra=sra}}
+  netAnim(p);let pw=null;withP(p,()=>{try{pw=playerM()}catch(e){}});if(!p.fly&&!(pw&&hopShade(p,pw)))shadow(p._x,p._y,gz(p._x,p._y),p.alive?Math.max(3.5,6-(p.jz||0)*.25):9);p.x=sx;p.y=sy;p.ang=sa;p.rx=srx;p.ry=sry;p.ra=sra}}
 /* a friend of the other look (man or woman): their models are built when first needed, one at a time */
 const LKQ=[];let lkOn=0;
 function lookQ(key){if(MD[key]||LKQ.includes(key))return;LKQ.push(key);if(lkOn)return;lkOn=1;

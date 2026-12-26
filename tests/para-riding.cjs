@@ -1,6 +1,7 @@
 /* Run with node tests/para-riding.cjs. Riding your parasaurolophus: the saddle, getting on and off, speed and stamina,
    where it goes, what you can't do up there, being thrown, saving and co-op. */
 require('./game-fixture.cjs')(`
+for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(...a);P.hop=0};if(k==='mountUp')mountUp=g;else dismount=g}/* (the hop between, 42, has its own test) */
 {
  state='play';P.alive=true;P.wake=0;parts=[];texts=[];drops=[];carcs=[];nests=[];pg.fill(null);walls=[];fires=[];dinos=[];NBOXES.length=0;THERM.length=0;svBase();
  clk=phaseClk(.45);time=clkPhase(clk);WSET.dmg='normal';now=1000;MUC.t=-1e9;PL=[P];for(const k of Object.keys(NAMES))ICO[k]={u:'',w:8,h:8};for(const k of ['para','compy','raptor'])SPR[k]??={};

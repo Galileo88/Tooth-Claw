@@ -227,7 +227,7 @@ function eatFood(W,k,t){const k2=Math.min(7,k+1),T=EATH[(P.look||LOOK)==='woman'
  SCL=u<EAT_B?.46:.32;pushM(md,0,-1,0,[W[0]+c*fx-s*h[2]*.6,W[1]+h[1]-1.4,W[2]+s*fx+c*h[2]*.6],P.ang+1.1);SCL=1}
 function playerM(){/* your own figure goes in the player layer, nudged by the camera's fraction of a pixel so it never
  wobbles as it follows you; another player (co-op) is drawn with the world instead, on its pixel grid like a creature:
- in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.grab>0||P.eat>0||P.tune>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
+ in your layer it took your nudge and shivered as you moved */const rem=!!P.remote;R3.toP=rem?0:1;const W0=wpt(P.x,P.y,gz(P.x,P.y));const pk='p'+(P.skn>0?(P.iknife?'iknife':P.bknife?'bknife':P.knife?'knife':'fist'):P.mnt||P.hop>0||P.grab>0||P.eat>0||P.tune>0?'fist':P.tool||'fist'),ak=pk+gearK();if(ak!==pk&&!MD[ak])armBuild(pk);
  let W=W0,md=mset(ak)||mset(pk),fa=0,fb=-1,t=0,fl=0;
  /* a co-op friend of the other look: their own models once built (27 lookQ), till then this look's */
  {const lk=P.look&&P.look!==LOOK?P.look:null;if(lk){const k2=(MD[ak]?ak:pk)+'~'+lk;if(MD[k2])md=MD[k2];else lookQ(k2)}}
@@ -262,7 +262,8 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  else if(P.jz>0&&!P.perch){fa=PO.run+(P.jv>0?1:3);fb=PO.run+(P.jv>0?2:4);t=.5}/* standing on a lookout's cap is not in the air */
  else if(P.mv)[fa,fb,t]=cyc(P.wp*8,8,PO[P.gait]);else[fa,fb,t]=cyc(P.it*2.6,8,PO.idle);
  if(P.alive&&P.hurt>.22)fl|=8;if(!P.riding&&!P.mnt&&!land(P.x,P.y))fl|=wetFl(P.x,P.y);if(P.alive&&P.iv>0&&Math.floor(P.iv*24)%2)fl|=64;
- MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,P.ang,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
+ let pa=P.ang;{const H=hopDraw(P,W,pa);if(H){W=H.W;pa=H.a;if(md.fr.length>PO.ride+7){fa=H.fa;fb=H.fb;t=H.t}}}
+ MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,pa,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
 /* the bone flute at the mouth, slanting down to the hand */
 function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
 /* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
@@ -300,7 +301,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;/* your young q
  else{const F=d.sp.aq?FA:FL;d.vocOn=0;
   if(d.dying&&d.flt)return;/* a sea animal's body is its floating carcass now (dg204) */
   if(d.dying){const q=d.dying/.12,k=Math.min(3,Math.floor(q));fa=F.die+k;if(k<3){fb=fa+1;t=q-k}if(d.dying>1.1&&Math.floor(d.dying*14)%2)return}
-  else if(!d.mv&&d.k==='para'&&d.own&&ridden(d))fa=F.atk;/* a rider up: head up, not grazing */
+  else if(!d.mv&&d.k==='para'&&d.own&&(d.rU=Math.max(0,Math.min(1,(d.rU||0)+(ridden(d)?rdt:-rdt)/.35)))>0){/* a rider up: head up, not grazing (it comes up as you get on, and goes down again after) */fa=F.atk;if(d.rU<1){[fa]=cyc(d.it*3.5,4,F.idle);fb=F.atk;t=sm(d.rU)}}
   else if(d.k==='mammoth'&&d.call>0&&md.fr.length===FRM.length){/* (its trumpet: the trunk goes up, and down again) */[fa]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=FRM.length-1;t=sm(Math.max(0,Math.min(1,d.call/.25,(TRM_UP-d.call)/.2)))}
   else if(d.vocOn=vocPose(d)){[fa,fb,t]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=d.k==='bronto'&&md.fr.length===FRB.length?FRB.length-1:F.atk+d.vocF;t=d.vocA}
   else if(d.k==='bronto'&&d.call>0&&md.fr.length===FRB.length){/* (calling with the sound off, and either side of the sound) */[fa]=d.mv?cyc(d.wp*8,8,gaitF(d,F)):cyc(d.it*3.5,4,F.idle);fb=FRB.length-1;t=sm(Math.max(0,Math.min(1,(d.call-.25)/.25,(.9-d.call)/.2)))}
@@ -467,7 +468,7 @@ function render3D(dt){rdt=dt;
     stand tall, the shadow pass looks further); the culling loops only look at chunks inside it, not the whole world */
  R3.fx=state==='title'?N*.45+Math.cos(now*TPAN)*N*.16:P.x;R3.fy=state==='title'?N*.5+Math.sin(now*TPAN)*N*.12:P.y;R3.vr=pbW/16+pbH/8+40;
  const inV=(x,y,m=60)=>{const W=wpt(x,y,0),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;return X>-m&&X<pbW+m&&Y>-m*.5&&Y<pbH+m*1.6};
- let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);/* (flying, the only shadow is your mount's) */if(!P.fly)shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
+ let PW=null,pX=0,pY=0;if(state!=='title'){PW=playerM();[pX,pY]=prjW(PW);/* (flying, the only shadow is your mount's) */if(!P.fly&&!hopShade(P,PW))shadow(P.x,P.y,gz(P.x,P.y),P.alive?Math.max(3.5,6-(P.jz||0)*.25):9);netDraw()}
  const nc=state==='title'?near(N*.45+Math.cos(now*TPAN)*N*.16,N*.5+Math.sin(now*TPAN)*N*.12):near(P.x,P.y);
  // Behind the loading screen: work that would otherwise wait for the first steps and make them stutter.
  // Pack the ground sprites of the whole world, not only those nearby, and find the cliff tops birds land on.

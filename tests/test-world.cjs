@@ -1,4 +1,5 @@
 require('./game-fixture.cjs')(`
+for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(...a);P.hop=0};if(k==='mountUp')mountUp=g;else dismount=g}/* (the hop between, 42, has its own test) */
 {
  const settings=JSON.stringify(NEWWS),writes=[];
  localStorage.setItem=(k,v)=>writes.push(k);

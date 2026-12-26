@@ -53,7 +53,7 @@ function qzDown(d,to){const s=(d.tw||0)<0?-1:1,r=QZ_R,v=Math.max(5.2,d.fv||FLY_V
 const qzUp=d=>{d.st='takeoff';d.vz=0;d.lt=0;d.ldT=null;d.qlift=0;d.alt=0;d.ld=null;d.wp=Math.floor(d.wp||0)};
 /* ---------- with you on its back ---------- */
 const onWings=()=>P.mnt===MKIND.indexOf('quetz');
-function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
+function qzFly(){const d=mountOf(P);if(!d||P.fly||P.stun>0||P.hop>0||P.ldW>0)return;const no=qzNo(d.x,d.y,true);if(no){if(!(now-(P.flM||-9)<2)){P.flM=now;toast(no)}return}
  P.fly=1;P.flX=P.x;P.flY=P.y;setRun(false);P.chg=0;P.wz=0;qzUp(d);voxCd(d,'C',2,40)}
 function qzLand(){const d=mountOf(P);if(!d||!P.fly||d.st!=='soar')return;P.cd=.4;P.holdLock=1;if(giantSky(P.x,P.y)){if(!(now-(P.flM||-9)<1.5)){P.flM=now;toast('Not with the giant after you')}return}const to=qzNear(d);if(!to){const no=qzNo(d.x,d.y)||'No room to land here';if(!(now-(P.flM||-9)<1.5)){P.flM=now;toast(no)}return}setRun(false);d.lnd=to;qzDown(d,to)}
 /* put down where you were last over good ground (its flight cut short: it vanished, you died, or the game was saved) */
