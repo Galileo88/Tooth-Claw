@@ -112,11 +112,11 @@ function world(dt){
   if(p.rg>0){p.rg-=e;if(p.rg<=0){if(Math.hypot(p.x-P.x,p.y-P.y)<1.2)p.rg=3;else regrow(p)}}
   if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){svTouch(p);p.co++;p.ct=0}}}
  /* the volcano: a great plume of smoke rising out of the crater, spreading as it climbs and leaning with the wind, far
-    above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so
-    none sit on the lava) */
+    above the top of the screen; now and then an ember. Many ragged billows running together (03 smokeLook), starting
+    above the rim (so none sit on the lava), each drifting out the side it rose on (ox, oy) */
  if(VOLC&&P&&Math.hypot(VOLC.x-P.x,VOLC.y-P.y)<70){const V=VOLC,wv=.25+(WX.wind||0)*.6,wx=Math.cos(WX.wd||0)*wv,wy=Math.sin(WX.wd||0)*wv;
-  let k=dt*11*(eruOn()?.15:1+.6*eruSky());while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
-    parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
+  let k=dt*13*(eruOn()?0:1+.6*eruSky());while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=7.5+R()*4,sp=.13+R()*.2,b=a+(R()-.5)*1.2;
+    parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*SMK_N),ox:Math.cos(a),oy:Math.sin(a),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
  furnaceSmoke(dt);
  for(const f of fires)if(f.fuel>0){tickFireFuel(f,dt);

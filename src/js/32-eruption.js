@@ -206,7 +206,7 @@ function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;cons
  /* the crater: fire and glowing rock thrown up, falling back down the slopes */
  const vd=Math.hypot(VOLC.x-P.x,VOLC.y-P.y);if(a>=0&&a<ERU_L&&vd<70){const V=VOLC,k=Math.min(1,a/4)*Math.min(1,(ERU_L-a)/12)*(.6+.4*Math.sin(now*1.7)*Math.sin(now*.63+1));
   /* ash, dark and fast, in place of its everyday smoke */
-  for(let n=dt*9*k;n>0;n--)if(R()<n){const c=R()*TAU,l=4.5+R()*3;parts.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),z:V.lvH+10,vx:Math.cos(c)*(.2+R()*.5)+Math.cos(WX.wd)*.4,vy:Math.sin(c)*(.2+R()*.5)+Math.sin(WX.wd)*.4,vz:85+R()*45,g:6,lf:R()*9,l,L:l,pf:'ash',pv:R()<.5?0:1,pt:1})}
+  for(let n=dt*18*k;n>0;n--)if(R()<n){const c=R()*TAU,l=4.5+R()*3;parts.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),z:V.lvH+10,vx:Math.cos(c)*(.2+R()*.5)+Math.cos(WX.wd)*.4,vy:Math.sin(c)*(.2+R()*.5)+Math.sin(WX.wd)*.4,vz:85+R()*45,g:6,lf:R()*9,l,L:l,pf:'ash',pv:Math.floor(R()*SMK_N),ox:Math.cos(c),oy:Math.sin(c),pt:1})}
   MSH.fl.push({x:V.x,y:V.y,l:.12,L:.12,r:190+60*R()});
   let n=dt*300*k;while(n>0){if(R()<n){const c=R()*TAU,v=.15+R()*R()*3.6;MTP.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),za:(eruPool()??V.lvH)+4,vx:Math.cos(c)*v,vy:Math.sin(c)*v,vz:120+R()*230,g:170,l:1.3+R()*1.5,L:2.8,s:1,bs:R()<.25?3:2,sp:1,st:1})}n--}}
  /* lava: trees it reaches catch fire, anything built burns up, and so does any animal, pets too, that it catches (they run) */

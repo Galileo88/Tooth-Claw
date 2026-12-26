@@ -3270,22 +3270,23 @@ function driftSpr(v){const r=mkR(2300+v),W=13+(v*4),H=5;return px2(W,H,D=>{for(l
 function ventFrames(){return[0,1,2].map(f=>px2(13,7,D=>{for(let y=0;y<7;y++)for(let x=0;x<13;x++){const d=Math.hypot((x-6)/6.5,(y-3)/3.5);if(d>1)continue;
  let c=d>.72?'#1a1614':d>.5?'#3a2a22':((x+y+f)%3===0?'#ffe080':'#ff7a20');if(d<=.5&&hsh(x+f*7,y)<.2)c='#c83a10';D[y*13+x]=C32(c)}}))}
 function flowerSpr(c){return px2(3,4,D=>{D[1+3*3]=C32('#3f7a3a');D[1+2*3]=C32('#3f7a3a');D[1]=C32(c);D[3]=C32(c);D[5]=C32(c);D[4]=C32('#ffe680')})}
-/* the volcano's plume: big round clouds (72px), each a cluster of rounded lumps (a main body, lumps round its top and
-   sides, a flatter one under it), every lump lit as a ball from the upper left: a bright top, mid tones, a shadowed
-   underside, darker creases where lumps meet; five greys stepped with the game's pixel dither, the edge ragged so it
-   fades into the air. Over its 5 frames a puff swells and thins out as it rises */
-/* v: which of the cloud shapes (each its own lumps: how many, where and how big) */
-function plumeFrames(v=0,C=['#4a4848','#686664','#8a8884','#aeaca6','#cfcdc6']){const BY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],L=[-.5,-.68,.53];
- const n=5+Math.floor(hsh(v*31,5)*4),LB=[[0,0,1]];for(let j=0;j<n;j++){const a=-PI*.95+j/(n-1||1)*PI*1.9+(hsh(v*17+j,9)-.5)*.6,d=.45+hsh(j,v*7+2)*.35;LB.push([Math.cos(a)*d,Math.sin(a)*d*.9-.08,.42+hsh(v+j*5,11)*.28])}
- /* 7 frames: two small faint ones as it first wells up (so it swells into view), then it swells and thins out */
- return[6,9,13,17,21,25,29].map((r,i)=>px2(72,72,D=>{const a=[.38,.68,.92,.82,.7,.55,.36][i],cx=36,cy=38;
-  const B=LB.map(([x,y,k],j)=>[cx+x*r+(hsh(j*13+i,7+v)-.5)*r*.12,cy+y*r*.85+(hsh(j*7,i+3+v)-.5)*r*.1,k*r]);
-  for(let y=0;y<72;y++)for(let x=0;x<72;x++){let bz=-1,bn=null;for(const[bx,by,br]of B){const dx=x+.5-bx,dy=y+.5-by,q=br*br-dx*dx-dy*dy;if(q<=0)continue;const z=Math.sqrt(q);if(z>bz){bz=z;bn=[dx/br,dy/br,z/br]}}
-   if(!bn)continue;
-   /* the ragged rim: the outermost pixels of the silhouette thin out */
-   const edge=bz/r;if(edge<.32&&hsh(x*5+i,y*3+i*7)<(.32-edge)*2.6)continue;
-   const sh=bn[0]*L[0]+bn[1]*L[1]+bn[2]*L[2],t=(sh*.5+.5)*4.6-.3+(BY[(y&3)*4+(x&3)]/16-.5)*.9,k=Math.max(0,Math.min(4,Math.floor(t)));
-   D[y*72+x]=C32(C[k],a)}}))}
+/* the volcano's smoke, everyday and eruption (Tavis: it was clusters of round, shiny balls, dithered: "grainy, soapy
+   bubbles"). SMK_N ragged billows, 72px, not pictures but what the particle shader (14 FS_PT) makes smoke from: in green
+   how thick it is there, thinning unevenly to nothing at the rim; in red how it catches the light, from the upper left.
+   The shader tints one, lets it wear away from its thin parts as it ages, and steps the light in a few flat tones, no
+   dither; dozens of them, half see-through, run together into one column */
+const SMK_N=6;
+function smokeTiles(){const S=72,cl=v=>Math.max(0,Math.min(1,v));return Array.from({length:SMK_N},(_,v)=>px2(S,S,D=>{const n=(x,y,c,k)=>vn3(x/c+v*7.3+k*3.1,y/c+k*5.7,v*11.5+k*2.9),H=new Float32Array(S*S),B=new Float32Array(S*S),Q=new Float32Array(S*S);
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const X=(x+.5-36)/36,Y=(y+.5-36)/36,r=Math.hypot(X+(n(x,y,18,1)-.5)*.5,Y+(n(x,y,18,2)-.5)*.5),b=(n(x,y,22,3)*.76+n(x,y,12,4)*.24)*.8,f=n(x,y,20,5)*.65+n(x,y,10,6)*.35,k=y*S+x;
+  B[k]=b;Q[k]=cl(1.05-r*1.12+(f-.5)*.75+(b-.4)*.35)*cl((.98-Math.hypot(X,Y))/.24);H[k]=20*(Math.sqrt(cl((1.3-r*r)/2)*2)*.45+b*.95)}
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=y*S+x,h=(a,b)=>H[Math.max(0,Math.min(S-1,b))*S+Math.max(0,Math.min(S-1,a))],gx=(h(x+1,y)-h(x-1,y))/2,gy=(h(x,y+1)-h(x,y-1))/2,l=cl(.5-(gx*.5+gy*.8)*.7+(B[k]-.4)*.3);
+  D[k]=(255<<24|Math.round(Q[k]*255)<<8|Math.round(l*255))>>>0}}))}
+/* a puff t of the way through its life (0-1), sd which side of the column it's on (-1 the lit side, 1 the other): its
+   radius, how far it has worn away, and its colour and strength. It swells as it climbs, dark and a little lit from below
+   as it leaves the crater, paler the higher it gets; the eruption's (ash) stays near black */
+const SMK_C=[[[0,107,74,54],[.05,77,69,64],[.2,111,105,100],[.45,145,140,134],[1,174,170,165]],[[0,176,78,28],[.06,92,56,42],[.18,58,50,49],[.5,78,72,69],[1,108,101,96]]];
+function smokeLook(t,sd,ash){const K=SMK_C[ash?1:0];let i=1;while(i<K.length-1&&t>K[i][0])i++;const a=K[i-1],b=K[i],u=Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))),s=(1-.2*sd)/255,e=(p,q,x)=>{x=Math.max(0,Math.min(1,(x-p)/(q-p)));return x*x*(3-2*x)};
+ return{r:12+42*Math.pow(t,.62),th:.12+.55*t,c:[1,2,3].map(j=>(a[j]+(b[j]-a[j])*u)*s),a:(ash?.84:.72)*(1-.8*e(.3,1,t))*e(0,.04,t)}}
 function smokeLFrames(C=['#6c6a6a','#b4b2ae','#8e8c8a']){return[3,4,5,6,7].map((r,i)=>px2(15,15,D=>{const a=[.62,.5,.38,.26,.14][i];for(let y=0;y<15;y++)for(let x=0;x<15;x++){const dx=x-7,dy=y-7,d=Math.hypot(dx,dy*1.1);
  if(d>r+.3||(d>r-1.2&&hsh(x*3+i,y*5)<.45))continue;const sh=(dx+dy)/(2*r);D[y*15+x]=C32(sh>.25?C[0]:sh<-.25?C[1]:C[2],a*(1-.35*(d/r)*(d/r)))}}))}
 /* a soft little cloud: a few overlapping round lumps, rounded all round, lit
@@ -7992,11 +7993,11 @@ function world(dt){
   if(p.rg>0){p.rg-=e;if(p.rg<=0){if(Math.hypot(p.x-P.x,p.y-P.y)<1.2)p.rg=3;else regrow(p)}}
   if(p.k==='palm'&&p.hp>0&&p.co<3&&(p.ct=(p.ct||0)+e)>70){svTouch(p);p.co++;p.ct=0}}}
  /* the volcano: a great plume of smoke rising out of the crater, spreading as it climbs and leaning with the wind, far
-    above the top of the screen; now and then an ember. Many of the game's soft smoke puffs, starting above the rim (so
-    none sit on the lava) */
+    above the top of the screen; now and then an ember. Many ragged billows running together (03 smokeLook), starting
+    above the rim (so none sit on the lava), each drifting out the side it rose on (ox, oy) */
  if(VOLC&&P&&Math.hypot(VOLC.x-P.x,VOLC.y-P.y)<70){const V=VOLC,wv=.25+(WX.wind||0)*.6,wx=Math.cos(WX.wd||0)*wv,wy=Math.sin(WX.wd||0)*wv;
-  let k=dt*11*(eruOn()?.15:1+.6*eruSky());while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=9+R()*5,sp=.1+R()*.2,b=R()*TAU;
-    parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*4),pt:1})}k--}
+  let k=dt*13*(eruOn()?0:1+.6*eruSky());while(k>0){if(R()<k){const a=R()*TAU,d=R()*V.rim*.35,l=7.5+R()*4,sp=.13+R()*.2,b=a+(R()-.5)*1.2;
+    parts.push({x:V.x+Math.cos(a)*d,y:V.y+Math.sin(a)*d,z:V.lvH+4,vx:wx+Math.cos(b)*sp,vy:wy+Math.sin(b)*sp,vz:42+R()*18,g:1.6,lf:R()*9,l,L:l,pf:'plume',pv:Math.floor(R()*SMK_N),ox:Math.cos(a),oy:Math.sin(a),pt:1})}k--}
   if(R()<dt*3)parts.push({x:V.x+(R()-.5)*V.rim*.6,y:V.y+(R()-.5)*V.rim*.6,z:V.lvH,vx:(R()-.5)*.6,vy:(R()-.5)*.6,vz:30+R()*30,g:-14,l:.8+R()*.6,col:R()<.5?'#ffd24a':'#ff7a26',s:1,pt:1})}
  furnaceSmoke(dt);
  for(const f of fires)if(f.fuel>0){tickFireFuel(f,dt);
@@ -8782,11 +8783,14 @@ void main(){int sx=int(gl_FragCoord.x),sy=uHs-1-int(gl_FragCoord.y);ivec2 q=at(s
  oc=vec4(col,1.);}`;
 
 /* particles: drawn last, straight to the screen, translucent, but hidden by whatever stands in front of them */
-const VS_PT=`in vec2 aQ;in vec4 iR;in vec4 iD;in vec4 iC;uniform vec2 uScr,uOffF;uniform float uSf;out vec2 vUV;flat out vec4 vDd;flat out vec4 vC;
-void main(){vec2 p=(iR.xy+aQ*iR.zw)*uSf-uOffF;vUV=aQ*iR.zw;vDd=iD;vC=iC;gl_Position=vec4(p.x/uScr.x*2.-1.,1.-p.y/uScr.y*2.,0.,1.);}`;
-const FS_PT=`uniform vec4 uWx;uniform sampler2D tA,tCd,tP,tPd,tF,tFd;uniform ivec2 uOff,uOffP,uSzI;uniform int uS,uHs,uHb;uniform vec3 uWin;uniform float uWo;in vec2 vUV;flat in vec4 vDd;flat in vec4 vC;layout(location=0) out vec4 oc;
+const VS_PT=`in vec2 aQ;in vec4 iR;in vec4 iD;in vec4 iC;uniform vec2 uScr,uOffF;uniform float uSf;out vec2 vUV;flat out vec4 vDd;flat out vec4 vC;flat out float vSz;
+void main(){vec2 p=(iR.xy+aQ*iR.zw)*uSf-uOffF;vUV=aQ*iR.zw;vDd=iD;vC=iC;vSz=iR.z;gl_Position=vec4(p.x/uScr.x*2.-1.,1.-p.y/uScr.y*2.,0.,1.);}`;
+const FS_PT=`uniform vec4 uWx;uniform sampler2D tA,tCd,tP,tPd,tF,tFd;uniform ivec2 uOff,uOffP,uSzI;uniform int uS,uHs,uHb;uniform vec3 uWin;uniform float uWo;in vec2 vUV;flat in vec4 vDd;flat in vec4 vC;flat in float vSz;layout(location=0) out vec4 oc;
 ivec2 at(int sx,int sy,ivec2 o){return clamp(ivec2((sx+o.x)/uS,uHb-1-(sy+o.y)/uS),ivec2(0),uSzI-1);}
-void main(){ivec2 uv=ivec2(floor(vUV));vec4 c=vDd.y>=0.?texelFetch(tA,ivec2(int(vDd.y)*9+uv.x,uv.y),0):vC;if(c.a<.01)discard;
+void main(){ivec2 uv=ivec2(floor(vUV));vec4 c;
+ /* smoke (03 smokeTiles): below -2, which billow and how far it has worn away */
+ if(vDd.y<=-2.){float q=-vDd.y,th=fract(q);ivec2 e=min(ivec2((vec2(uv)+.5)*72./vSz),ivec2(71));vec4 s=texelFetch(tA,ivec2(270+(int(q)-2)*72+e.x,e.y),0);c=vec4(vC.rgb*(.54+.92*(min(floor(s.r*5.),4.)+.5)/5.),vC.a*smoothstep(th,th+.3,s.g));}
+ else c=vDd.y>=0.?texelFetch(tA,ivec2(int(vDd.y)*9+uv.x,uv.y),0):vC;if(c.a<.01)discard;
  if(vDd.z<.5){int sx=int(gl_FragCoord.x),sy=uHs-1-int(gl_FragCoord.y);ivec2 q=at(sx,sy,uOff),qp=at(sx,sy,uOffP);
   float pd=vDd.x-3.-max(0.,float(uv.y)-vDd.w)*2.;
   if(texelFetch(tCd,q,0).r<pd)discard;
@@ -9494,8 +9498,7 @@ function render3D(dt){rdt=dt;
   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
  {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
-   if(p.pf==='plume'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5)),fi=30+8*((p.pv|0)*7+k);PI2.push(X-36,Y-36,72,72,dd,fi,tp,36,0,0,0,0)}
-   else if(p.pf==='ash'){const t=1-p.l/p.L,k=t<.04?0:t<.09?1:2+Math.min(4,Math.floor((t-.09)/.91*5));PI2.push(X-36,Y-36,72,72,dd,254+8*((p.pv|0)*7+k),tp,36,0,0,0,0)}
+   if(p.pf==='plume'||p.pf==='ash'){const q=smokeLook(1-p.l/p.L,R3.r[0]*(p.ox||0)+R3.r[2]*(p.oy||0),p.pf==='ash'),h=Math.round(q.r);PI2.push(X-h,Y-h,h*2,h*2,dd,-2-(p.pv|0)%SMK_N-q.th,tp,h,q.c[0],q.c[1],q.c[2],q.a)}
    else if(p.pf==='vsmoke'||p.pf==='steam'){const fi=(p.pf==='steam'?20:10)+2*Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-7,Y-7,15,15,dd,fi,tp,7,0,0,0,0)}
    else if(p.pf){const fi=(p.pf==='smoke'?5:0)+Math.min(4,Math.floor((1-p.l/p.L)*5));PI2.push(X-4,Y-4,9,9,dd,fi,tp,4,0,0,0,0)}
    else{const c3=hex3(p.col);PI2.push(X,Y,p.s,p.s,dd,-1,tp,0,c3[0],c3[1],c3[2],1);if(p.gl!=null&&p.l>p.gl)GLW.push(X,Y,p.s,p.s,dd)/* lit by something glowing (a meteor's splash): shines through the night while it lasts */}}
@@ -9514,7 +9517,7 @@ function render3D(dt){rdt=dt;
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
   if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
   if(state!=='title'&&P&&(ASHP.length||eruAshN()>0))eruAsh(rdt,PI2,MZ);
-  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(3294,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));for(let v=0;v<4;v++)plumeFrames(v).forEach((im,i)=>g.drawImage(im,270+(v*7+i)*72,0));for(let v=0;v<2;v++)plumeFrames(v+1,['#141213','#211e1f','#322e2e','#464140','#5c5654']).forEach((im,i)=>g.drawImage(im,2286+(v*7+i)*72,0));TX.pa=mkTex(3294,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
+  if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(270+SMK_N*72,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));smokeTiles().forEach((im,i)=>g.drawImage(im,270+i*72,0));TX.pa=mkTex(270+SMK_N*72,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
   if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
@@ -16899,7 +16902,7 @@ function eruTick(dt){if(!P||!VOLC||state==='title'||state==='ending')return;cons
  /* the crater: fire and glowing rock thrown up, falling back down the slopes */
  const vd=Math.hypot(VOLC.x-P.x,VOLC.y-P.y);if(a>=0&&a<ERU_L&&vd<70){const V=VOLC,k=Math.min(1,a/4)*Math.min(1,(ERU_L-a)/12)*(.6+.4*Math.sin(now*1.7)*Math.sin(now*.63+1));
   /* ash, dark and fast, in place of its everyday smoke */
-  for(let n=dt*9*k;n>0;n--)if(R()<n){const c=R()*TAU,l=4.5+R()*3;parts.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),z:V.lvH+10,vx:Math.cos(c)*(.2+R()*.5)+Math.cos(WX.wd)*.4,vy:Math.sin(c)*(.2+R()*.5)+Math.sin(WX.wd)*.4,vz:85+R()*45,g:6,lf:R()*9,l,L:l,pf:'ash',pv:R()<.5?0:1,pt:1})}
+  for(let n=dt*18*k;n>0;n--)if(R()<n){const c=R()*TAU,l=4.5+R()*3;parts.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),z:V.lvH+10,vx:Math.cos(c)*(.2+R()*.5)+Math.cos(WX.wd)*.4,vy:Math.sin(c)*(.2+R()*.5)+Math.sin(WX.wd)*.4,vz:85+R()*45,g:6,lf:R()*9,l,L:l,pf:'ash',pv:Math.floor(R()*SMK_N),ox:Math.cos(c),oy:Math.sin(c),pt:1})}
   MSH.fl.push({x:V.x,y:V.y,l:.12,L:.12,r:190+60*R()});
   let n=dt*300*k;while(n>0){if(R()<n){const c=R()*TAU,v=.15+R()*R()*3.6;MTP.push({x:V.x+Math.cos(c)*V.rim*.3*R(),y:V.y+Math.sin(c)*V.rim*.3*R(),za:(eruPool()??V.lvH)+4,vx:Math.cos(c)*v,vy:Math.sin(c)*v,vz:120+R()*230,g:170,l:1.3+R()*1.5,L:2.8,s:1,bs:R()<.25?3:2,sp:1,st:1})}n--}}
  /* lava: trees it reaches catch fire, anything built burns up, and so does any animal, pets too, that it catches (they run) */
