@@ -356,7 +356,7 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
   {const[a,b,t]=cyc(now*.9+p.ph,4,0);LEAN=LEANW(p,(md.h||40)*S,0);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),17*S);break}
  case'palm':{if(tcSkip(p))break;const st=MD.palm,S=treeS(p),ra=treeA(p);SCL=S;if(p.hp<=0){pushM(MD.stump,1,-1,0,W,ra);if(st)felledM(p,st[p.v%3],0,W,ra);SCL=1;return}if(!st){SCL=1;return}const md=st[p.v%3],co=Math.min(3,p.co)*4;
   {const[a,b,t]=cyc(now*.8+p.ph,4,co);LEAN=LEANW(p,(md.h||40)*S,1);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),11*S);break}
- case'therm':{if(p.gy){if(p.er>0&&MD.gcol){const u=Math.min(1,(GEY_T-p.er)*1.6,p.er*.8);SCL=Math.max(.05,u);pushM(MD.gcol,Math.floor(now*9)%3,-1,0,W,now*.7);SCL=1}break}/* a geyser: only its eruption */const md=MD.therm&&MD.therm[p.v%3];if(!md)return;SCL=p.sz;pushM(md,0,-1,0,W,p.ang||0);SCL=1;break}
+ case'therm':{if(p.gy){if(p.er>0&&MD.gcol){const u=Math.min(1,(GEY_T-p.er)*1.6,p.er*.8);SCL=Math.max(.05,u);pushM(MD.gcol,Math.floor(now*9)%3,-1,0,W,now*.7);SCL=1}break}/* a geyser: only its eruption */const md=MD.therm&&MD.therm[thermV(p)];if(!md)return;SCL=p.sz;pushM(md,0,-1,0,W,p.ang||0);SCL=1;break}
  case'rock':{const st=mset(p.rs||'rock');if(!st)return;pushM(st[p.v%3],p.amt>=4?0:p.amt>=2?1:p.amt>=1?2:3,-1,0,W,0);if(p.amt>0)shadow(p.x,p.y,gz(p.x,p.y),9);break}
  case'bush':{const md=MD.bush&&MD.bush[p.v%3];if(!md)return;pushM(md,0,-1,0,W,0,0,false);shadow(p.x,p.y,gz(p.x,p.y),9);
   let k=0;for(const d of md.fr[0].dec){if(!d.mk)continue;if(k++>=p.be)break;DB.push(W[0]+d.p[0],W[1]+d.p[1],W[2]+d.p[2],.91,.22,.29,2,2)}break}

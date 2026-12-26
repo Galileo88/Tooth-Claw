@@ -659,8 +659,8 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
  hopTick(dt);
  if(P.kbt>0){const u=Math.min(dt,P.kbt)/.22;move(P,P.kbx*u,P.kby*u);P.kbt-=dt}if(P.stun>0)P.stun-=dt;
- /* a thermal vent burns you if you touch it, and throws you back off it */
- if(P.burnT>0)P.burnT-=dt;else if(P.alive&&!P.riding)for(const q of THERM){if(q.gy&&!(q.er>0))continue;const ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);
+ /* a thermal vent burns you if you touch it, and throws you back off it (not in the air over it) */
+ if(P.burnT>0)P.burnT-=dt;else if(P.alive&&!P.riding&&!P.fly)for(const q of THERM){if(q.gy&&!(q.er>0))continue;const ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);
   if(d<(q.gy?1.3:.5*q.sz)+P.r+.1){hurtP(q.gy?10:8,q.gy?'scald':'burn');if(!P.alive)break;P.burnT=.7;P.hurt=.3;flash=Math.max(flash,.7);pHurtSnd();rumble(.5,.4,160);
    burst(P.x,P.y,q.gy?'#e8fbff':'#ff8a2a',8,12,1,1);ftext(P.x,P.y,q.gy?'Scalded!':'Burned!',q.gy?'#ffd8c8':'#ff9a5a');const k=d||1;P.kbx=ax/k*(q.gy?1.6:.9);P.kby=ay/k*.9;P.kbt=.22;break}}
  let ix=0,iy=0;

@@ -43,12 +43,36 @@ function stonesM(v){const r=mkR(1900+v*17),n=2+(v%2);for(let i=0;i<n;i++){const 
 /* a little pile of boulders (scree at a cliff's foot, or loose rock on its rim) */
 function taluM(v,m){const r=mkR(1700+v*31),pf=w=>stonePat(w);const nb=3+Math.floor(r()*3);
  for(let i=0;i<nb;i++){const a=r()*TAU,d=r()*5,s=1.2+r()*2.4;E([Math.cos(a)*d,s*.55,Math.sin(a)*d],[s*(1+r()*.4),s*(.7+r()*.3),s*(1+r()*.4)],Ry(r()*3),m,1+(i%3),pf(3+i),1)}}
-function thermM(v,mg='vgnd',mt='lavaM'){const r=mkR(900+v*17),pf=w=>stonePat(w),K=1.25;
- /* low and wide, sunk into the ground at the edge so it rises out of the field; slopes in the ground's own colours */
- E([0,-1.2*K,0],[15*K,4.6*K,14*K],Ry(r()*3),mg,1,pf(3),0);E([0,3.2*K,0],[8.6*K,5*K,8.2*K],Ry(r()*3),mg,1,pf(5),0);
- for(let i=0;i<5;i++){const a=i/5*TAU+r()*.8,d=(8+r()*3)*K;E([Math.cos(a)*d,.6*K,Math.sin(a)*d],[(3.4+r()*2)*K,(1.8+r()*1.2)*K,(3.2+r()*1.6)*K],Ry(r()*3),mg,1,pf(7),0)}
- for(let i=0;i<8;i++){const a=i/8*TAU+r()*.4;E([Math.cos(a)*4.7*K,7.6*K,Math.sin(a)*4.4*K],[(1.6+r()*.6)*K,(1.1+r()*.5)*K,(1.6+r()*.6)*K],Ry(r()*3),mg,1,pf(9),0)}
- E([0,7.9*K,0],[3.9*K,1.3*K,3.7*K],ID,mt,5,null,0);E([0,8.6*K,0],[2.3*K,.8*K,2.2*K],ID,mt,6,null,0)}
+/* Tavis: they were rings of the same lump stacked round a middle, like plates. So nothing here goes round in a ring: broken, tilted rock of all
+   sizes in three forms, two of each. 0: a small crater, high at the back, its front broken down and a tongue of lava in the gap. 1: a
+   crack in the ground, spatter piled along it, higher one side. 2: two chimneys, a leaning one and a stub beside it. The hot part stays
+   within about 9 of the middle: that's what burns you (11 updPlayer) and what you can't walk through (07 solidR) */
+const THERM_N=6;
+function thermM(v){const r=mkR(941+v*37),k=v%3,g=stonePat(3),
+  /* a slab or boulder, tipped outward from the middle: s wide, h high */
+  rock=(x,z,s,h,m='vgnd',y=0)=>{const a=Math.atan2(z,x);E([x,y+h*.3,z],[s*(.8+r()*.3),h*.72,s*(1.05+r()*.45)],m3(Ry(-a+(r()-.5)*.9),Rz(-.12-r()*.3)),m,1+(r()*4|0),stonePat(4+(r()*5|0)),1)},
+  ash=(x,z,a,b,y=1.1,w=r()*TAU)=>E([x,-.5,z],[a,y+.5,b],Ry(w),'vgnd',1,g,0),
+  hot=(x,y,z,a,b,w=0,h=.8)=>E([x,y,z],[a,h,b],Ry(w),'lavaM',7,null,0);
+ /* ash and cinders thrown about, further one way than the other */
+ const lee=r()*TAU;for(let i=0;i<6;i++){const a=lee+(r()-.5)*(i<4?1.6:TAU),d=6+r()*(i<4?10:5);ash(Math.cos(a)*d,Math.sin(a)*d,5+r()*5,3+r()*3,.6+r()*.8)}
+ for(let i=0;i<4;i++){const a=lee+(r()-.5)*(i<3?2:TAU),d=12+r()*6,s=.9+r()*1.2;rock(Math.cos(a)*d,Math.sin(a)*d,s,s*1.2,'volcR')}
+ if(k===0){const gap=r()*TAU,P=(a,d)=>[Math.cos(gap+a)*d,Math.sin(gap+a)*d];/* gap: where the rim has fallen in */
+  ash(...P(PI,2.5),10.5,8.5,4.4,-gap);ash(...P(2.2,6),6.5,5,3.4);ash(...P(-2,5.5),5.5,6,2.8);
+  /* its pool, lopsided and part crusted over */{const[x,z]=P(-.3,1),[X,Z]=P(1.1,2.2),[u,w]=P(PI-.5,2.4);hot(x,3.9,z,4.6,3.7,-gap+.3);hot(X,3.8,Z,2.9,2.3,-gap-.6);E([u,4.1,w],[2.6,.9,1.7],Ry(-gap+.9),'volcR',3,stonePat(6),1)}
+  for(const[a,d,s,h]of[[PI-.15,6.6,3.6,9.5],[PI+.75,6.4,2.8,6.6],[PI-.95,6.8,3.1,7.4],[PI+1.55,6.3,2.3,4.7],[1.25,6.5,2.5,4.9],[.72,7.4,1.7,3]]){const j=1+(r()-.5)*.3,[x,z]=P(a+(r()-.5)*.25,d*j);rock(x,z,s*(.85+r()*.3),h*(.85+r()*.3))}
+  for(let i=0;i<5;i++){const w=Math.sin(i*1.4+v)*.2,[x,z]=P(w,3.6+i*1.75);hot(x,3.7-i*.76,z,2.2-i*.18,1.9-i*.27,-gap-w*2,.9)}}
+ else if(k===1){const w=r()*TAU,c=Math.cos(w),n=Math.sin(w),b=[2+r()*2,-1.6-r()*1.4,r()*3-1],at=(t,o)=>{const u=t<0?-t:t,m=(t<0?b[0]:b[2])*u*u+b[1]*(1-u)*.8+o;return[c*t*10-n*m,n*t*10+c*m]};
+  for(let i=0;i<5;i++){const t=-1+i*.5,[x,z]=at(t,0);ash(x,z,6.2,4.8-Math.abs(t)*1.2,2.9-t*t*1.6,-w)}
+  for(let i=0;i<=12;i++){const t=-1+i/6,[x,z]=at(t,(r()-.5)*.7),q=1-t*t;hot(x,3-t*t*1.9,z,1.5,.7+q*1.7*(.75+r()*.45),-w+(r()-.5)*.5,.9)}
+  const hi=r()<.5?-1:1;for(const q of[-1,1])for(let t=-.9+r()*.2;t<.95;t+=.34+r()*.2){const f=1-t*t*.6,[x,z]=at(t,q*(3.9*f+1.5+r()*.8));rock(x,z,(1.7+r()*1.3)*(.6+f*.5),(q===hi?3.4+r()*3.6:1.7+r()*1.3)*f+.6)}}
+ else{/* a chimney: spatter built up in lumps, each narrower, leaning; its mouth open to one side with lava in it and running down */
+  const chim=(x,z,H,w,le)=>{const la=r()*TAU,lx=Math.cos(la)*le,lz=Math.sin(la)*le,at=t=>[x+lx*t*t,z+lz*t*t];ash(x,z,w*1.9,w*1.55,H*.36);
+   const n=H>9?5:3;for(let i=0;i<n;i++){const t=i/n,[X,Z]=at(t),q=w*(1-t*.62);E([X+(r()-.5)*q*.5,H*(t*.9+.08),Z+(r()-.5)*q*.5],[q*(.85+r()*.35),H/n*(.85+r()*.35),q*(.7+r()*.3)],m3(Ry(r()*TAU),Rz((r()-.5)*.5)),'vgnd',1+i%5,stonePat(4+i),1)}
+   const[X,Z]=at(1);hot(X,H*.99,Z,w*.42,w*.36,0,H*.07);const a=la+(r()-.5)*1.2;for(let i=0;i<4;i++){const t=i/7,d=w*(.3+t*.62),b=a+Math.sin(i*2.1+v)*.34;hot(X+(x-X)*t+Math.cos(b)*d,H*(.92-t*.86),Z+(z-Z)*t+Math.sin(b)*d,w*(.23-i*.045),w*(.23-i*.045),0,H*.062)}/* (it doesn't get far before it sets) */
+   for(let i=0;i<2;i++){const b=a+PI*(.7+i*.6)+(r()-.5)*.4;E([X+Math.cos(b)*w*.4,H*1.02,Z+Math.sin(b)*w*.4],[w*.24,H*(.1+r()*.07),w*.3],Ry(-b),'vgnd',2,stonePat(5),1)}};
+  const a=r()*TAU;chim(Math.cos(a)*2,Math.sin(a)*2,14+r()*2.5,6,2.6);chim(-Math.cos(a+.5)*6.6,-Math.sin(a+.5)*6.6,5.6+r()*1.4,3.6,.8);for(let i=0;i<3;i++){const b=a+1.2+i*1.5+r(),d=8+r()*3;rock(Math.cos(b)*d,Math.sin(b)*d,1.5+r()*1.2,1.8+r()*2)}}}
+/* which of them one is, from its own numbers (so it's always the same one) */
+const thermV=p=>p.vv??((p.v|0)%3+3*(Math.floor((p.ph||0)*3.7)%2));
 function rockM(v,st,m='stone',sn=0){const r=mkR(500+v*13),pf=w=>m==='stone'?stonePat(w):(pc=>[null,(hsh3(pc[0]*1.4|0,pc[1]*1.4|0,pc[2]*1.4|0)-.5)*.18]),pt=w=>sn?snowPat(pf(w)):pf(w);
  if(st===3){ball([-2,1,1],1.7,m,1,pt(9),1);ball([2,.9,-1],1.4,m,2,pt(9),1);ball([.4,.8,3],1.1,m,3,pt(9),1);return}
  const s=[1,.82,.64][st];E([0,3.8*s,0],[7.2*s,4.8*s,6.2*s],Ry(r()*3),m,1,pt(v),1);
