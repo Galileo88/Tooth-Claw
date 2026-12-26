@@ -5477,7 +5477,16 @@ function homeBtn(d){if(wingd(d))return null;const L=penHere(d),b=tameBox(d);retu
 function petSetHome(d,nm){if(!penHere(d)){toast('Bring it into a closed pen first');return}petAsk(d,nm?{nm,hm:1}:{hm:1});nSnd('ui_select',.4);toast(`This pen is ${d.nm}'s home now`)}
 const petHomeTap=d=>homeBtn(d)==='set'?petSetHome(d):petOrder(d,'stay');
 /* its saddle off again, back in your pack */
-function petUnsaddle(d){if(!d.sad||ridden(d))return;if(room('saddle')<1){packFull();return}petAsk(d,{uns:1});give('saddle',1);hbSync();updInv();nSnd('place_build',.4)}
+function petUnsaddle(d){if(!d.sad||ridden(d))return;if(room('saddle')<1){packFull();return}if(netClaim('petUnsaddle',d))return;give('saddle',1);hbSync();updInv();claimDone('petUnsaddle',d)}
+/* what you see once one of these has gone through: at once in your own game, on the host's word in a friend's (27 netReceipt), so
+   nothing is spent or gained that the host turns down, and two of you at it can't undo each other */
+function claimDone(op,p,items){
+ if(op==='petSaddle'){petDo(p,{sad:1},NPID);nSnd('place_build',.4);toast(`${p.nm} is saddled and ready to ride`)}
+ else if(op==='petUnsaddle'){petDo(p,{uns:1},NPID);nSnd('place_build',.4);if(state==='name'&&NM&&NM.p===p)nmModeUI()}
+ else if(op==='petFeed'){petDo(p,{feed:1},NPID);nSnd('player_eating',.5);voxCd(p,'I',1,18);ftext(p.x,p.y,'Fed','#e8f0c8',p.sp.hz||18)}
+ else if(op==='calfFeed'){nSnd('player_eating',.5);ftext(p.x,p.y,`${Math.min(CALF_N,(p.tru|0)+1)} of ${CALF_N}`,'#e8f0c8',p.sp.hz||18);if(p.mir){p.tru=(p.tru|0)+1;p.chw=CALF_CHEW}else calfFed(p,NPID)}
+ else if(op==='boxTake')p.eggs=0;
+ else if(op==='boxPut'){const e=Object.keys(items)[0],n=-items[e];boxAdd(p,eggKind(e),n,NPID);nSnd('move_items_inventory',.45);ftext(p.x,p.y,n>1?n+' eggs in':'Egg in','#fff3c8',8);toast(boxTally(p))}}
 /* let go, for good: a wild one of its kind from now on, where it stands. Its saddle is left */
 function petFree(d){if(ridden(d))return;if(d.k==='quetz'){if(d.baby)qyFree(d);return}if(d.sad)drops.push({drop:1,k:'saddle',x:d.x+.4,y:d.y+.3,b:0});const S=SP[d.k],w=svDino({k:d.k,x:d.x,y:d.y,a:d.ang,hp:S.hp,g:++gid,hun:.2,b:d.baby?1:0,age:d.age||1});
  if(w){w.hp=Math.max(1,w.sp.hp*Math.min(1,d.hp/d.sp.hp));dinos.push(w)}d.tame=0;d.dead=true;anyDead=true;logEv('set free '+d.k)}
@@ -5486,7 +5495,7 @@ function petAsk(d,o){petDo(d,o,NPID);if(d.mir&&NET.hc)NET.hc.send({t:'pet',event
 function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd&&sameLand(d,p)){bd=q;b=p}}return b}
 /* tapped: a saddle goes on if it needs one; otherwise its name and orders */
 function petTap(d){if(d.own&&d.own!==NPID){faceTo(d);toast(`${d.nm} belongs to ${netName(d.own)}`);return}
- if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0))return;P.inv.saddle--;hbSync();updInv();petAsk(d,{sad:1});nSnd('place_build',.4);toast(`${d.nm} is saddled and ready to ride`)},d);return}
+ if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0)||netClaim('petSaddle',d))return;P.inv.saddle--;hbSync();updInv();claimDone('petSaddle',d)},d);return}
  nameCompy(d)}
 const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':d.mode==='wait'?'waiting here':'staying home')+(d.hp<d.sp.hp*.6?', hurt':wantsSaddle(d)?', needs a saddle':'');
 /* standing by a pet of yours (or a compy), its orders are to hand: on a phone the Jump, Run and spare buttons turn into Wait,
@@ -5615,7 +5624,7 @@ const eggOf=(n,inv,pid)=>{if(!KINDS[n.k])return'egg';const e=kindEgg(n.k);return
 const myEggs=()=>[P.slots[P.sel],...Object.keys(EGGK),'cmpegg'].filter((e,i,L)=>e&&isPetEgg(e)&&P.inv[e]>0&&L.indexOf(e)===i);
 /* why this box won't take that egg: hot, cold or warm (eggBad), 'full' (enough of them on this land), 'kind' (it's warming
    another kind, or a friend's), 'box' (no room in it), or null */
-const boxNo=(p,e)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==NPID)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p)<1?'full':null);
+const boxNo=(p,e,pid=NPID)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==pid)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p,pid)<1?'full':null);
 const nboxEgg=p=>myEggs().find(e=>!boxNo(p,e))||null;
 /* n more eggs of kind k go in, own's: the only way in, by hand (16 nboxTap) or laid there (36) */
 function boxAdd(p,k,n,own){const T=p.its||Array(p.inc|0).fill(p.it||0);p.its=[...T,...Array(n).fill(hatchT(k))];p.inc=p.its.length;p.it=p.its[0];if(MOUNT[k]){p.ik=k;p.own=own||NPID}else{delete p.ik;delete p.own}netDirty(p)}
@@ -5722,7 +5731,8 @@ function eggBad(p,e){if(islDist(ISD.v,p.x,p.y)<=1)return'hot';const c=islDist(IS
 const EGG_WHY={hot:'Too hot here for any egg',cold:'Too cold here for this egg',warm:'Too warm here for this egg'};
 /* the nest box: an egg in it keeps warm for hatchT(its kind), then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
-function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;
+/* (in a friend's game it only counts down; the host says when something hatches) */
+function nboxTick(dt){if(netMirr()){for(const p of NBOXES)if(p.inc&&p.its){p.its=p.its.map(t=>Math.max(0,t-dt));p.it=p.its[0]}return}petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;if(dt>5)netDirty(p);/* (a night slept through) */
   const k=boxKind(p),own=MOUNT[k]?p.own||NPID:null,a0=R()*TAU;let n=0,d=null;const L=penOf(p),U=[];
   while(T.length&&T[0]<=0){if(k==='quetz'?petsHere(k,p,own)>1:petsHere(k,p,own||NPID)>=PET_MAX)break;/* (none to spare: it waits, warm) */T.shift();const[x,y]=youngSpot(p,L,a0+n*TAU/BOX_MAX,own?.75:.6,U);U.push([x,y]);d=own?addBig(k,x,y,own,{hx:p.x,hy:p.y}):addTame(x,y,{hx:p.x,hy:p.y});d.box=p;n++}
   for(let i=0;i<T.length;i++)T[i]=Math.max(0,T[i]);p.inc=T.length;p.it=T[0]||0;if(!p.inc){delete p.ik;delete p.own;delete p.its}if(!n)continue;netDirty(p);
@@ -10691,10 +10701,9 @@ function nmSaddle(){if(state!=='name'||!NM||!NM.p.sad)return;petUnsaddle(NM.p);n
 function nmFree(){if(state!=='name'||!NM||NM.kind!=='pet')return;if(!NM.free){NM.free=1;uiSnd('click');nmModeUI();return}const p=NM.p,nm=p.nm;nameDone(0);petAsk(p,{free:1});nSnd('ui_select',.4);toast(`${nm} is wild again`)}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
- if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
+ if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}if(netClaim('boxTake',p,{space:room('egg')}))return;p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
  const e=nboxEgg(p),L=myEggs();
- if(e){const k=eggKind(e),n=Math.min(P.inv[e],BOX_MAX-(p.inc|0),petRoom(k,p));P.inv[e]-=n;boxAdd(p,k,n,NPID);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,n>1?n+' eggs in':'Egg in','#fff3c8',8);
-  toast(boxTally(p));return}
+ if(e){if(netClaim('boxPut',p,{egg:e}))return;const n=Math.min(P.inv[e],BOX_MAX-(p.inc|0),petRoom(eggKind(e),p));P.inv[e]-=n;hbSync();updInv();claimDone('boxPut',p,{[e]:-n});return}
  const no=L[0]&&boxNo(p,L[0]);
  if(p.inc){const k=boxKind(p),h=Math.max(1,Math.round(p.it/CYCLE*24)),full=p.it<=0||no==='full';toast(boxTally(p)+(full?'. '+petTally(p.it<=0?k:eggKind(L[0]),p):`, ${h} hour${h>1?'s':''} left`));return}
  if(no==='full'){toast(petTally(eggKind(L[0]),p));return}if(no){toast(EGG_WHY[no]);return}
@@ -13679,7 +13688,7 @@ const GEY_T=6.2,GEY_V=.9;
 function geyserTick(g,dt){const near=Math.abs(g.x-P.x)<40&&Math.abs(g.y-P.y)<40;if(g.gt==null)g.gt=30+R()*40;
  if(g.er>0){g.er-=dt;if(near){for(let i=0;i<Math.round(dt*160);i++){const sp=R()<.7?.35:.9;parts.push({x:g.x+(R()-.5)*.25,y:g.y+(R()-.5)*.25,z:14,vx:(R()-.5)*sp,vy:(R()-.5)*sp,vz:130+R()*70*(g.er>1?1:g.er),g:75,l:1.4+R()*.8,col:R()<.6?'#e8fbff':'#bfe6ee',s:R()<.5?3:2,pt:1})}
    if(R()<dt*18)steam(g.x+(R()-.5)*.8,g.y+(R()-.5)*.8,30+R()*140,1.6);if(R()<dt*4)shake=Math.max(shake,.06)}
-  if(g.er<=0){g.gt=60+R()*70;g.snd=0}}
+  if(g.er<=0){g.gt=60+R()*70;g.snd=0;if(NET.role==='host')netDirty(g)}}/* (friends' games are told when it's next due) */
  else{g.gt-=dt;if(near&&g.gt<4&&R()<dt*12){burst(g.x,g.y,'#e8fbff',2,10,.3);if(R()<.3)steam(g.x,g.y,10,.8)}if(!g.snd&&g.gt<=1.5){g.snd=1;nSndAt('geyser',g.x,g.y,36,GEY_V)}if(g.gt<=0){g.er=GEY_T;if(near)DID().geyser=1}}}
 
 /* ---------- animals and the pools ---------- */
@@ -14791,7 +14800,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=21;
+const NET_PROTOCOL=22;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -14882,9 +14891,8 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed,sad:m.sad,hm:m.hm,uns:m.uns,free:m.free,hurt:m.hurt,bolt:m.bolt,away:m.away,fx:m.fx,fy:m.fy},w.pid);return}/* a name, an order or a meal for a pet, or what happened to it as they rode */
+ if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,hm:m.hm,free:m.free,hurt:m.hurt,bolt:m.bolt,away:m.away,fx:m.fx,fy:m.fy},w.pid);return}/* a name or an order for a pet, or what happened to it as they rode (a meal or its saddle is a claim: netSpend) */
  if(m.t==='flute'){if(!firstPacket(w,m.event))return;w.rp.qzn=String(m.nm||'').slice(0,18);w.rp.qzs=m.sd?1:0;withP(w.rp,()=>qzCall(w.rp));return}/* they played their flute */
- if(m.t==='calf'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d&&near2(d,w.rp)<5)calfFed(d,w.pid);return}/* they fed a mammoth calf */
  if(m.t==='trm'){if(!firstPacket(w,m.event))return;withP(w.rp,scareAll);return}/* their mammoth trumpeted */
  if(m.t==='shv'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)shoveDino(d,m.x,m.y,m.T,m.far);return}/* their pachyrhinosaurus threw it back */
  if(m.t==='ig'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)withP(w.rp,()=>ignite(d,w));return}/* their fire arrow set it alight */
@@ -15005,10 +15013,12 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
      a wingbeat, the stride): only ten a second arrive. A jump in a value (a timer just started) isn't a rate */
   const tn=performance.now(),dtr=d._nat?Math.max(.04,(tn-d._nat)/1000):0;if(!d._nb){d._nb={};d._nr={}}
   const rd=ridden(d);
-  for(const k of NDF){if(rd&&(RIDEK.has(k)||d.k==='quetz'&&FLYK.has(k))){if(d._nr)delete d._nr[k];continue}/* (ridden: it goes as its rider does, 09 rideTick) */const v=k in o?o[k]:typeof d[k]==='boolean'?false:typeof d[k]==='number'?0:d[k];
+  for(const k of NDF){if(rd&&(RIDEK.has(k)||d.k==='quetz'&&FLYK.has(k))){if(d._nr)delete d._nr[k];continue}/* (ridden: it goes as its rider does, 09 rideTick) */const v=k in o?o[k]:typeof d[k]==='boolean'?false:typeof d[k]==='number'?0:k==='mdk'?null:d[k];
    if(typeof v==='number'&&!NSTILL.has(k)){const pv=d._nb[k];let r=dtr&&typeof pv==='number'?(v-pv)/dtr:0;if(Math.abs(r)>(NFAST.has(k)?40:6)||(!NFAST.has(k)&&r>1.5)||(NMONO.has(k)&&r<0))r=0;/* (a timer that just started jumps up: not a rate) */d._nb[k]=v;d._nr[k]=r}
    else{delete d._nr[k]}d[k]=v}
   d._nat=tn;if(d.k==='quetz'&&d.tame&&!!d.baby===!!d.sp.fly)paraSet(d);/* (it has flown: 39) */
+  /* growing, grown or its saddle changed: its size, reach and full health here too (the host's own health for it stays) */
+  if(d.tame&&MOUNT[d.k]){const g=(d.baby?1+Math.floor((d.age||0)*50):0)*2+(d.sad?1:0);if(d._gs!==g){d._gs=g;const h=d.hp;paraSet(d);d.hp=h}}
   d.fl=o.fl||null;d.ram=o.ram||null}
  for(const[i,d]of NET.mir)if(!seen.has(i)){NET.mir.delete(i);d.dead=true;anyDead=true}
  const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
@@ -15094,7 +15104,7 @@ function netDirty(p){if(!NET.role||!NET.wq||NET.ap||NDEL.has(p))return;
 function netFlushGuest(){if(!NET.wq||!NET.hc)return;netWScan();const m=netWFlush();if(m){m.s=netMe();NET.hc.send(m)}}
 function netWScan(){const q=NET.wq,x0=Math.max(0,Math.floor(P.x-NWR)),x1=Math.min(N-1,Math.floor(P.x+NWR)),y0=Math.max(0,Math.floor(P.y-NWR)),y1=Math.min(N-1,Math.floor(P.y+NWR));
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){if(['basket','dry','fire','torch','rack','furnace'].includes(p.k))continue;const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
+  for(const p of L){if(['basket','dry','fire','torch','rack','furnace','nbox'].includes(p.k)||p.gy)continue;/* (these only count down, and each game does that for itself: sent when something happens to one, netDirty) */const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
 function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))return null;
  const m={t:'w',c:[],a:[],g:[...q.g]};for(const[r,p]of q.c)m.c.push([r,netRec(p)]);for(const[n,p]of q.a)m.a.push([n,netRec(p)]);
  for(const r of q.g)if(typeof r==='string')NET.byN.delete(r);q.c.clear();q.a.clear();q.g.clear();return m}
@@ -15261,11 +15271,22 @@ function netClaim(op,p,args={}){
  if(op==='drop'&&!p._n)netGTake();
  netFlushGuest();
  const id=netId(),s=netMe();NET.claim={id,op,p,args,draft:ingredients[0]};
- NET.hc.send({t:'claim',id,op,r:netRef(p),session:NET.station?.id,args,s});return true}
+ NET.hc.send({t:'claim',id,op,r:PETOPS.has(op)?p.nid:netRef(p),session:NET.station?.id,args,s});return true}
 
+/* what's spent on or got from an animal goes the same way: a meal, a saddle put on or taken off, a calf's mouthful */
+const PETOPS=new Set(['petFeed','petSaddle','petUnsaddle','calfFeed']);
+function netSpendPet(w,op,d,inv){const mine=d.tame&&(!d.own||d.own===w.pid);
+ if(op==='petFeed'){const f=FEED[d.k];if(!mine||!(inv[f]>0)||feedNo(d))return;petDo(d,{feed:1},w.pid);return{[f]:-1}}
+ if(op==='petSaddle'){if(!mine||d.sad||!(inv.saddle>0))return;petDo(d,{sad:1},w.pid);return d.sad?{saddle:-1}:undefined}
+ if(op==='petUnsaddle'){if(!mine||!d.sad)return;petDo(d,{uns:1},w.pid);return d.sad?undefined:{saddle:1}}
+ if(d.tame||!d.baby||d.k!=='mammoth'||d.chw>0||!(inv.grain>0)||petRoom('mammoth',d,w.pid)<1)return;calfFed(d,w.pid);return{grain:-1}}
+/* eggs into a nest box: as many as they have, it holds and they've room for, once the host has counted what's in it */
+function netSpendBox(w,op,p,a,inv){if(p.k!=='nbox')return;if(op==='boxTake'){const n=p.eggs|0;if(n<1||n>(a.space|0))return;p.eggs=0;netDirty(p);return{egg:n}}
+ const e=a.egg,k=eggKind(e);if(!(inv[e]>0)||boxNo(p,e,w.pid))return;const n=Math.min(inv[e],BOX_MAX-(p.inc|0),petRoom(k,p,w.pid));if(n<1)return;boxAdd(p,k,n,w.pid);return{[e]:-n}}
 function netSpend(w,m){
  const {op,r,args:a={},s}=m;
  const near=p=>p&&!p.gone&&!p.fade&&Math.hypot(p.x-w.rp.x,p.y-w.rp.y)<5;
+ if(PETOPS.has(op)){const d=dinos.find(e=>e.nid===r);return near(d)&&live(d)?netSpendPet(w,op,d,s.inv):undefined}
  if(op==='drop'){
   const o=drops.find(o=>o._n===r);if(!near(o)||o.got)return;
   o.got=2;return {[o.k||'raw']:1}}
@@ -15279,6 +15300,7 @@ function netSpend(w,m){
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
+ if(op==='boxPut'||op==='boxTake')return netSpendBox(w,op,p,a,s.inv);
  if(sharedStations.has(p.k)){
   if(!stationNear(w.rp,p))return;
   if(op==='kit'){if(stationOwner(p))return}
@@ -15347,6 +15369,7 @@ function netReceipt(m){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
  if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
  if(op==='food')foodChanged(p);
+ if(PETOPS.has(op)||op==='boxPut'||op==='boxTake'){hbSync();NET.ap=1;try{claimDone(op,p,m.items)}finally{NET.ap=0}}
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
  if(op==='meal')recordMeals(m.items);
  if(CFIRE===p&&c.draft===ingredients[0]&&['hang','tan'].includes(op))resetTray();
@@ -17237,7 +17260,7 @@ function feedNo(d){const L=penHere(d);if(d.baby)return`${d.nm} is too young`;if(
 /* food for it in your hand, and it's in a pen: Use is Feed (outside one, Use is what it always is) */
 const canFeed=d=>held()===FEED[d.k]&&P.inv[FEED[d.k]]>0&&(!d.own||d.own===NPID)&&!!penHere(d);
 function petFeed(d){faceTo(d);const no=feedNo(d);if(no){toast(no);P.cd=.4;return}
- grab(()=>{const f=FEED[d.k];if(!live(d)||feedNo(d)||!(P.inv[f]>0))return;P.inv[f]--;hbSync();updInv();petAsk(d,{feed:1});nSnd('player_eating',.5);voxCd(d,'I',1,18);ftext(d.x,d.y,'Fed','#e8f0c8',d.sp.hz||18)},d)}
+ grab(()=>{const f=FEED[d.k];if(!live(d)||feedNo(d)||!(P.inv[f]>0)||netClaim('petFeed',d))return;P.inv[f]--;hbSync();updInv();claimDone('petFeed',d)},d)}
 /* the host's job, a few times a second: rest passes, and a pair that has eaten lays */
 let layK=0;
 function layTick(dt){for(const d of dinos)if(d.layT>0&&d.tame)d.layT=Math.max(0,d.layT-dt);if((layK-=dt)>0)return;layK=.8;
@@ -17260,8 +17283,7 @@ function calfMove(d,dt,pl,dist,dx,dy){if(d.chw>0)d.chw=Math.max(0,d.chw-dt);if(!
 function calfBy(){if(held()!=='grain'||!(P.inv.grain>0))return null;let b=null,bd=.85;for(const d of dinos)if(d.k==='mammoth'&&d.baby&&!d.tame&&live(d)){const q=near2(d,P)-d.r-P.r;if(q<bd){bd=q;b=d}}return b}
 const calfNo=d=>petRoom('mammoth',d)<1?petTally('mammoth',d):d.chw>0?'It is still chewing':null;
 function calfFeed(d){faceTo(d);const no=calfNo(d);if(no){toast(no);P.cd=.4;return}
- grab(()=>{if(!live(d)||d.tame||calfNo(d)||!(P.inv.grain>0))return;P.inv.grain--;hbSync();updInv();nSnd('player_eating',.5);ftext(d.x,d.y,`${Math.min(CALF_N,(d.tru|0)+1)} of ${CALF_N}`,'#e8f0c8',d.sp.hz||18);
-  if(d.mir){d.tru=(d.tru|0)+1;d.chw=CALF_CHEW;if(NET.hc)NET.hc.send({t:'calf',event:netId(),i:d.nid})}else calfFed(d,NPID)},d)}
+ grab(()=>{if(!live(d)||d.tame||calfNo(d)||!(P.inv.grain>0)||netClaim('calfFeed',d))return;P.inv.grain--;hbSync();updInv();claimDone('calfFeed',d)},d)}
 /* the host's side: another mouthful from player pid, and the last one makes it theirs */
 function calfFed(d,pid){if(!live(d)||d.tame||!d.baby||d.k!=='mammoth'||petRoom('mammoth',d,pid)<1)return null;d.tru=(d.tru|0)+1;d.chw=CALF_CHEW;if(d.tru<CALF_N)return null;
  const e=addBig('mammoth',d.x,d.y,pid,{mode:'follow',a:d.ang}),f=d.hp/d.sp.hp;e.age=Math.min(.95,d.age);paraSet(e);e.hp=Math.max(1,e.sp.hp*f);d.dead=true;anyDead=true;petAlone(e,pid);voxCd(e,'C',1,30);

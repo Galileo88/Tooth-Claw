@@ -71,7 +71,7 @@ for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(
  // Co-op: a friend's goes with them. The host leaves it to them, takes their word on a bite, and tells no one else to.
  {const mine=fresh(),F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0]+6,y:S[1]+1}),w={rp:F,pid:'pF',send(){}};NET.role='host';NET.conns=[w];PL=[P,F];
   const f=addPara(S[0]+6,S[1],'pF',{nm:'Fig',mode:'follow'});f.baby=false;f.age=1;paraSet(f);f.hp=40;f.nid=5;let n=0;const say=(o,i=5)=>netHostMsg(w,{t:'pet',event:'r'+n++,i,...o});
-  say({sad:1});assert.equal(f.mdk,'para_s');assert.ok(!ridden(f));netApplyP(F,{...netPState(F),mnt:1,mv:true,run:true,x:S[0]+8});F._x=F.x;F._y=F.y;F._ang=1;assert.equal(ridden(f),F);assert.equal(ridden(mine),null);
+  netHostMsg(w,{t:'claim',id:netId(),op:'petSaddle',r:5,args:{},s:{...netMe(),inv:{saddle:1}}});assert.equal(f.mdk,'para_s');assert.ok(!ridden(f));netApplyP(F,{...netPState(F),mnt:1,mv:true,run:true,x:S[0]+8});F._x=F.x;F._y=F.y;F._ang=1;assert.equal(ridden(f),F);assert.equal(ridden(mine),null);
   withP(F,()=>assert.equal(ridden(f),F));withP(F,()=>assert.equal(ridden(mine),null,'not mine because it is their turn'));rideTick(.05);assert.ok(Math.hypot(f.x-F.x,f.y-F.y)<1e-6);assert.equal(f.ang,1);
   const x=f.x;updDino(f,.05);assert.equal(f.x,x);say({hurt:10,fx:0,fy:0});assert.equal(f.hp,30);mine.nid=6;say({hurt:10},6);assert.equal(mine.hp,40,'not theirs');say({hurt:1e9});assert.equal(f.hp,4);
   netApplyP(F,{...netPState(F),mnt:0});say({bolt:1,fx:F.x-2,fy:F.y});assert.ok(!ridden(f)&&f.bolt>0);

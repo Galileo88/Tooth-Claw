@@ -603,7 +603,7 @@ const GEY_T=6.2,GEY_V=.9;
 function geyserTick(g,dt){const near=Math.abs(g.x-P.x)<40&&Math.abs(g.y-P.y)<40;if(g.gt==null)g.gt=30+R()*40;
  if(g.er>0){g.er-=dt;if(near){for(let i=0;i<Math.round(dt*160);i++){const sp=R()<.7?.35:.9;parts.push({x:g.x+(R()-.5)*.25,y:g.y+(R()-.5)*.25,z:14,vx:(R()-.5)*sp,vy:(R()-.5)*sp,vz:130+R()*70*(g.er>1?1:g.er),g:75,l:1.4+R()*.8,col:R()<.6?'#e8fbff':'#bfe6ee',s:R()<.5?3:2,pt:1})}
    if(R()<dt*18)steam(g.x+(R()-.5)*.8,g.y+(R()-.5)*.8,30+R()*140,1.6);if(R()<dt*4)shake=Math.max(shake,.06)}
-  if(g.er<=0){g.gt=60+R()*70;g.snd=0}}
+  if(g.er<=0){g.gt=60+R()*70;g.snd=0;if(NET.role==='host')netDirty(g)}}/* (friends' games are told when it's next due) */
  else{g.gt-=dt;if(near&&g.gt<4&&R()<dt*12){burst(g.x,g.y,'#e8fbff',2,10,.3);if(R()<.3)steam(g.x,g.y,10,.8)}if(!g.snd&&g.gt<=1.5){g.snd=1;nSndAt('geyser',g.x,g.y,36,GEY_V)}if(g.gt<=0){g.er=GEY_T;if(near)DID().geyser=1}}}
 
 /* ---------- animals and the pools ---------- */

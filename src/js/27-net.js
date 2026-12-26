@@ -14,7 +14,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=21;
+const NET_PROTOCOL=22;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -105,9 +105,8 @@ function netHostMsg(w,m){w.seen=performance.now();
  if(m.t==='me'){netKeep(w,m.s);return}
  if(m.t==='dd'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d){const was=d.dying||d.dead,hs=HITSTOP;NET.noFeat=1;try{withP(w.rp,()=>damageDino(d,m.dmg,m.fx,m.fy,true))}finally{NET.noFeat=0;HITSTOP=hs}
    if(!was&&!d.tame)w.send({t:d.dying||d.dead?'kill':'strike',event:m.event,i:m.i,tool:m.tool})}return}
- if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,feed:m.feed,sad:m.sad,hm:m.hm,uns:m.uns,free:m.free,hurt:m.hurt,bolt:m.bolt,away:m.away,fx:m.fx,fy:m.fy},w.pid);return}/* a name, an order or a meal for a pet, or what happened to it as they rode */
+ if(m.t==='pet'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)petDo(d,{nm:m.nm,md:m.md,hm:m.hm,free:m.free,hurt:m.hurt,bolt:m.bolt,away:m.away,fx:m.fx,fy:m.fy},w.pid);return}/* a name or an order for a pet, or what happened to it as they rode (a meal or its saddle is a claim: netSpend) */
  if(m.t==='flute'){if(!firstPacket(w,m.event))return;w.rp.qzn=String(m.nm||'').slice(0,18);w.rp.qzs=m.sd?1:0;withP(w.rp,()=>qzCall(w.rp));return}/* they played their flute */
- if(m.t==='calf'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d&&near2(d,w.rp)<5)calfFed(d,w.pid);return}/* they fed a mammoth calf */
  if(m.t==='trm'){if(!firstPacket(w,m.event))return;withP(w.rp,scareAll);return}/* their mammoth trumpeted */
  if(m.t==='shv'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)shoveDino(d,m.x,m.y,m.T,m.far);return}/* their pachyrhinosaurus threw it back */
  if(m.t==='ig'){if(!firstPacket(w,m.event))return;const d=dinos.find(e=>e.nid===m.i);if(d)withP(w.rp,()=>ignite(d,w));return}/* their fire arrow set it alight */
@@ -228,10 +227,12 @@ function netSnap(m){if(m.ws)wsTake(m.ws);clk=m.clk;time=clkPhase(clk);dayN=m.day
      a wingbeat, the stride): only ten a second arrive. A jump in a value (a timer just started) isn't a rate */
   const tn=performance.now(),dtr=d._nat?Math.max(.04,(tn-d._nat)/1000):0;if(!d._nb){d._nb={};d._nr={}}
   const rd=ridden(d);
-  for(const k of NDF){if(rd&&(RIDEK.has(k)||d.k==='quetz'&&FLYK.has(k))){if(d._nr)delete d._nr[k];continue}/* (ridden: it goes as its rider does, 09 rideTick) */const v=k in o?o[k]:typeof d[k]==='boolean'?false:typeof d[k]==='number'?0:d[k];
+  for(const k of NDF){if(rd&&(RIDEK.has(k)||d.k==='quetz'&&FLYK.has(k))){if(d._nr)delete d._nr[k];continue}/* (ridden: it goes as its rider does, 09 rideTick) */const v=k in o?o[k]:typeof d[k]==='boolean'?false:typeof d[k]==='number'?0:k==='mdk'?null:d[k];
    if(typeof v==='number'&&!NSTILL.has(k)){const pv=d._nb[k];let r=dtr&&typeof pv==='number'?(v-pv)/dtr:0;if(Math.abs(r)>(NFAST.has(k)?40:6)||(!NFAST.has(k)&&r>1.5)||(NMONO.has(k)&&r<0))r=0;/* (a timer that just started jumps up: not a rate) */d._nb[k]=v;d._nr[k]=r}
    else{delete d._nr[k]}d[k]=v}
   d._nat=tn;if(d.k==='quetz'&&d.tame&&!!d.baby===!!d.sp.fly)paraSet(d);/* (it has flown: 39) */
+  /* growing, grown or its saddle changed: its size, reach and full health here too (the host's own health for it stays) */
+  if(d.tame&&MOUNT[d.k]){const g=(d.baby?1+Math.floor((d.age||0)*50):0)*2+(d.sad?1:0);if(d._gs!==g){d._gs=g;const h=d.hp;paraSet(d);d.hp=h}}
   d.fl=o.fl||null;d.ram=o.ram||null}
  for(const[i,d]of NET.mir)if(!seen.has(i)){NET.mir.delete(i);d.dead=true;anyDead=true}
  const ps=new Set();for(const s of m.pl){ps.add(s.pid);let p=NET.others[s.pid];if(!p){p=mkP();p.remote=1;p.pid=s.pid;p.wake=0;NET.others[s.pid]=p}netApplyP(p,s)}
@@ -317,7 +318,7 @@ function netDirty(p){if(!NET.role||!NET.wq||NET.ap||NDEL.has(p))return;
 function netFlushGuest(){if(!NET.wq||!NET.hc)return;netWScan();const m=netWFlush();if(m){m.s=netMe();NET.hc.send(m)}}
 function netWScan(){const q=NET.wq,x0=Math.max(0,Math.floor(P.x-NWR)),x1=Math.min(N-1,Math.floor(P.x+NWR)),y0=Math.max(0,Math.floor(P.y-NWR)),y1=Math.min(N-1,Math.floor(P.y+NWR));
  for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const L=pg[j*N+i];if(!L)continue;
-  for(const p of L){if(['basket','dry','fire','torch','rack','furnace'].includes(p.k))continue;const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
+  for(const p of L){if(['basket','dry','fire','torch','rack','furnace','nbox'].includes(p.k)||p.gy)continue;/* (these only count down, and each game does that for itself: sent when something happens to one, netDirty) */const f=netFpS(p);if(p._nf===undefined){p._nf=f;continue}if(p._nf===f)continue;p._nf=f;const r=netRef(p);if(r!=null&&!q.a.has(r))q.c.set(r,p)}}}
 function netWFlush(){const q=NET.wq;if(!q||(!q.c.size&&!q.g.size&&!q.a.size))return null;
  const m={t:'w',c:[],a:[],g:[...q.g]};for(const[r,p]of q.c)m.c.push([r,netRec(p)]);for(const[n,p]of q.a)m.a.push([n,netRec(p)]);
  for(const r of q.g)if(typeof r==='string')NET.byN.delete(r);q.c.clear();q.a.clear();q.g.clear();return m}
@@ -484,11 +485,22 @@ function netClaim(op,p,args={}){
  if(op==='drop'&&!p._n)netGTake();
  netFlushGuest();
  const id=netId(),s=netMe();NET.claim={id,op,p,args,draft:ingredients[0]};
- NET.hc.send({t:'claim',id,op,r:netRef(p),session:NET.station?.id,args,s});return true}
+ NET.hc.send({t:'claim',id,op,r:PETOPS.has(op)?p.nid:netRef(p),session:NET.station?.id,args,s});return true}
 
+/* what's spent on or got from an animal goes the same way: a meal, a saddle put on or taken off, a calf's mouthful */
+const PETOPS=new Set(['petFeed','petSaddle','petUnsaddle','calfFeed']);
+function netSpendPet(w,op,d,inv){const mine=d.tame&&(!d.own||d.own===w.pid);
+ if(op==='petFeed'){const f=FEED[d.k];if(!mine||!(inv[f]>0)||feedNo(d))return;petDo(d,{feed:1},w.pid);return{[f]:-1}}
+ if(op==='petSaddle'){if(!mine||d.sad||!(inv.saddle>0))return;petDo(d,{sad:1},w.pid);return d.sad?{saddle:-1}:undefined}
+ if(op==='petUnsaddle'){if(!mine||!d.sad)return;petDo(d,{uns:1},w.pid);return d.sad?undefined:{saddle:1}}
+ if(d.tame||!d.baby||d.k!=='mammoth'||d.chw>0||!(inv.grain>0)||petRoom('mammoth',d,w.pid)<1)return;calfFed(d,w.pid);return{grain:-1}}
+/* eggs into a nest box: as many as they have, it holds and they've room for, once the host has counted what's in it */
+function netSpendBox(w,op,p,a,inv){if(p.k!=='nbox')return;if(op==='boxTake'){const n=p.eggs|0;if(n<1||n>(a.space|0))return;p.eggs=0;netDirty(p);return{egg:n}}
+ const e=a.egg,k=eggKind(e);if(!(inv[e]>0)||boxNo(p,e,w.pid))return;const n=Math.min(inv[e],BOX_MAX-(p.inc|0),petRoom(k,p,w.pid));if(n<1)return;boxAdd(p,k,n,w.pid);return{[e]:-n}}
 function netSpend(w,m){
  const {op,r,args:a={},s}=m;
  const near=p=>p&&!p.gone&&!p.fade&&Math.hypot(p.x-w.rp.x,p.y-w.rp.y)<5;
+ if(PETOPS.has(op)){const d=dinos.find(e=>e.nid===r);return near(d)&&live(d)?netSpendPet(w,op,d,s.inv):undefined}
  if(op==='drop'){
   const o=drops.find(o=>o._n===r);if(!near(o)||o.got)return;
   o.got=2;return {[o.k||'raw']:1}}
@@ -502,6 +514,7 @@ function netSpend(w,m){
   for(const d of dinos)if(live(d)&&d.goal==='feed'&&d.tgt===c&&PCHASE[d.k])d.guard=5;
   return {[k]:1}}
  const p=netLookup(r);if(!near(p)||NDEL.has(p))return;
+ if(op==='boxPut'||op==='boxTake')return netSpendBox(w,op,p,a,s.inv);
  if(sharedStations.has(p.k)){
   if(!stationNear(w.rp,p))return;
   if(op==='kit'){if(stationOwner(p))return}
@@ -570,6 +583,7 @@ function netReceipt(m){
   netCredit(P,k,n);if(n>0){if(k==='bone')P.boneSeen=1;gainText(k,n)}}
  if(['meat','bone','hide'].includes(op)){jrHarv(p);if(op!=='bone'){if(op==='hide')DID().skinned=1;knifeWear(p,c.args.tool)}else if(p.sp.hp>=50)DID().skull=1}
  if(op==='food')foodChanged(p);
+ if(PETOPS.has(op)||op==='boxPut'||op==='boxTake'){hbSync();NET.ap=1;try{claimDone(op,p,m.items)}finally{NET.ap=0}}
  if(op==='fuel'){DID().lit=1;if(c.args.lit)DID().refuel=1}
  if(op==='meal')recordMeals(m.items);
  if(CFIRE===p&&c.draft===ingredients[0]&&['hang','tan'].includes(op))resetTray();
