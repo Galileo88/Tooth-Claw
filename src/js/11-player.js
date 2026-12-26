@@ -161,9 +161,12 @@ function iTarget(){if(!P.alive||placing)return null;if(P.fly){const d=mountOf(P)
  {let bc=null,bd=1.6;for(const c of carcs){if(!c.aq||c.fade||!carcJob(c))continue;const q=bodyGap(c,P.x,P.y);if(q<bd){bd=q;bc=c}}/* reach along the whole body, head to tail (dg209) */if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}if(P.riding||rc==='Board')return rc?{k:'raftctx',label:rc==='Board'?(raftProp()||{}).gc?'Board canoe':'Board raft':rc==='Land'?'Get off':rc,hint:rc==='Board'&&!(raftProp()||{}).gc?'hold to pack up':''}:null;
  {const t=lmTarget();if(t)return t}
  {let bn=null,bd=.9;for(const n of nests){if(n.eggs<=0||n.fade)continue;const q=Math.hypot(n.x-P.x,n.y-P.y)-.4*n.sz;if(q<bd){bd=q;bn=n}}if(bn)return{k:'nest',n:bn,label:(e=>e==='egg'?'Take egg':`Take ${KINDS[eggKind(e)][0]} egg`)(eggOf(bn,P.inv,NPID))}}
+ /* a saddle its wearer left, before the body lying over it */
+ {const s=dropNear('saddle');if(s&&room('saddle')>0)return{k:'loose',p:s,label:dropLabel(s)}}
  {let bc=null,bd=.9;for(const c of carcs){if(c.aq||c.fade||!carcJob(c))continue;const q=Math.hypot(c.x-P.x,c.y-P.y)-c.r;if(q<bd){bd=q;bc=c}}if(bc)return{k:'carc',c:bc,label:carcJob(bc)}}
- const ti=Math.floor(P.x),tj=Math.floor(P.y);let lt=null,ld=.95;
- for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L)if((p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='arrow'||p.k==='mtr'||(p.k==='coco'&&now-p.t0>COCO_FALL))&&!p.taken){const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<ld){ld=d;lt=p}}}
+ const ti=Math.floor(P.x),tj=Math.floor(P.y);let lt=null,ld=.95,lf=null,lfd=.95;
+ for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L)if((p.k==='stick'||p.k==='stones'||p.k==='dlog'||p.k==='arrow'||p.k==='mtr'||(p.k==='coco'&&now-p.t0>COCO_FALL))&&!p.taken){const d=Math.hypot(p.x-P.x,p.y-P.y);if(d<ld){ld=d;lt=p}if(d<lfd&&looseFits(p)){lfd=d;lf=p}}}
+ lt=lf||lt;/* (one there's room for first) */
  {let bb=null,bd=.9;for(const p of near(P.x,P.y).p)if(p.k==='bundle'){const q=Math.hypot(p.x-P.x,p.y-P.y);if(q<bd){bd=q;bb=p}}if(bb)return{k:'bundle',p:bb,label:'Pick up things'}}
  {let bb=null,bd=.75;for(const p of near(P.x,P.y).p)if(p.k==='basket'){const q=Math.hypot(p.x-P.x,p.y-P.y)-.3-P.r;if(q<bd){bd=q;bb=p}}if(bb)return{k:'basket',p:bb,label:'Open basket',hint:'hold: pick up'}}
  {let br=null,bd=.8;for(const r of RACKS){const q=Math.hypot(r.x-P.x,r.y-P.y)-.3-P.r;if(q<bd){bd=q;br=r}}
@@ -414,9 +417,12 @@ function give(k,n){const a=Math.min(n,room(k));if(a>0&&k==='bone'&&!P.boneSeen)P
    (Tavis: they floated, and jumped into the pack as you walked over) */
 const DROPN={raw:'meat',bseed:'seeds',wseed:'seeds',tseed:'seeds',berry:'berries',coco:'coconut',stone:'stones',miron:'meteorite',egg:'egg'};
 const dropLabel=o=>'Pick up '+(DROPN[o.k||'raw']||(NAMES[o.k]||'').toLowerCase());
-function dropNear(){let b=null,bd=.95;for(const o of drops){if(o.got)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<bd){bd=q;b=o}}return b}
+/* the nearest thing dropped that you've room for, or if there's none, the nearest (your pack's full). k: only this kind */
+function dropNear(k){let b=null,bd=.95,f=null,fd=.95;for(const o of drops){if(o.got||k&&o.k!==k)continue;const q=Math.hypot(o.x-P.x,o.y-P.y);if(q<bd){bd=q;b=o}if(q<fd&&room(o.k||'raw')>0){fd=q;f=o}}return f||b}
+/* a loose thing on the ground: what it is in your pack, and whether it all fits (a driftwood log is two) */
+const looseId=p=>p.k==='mtr'?'miron':p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',looseFits=p=>room(looseId(p))>=(p.k==='dlog'?2:1);
 function pickDrop(o){const k=o.k||'raw';if(o.got)return;if(room(k)<1){packFull();return}if(netClaim('drop',o))return;o.got=1;give(k,1);pickSnd(k==='miron'||k==='stone'?'stone':undefined);if(k==='miron'&&!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}}
-function pickLoose(p){if(p.drop){pickDrop(p);return}if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(room(p.k==='coco'?'coco':p.k==='arrow'?(p.b===2?'iarrow':p.b?'barrow':'arrow'):p.k==='stones'?'stone':p.k==='dlog'?'log':'wood')<1){packFull();return}p.taken=1;if(p.er){/* (left by an eruption: 32) */delProp(p);give('stone',1);pickSnd('stone');burst(p.x,p.y,'#c4c8cc',4,4);return}if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
+function pickLoose(p){if(p.drop){pickDrop(p);return}if(p.taken)return;svTouch(p);if(p.k==='mtr'){if(room('miron')<1){packFull();return}p.taken=1;delProp(p);give('miron',1);pickSnd('stone');burst(p.x,p.y,'#4c505a',5,5);if(!P.mtrT){P.mtrT=1;toast('Meteorite iron: heavier and harder than any stone')}return}if(!looseFits(p)){if(p.k==='dlog'&&room('log')>0)toast('No room for both logs');else packFull();return}p.taken=1;if(p.er){/* (left by an eruption: 32) */delProp(p);give('stone',1);pickSnd('stone');burst(p.x,p.y,'#c4c8cc',4,4);return}if(p.k==='arrow'){delProp(p);give(p.b===2?'iarrow':p.b?'barrow':'arrow',1);pickSnd();return}if(p.k==='coco'){give('coco',1);pickSnd();return}trackLoose(p);netDirty(p);give(p.k==='stones'?'stone':p.k==='dlog'?'log':'wood',p.k==='dlog'?2:1);pickSnd(p.k==='stones'?'stone':'wood');burst(p.x,p.y,p.k==='stones'?'#c4c8cc':p.k==='dlog'?'#cdb48a':'#8a5a2b',4,4)}
 let needT=-99;function needAxe(p){burst(p.x,p.y,p.k==='rock'?'#c4c8cc':'#8a5a2b',3,6);gatherSnd(p);p.sh=.15;
  if(now-needT>5){needT=now;}}
 /* chop: an axe swing, which fells a palm even with coconuts on it (they drop into your pack when it comes down) */
@@ -669,7 +675,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
  const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0||P.hop>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
- if(P.ex&&P.sta>30)P.ex=false;const running=P.mnt?wantRun&&!P.mex&&P.mst>0:wantRun&&!P.ex&&P.sta>0;if(P.mnt)mountSta(dt,running,moving);
+ if(P.ex&&P.sta>30)P.ex=false;const running=wantRun&&!P.ex&&P.sta>0;
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,
     and only out where the caustics fade (~1.5 deep) does the player lose their footing and swim (and back at 1.3 to stand again) */
@@ -680,7 +686,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  else if(P.climb)P.drown=0;/* on a vine: climbStep spends stamina, hanging still neither spends nor rests */
  else{P.drown=0;/* a full bar lasts 12 s of running (none with infinite stamina); an empty one refills in 10 s standing
     still (about 17 s walking), faster after a fresh drink */
-  if(running&&!P.mnt){if(!staInf()){P.sta-=dt*100/12;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(restCap(),P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?SEAT_REGEN:1)*(lowNeeds()?.5:1))}
+  if(running){if(!staInf()){P.sta-=dt*staDrain();if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}}else if(P.staP>0)P.staP-=dt;else P.sta=Math.min(restCap(),P.sta+dt*(moving?6:10)*(P.fresh>0?2.2:1)*(P.sit?SEAT_REGEN:1)*(lowNeeds()?.5:1))}
  if(P.perch)perchStep(dt,ix,iy,moving);else if(P.climb)climbStep(dt,ix,iy,moving);else if(moving&&!rooted&&!P.fall&&!(P.jz>0)&&!P.swim&&!P.riding&&!P.mnt&&P.alive)vineCheck(ix,iy);
  /* the raft has two modes: rowing (you sit in the middle; the stick paddles and steers, as before) and standing
     (the stick walks you about the deck while the raft glides to a stop and drifts). Run switches between them.

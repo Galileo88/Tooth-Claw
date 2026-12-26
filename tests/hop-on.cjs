@@ -8,7 +8,7 @@ require('./game-fixture.cjs')(`
  const S=(()=>{for(let y=20;y<N-20;y++)out:for(let x=20;x<N-20;x++){for(let u=-8;u<=8;u++)for(let v=-8;v<=8;v++)if(!walk(x+u,y+v)||lmq(x+u,y+v)||cliffH(x+u,y+v)!==cliffH(x,y))continue out;return[x+.5,y+.5]}})();
  const off=(p=P)=>wpt(p.x,p.y,gz(p.x,p.y)),up=d=>{const[u,v]=seatOf(d),W=off();return[W[0]+Math.cos(P.ang)*v,W[1]+u,W[2]+Math.sin(P.ang)*v]};
  const look=d=>hopDraw(P,P.mnt?up(d):off(),P.ang),gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
- for(const k of['para','trike','pachyrhino','mammoth','quetz']){dinos=[];[P.x,P.y]=S;Object.assign(P,{mnt:0,hop:0,mst:100,mex:false,hp:100,cd:0,holdLock:0,stun:0,hurt:0,kbt:0,jz:0,ang:0});
+ for(const k of['para','trike','pachyrhino','mammoth','quetz']){dinos=[];[P.x,P.y]=S;Object.assign(P,{mnt:0,hop:0,sta:100,ex:false,hp:100,cd:0,holdLock:0,stun:0,hurt:0,kbt:0,jz:0,ang:0});
   const d=addBig(k,S[0]+1.6,S[1],NPID,{mode:'wait'});d.baby=false;d.age=1;d.sad=1;paraSet(d);d.hp=d.sp.hp;d.ang=1.6;
   assert.equal(look(d),null,'standing: no hop');const A=off();mountUp(d);assert.ok(P.mnt&&P.hop>.3&&P.hop<.7,k+' '+P.hop);
   /* the first of it is where you stood, the last on its back, no step in between a jump; over its back by the end, not through it */

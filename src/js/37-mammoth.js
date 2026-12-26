@@ -21,9 +21,9 @@ function calfFed(d,pid){if(!live(d)||d.tame||!d.baby||d.k!=='mammoth'||petRoom('
  burst(e.x,e.y,'#ffe9a8',12,14,1.2);ownTell(e,'The calf is yours! Tap it to give it a name');return e}
 /* ---------- the trumpet, riding a grown one ----------
    Use: up goes the trunk, and every hunter within TRM_R turns and runs for TRM_T seconds. No harm done to anything. It takes some
-   of its breath, and TRM_CD before the next. Apex animals aren't impressed */
+   stamina, and TRM_CD before the next. Apex animals aren't impressed */
 const TRM_R=10,TRM_T=8,TRM_CD=10,TRM_STA=14,TRM_UP=1.4;
-function trumpet(d){const h=NET.role==='guest'?NET.hc:null;P.chg=TRM_UP;P.chgCd=now+TRM_CD;P.mst-=staInf()?0:TRM_STA;P.holdLock=1;if(vox(d,'C',60)<0)sfxAt('trumpet',d.x,d.y,60);shake=Math.max(shake,.3);rumble(.4,.6,350);
+function trumpet(d){const h=NET.role==='guest'?NET.hc:null;P.chg=TRM_UP;P.chgCd=now+TRM_CD;P.sta-=staInf()?0:TRM_STA;P.holdLock=1;if(vox(d,'C',60)<0)sfxAt('trumpet',d.x,d.y,60);shake=Math.max(shake,.3);rumble(.4,.6,350);
  for(let i=0;i<8;i++)puff(d.x+(R()-.5)*d.r*2,d.y+(R()-.5)*d.r*2,'dust');if(h)h.send({t:'trm',event:netId()});else scareAll()}
 function scareAll(){let n=0;for(const o of dinos){if(!PCHASE[o.k]||!live(o)||o.tame||o.apex||o.sp.fly||o.sp.aq||near2(o,P)>TRM_R||lvlGap(o,P))continue;setG(o,'flee',null,TRM_T);o.st='flee';o.bored=TRM_T+4;o.wind=o.guard=o.prov=o.mad=0;o.siege=null;n++}return n}
 /* Test World: a wild calf beside you, its mother wherever there's room near it, and grain in your hand. Returns the calf, or null

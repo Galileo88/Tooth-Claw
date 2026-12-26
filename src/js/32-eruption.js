@@ -144,11 +144,11 @@ function eruLand(k){const x=k.x,y=k.y,dd=Math.hypot(x-P.x,y-P.y);
  for(const d of dinos)if(live(d)&&!d.tame&&!d.mir&&!d.sp.aq&&!d.sp.fly&&!d.apex&&Math.hypot(d.x-x,d.y-y)<ERU_R+d.r)eruHurt(d,ERU_DMG,x,y,0);
  if(k.hit)eruBreak(k.hit);else if(!k.w&&R()<.35)eruStone(x,y)}
 /* what's left of one: stones lying on the ground like any others, to pick up by hand (Tavis: they used to float, and jump into the
-   pack). er: picked up, they're gone, not back in the morning as the island's own are. Past ERU_ST of them, the oldest
+   pack). er (1, or 2 for one that isn't counted): picked up, they're gone, not back in the morning as the island's own are. Past ERU_ST of them, the oldest
    that nobody is near goes, so they don't pile up from one eruption to the next */
 const ERU_ST=40;
 function eruStone(x,y){for(let t=0;t<9;t++){const a=t*2.4,q=t?.45+t*.08:0,u=x+Math.cos(a)*q,v=y+Math.sin(a)*q;if(!walk(u,v)||rampZone(u,v)||eruLava(u,v,.3)||looseBlocked({x:u,y:v}))continue;
-  const L=props.filter(p=>p.er);if(L.length>=ERU_ST){const o=L.find(p=>PL.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>22));if(!o)return null;delProp(o)}
+  const L=props.filter(p=>p.er===1&&p.k==='stones');/* (a geyser's er is its own: 23) */if(L.length>=ERU_ST){const o=L.find(p=>PL.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>22));if(!o)return null;delProp(o)}
   const p={k:'stones',x:u,y:v,v:R()*3|0,ang:R()*TAU,sh:0,rg:0,er:1};addProp(p);return p}return null}
 /* it landed at x,y: are you still there? */
 function eruStrike(x,y){if(WPEACE()||P.remote||!P.alive||P.fly||state!=='play'||P.iv>0||P.slp>0||P.wake>0||Math.hypot(P.x-x,P.y-y)>ERU_R+P.r)return false;

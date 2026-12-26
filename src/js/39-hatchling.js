@@ -98,7 +98,7 @@ function giantAt(d,dt){if(!d.apex||d.dying||WPEACE())return false;let p=null,bq=
  const a=Math.atan2(p.y-d.y,p.x-d.x);if(d.hrC>0)d.hrC-=dt;const off=d.hrC>2.4;qzStep(d,dt,{a:off?d.ang:a,v:off?7:Math.abs(angD(a,d.ang))>.7?4.6:bq>4?10.4:8.2,flap:1,h:FLY_H+(off?16:4)});
  if(!off&&bq<2.4&&!(d.hrC>0)&&Math.abs(d.alt-FLY_H)<26){d.hrC=4.4;vox(d,'T',50);if(!p.remote)giantHit(d.x,d.y);else NET.conns.find(w=>w.rp===p)?.send({t:'gh',x:d.x,y:d.y})}return true}
 /* it has caught you, up there */
-function giantHit(x,y){if(!P.fly||!P.alive)return;P.mst=Math.max(0,P.mst-35);if(P.mst<=0)P.mex=true;P.gaT=2.4;P.gaA=Math.atan2(P.y-y,P.x-x);const d=mountOf(P);if(d){d.flap=.8;voxCd(d,'H',1,40)}shake=Math.max(shake,.5);flash=Math.max(flash,.25);rumble(.8,.5,220);nSnd('player_rammed',.7);ftext(P.x,P.y,'Struck!','#ffe08a',40)}
+function giantHit(x,y){if(!P.fly||!P.alive)return;P.sta=Math.max(0,P.sta-35);if(P.sta<=0)P.ex=true;P.gaT=2.4;P.gaA=Math.atan2(P.y-y,P.x-x);const d=mountOf(P);if(d){d.flap=.8;voxCd(d,'H',1,40)}shake=Math.max(shake,.5);flash=Math.max(flash,.25);rumble(.8,.5,220);nSnd('player_rammed',.7);ftext(P.x,P.y,'Struck!','#ffe08a',40)}
 /* you, flying: the way it goes instead of yours, or null (38 flyPlayer) */
 function giantTurn(dt){const k=giantSky(P.x,P.y);if(k&&!(now-(P.gaM||-99)<14)){P.gaM=now;const d=mountOf(P);toast(`The giant! ${d?d.nm:'It'} won't fly any closer`)}
  if(P.gaT>0){P.gaT-=dt;return P.gaA}return k&&Math.hypot(P.x-k.x,P.y-k.y)<GIANT_IN?Math.atan2(P.y-k.y,P.x-k.x):null}

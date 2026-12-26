@@ -4,7 +4,7 @@
    waits by you till you send it away, walk off, or a hunter comes. It never fights and is never lost.
    In the world only while it's with you: d.qg is what it's up to: 'come', 'stay' or 'go'. On its back in the air, P.fly is 1 and
    your own game flies it (flyPlayer); P.qz carries how it looks to the other players. FLY_H: how high it flies over the ground
-   (the end of the wild one's leap, 09). It can't be steered up or down, and never tires: only Flap runs its breath (P.mst) out */
+   (the end of the wild one's leap, 09). It can't be steered up or down, and never tires: only Flap uses stamina up */
 const FLY_H=66,FLY_V=5.6,FLAP_V=8.6,FLAP_T=11,QZ_R=1.55,FLYK=new Set(['alt','lt','ldT','qlift','bank','pit','flap','lwf','pX','pY']);
 const FOREST={3:1,5:1};
 /* why it can't come down (or take off) at x,y, or null: never on water, lava or tar, nor in a forest, gaps and all */
@@ -92,12 +92,12 @@ function flyYaw(dt){const d=FLYCAM&&P&&P.mnt?mountOf(P):null;if(!d||(P.fly?d.st=
 function flyPlayer(dt,ix,iy,moving){const d=mountOf(P);if(!d){if((P.flG=(P.flG||0)+dt)>1){P.flG=0;P.mnt=0;flySafe()}return}P.flG=0;jumpQ=false;
  let a=d.ang;if(moving){if(FLYCAM)a=fixedWay(d,ix,iy);else{const[x,y]=v2w(ix/16+iy/8,iy/8-ix/16);a=Math.atan2(y,x)}}
  if(d.st==='soar'){const g=giantTurn(dt),e=edgeTurn(d);if(e!=null)a=e;else if(g!=null)a=g}else d.edA=null;
- const want=d.st==='soar'&&(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run),flap=want&&!P.mex&&P.mst>0;
- if(flap&&!staInf()){P.mst-=dt*100/FLAP_T;if(P.mst<=0){P.mst=0;P.mex=true;setRun(false)}}else if(!flap)P.mst=Math.min(100,(P.mst??100)+dt*9);if(P.mst>25)P.mex=false;
+ const want=d.st==='soar'&&(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run),flap=want&&!P.ex&&P.sta>0;
+ if(flap&&!staInf()){P.sta-=dt*100/FLAP_T;if(P.sta<=0){P.sta=0;P.ex=true;setRun(false)}}else if(!flap)P.sta=Math.min(restCap(),P.sta+dt*9);if(P.sta>30)P.ex=false;
  const s0=d.st,x0=d.x,y0=d.y;qzStep(d,dt,{a,v:flap?FLAP_V:FLY_V,flap,st:FLYCAM/* (steered: straighten the stick and it straightens at once) */});if(s0==='descend'&&d.st==='forage'){P.fly=0;P.ldW=.4;nSnd(lookK('land'),.5);shake=Math.max(shake,.12)}else if(s0!==d.st&&d.st==='soar')setRun(false);
  P.x=d.x;P.y=d.y;P.ang=d.ang;P.fx=Math.cos(d.ang);P.fy=Math.sin(d.ang);P.mv=false;P.run=flap;P.swim=false;P.dep=P.wz=0;P.sea=!land(P.x,P.y);P.it+=dt;P.cd-=dt;P.iv-=dt;P.hurt-=dt;P.sit=null;
  if((P.flT=(P.flT||0)-dt)<=0){P.flT=.15;if(d.st==='soar'){d.lnd=giantSky(d.x,d.y)?null:qzNear(d);if(d.lnd){P.flX=d.lnd[0];P.flY=d.lnd[1]}}}
- P.sta=Math.min(restCap(),P.sta+dt*6);if(P.fresh>0)P.fresh-=dt;const bt=tile(Math.floor(P.x),Math.floor(P.y));if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
+ if(P.fresh>0)P.fresh-=dt;const bt=tile(Math.floor(P.x),Math.floor(P.y));if(bt&&bt!==P.bio){if((P.bioT+=dt)>1.2){P.bio=bt;P.bioT=0}}else P.bioT=0;
  survivalTick(dt,bt,false);recoverHealth(dt);if((DISC_T+=dt)>1){DISC_T=0;discover()}if(!P.alive)return;
  if(P.holdLock&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.holdLock=0;P.stillT=1;P.iT=state==='play'?iTarget():null;
  if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;if(P.iT&&P.iT.k==='qland')qzLand()}}
@@ -147,4 +147,4 @@ let FLUB=null;function fluteSnd(){if(!AC||muted||!SVOL.fx)return;try{if(!FLUB){c
    for(const[t0,L,f]of S){let ph=0;for(let i=0;i<L*sr;i++){const t=i/sr,e=Math.min(1,t/.045)*Math.min(1,(L-t)/(L>.5?.4:.05)),vb=1+.006*Math.sin(TAU*5.4*t)*Math.min(1,t/.25);ph+=TAU*f*vb*(1-.03*Math.exp(-t*30))/sr;lp+=((Math.random()*2-1)-lp)*.22;const j=Math.floor(t0*sr)+i;if(j<D.length)D[j]+=e*(.5*Math.sin(ph)+.11*Math.sin(2*ph)+.05*Math.sin(3*ph)+lp*.16)}}FLUB=b}
   const s=AC.createBufferSource(),g=AC.createGain();s.buffer=FLUB;g.gain.value=.34;s.connect(g);g.connect(bus('fx'));s.start()}catch(e){}}
 /* Test World: yours, grown and saddled, beside you, with the flute in your bag */
-function qzTest(){let d=bigOf(NPID,'quetz');if(P.mnt)return mountOf(P);const s=qzSpot(P);if(!s)return null;P.qzh=1;P.qzn=P.qzn||MOUNT.quetz.nm;P.qzs=1;if(!(P.inv.flute>0))give('flute',1);if(d&&d.baby){d.dead=true;anyDead=true;d=null}if(d&&!d.sad){d.sad=1;paraSet(d)}if(d)Object.assign(d,{x:s[0],y:s[1],st:'forage',alt:0,qg:'stay',ldT:null,qlift:0,ld:null,gb:null});else d=qzAdd(NPID,P.qzn,s[0],s[1],Math.atan2(P.y-s[1],P.x-s[0]),false);P.mst=100;P.mex=false;hbSync();updInv();return d}
+function qzTest(){let d=bigOf(NPID,'quetz');if(P.mnt)return mountOf(P);const s=qzSpot(P);if(!s)return null;P.qzh=1;P.qzn=P.qzn||MOUNT.quetz.nm;P.qzs=1;if(!(P.inv.flute>0))give('flute',1);if(d&&d.baby){d.dead=true;anyDead=true;d=null}if(d&&!d.sad){d.sad=1;paraSet(d)}if(d)Object.assign(d,{x:s[0],y:s[1],st:'forage',alt:0,qg:'stay',ldT:null,qlift:0,ld:null,gb:null});else d=qzAdd(NPID,P.qzn,s[0],s[1],Math.atan2(P.y-s[1],P.x-s[0]),false);P.sta=restCap();P.ex=false;hbSync();updInv();return d}

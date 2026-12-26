@@ -160,7 +160,7 @@ function drawVitals(){
  const low=P.alive&&P.hp<25&&Math.floor(now*4)%2===0;
  barRow($('cvHp'),'Health',cold?icons.frost:icons.heart,P.hp,cap,cold?'#9fd8f2':'#e8473b',
   t<hudC.flashEnd?'#fffbe5':low?'#ff5a4a':'#1b1611',false);
- barRow($('cvSta'),'Stamina',(P.mnt?P.mex:P.ex)?icons.tired:icons.bolt,P.mnt?P.mst:P.sta,P.mnt?100:cap,(P.mnt?P.mex:P.ex)?'#7f8a5a':P.mnt?'#ffd98a':'#b7e35a','#1b1611',runOn);
+ barRow($('cvSta'),'Stamina',P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn);
  drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */
