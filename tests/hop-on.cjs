@@ -16,6 +16,11 @@ require('./game-fixture.cjs')(`
   for(;P.hop>.018&&n<60;n++){actQ=useQ=jumpQ=true;updPlayer(1/60);h=look(d);if(!h)break;assert.ok(gap(h.W,last)<7,k+': a jump of '+gap(h.W,last).toFixed(1));last=h.W;top=Math.max(top,h.W[1])}
   assert.ok(n>15&&n<45,k+': '+n);assert.ok(gap(last,B)<4,k+': onto its back');assert.ok(top>B[1]+2,k+': over it');assert.ok(P.mnt&&P.x===x&&P.y===y,k+': rooted, and still on');
   joy.on=false;actQ=useQ=jumpQ=false;updPlayer(1/60);updPlayer(1/60);assert.equal(look(d),null);
+  /* Use held all through it, at a slow frame rate too, never gets you off, nor right after it: let go and press again */
+  for(const[key,dt]of[['KeyF',.05],['KeyF',1/60],['act',.05],['pad',.05]]){Object.assign(P,{mnt:0,hop:0,cd:0,holdLock:0,x:S[0],y:S[1]});mountUp(d);const hold=v=>{if(key==='act')actHeld=v;else if(key==='pad')GP.act=v;else keys[key]=v};hold(true);
+   for(let t=0;t<1.2;t+=dt){updPlayer(dt);assert.ok(P.mnt,k+': '+key+' held, off after '+t.toFixed(2)+' at '+dt)}hold(false);updPlayer(dt);assert.ok(P.mnt);hold(true);for(let i=0;i<3&&P.mnt;i++)updPlayer(dt);assert.ok(!P.mnt,k+': a new press gets you off');
+   /* nor does it get you back on, or do anything else, on the way down */const it=interact;let did=0;interact=()=>{did++};for(let i=0;i<60&&P.hop>dt;i++)updPlayer(dt);assert.equal(did,0,k+': nothing done in the air');interact=it;hold(false);P.hop=0;updPlayer(dt)}
+  Object.assign(P,{mnt:0,hop:0,cd:0,holdLock:0,x:S[0],y:S[1]});mountUp(d);P.hop=0;updPlayer(1/60);
   /* and off again */
   const C=up(d);look(d);dismount();assert.ok(!P.mnt&&P.hop>0);h=look(d);assert.ok(gap(h.W,C)<1.5,k+': down from its back');last=h.W;for(n=0;P.hop>0&&n<60;n++){updPlayer(1/60);h=look(d);if(!h)break;assert.ok(gap(h.W,last)<7);last=h.W}assert.ok(gap(last,off())<1,k+': to where you stand');assert.equal(look(d),null);
   /* thrown off, dead, put somewhere else */
