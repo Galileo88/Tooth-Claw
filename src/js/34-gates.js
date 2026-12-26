@@ -42,12 +42,13 @@ function penOf(box){if(!box)return null;const c=PENS.get(box);if(c&&c.v===PENV&&
    L.set(k,1);Q.push([a,b]);if(L.size>PEN_MAX){L=null;break}}}
  PENS.set(box,{t:now,v:PENV,L});return L}
 /* somewhere for a young one to appear, q from at (a nest box, or its mother) towards angle a or the nearest to it there's room: with nothing
-   solid there and no wall between, and in the pen (L) if there is one. U: spots just given to the rest of the brood. m: one to try first */
-function youngSpot(at,L,a,q,U=[],m){const ok=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),l=Math.hypot(x-at.x,y-at.y)||1,ex=x+(x-at.x)/l*.25,ey=y+(y-at.y)/l*.25;if(!pStand(x,y)||L&&!L.has(j*N+i)||U.some(u=>Math.hypot(u[0]-x,u[1]-y)<.2))return false;
+   solid there and no wall between, on its level and on ground an animal can stand on (not pStand: that's what you can, and on a raft it's only
+   water), and in the pen (L) if there is one. Nowhere like that: the same but squeezed in beside something solid, or at worst straight out. U: spots just given to the rest of the brood. m: one to try first */
+function youngSpot(at,L,a,q,U=[],m){const h=cliffH(at.x,at.y),ok=(x,y,tight)=>{const i=Math.floor(x),j=Math.floor(y),l=Math.hypot(x-at.x,y-at.y)||1,ex=x+(x-at.x)/l*.25,ey=y+(y-at.y)/l*.25;if(!canStand(x,y,.22,creatureWalk)||Math.abs(cliffH(x,y)-h)>8||L&&!L.has(j*N+i)||U.some(u=>Math.hypot(u[0]-x,u[1]-y)<.2))return false;
   for(const w of walls)if(!w.gone&&Math.abs(w.x-x)<4&&Math.abs(w.y-y)<4&&segX(at.x,at.y,ex,ey,w.ax,w.ay,w.bx,w.by))return false;
-  for(let v=j-1;v<=j+1;v++)for(let u=i-1;u<=i+1;u++)for(const p of pg[v*N+u]||[]){if(p===at||WALL[p.k])continue;const r=solidR(p);if(r&&Math.hypot(p.x-x,p.y-y)<r+.2)return false}return true};
+  if(!tight)for(let v=j-1;v<=j+1;v++)for(let u=i-1;u<=i+1;u++)for(const p of pg[v*N+u]||[]){if(p===at||WALL[p.k])continue;const r=solidR(p);if(r&&Math.hypot(p.x-x,p.y-y)<r+.2)return false}return true};
  if(m&&ok(m[0],m[1]))return m;
- for(const f of[1,.75,1.4,.5])for(let i=0;i<16;i++){const b=a+(i&1?-1:1)*Math.ceil(i/2)*PI/8,x=at.x+Math.cos(b)*q*f,y=at.y+Math.sin(b)*q*f;if(ok(x,y))return[x,y]}return[at.x,at.y]}
+ for(const t of[0,1])for(const f of[1,.75,1.4,.5])for(let i=0;i<16;i++){const b=a+(i&1?-1:1)*Math.ceil(i/2)*PI/8,x=at.x+Math.cos(b)*q*f,y=at.y+Math.sin(b)*q*f;if(ok(x,y,t))return[x,y]}return[at.x+Math.cos(a)*q,at.y+Math.sin(a)*q]}
 function inPen(d){const b=petSpot(d),L=b&&penOf(b);return!!L&&L.has(Math.floor(d.y)*N+Math.floor(d.x))}
 /* somewhere in its pen with room for it: clear of the walls and the others */
 function penSpot(d,L){const K=[...L.keys()];for(let t=0;t<14;t++){const k=K[Math.floor(R()*K.length)],x=k%N+.2+R()*.6,y=(k/N|0)+.2+R()*.6;if(canStand(x,y,Math.max(.25,d.r))&&ptClear(x,y,d.r*1.3,false)&&crdRoom(d,x,y))return[x,y]}return null}
