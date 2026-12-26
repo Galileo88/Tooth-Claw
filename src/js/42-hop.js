@@ -5,8 +5,9 @@
 const hopT=k=>.34+(MOUNT[k]||MOUNT.para).up*.0075,HOP_THR=.36,HOP_C=.15/* the share of it spent crouching */;
 function hopOn(k){P.hop=hopT(k);P.jz=P.jv=0;nSnd(lookK('jump'),.45)}
 function hopOff(k,thrown){P.hop=thrown?HOP_THR:hopT(k)*.92;P.jz=P.jv=0}
-/* your own, each frame: a tap meanwhile is dropped, or a double tap would get you on and straight off again */
-function hopTick(dt){if(!(P.hop>0))return;if(!P.alive){P.hop=0;return}P.hop=Math.max(0,P.hop-dt);if(P.hop>0){actQ=useQ=jumpQ=false;P.cd=Math.max(P.cd,.05);return}
+/* your own, each frame. Nothing you press does anything meanwhile (11 updPlayer holds its actions back while P.hop is on), and a button
+   still held when you land waits till you let go of it (P.holdLock), or it would get you straight off again */
+function hopTick(dt){if(!(P.hop>0))return;if(!P.alive){P.hop=0;return}P.hop=Math.max(0,P.hop-dt);if(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act)P.holdLock=1;if(P.hop>0)return;
  if(P.mnt){nSnd('move_items_inventory',.4);rumble(.15,.1,60)}else if(land(P.x,P.y)){for(let i=0;i<3;i++)puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}
 /* a throw from height y0 to y1 that peaks c above the higher: how high it is v of the way through */
 function hopArc(y0,y1,c,v){const d=Math.abs(y1-y0),b=8*d+16*c,h=(b+Math.sqrt(Math.max(0,b*b-64*d*d)))/32;return y0+(y1-y0)*v+4*h*v*(1-v)}

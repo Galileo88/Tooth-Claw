@@ -708,7 +708,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
     mid-swing or worn out */
  if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.mnt&&!(P.hop>0)&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
  if(P.fall)dropStep(dt);else if(P.climb||P.perch){}else if(P.jz>0){P.jv-=JUMP_G*dt;P.jz+=P.jv*dt;if(P.jz<=0||P.swim||!land(P.x,P.y)){P.jz=0;P.jv=0;move(P,0,0);if(land(P.x,P.y)){puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}}
- if(P.climb||P.fall){actQ=useQ=false}/* hands full on a vine, or falling: no actions */
+ if(P.climb||P.fall||P.hop>0){actQ=useQ=false}/* hands full on a vine, falling, or hopping on or off a mount (42): no actions */
  else if(placing){if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;doPlace()}}else if(useQ&&P.cd<=0){useQ=false;act()}else if((actQ||held)&&P.cd<=0&&!P.holdLock){actQ=false;useBtn()}
 
  if(P.fresh>0)P.fresh-=dt;

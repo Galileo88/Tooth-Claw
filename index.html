@@ -7712,7 +7712,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
     mid-swing or worn out */
  if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.mnt&&!(P.hop>0)&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
  if(P.fall)dropStep(dt);else if(P.climb||P.perch){}else if(P.jz>0){P.jv-=JUMP_G*dt;P.jz+=P.jv*dt;if(P.jz<=0||P.swim||!land(P.x,P.y)){P.jz=0;P.jv=0;move(P,0,0);if(land(P.x,P.y)){puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}}
- if(P.climb||P.fall){actQ=useQ=false}/* hands full on a vine, or falling: no actions */
+ if(P.climb||P.fall||P.hop>0){actQ=useQ=false}/* hands full on a vine, falling, or hopping on or off a mount (42): no actions */
  else if(placing){if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;doPlace()}}else if(useQ&&P.cd<=0){useQ=false;act()}else if((actQ||held)&&P.cd<=0&&!P.holdLock){actQ=false;useBtn()}
 
  if(P.fresh>0)P.fresh-=dt;
@@ -17750,8 +17750,9 @@ function skelPush(c,md,W,fl){const s=MD.skl[c.k],k=c.bsz||1,g=MD[c.k];if(s){SCL=
 const hopT=k=>.34+(MOUNT[k]||MOUNT.para).up*.0075,HOP_THR=.36,HOP_C=.15/* the share of it spent crouching */;
 function hopOn(k){P.hop=hopT(k);P.jz=P.jv=0;nSnd(lookK('jump'),.45)}
 function hopOff(k,thrown){P.hop=thrown?HOP_THR:hopT(k)*.92;P.jz=P.jv=0}
-/* your own, each frame: a tap meanwhile is dropped, or a double tap would get you on and straight off again */
-function hopTick(dt){if(!(P.hop>0))return;if(!P.alive){P.hop=0;return}P.hop=Math.max(0,P.hop-dt);if(P.hop>0){actQ=useQ=jumpQ=false;P.cd=Math.max(P.cd,.05);return}
+/* your own, each frame. Nothing you press does anything meanwhile (11 updPlayer holds its actions back while P.hop is on), and a button
+   still held when you land waits till you let go of it (P.holdLock), or it would get you straight off again */
+function hopTick(dt){if(!(P.hop>0))return;if(!P.alive){P.hop=0;return}P.hop=Math.max(0,P.hop-dt);if(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act)P.holdLock=1;if(P.hop>0)return;
  if(P.mnt){nSnd('move_items_inventory',.4);rumble(.15,.1,60)}else if(land(P.x,P.y)){for(let i=0;i<3;i++)puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}
 /* a throw from height y0 to y1 that peaks c above the higher: how high it is v of the way through */
 function hopArc(y0,y1,c,v){const d=Math.abs(y1-y0),b=8*d+16*c,h=(b+Math.sqrt(Math.max(0,b*b-64*d*d)))/32;return y0+(y1-y0)*v+4*h*v*(1-v)}
