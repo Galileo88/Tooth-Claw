@@ -651,6 +651,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(P.wake>0){const w0=P.wake;P.wake=Math.max(0,P.wake-dt);P.mv=false;P.it+=dt;return}
  /* thrown back by a headbutt, then dazed for a moment */
  if((P.raftLock||P.holdLock)&&!(keys.KeyF||keys.Space||actHeld||mouseL||GP.inter||GP.act))P.raftLock=P.holdLock=0;
+ hopTick(dt);
  if(P.kbt>0){const u=Math.min(dt,P.kbt)/.22;move(P,P.kbx*u,P.kby*u);P.kbt-=dt}if(P.stun>0)P.stun-=dt;
  /* a thermal vent burns you if you touch it, and throws you back off it */
  if(P.burnT>0)P.burnT-=dt;else if(P.alive&&!P.riding)for(const q of THERM){if(q.gy&&!(q.er>0))continue;const ax=P.x-q.x,ay=P.y-q.y,d=Math.hypot(ax,ay);
@@ -667,7 +668,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
  if(jumpQ&&onWings()){jumpQ=false;qzFly()}if(P.tune>0)P.tune-=dt;
  /* sitting on a log: pinned to the seat until you move, act or the log goes */
  if(P.sit){if(moving||P.atk>0||!hasProp(P.sit))P.sit=null;else{P.x=P.sit.sx;P.y=P.sit.sy;P.ang=P.sit.sa}}
- const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
+ const rooted=P.tune>0||P.atk>0||P.grab>0||P.eat>0||P.shk>0||P.skn>0||P.stun>0||P.hop>0,wantRun=(keys.ShiftLeft||keys.ShiftRight||runOn||GP.run)&&moving&&!rooted&&!P.riding;
  if(P.ex&&P.sta>30)P.ex=false;const running=P.mnt?wantRun&&!P.mex&&P.mst>0:wantRun&&!P.ex&&P.sta>0;if(P.mnt)mountSta(dt,running,moving);
  /* swimming tires you out and never rests you: hard strokes (run) burn it twice as fast; with nothing left you go under */
  /* depth in tiles out from the waterline: the shallows are waded through on foot, sinking steadily deeper,
@@ -705,7 +706,7 @@ function updPlayer(dt){if(state==='ending'){endPlayer(dt);return}/* the ending s
     take off at its edge on the move (moving, you leap forward a little faster than a walk). Boulders are the highest
     thing you can jump: trees, walls and fires still stop you. Costs a little stamina; not while swimming, rafting,
     mid-swing or worn out */
- if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.mnt&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
+ if(jumpQ){jumpQ=false;if(!(P.jz>0)&&P.alive&&!P.riding&&!P.mnt&&!(P.hop>0)&&!P.swim&&land(P.x,P.y)&&!placing&&P.atk<=0&&P.grab<=0&&!(P.skn>0)&&!(P.stun>0)&&!(P.kbt>0)&&!P.ex&&P.sta>=4){P.sta-=4;P.jv=JUMP_V;P.jz=.01;nSnd(lookK('jump'),.55);dropStart()}}
  if(P.fall)dropStep(dt);else if(P.climb||P.perch){}else if(P.jz>0){P.jv-=JUMP_G*dt;P.jz+=P.jv*dt;if(P.jz<=0||P.swim||!land(P.x,P.y)){P.jz=0;P.jv=0;move(P,0,0);if(land(P.x,P.y)){puff(P.x,P.y,'dust');nSnd(lookK('land'),.5)}}}
  if(P.climb||P.fall){actQ=useQ=false}/* hands full on a vine, or falling: no actions */
  else if(placing){if((actQ||useQ)&&P.cd<=0){actQ=useQ=false;doPlace()}}else if(useQ&&P.cd<=0){useQ=false;act()}else if((actQ||held)&&P.cd<=0&&!P.holdLock){actQ=false;useBtn()}

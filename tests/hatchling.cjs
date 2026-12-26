@@ -1,6 +1,7 @@
 /* Run with node tests/hatchling.cjs. Raising a quetzalcoatlus: its egg at the Screaming Rocks, one each, the nest box, the
    hatchling, flapper and fledgling, the first flight, the saddle, setting one free, the flute, saving, co-op, and the giant in the air. */
 require('./game-fixture.cjs')(`
+for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(...a);P.hop=0};if(k==='mountUp')mountUp=g;else dismount=g}/* (the hop between, 42, has its own test) */
 {
  const RK0=ROOKS.find(k=>!k.nq);assert.ok(RK0,'Screaming Rocks');
  state='play';P.alive=true;P.wake=0;parts=[];texts=[];drops=[];carcs=[];nests=[];walls=[];fires=[];dinos=[];NBOXES.length=0;THERM.length=0;

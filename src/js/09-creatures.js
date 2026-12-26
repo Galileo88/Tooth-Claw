@@ -198,12 +198,12 @@ function paraTest(k='para'){if(!P?.testWorld||!P.alive)return null;if(k==='quetz
  Object.assign(d,{x:at[0],y:at[1],baby:false,age:1,sad:1,mode:'follow',bolt:0,scared:0,rt:null,pr:null,path:null,ang:Math.atan2(P.y-at[1],P.x-at[0])+PI/2});paraSet(d);d.hp=d.sp.hp;petAlone(d);P.mst=100;P.mex=false;return d}
 function mountUp(d){if(!canRide(d)||P.mnt||P.swim||P.inTar||P.riding||P.climb||P.fall)return;const x=P.x,y=P.y;P.mnt=MKIND.indexOf(d.k);P.mtid=d.tid;P.x=d.x;P.y=d.y;
  if(!pStand(d.x,d.y)){P.mnt=0;P.x=x;P.y=y;toast('Not enough room to get on here');return}
- P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});nSnd('move_items_inventory',.4);voxCd(d,'C',2,22)}
+ P.sit=null;P.jz=0;P.ang=d.ang;P.mst=P.mst??100;P.mex=false;P.cd=.35;P.tool=null;P.chg=0;endPlace();if(d.k==='quetz')P.fly=0;else petAsk(d,{md:'follow'});hopOn(d.k);voxCd(d,'C',2,22)}
 /* off to one side, wherever there's room */
-function dismount(){const a=P.ang;P.mnt=0;P.chg=0;P.cd=.35;P.holdLock=1;setRun(false);
+function dismount(){const a=P.ang;hopOff(MKIND[P.mnt]);P.mnt=0;P.chg=0;P.cd=.35;P.holdLock=1;setRun(false);
  for(const q of[1.05,.8,1.4])for(const k of[.5,-.5,.75,-.75,.25,-.25,1,0]){const x=P.x+Math.cos(a+k*PI)*q,y=P.y+Math.sin(a+k*PI)*q;if(land(x,y)&&pStand(x,y,cliffH(P.x,P.y))&&clearLine(P.x,P.y,x,y,.2,false)){P.x=x;P.y=y;return}}}
 /* off the hard way: from fx,fy, hurt for n */
-function throwOff(fx,fy,n){const d=mountOf(P),ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;P.mnt=0;P.chg=0;setRun(false);P.kbx=ax/q*1.3-ay/q*.8;P.kby=ay/q*1.3+ax/q*.8;P.kbt=.22;P.stun=.7;P.iv=1;P.hurt=.3;shake=Math.max(shake,.5);
+function throwOff(fx,fy,n){const d=mountOf(P),ax=P.x-fx,ay=P.y-fy,q=Math.hypot(ax,ay)||1;hopOff(null,1);P.mnt=0;P.chg=0;setRun(false);P.kbx=ax/q*1.3-ay/q*.8;P.kby=ay/q*1.3+ax/q*.8;P.kbt=.22;P.stun=.7;P.iv=1;P.hurt=.3;shake=Math.max(shake,.5);
  nSnd('player_rammed',.7);ftext(P.x,P.y,'Thrown off!','#ffe08a',30);if(d)petAsk(d,{bolt:1,fx,fy});if(n>0)hurtP(n,'thrown')}
 /* something bites at you up there: your mount takes it */
 function rideHit(o){const d=mountOf(P),C=mountCfg();if(!d){P.mnt=0;return}const n=o.sp.dmg||8,left=d.hp-n;P.iv=.5;muHit(o);shake=Math.max(shake,.3);flash=Math.max(flash,.3);rumble(.4,.3,150);petAsk(d,{hurt:n,fx:o.x,fy:o.y});
