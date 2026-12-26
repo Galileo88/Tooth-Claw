@@ -388,6 +388,8 @@ body.dragging #bag .hs.pk,body.dragging #hotbar .hs.pk{opacity:.35}
 #tbHeading{margin:0 44px 12px 0;font:400 clamp(27px,4vw,40px)/1.12 'Kindlewild',sans-serif;color:#ffd581;text-shadow:0 2px #1b1611}
 #tbText{margin:0;font-size:clamp(17px,2.6vw,23px);line-height:1.35;color:#f3e6c8}
 @media(orientation:portrait){#tabov{flex-direction:column;gap:14px}#tbScene{--tw:min(50vw,29dvh)}#tbStory{width:min(410px,90vw);height:min(255px,38dvh)}}
+/* the panel with the way out on it is never left hidden, its wall painted or not */
+#tabov #tbStory{visibility:visible}
 #tabov #tbClose{position:absolute;top:-12px;right:-12px;width:44px;height:44px;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}#tabov #tbClose svg{width:18px;height:18px;display:block;pointer-events:none}
 #tbTurn{min-width:140px;height:46px;font-size:19px;padding:0 18px}
 @media(max-height:520px){#tbTurn{height:38px;font-size:16px}#tabov .tbw{gap:6px}}

@@ -363,7 +363,7 @@ function tabLay(){const R=$('tbRot'),w=R.offsetWidth||200,E=R._E,sc=E?w/E.W:1,T=
   const Tw=T;/* exactly the stone's depth: poking through the faces made iPhone flicker (dg308) */Object.assign(c.style,{width:cw.toFixed(2)+'px',height:Tw.toFixed(2)+'px',left:(q.mx*sc-cw/2).toFixed(2)+'px',top:(q.my*sc-Tw/2).toFixed(2)+'px',transform:`rotateZ(${q.a.toFixed(4)}rad) rotateX(90deg)`})}}
 /* spinning: dragged, flung (it slows to a stop), steered by a stick or the arrows, or eased toward a goal (opening,
    Turn) */
-function tabSpin(t){if(state!=='tablet'||!TB)return;const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
+function tabSpin(t){if(!TB)return;if(state!=='tablet'){tabClose();return}/* (killed, or the host left, while you read) */const dt=Math.min(.05,(t-TB.last)/1000||0);TB.last=t;
  if(TB.stx||TB.sty){TB.vy=(TB.stx||0)*220;TB.vx=-(TB.sty||0)*160;TB.gx=TB.gy=null}
  if(!TB.drag){if(TB.gy!=null){const k=Math.min(1,dt*6);TB.ry+=(TB.gy-TB.ry)*k;TB.rx+=(TB.gx-TB.rx)*k;if(Math.abs(TB.gy-TB.ry)<.05&&Math.abs(TB.gx-TB.rx)<.05)TB.gx=TB.gy=null}
   else{TB.ry+=TB.vy*dt;TB.rx+=TB.vx*dt;const f=Math.pow(.06,dt);TB.vx*=f;TB.vy*=f}}
@@ -378,11 +378,13 @@ function tabTurn(){if(state!=='tablet'||!TB)return;uiSnd('click');const base=Mat
   TB.ry+=dx*.55;TB.rx-=dy*.55;TB.vy=TB.vy*.5+dx*.55/dt*.5;TB.vx=TB.vx*.5-dy*.55/dt*.5;TB.moved+=Math.abs(dx)+Math.abs(dy);d.x=e.clientX;d.y=e.clientY;d.t=n});
  const up=()=>{if(!TB||!TB.drag)return;if(performance.now()-TB.drag.t>90)TB.vx=TB.vy=0;TB.drag=null};sc.addEventListener('pointerup',up);sc.addEventListener('pointercancel',up);
  addEventListener('resize',()=>{if(state==='tablet')tabLay()})}
-function tabClose(){if(state!=='tablet')return;const t=TB;TB=null;state='play';$('tabov').classList.remove('on');hudC.rc=null;
+function tabClose(){if(!TB)return;TB=null;if(state==='tablet'){state='play';actHeld=actQ=false;P.holdLock=1;P.cd=Math.max(P.cd,.25)}/* (let go before it opens again) */$('tabov').classList.remove('on');hudC.rc=null;
  /* (the 'Turn the stone over' tip after closing a stone is gone: Tavis, dg317) */}
 /* until each is painted (part 2): a placeholder front, and on the back the next place's own journal painting */
 for(let i=0;i<TABN;i++){JPIC['st_'+i]=JPIC['st_'+i]||JPIC.st_ph;const nx=TABAT[i+1];JPIC['sb_'+i]=JPIC['sb_'+i]||(nx==='spring'?JPIC.sbx_spring:nx&&nx!=='edge'&&JPIC['l_'+nx]||JPIC.sbx_beach)}
 $('tbTurn').addEventListener('click',tabTurn);$('tbClose').addEventListener('click',tabClose);
+/* and the finger lifting off it is enough, should the click never come */
+$('tbClose').addEventListener('pointerup',()=>{const t=TB;if(t)setTimeout(()=>{if(TB===t)tabClose()},300)});
 $('tabov').addEventListener('click',e=>{if(e.target===$('tabov')&&!(TB&&TB.moved>6))tabClose()});
 $('jrnl').addEventListener('click',e=>{if(e.target.closest('[data-jturn]')){JST^=1;jrDirty=1;uiSnd('click');jrRender()}});
 /* the name of the place the next stone stands at (the landmark of its kind nearest it), for the journal's hint (dg280) */
