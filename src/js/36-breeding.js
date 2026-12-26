@@ -13,7 +13,7 @@ function feedNo(d){const L=penHere(d);if(d.baby)return`${d.nm} is too young`;if(
 /* food for it in your hand, and it's in a pen: Use is Feed (outside one, Use is what it always is) */
 const canFeed=d=>held()===FEED[d.k]&&P.inv[FEED[d.k]]>0&&(!d.own||d.own===NPID)&&!!penHere(d);
 function petFeed(d){faceTo(d);const no=feedNo(d);if(no){toast(no);P.cd=.4;return}
- grab(()=>{const f=FEED[d.k];if(!live(d)||feedNo(d)||!(P.inv[f]>0))return;P.inv[f]--;hbSync();updInv();petAsk(d,{feed:1});nSnd('player_eating',.5);voxCd(d,'I',1,18);ftext(d.x,d.y,'Fed','#e8f0c8',d.sp.hz||18)},d)}
+ grab(()=>{const f=FEED[d.k];if(!live(d)||feedNo(d)||!(P.inv[f]>0)||netClaim('petFeed',d))return;P.inv[f]--;hbSync();updInv();claimDone('petFeed',d)},d)}
 /* the host's job, a few times a second: rest passes, and a pair that has eaten lays */
 let layK=0;
 function layTick(dt){for(const d of dinos)if(d.layT>0&&d.tame)d.layT=Math.max(0,d.layT-dt);if((layK-=dt)>0)return;layK=.8;

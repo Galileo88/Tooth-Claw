@@ -981,10 +981,9 @@ function nmSaddle(){if(state!=='name'||!NM||!NM.p.sad)return;petUnsaddle(NM.p);n
 function nmFree(){if(state!=='name'||!NM||NM.kind!=='pet')return;if(!NM.free){NM.free=1;uiSnd('click');nmModeUI();return}const p=NM.p,nm=p.nm;nameDone(0);petAsk(p,{free:1});nSnd('ui_select',.4);toast(`${nm} is wild again`)}
 /* the nest box: take laid eggs; put a compy egg in; or hear how long the egg has to go */
 function nboxTap(p){faceTo(p);
- if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
+ if(p.eggs>0){const n=p.eggs;if(room('egg')<n){packFull();return}if(netClaim('boxTake',p,{space:room('egg')}))return;p.eggs=0;give('egg',n);nSnd('move_items_inventory',.45);return}
  const e=nboxEgg(p),L=myEggs();
- if(e){const k=eggKind(e),n=Math.min(P.inv[e],BOX_MAX-(p.inc|0),petRoom(k,p));P.inv[e]-=n;boxAdd(p,k,n,NPID);hbSync();updInv();nSnd('move_items_inventory',.45);ftext(p.x,p.y,n>1?n+' eggs in':'Egg in','#fff3c8',8);
-  toast(boxTally(p));return}
+ if(e){if(netClaim('boxPut',p,{egg:e}))return;const n=Math.min(P.inv[e],BOX_MAX-(p.inc|0),petRoom(eggKind(e),p));P.inv[e]-=n;hbSync();updInv();claimDone('boxPut',p,{[e]:-n});return}
  const no=L[0]&&boxNo(p,L[0]);
  if(p.inc){const k=boxKind(p),h=Math.max(1,Math.round(p.it/CYCLE*24)),full=p.it<=0||no==='full';toast(boxTally(p)+(full?'. '+petTally(p.it<=0?k:eggKind(L[0]),p):`, ${h} hour${h>1?'s':''} left`));return}
  if(no==='full'){toast(petTally(eggKind(L[0]),p));return}if(no){toast(EGG_WHY[no]);return}

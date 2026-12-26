@@ -13,8 +13,7 @@ function calfMove(d,dt,pl,dist,dx,dy){if(d.chw>0)d.chw=Math.max(0,d.chw-dt);if(!
 function calfBy(){if(held()!=='grain'||!(P.inv.grain>0))return null;let b=null,bd=.85;for(const d of dinos)if(d.k==='mammoth'&&d.baby&&!d.tame&&live(d)){const q=near2(d,P)-d.r-P.r;if(q<bd){bd=q;b=d}}return b}
 const calfNo=d=>petRoom('mammoth',d)<1?petTally('mammoth',d):d.chw>0?'It is still chewing':null;
 function calfFeed(d){faceTo(d);const no=calfNo(d);if(no){toast(no);P.cd=.4;return}
- grab(()=>{if(!live(d)||d.tame||calfNo(d)||!(P.inv.grain>0))return;P.inv.grain--;hbSync();updInv();nSnd('player_eating',.5);ftext(d.x,d.y,`${Math.min(CALF_N,(d.tru|0)+1)} of ${CALF_N}`,'#e8f0c8',d.sp.hz||18);
-  if(d.mir){d.tru=(d.tru|0)+1;d.chw=CALF_CHEW;if(NET.hc)NET.hc.send({t:'calf',event:netId(),i:d.nid})}else calfFed(d,NPID)},d)}
+ grab(()=>{if(!live(d)||d.tame||calfNo(d)||!(P.inv.grain>0)||netClaim('calfFeed',d))return;P.inv.grain--;hbSync();updInv();claimDone('calfFeed',d)},d)}
 /* the host's side: another mouthful from player pid, and the last one makes it theirs */
 function calfFed(d,pid){if(!live(d)||d.tame||!d.baby||d.k!=='mammoth'||petRoom('mammoth',d,pid)<1)return null;d.tru=(d.tru|0)+1;d.chw=CALF_CHEW;if(d.tru<CALF_N)return null;
  const e=addBig('mammoth',d.x,d.y,pid,{mode:'follow',a:d.ang}),f=d.hp/d.sp.hp;e.age=Math.min(.95,d.age);paraSet(e);e.hp=Math.max(1,e.sp.hp*f);d.dead=true;anyDead=true;petAlone(e,pid);voxCd(e,'C',1,30);

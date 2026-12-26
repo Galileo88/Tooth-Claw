@@ -157,7 +157,16 @@ function homeBtn(d){if(wingd(d))return null;const L=penHere(d),b=tameBox(d);retu
 function petSetHome(d,nm){if(!penHere(d)){toast('Bring it into a closed pen first');return}petAsk(d,nm?{nm,hm:1}:{hm:1});nSnd('ui_select',.4);toast(`This pen is ${d.nm}'s home now`)}
 const petHomeTap=d=>homeBtn(d)==='set'?petSetHome(d):petOrder(d,'stay');
 /* its saddle off again, back in your pack */
-function petUnsaddle(d){if(!d.sad||ridden(d))return;if(room('saddle')<1){packFull();return}petAsk(d,{uns:1});give('saddle',1);hbSync();updInv();nSnd('place_build',.4)}
+function petUnsaddle(d){if(!d.sad||ridden(d))return;if(room('saddle')<1){packFull();return}if(netClaim('petUnsaddle',d))return;give('saddle',1);hbSync();updInv();claimDone('petUnsaddle',d)}
+/* what you see once one of these has gone through: at once in your own game, on the host's word in a friend's (27 netReceipt), so
+   nothing is spent or gained that the host turns down, and two of you at it can't undo each other */
+function claimDone(op,p,items){
+ if(op==='petSaddle'){petDo(p,{sad:1},NPID);nSnd('place_build',.4);toast(`${p.nm} is saddled and ready to ride`)}
+ else if(op==='petUnsaddle'){petDo(p,{uns:1},NPID);nSnd('place_build',.4);if(state==='name'&&NM&&NM.p===p)nmModeUI()}
+ else if(op==='petFeed'){petDo(p,{feed:1},NPID);nSnd('player_eating',.5);voxCd(p,'I',1,18);ftext(p.x,p.y,'Fed','#e8f0c8',p.sp.hz||18)}
+ else if(op==='calfFeed'){nSnd('player_eating',.5);ftext(p.x,p.y,`${Math.min(CALF_N,(p.tru|0)+1)} of ${CALF_N}`,'#e8f0c8',p.sp.hz||18);if(p.mir){p.tru=(p.tru|0)+1;p.chw=CALF_CHEW}else calfFed(p,NPID)}
+ else if(op==='boxTake')p.eggs=0;
+ else if(op==='boxPut'){const e=Object.keys(items)[0],n=-items[e];boxAdd(p,eggKind(e),n,NPID);nSnd('move_items_inventory',.45);ftext(p.x,p.y,n>1?n+' eggs in':'Egg in','#fff3c8',8);toast(boxTally(p))}}
 /* let go, for good: a wild one of its kind from now on, where it stands. Its saddle is left */
 function petFree(d){if(ridden(d))return;if(d.k==='quetz'){if(d.baby)qyFree(d);return}if(d.sad)drops.push({drop:1,k:'saddle',x:d.x+.4,y:d.y+.3,b:0});const S=SP[d.k],w=svDino({k:d.k,x:d.x,y:d.y,a:d.ang,hp:S.hp,g:++gid,hun:.2,b:d.baby?1:0,age:d.age||1});
  if(w){w.hp=Math.max(1,w.sp.hp*Math.min(1,d.hp/d.sp.hp));dinos.push(w)}d.tame=0;d.dead=true;anyDead=true;logEv('set free '+d.k)}
@@ -166,7 +175,7 @@ function petAsk(d,o){petDo(d,o,NPID);if(d.mir&&NET.hc)NET.hc.send({t:'pet',event
 function petHome(d){let b=tameBox(d),bd=14;if(!b)for(const p of NBOXES){const q=near2(p,d);if(q<bd&&sameLand(d,p)){bd=q;b=p}}return b}
 /* tapped: a saddle goes on if it needs one; otherwise its name and orders */
 function petTap(d){if(d.own&&d.own!==NPID){faceTo(d);toast(`${d.nm} belongs to ${netName(d.own)}`);return}
- if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0))return;P.inv.saddle--;hbSync();updInv();petAsk(d,{sad:1});nSnd('place_build',.4);toast(`${d.nm} is saddled and ready to ride`)},d);return}
+ if(wantsSaddle(d)&&P.inv.saddle>0){faceTo(d);grab(()=>{if(!live(d)||d.sad||!(P.inv.saddle>0)||netClaim('petSaddle',d))return;P.inv.saddle--;hbSync();updInv();claimDone('petSaddle',d)},d);return}
  nameCompy(d)}
 const petHint=d=>d.own&&d.own!==NPID?`${netName(d.own)}'s`:(d.mode==='follow'?'following you':d.mode==='wait'?'waiting here':'staying home')+(d.hp<d.sp.hp*.6?', hurt':wantsSaddle(d)?', needs a saddle':'');
 /* standing by a pet of yours (or a compy), its orders are to hand: on a phone the Jump, Run and spare buttons turn into Wait,
@@ -295,7 +304,7 @@ const eggOf=(n,inv,pid)=>{if(!KINDS[n.k])return'egg';const e=kindEgg(n.k);return
 const myEggs=()=>[P.slots[P.sel],...Object.keys(EGGK),'cmpegg'].filter((e,i,L)=>e&&isPetEgg(e)&&P.inv[e]>0&&L.indexOf(e)===i);
 /* why this box won't take that egg: hot, cold or warm (eggBad), 'full' (enough of them on this land), 'kind' (it's warming
    another kind, or a friend's), 'box' (no room in it), or null */
-const boxNo=(p,e)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==NPID)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p)<1?'full':null);
+const boxNo=(p,e,pid=NPID)=>eggBad(p,e)||(p.inc&&(boxKind(p)!==eggKind(e)||p.own&&p.own!==pid)?'kind':p.inc>=BOX_MAX?'box':petRoom(eggKind(e),p,pid)<1?'full':null);
 const nboxEgg=p=>myEggs().find(e=>!boxNo(p,e))||null;
 /* n more eggs of kind k go in, own's: the only way in, by hand (16 nboxTap) or laid there (36) */
 function boxAdd(p,k,n,own){const T=p.its||Array(p.inc|0).fill(p.it||0);p.its=[...T,...Array(n).fill(hatchT(k))];p.inc=p.its.length;p.it=p.its[0];if(MOUNT[k]){p.ik=k;p.own=own||NPID}else{delete p.ik;delete p.own}netDirty(p)}
@@ -402,7 +411,8 @@ function eggBad(p,e){if(islDist(ISD.v,p.x,p.y)<=1)return'hot';const c=islDist(IS
 const EGG_WHY={hot:'Too hot here for any egg',cold:'Too cold here for this egg',warm:'Too warm here for this egg'};
 /* the nest box: an egg in it keeps warm for hatchT(its kind), then hatches tame (if you have room for another). The host's job:
    a friend's game waits to be told */
-function nboxTick(dt){if(netMirr())return;petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;
+/* (in a friend's game it only counts down; the host says when something hatches) */
+function nboxTick(dt){if(netMirr()){for(const p of NBOXES)if(p.inc&&p.its){p.its=p.its.map(t=>Math.max(0,t-dt));p.it=p.its[0]}return}petTick(dt);for(const p of NBOXES){if(p.k!=='nbox'||!p.inc)continue;const T=p.its??=Array(p.inc).fill(p.it||0);for(let i=0;i<T.length;i++)T[i]-=dt;if(dt>5)netDirty(p);/* (a night slept through) */
   const k=boxKind(p),own=MOUNT[k]?p.own||NPID:null,a0=R()*TAU;let n=0,d=null;const L=penOf(p),U=[];
   while(T.length&&T[0]<=0){if(k==='quetz'?petsHere(k,p,own)>1:petsHere(k,p,own||NPID)>=PET_MAX)break;/* (none to spare: it waits, warm) */T.shift();const[x,y]=youngSpot(p,L,a0+n*TAU/BOX_MAX,own?.75:.6,U);U.push([x,y]);d=own?addBig(k,x,y,own,{hx:p.x,hy:p.y}):addTame(x,y,{hx:p.x,hy:p.y});d.box=p;n++}
   for(let i=0;i<T.length;i++)T[i]=Math.max(0,T[i]);p.inc=T.length;p.it=T[0]||0;if(!p.inc){delete p.ik;delete p.own;delete p.its}if(!n)continue;netDirty(p);

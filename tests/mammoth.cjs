@@ -50,8 +50,8 @@ for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(
  // Saved.
  {d=fresh();const e=svDino(JSON.parse(JSON.stringify(svDinos().out.find(o=>o.k==='mammoth'))));assert.deepEqual([e.own,e.nm,e.mode,e.sad,e.mdk,e.sp.hp,e.r],[NPID,'Tusk','follow',1,'mammoth_s',190,.85])}
  // Co-op: a friend's feeding and trumpet are done by the host, for the friend.
- {const out=[];NET.hc={send:q=>out.push(q)};let[m,c]=herd(1);c.mir=1;c.nid=70;P.sel=1;P.slots[1]='grain';P.inv.grain=2;feed(c);assert.deepEqual([out[0].t,out[0].i,c.tru],['calf',70,1]);NET.role='guest';d=fresh();mountUp(d);trumpet(d);assert.equal(out[1].t,'trm');P.mnt=0;NET.hc=null;
-  const F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0],y:S[1]}),w={rp:F,pid:'pF',send(){}};NET.role='host';NET.conns=[w];PL=[P,F];[m,c]=herd(1);c.nid=70;P.x=S[0]+30;for(let i=0;i<4;i++)netHostMsg(w,JSON.parse(JSON.stringify({...out[0],event:'e'+i})));const y=dinos.find(q=>q.tame);assert.ok(y&&y.own==='pF'&&y.k==='mammoth');
+ {const out=[];NET.hc={send:q=>out.push(q)};let[m,c]=herd(1);c.mir=1;c.nid=70;P.sel=1;P.slots[1]='grain';P.inv.grain=2;NET.role='guest';feed(c);assert.deepEqual([out[0].t,out[0].op,out[0].r,c.tru|0,P.inv.grain],['claim','calfFeed',70,0,2]);netReceipt({id:out[0].id,items:{grain:-1}});assert.deepEqual([c.tru,P.inv.grain],[1,1]);out.length=1;d=fresh();mountUp(d);trumpet(d);assert.equal(out[1].t,'trm');P.mnt=0;NET.hc=null;
+  const F=Object.assign(mkP(),{remote:1,pid:'pF',alive:true,x:S[0],y:S[1]}),w={rp:F,pid:'pF',send(){}};NET.role='host';NET.conns=[w];PL=[P,F];[m,c]=herd(1);c.nid=70;P.x=S[0]+30;for(let i=0;i<4;i++){c.chw=0;netHostMsg(w,JSON.parse(JSON.stringify({...out[0],id:'e'+i})))}const y=dinos.find(q=>q.tame);assert.ok(y&&y.own==='pF'&&y.k==='mammoth');
   const f=svDino({k:'saber',x:S[0]+4,y:S[1],a:0,hp:20,g:++gid,hun:.9});dinos.push(f);netHostMsg(w,{t:'trm',event:'t1'});assert.equal(f.goal,'flee');assert.ok(NDF.includes('tru')&&NRS.includes('wht'));NET.role=null;NET.conns=[];PL=[P]}
  console.log('PASS mammoth: winning a calf over, growing, the gate, riding, trumpet, guarding, calves, saving and co-op');
 }
