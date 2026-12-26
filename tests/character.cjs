@@ -20,6 +20,9 @@ require('./game-fixture.cjs')(`
  EDIT=null;Object.assign(P,s);drawPort();assert.ok(PORT);
  const rp=mkP();netApplyP(rp,netPState(P));assert.deepEqual(charStyle(rp),s);
  drawVitals();assert.equal(Object.keys(hudC.needIcons).length,4);
+ /* riding, a print is by the stamina bar in place of the bolt */
+ {const g=$('cvSta').getContext('2d'),d0=g.drawImage,seen=()=>{const L=[];g.drawImage=i=>L.push(Object.keys(vitalIcons).find(k=>vitalIcons[k]===i));delete $('cvSta').dataset.bar;drawVitals();g.drawImage=d0;return L.join()},E=P.ex;
+  P.ex=false;assert.equal(seen(),'bolt');P.mnt=2;assert.equal(seen(),'print');runOn=true;assert.equal(seen(),'print,sprint');assert.equal($('cvSta').title,'Stamina 100 of 100, riding, sprint on');runOn=false;P.ex=true;assert.equal(seen(),'printTired');P.mnt=0;assert.equal(seen(),'tired');P.ex=E;drawVitals()}
  assert.equal($('cvHp').title,'Health 100 of 100');assert.equal($('cvSta').title,'Stamina 100 of 100');
  assert.deepEqual(Object.keys(hudC.needIcons),['food','water','temperature','sleep']);
  for(const H of [34,38,42,46,50,62,80,98,116]){

@@ -24,24 +24,29 @@ function drawFrost(){const el=$('frost');let L=0;if(P&&state!=='title'){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x,w-1-x,y,h-1-y)/h,k=y*w+x,d=1-e/reach+(FROST.n[k]-.5)*.7;if(d<=B4[(x&3)+((y&3)<<2)])continue;
   const c=d>1.25?[255,255,255]:d>.75?[220,242,255]:[150,204,232];D[k*4]=c[0];D[k*4+1]=c[1];D[k*4+2]=c[2];D[k*4+3]=d>.75?235:200}
  g.putImageData(im,0,0)}
-/* Stacked pixel bars share a fixed scale. The last 14 pixels hold the sprint indicator. */
+/* Stacked pixel bars share a fixed scale. The last 14 pixels hold the sprint indicator.
+   While you ride, a dinosaur's print takes the bolt's place by the stamina bar (Tavis): it's your mount's running that uses it up. The print
+   needs a pixel more to the left, above and below than the bolt, so both bars' canvases have them (css #cvHp, #cvSta: the same, so the bars line up). */
 let vitalIcons;
 function makeVitalIcons(){
  const heart=['.##.##.','#######','#######','.#####.','..###..','...#...'];
  const bolt=['...##','..##.','.##..','#####','..##.','.##..','##...'];
  const sprint=['##...##..','.##...##.','..##...##','.##...##.','##...##..'];
+ const print=['....#....','....#....','...###...','#..###..#','##.###.##','.#.###.#.','.#######.','..#####..','...###...'];
  return {
+  print:maskIcon(print,'#c8ef5a','#f2ffb0','#7a9a2a'),
+  printTired:maskIcon(print,'#8e9a7a','#b8c2a8','#5e6a50'),
   heart:maskIcon(heart,'#e8473b','#ff9a8a','#a02a22'),
   frost:maskIcon(heart,'#9fd8f0','#e6f8ff','#5a9ab8'),
   bolt:maskIcon(bolt,'#c8ef5a','#f2ffb0','#7a9a2a'),
   tired:maskIcon(bolt,'#8e9a7a','#b8c2a8','#5e6a50'),
   sprint:maskIcon(sprint,'#ffcf3a','#fff0a0','#a8741a')}}
-function barRow(cv,label,icon,value,max,color,frame,sprint=false){
+function barRow(cv,label,icon,value,max,color,frame,sprint=false,ride=false){
  const g=cv.getContext('2d'),n=Math.max(0,Math.min(max,value)),fw=Math.round(68*n/100);
- const title=label+' '+Math.ceil(n)+' of '+max+(sprint?', sprint on':'');
+ const title=label+' '+Math.ceil(n)+' of '+max+(ride?', riding':'')+(sprint?', sprint on':'');
  const key=[title,fw,color,frame].join('|');if(cv.dataset.bar===key)return;
  cv.dataset.bar=key;cv.title=title;cv.setAttribute('aria-label',title);
- g.clearRect(0,0,95,9);
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,96,11);g.setTransform(1,0,0,1,1,1);
  g.drawImage(icon,Math.floor((9-icon.width)/2),Math.round((9-icon.height)/2));
  if(sprint)g.drawImage(vitalIcons.sprint,83,1);
  g.fillStyle=frame;g.fillRect(11,0,70,9);
@@ -160,7 +165,7 @@ function drawVitals(){
  const low=P.alive&&P.hp<25&&Math.floor(now*4)%2===0;
  barRow($('cvHp'),'Health',cold?icons.frost:icons.heart,P.hp,cap,cold?'#9fd8f2':'#e8473b',
   t<hudC.flashEnd?'#fffbe5':low?'#ff5a4a':'#1b1611',false);
- barRow($('cvSta'),'Stamina',P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn);
+ barRow($('cvSta'),'Stamina',P.mnt?P.ex?icons.printTired:icons.print:P.ex?icons.tired:icons.bolt,P.sta,cap,P.ex?'#7f8a5a':'#b7e35a','#1b1611',runOn,P.mnt>0);
  drawSurvival()}
 function drawMini(){if(state==='map')drawBigMap()}
 /* the big map: the map bitmap scaled up 4x, north up; markers on top, and a faint cone for where the camera looks */

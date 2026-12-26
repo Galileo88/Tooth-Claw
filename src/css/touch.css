@@ -121,6 +121,7 @@ body.pad .rc{padding-left:12px;padding-right:6px}
 /* Run toggled on (sprinting) stays lit but level with Use: only a finger on a button presses it down */
 #btns .rb.on:not(:active){transform:none}
 #vitals canvas{display:block;align-self:flex-start;height:var(--bar-height,23px);width:auto;image-rendering:pixelated}
+#vitals #cvHp,#vitals #cvSta{height:calc(var(--bar-height,23px)*11/9);margin:calc(var(--bar-height,23px)/-9) 0 calc(var(--bar-height,23px)/-9) calc(var(--bar-height,23px)/-9)}
 /* Match barRow's 70px track at x=11, using the same scale as the 9px bars. */
 #survival{--unit:calc(var(--bar-height,23px) / 9);display:flex;margin-left:calc(11 * var(--unit));width:calc(70 * var(--unit));justify-content:space-around;pointer-events:none;align-self:flex-start}
 #survival canvas{width:calc(14 * var(--unit));height:calc(14 * var(--unit));flex:none}
