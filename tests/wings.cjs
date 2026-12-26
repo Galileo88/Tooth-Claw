@@ -91,6 +91,11 @@ for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(
   const o=Math.abs(go(60,0,-1)),v=Math.abs(angD(yawT,-.75*PI-H()))*180/PI;assert.ok(o<7,k+' straightens up '+o);assert.ok(v<6,k+' the view behind '+v);
   {const w=Math.abs(go(30,...lean(90,.25)));go(60,0,-1);assert.ok(w<Math.abs(go(30,...lean(90)))*.6,k+' a small push steers less')}
   P.mnt=0;P.fly=0;FLYCAM=0;yaw=yawT=0}
+ // A thermal vent or an erupting geyser burns you on the ground, not in the air over it. And they come in all six shapes, each always the same.
+ {NET.role=null;PL=[P];calm();[P.x,P.y]=S;const d=qzAdd(NPID,'Skye',S[0],S[1],0,false);P.mnt=5;P.mtid=d.tid;P.hop=0;P.fly=1;d.st='soar';d.alt=66;const L=[],H0=hurtP,by=[];hurtP=(n,c)=>{by.push(c);return H0(n,c)};
+  for(let i=-6;i<=6;i++)for(const gy of[0,1])L.push(addProp({k:'therm',x:S[0]+i,y:S[1]+gy*.6,v:0,sz:1.4,ph:1,ang:0,sh:0,rg:0,...(gy?{gy:1,er:5}:{})}));
+  P.hp=100;P.burnT=0;tick(40,1,0);assert.ok(P.fly&&!by.includes('burn')&&!by.includes('scald')&&!(P.burnT>0),'burned in the air '+by);P.fly=0;P.mnt=0;dinos=[];[P.x,P.y]=S;P.iv=0;updPlayer(.05);assert.ok((by.includes('burn')||by.includes('scald'))&&P.burnT>0,'burned on the ground');for(const p of L)delProp(p);hurtP=H0;
+  const seen=new Set();for(let i=0;i<300;i++){const p={v:R()*3|0,ph:R()*9},n=thermV(p);assert.ok(n>=0&&n<THERM_N&&n===thermV({...p}));seen.add(n)}assert.equal(seen.size,THERM_N)}
  console.log('PASS quetzalcoatlus: flute, flying, landing, sending away, hunters, storms, saving and co-op');
 }
 `);

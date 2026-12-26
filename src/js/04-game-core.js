@@ -383,7 +383,7 @@ const LATE=[
  ()=>{SPR.saber=MD.saber=model(FRC.map(([a,f,n])=>d=>eatFix((a,f,n,d)=>catM(a,f,n,d))(a,f,n,d)),{blur:1,sg:{2:1,3:1},cg:{2:1}})},
  ()=>{MD.spine=[0,1,2].map(v=>model([...[0,.3,0,-.3].map(s=>big(()=>pineM(v,s,0,1),TSC.spine)),...[-3.5,-7,3.5,7].map(b=>big(()=>pineM(v,0,b,1),TSC.spine))]));MD.rockS=[0,1,2].map(v=>model([0,1,2,3].map(s=>()=>rockM(v,s,'stone',1))))},
  ()=>{MD.rockB=[0,1,2].map(v=>model([0,1,2,3].map(s=>()=>rockM(v,s,'bstone'))))},
- ()=>{MD.therm=[0,1,2].map(v=>model([()=>thermM(v)]))},
+ ()=>{MD.therm=Array.from({length:THERM_N},(_,i)=>i).map(v=>model([()=>thermM(v)]))},
  ()=>{MD.talu=['cliffK','cliffB','cliffK','cliffS'].map(m=>[0,1,2,3,4,5].map(v=>model([()=>taluM(v,m)])))}];
 const big=(f,k)=>dec=>{f(dec);for(const p of PR){p.c=scl(p.c,k);p.r=scl(p.r,k)}for(const d of dec){d.p=scl(d.p,k);if(d.b)d.b*=k}};
 function boot(){let i=0;const step=()=>{const t0=performance.now();while(i<JOBS.length&&performance.now()-t0<30)JOBS[i++]();
