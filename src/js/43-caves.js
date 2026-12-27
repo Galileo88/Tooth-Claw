@@ -50,8 +50,8 @@ function cvWalls(r){const W=CV.walls,add=(x,y,nx,ny,bk)=>W.push({x,y,nx,ny,v:Mat
  /* paintings, on walls you see from the usual view: in the hall and the chamber beside it */
  const c=[Math.cos(CVA),Math.sin(CVA)];for(const[ri,n]of[[1,3],[4,1]]){const q=CV.rooms[ri],L=W.filter(w=>!w.bk&&Math.hypot(w.x-q[0],w.y-q[1])<q[2]+1.1&&w.nx*c[0]+w.ny*c[1]>.55).sort((a,b)=>(b.nx*c[0]+b.ny*c[1])-(a.nx*c[0]+a.ny*c[1]));let k=0;
   for(const w of L){if(k>=n||CV.pics.some(p=>Math.hypot(p.x-w.x,p.y-w.y)<3.1))continue;k++;CV.pics.push({x:w.x+w.nx*.62,y:w.y+w.ny*.62,nx:w.nx,ny:w.ny,ti:[8,2,6,4][CV.pics.length%4],k:0})}}
- /* the rock in front of them cleared away */
- CV.walls=W.filter(w=>w.bk||!CV.pics.some(p=>{const u=(w.x-p.x)*p.nx+(w.y-p.y)*p.ny,v=Math.abs(-(w.x-p.x)*p.ny+(w.y-p.y)*p.nx);return u>-.55&&v<1.5}))}
+ /* the rock in front of them (pc) shows only as the low edge, when you see them from behind */
+ for(const w of W)w.pc=!w.bk&&CV.pics.some(p=>{const u=(w.x-p.x)*p.nx+(w.y-p.y)*p.ny,v=Math.abs(-(w.x-p.x)*p.ny+(w.y-p.y)*p.nx);return u>-.55&&v<1.2})}
 /* where you are as the map sees it: in the cave, you're at its mouth */
 const mapAt=()=>inCv(P)?{x:CV.m[0],y:CV.m[1]}:P;
 /* ---- seeing it ---- */
@@ -65,9 +65,9 @@ function caveView(){const on=state!=='title'&&inCv(P);if(CV&&CV.on!==on&&TX.tt){
 /* the walls, seen from above and a bit to the front: whatever stands between you and the view, or has its back to it, sinks to a low
    edge, so it never hides you or the floor. dt: it eases as you walk and turn */
 function caveDraw(inV,dt){if(!CV||!CV.on||!MD.cvw)return;const b=R3.b,l=Math.hypot(b[0],b[2])||1,cx=b[0]/l,cy=b[2]/l,low=(w,nx,ny)=>{const t=(w.x-P.x)*cx+(w.y-P.y)*cy,f=nx*cx+ny*cy,g=Math.max(sm(Math.max(0,Math.min(1,(t+.2)/1.1))),sm(Math.max(0,Math.min(1,(.12-f)/.42))));w.k=w.k<0?g:w.k+(g-w.k)*Math.min(1,dt*7);return w.k};
- for(const w of CV.walls){const k=low(w,w.nx,w.ny);if(!inV(w.x,w.y,110)||w.bk&&k>.6)continue;const W=wpt(w.x,w.y,0);W[1]-=k*40*w.s;SCL=w.s;pushM(MD.cvw[w.v],0,-1,0,W,w.a);SCL=1}
+ for(const w of CV.walls){const k=low(w,w.nx,w.ny);if(!inV(w.x,w.y,110)||w.bk&&k>.6||w.pc&&k<.6)continue;const W=wpt(w.x,w.y,0);W[1]-=(w.pc?1+(1-k)*.9:k)*40*w.s;SCL=w.s;pushM(MD.cvw[w.v],0,-1,0,W,w.a);SCL=1}
  if(MD.cvp)for(const p of CV.pics){const k=low(p,p.nx,p.ny);if(!inV(p.x,p.y,90)||k>.9)continue;const W=wpt(p.x,p.y,0);W[1]-=k*36;pushM(MD.cvp[p.ti],0,-1,0,W,Math.atan2(p.ny,p.nx)-PI/2)}
- if(MD.cvx){const e=CV.exit;pushM(MD.cvx,0,-1,0,wpt(e.x,e.y,0),e.a+PI)}
+ if(MD.cvx){const e=CV.exit;e.k??=-1;const k=low(e,-Math.cos(e.a),-Math.sin(e.a)),W=wpt(e.x,e.y,0);W[1]-=k*20;pushM(MD.cvx,0,-1,0,W,e.a+PI)}
  if(R()<dt*1.2){const q=CV.rooms[Math.floor(R()*5)],a=R()*TAU,d=R()*q[2]*.8;parts.push({x:q[0]+Math.cos(a)*d,y:q[1]+Math.sin(a)*d,z:52,vx:0,vy:0,vz:0,g:120,l:.93,col:'#9fc4d8',s:1})}/* a drip from the roof */}
 /* light: daylight at the way out, the crystals' own faint glow */
 function caveLights(L){if(!CV||!CV.on)return;{const e=CV.exit,[X,Y]=prj(e.x,e.y,0),d=1-dark();L.push({x:X,y:Y-12,r:34+62*d,w:0})}for(const p of CV.cr)if(p.amt>0){const[X,Y]=prj(p.x,p.y,0);L.push({x:X,y:Y-7,r:20+p.amt*7+2*Math.sin(now*1.7+p.v),w:0})}}
@@ -83,7 +83,7 @@ function caveMove(on){if(on){for(const d of dinos)if(d.tame&&live(d)&&d.mode==='
  P.fx=Math.cos(P.ang);P.fy=Math.sin(P.ang);P.kbt=0;camInit=false}
 /* ---- its crystals ---- */
 const CV_BACK=3;/* days till a broken cluster has grown again */
-function caveMine(p,m){const n=Math.min(p.amt,m);p.amt-=n;give('crystal',n);burst(p.x,p.y,'#8ff0ea',8,8);if(p.amt<=0)puff(p.x,p.y,'dust');const i=CV?CV.cr.indexOf(p):-1;if(i>=0)CV.ct[i]=[p.amt,gameDays()];caveNoise(p.x,p.y,.27)}
+function caveMine(p,m){const n=Math.min(p.amt,m);p.amt-=n;give('crystal',n);burst(p.x,p.y,'#8ff0ea',8,8);if(p.amt<=0)puff(p.x,p.y,'dust')}
 /* a noise in the cave stirs what sleeps there */
 function caveNoise(x,y,k){const d=dinos.find(o=>o.k==='bear'&&live(o));if(d&&d.st==='sleep'&&Math.hypot(d.x-x,d.y-y)<16)d.stir=(d.stir||0)+k}
 /* ---- the cave bear ----
@@ -91,7 +91,7 @@ function caveNoise(x,y,k){const d=dinos.find(o=>o.k==='bear'&&live(o));if(d&&d.s
    had enough it gets up. A torch doesn't frighten it. It won't follow you out, and sleeps again when you've gone */
 const BEAR_BACK=4;/* days till another moves in */
 function caveTick(dt){if(!CV||netMirr())return;const Q=PL.filter(p=>p.alive&&inCv(p));if(!Q.length)return;const gd=gameDays();
- CV.cr.forEach((p,i)=>{if(p.amt<3&&gd-(CV.ct[i]?.[1]??-9)>CV_BACK){p.amt=3;delete CV.ct[i]}});
+ CV.cr.forEach((p,i)=>{const w=CV.ct[i];/* mined, by you or a friend: the bear hears it */if(p.amt<(w?.[0]??3)){CV.ct[i]=[p.amt,gd];caveNoise(p.x,p.y,.27)}else if(p.amt<3&&gd-(w?.[1]??-9)>CV_BACK){p.amt=3;delete CV.ct[i];netDirty(p)}});
  if(gd-CV.bt<BEAR_BACK||dinos.some(d=>d.k==='bear'&&!d.dead))return;const d=svDino({k:'bear',x:CV.den[0],y:CV.den[1],a:CV.exit.a+PI*.75,hp:SP.bear.hp,g:++gid,hun:0});d.st='sleep';d.stir=0;d.zz=1;d.bsz=1;dinos.push(d)}
 function bearTick(d,dt){const s=d.sp;for(const k of['cd','hurt','bite','rec','wind','dz'])if(d[k]>0)d[k]-=dt;d.it=(d.it||0)+dt;
  if(d.dying){if(!d.gone1&&CV){d.gone1=1;CV.bt=gameDays()}d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}

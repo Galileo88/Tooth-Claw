@@ -113,7 +113,7 @@ function testGroups(){
  const groups={'Building kits':[],'Tools and weapons':[],'Clothing and gear':[],'Materials':[],'Food and supplies':[]};
  for(const k of ids){
   const group=KIT[k]||k==='raft'||k==='gcanoe'?'Building kits':TOOLS[k]||k.endsWith('arrow')?'Tools and weapons':
-   WEAR[k]||k==='flask'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
+   WEAR[k]||k==='flask'||k==='lamp'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
   groups[group].push(k)}
  return groups}
 function renderTestItems(){

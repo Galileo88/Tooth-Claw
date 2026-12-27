@@ -27,7 +27,7 @@ require('./game-fixture.cjs')(`
  [P.x,P.y]=[START[0],START[1]];tick(30,null,null,false,false);assert.equal(bear.st,'sleep','and sleeps again');assert.ok(near2(bear,{x:CV.den[0],y:CV.den[1]})<.6);
  bear.stir=0;[P.x,P.y]=[CV.den[0]+1.2,CV.den[1]];tick(12,CV.den[0]+1.2,CV.den[1],false,false);assert.notEqual(bear.st,'sleep','too close for too long');bear.st='sleep';bear.stir=0;WSET.dmg='none';tick(10,CV.den[0]+1,CV.den[1],true,true);assert.equal(bear.st,'sleep','a peaceful world');WSET.dmg='normal';
  /* breaking crystal is noisy; three make the lamp */
- bear.st='sleep';bear.stir=0;{const c=CV.cr[0];P.inv.crystal=0;P.pick=1;let h=0;while(c.amt>0&&h++<9)gather(c,true,'pick');assert.equal(P.inv.crystal,3);assert.ok(bear.stir>.2);assert.equal(solidR(c),0);assert.ok(CV.ct[0]);assert.ok(REC.find(r=>r.id==='lamp').c.crystal<=12)}
+ bear.st='sleep';bear.stir=0;{const c=CV.cr[0];P.inv.crystal=0;P.pick=1;let h=0;while(c.amt>0&&h++<9){gather(c,true,'pick');caveTick(.01)}assert.equal(P.inv.crystal,3);assert.ok(bear.stir>.2);assert.equal(solidR(c),0);assert.ok(CV.ct[0]);assert.ok(REC.find(r=>r.id==='lamp').c.crystal<=12)}
  /* it can be killed, and another moves in after some days */
  damageDino(bear,999,P.x,P.y,1);for(let i=0;i<60;i++)updDino(bear,.05);assert.ok(bear.dead);dinos=dinos.filter(d=>!d.dead);caveTick(.05);assert.ok(!dinos.some(d=>d.k==='bear'));dayN+=5;caveTick(.05);assert.ok(dinos.some(d=>d.k==='bear'));assert.equal(CV.cr[0].amt,3,'the crystals grow back');
  /* saving: only what changed in it, and it comes back the same */

@@ -12,6 +12,7 @@ const JRE=[];
  ['imperobator','Imperobator','A raptor that lives in the snow. It hunts in packs.'],
  ['terrorbird','Terror bird',"A tall bird that can't fly. It has a big hooked beak and runs very fast."],
  ['saber','Sabre-toothed cat','A big cat with long, sharp teeth. It lives where it is cold.'],
+ ['bear','Cave bear','A huge bear that sleeps deep in a cave. Walk past quietly. Running or breaking rock close by wakes it up!'],
  ['rex','Tyrannosaurus rex','The biggest hunter on the island. It hunts alone. Stay away if you can!'],
  ['spino','Spinosaurus','A giant with a big sail on its back. It catches fish in rivers and swamps, but it hunts on land too.'],
  ['trike','Triceratops','A plant eater with three horns. It lives in a herd and charges if you get too close. Hatch an egg in a nest box to raise your own: it guards you.'],
@@ -63,7 +64,7 @@ const JRE=[];
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['hide','Skin a carcass with a knife. Cure the hide on a tanning rack.'],['shaped','Shape two bones at a craft bench.'],['ingot','Smelt two meteorite iron in a furnace. An ancient log fuels two ingots.'],
  ['leather','Cure a hide on a tanning rack.'],
- ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
+ ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['crystal','Glowing crystals from deep in a cave. Break them off with a pick. They grow back in a few days.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
  ['bseed','Plant it to grow a berry bush.'],['wseed','Plant it in dug-up ground to grow wheat.'],['tseed','Plant it to grow a tree.']]
  .forEach(([k,d,b])=>JRE.push({id:'m:'+k,g:'mat',k,n:b?'Boulder':NAMES[k],d,gives:b?'stone':'',src:b?{md:'rock'}:{ico:k}}));
 /* tools and weapons: learned when you first own one */
@@ -85,7 +86,7 @@ const JRE=[];
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
 [['skull','A big skull worn on your head. Animals hurt you a bit less.'],['larmor','Leather armour. Animals hurt you a quarter less.'],
- ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown pet you can ride. Take it off to use on another.'],['flute','Play it under open sky and your quetzalcoatlus comes to you. A young one comes running.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
+ ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown pet you can ride. Take it off to use on another.'],['lamp','Lights up the dark around you while it is in your pack. It never burns out.'],['flute','Play it under open sky and your quetzalcoatlus comes to you. A young one comes running.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
  ['hcap','Adds 10% cold protection and 10% heat buildup. Wears down in snow.'],
  ['hmoc','Walk and run 5% faster. Adds 5% cold protection and 15% heat buildup.'],
  ['lmoc','Walk and run 15% faster without extra heat.'],
@@ -110,10 +111,11 @@ const JRE=[];
  ['tar','A pool of sticky black tar. Animals that walk in get stuck.','lmtar'],
  ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk'],
  ['volc','A mountain of fire on the fire isle. Smoke pours out of the top.',null],
+ ['cave','A dark cave under the main island, with old paintings on its walls. Bring a torch!','cvm'],
  ['life','A giant tree on the green isle, older than anything else. No axe can cut it.','lmlife']]
- .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k].what,d,src:m?{md:m}:{pool:1}}));
+ .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k]?.what||'Cave',d,src:m?{md:m}:{pool:1}}));
 /* how each one treats you, as the game plays it (PCHASE hunters, herd animals that defend themselves, the timid) */
-const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
+const JTEMP={bear:'Hunts you if you wake it',leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
  quetz:'Hunts you in the open when hungry. Hide under trees!',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
@@ -165,7 +167,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
  for(const k in P.inv)if(P.inv[k]>0){if(JRI['f:'+k])jrSee('f:'+k);else if(JRI['m:'+k])jrSee('m:'+k);else if(JRI['t:'+k])jrSee('t:'+k)}
  for(const k in TOOLS)if(P[k]>0)jrSee('t:'+k);if(P.flask)jrSee('t:flask');if(P.raftMade)jrSee('b:raft');if(P.map)jrSee('t:map');
  for(const k of Object.keys(WEAR))if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k);
- if(P.inv.saddle>0)jrSee('g:saddle');if(P.inv.flute>0)jrSee('g:flute')}
+ if(P.inv.saddle>0)jrSee('g:saddle');if(P.inv.flute>0)jrSee('g:flute');if(P.inv.lamp>0)jrSee('g:lamp');if(inCv(P))jrSee('l:cave')}
 
 /* ---------- the pictures ---------- */
 const JRA={};
@@ -219,6 +221,12 @@ const JPIC=(()=>{const T={};
   l([[56,60],[52,76],[58,90],[68,91]],7);l([[66,61],[70,76],[68,90],[77,91]],6);t(80,56,85,90,5,4)});
  D('bronto',({e,t})=>{e(56,64,26,15);t(72,56,104,14,13,7);e(110,11,9,5.5);t(32,66,2,78,10,1.5);
   t(42,71,42,93,10,8);t(53,73,55,93,10,8);t(66,73,66,93,10,8);t(76,69,79,93,10,8)});
+ D('bear',({e,c,t,l,p,cut})=>{c([[18,66],[20,46],[34,36],[54,36],[74,24],[92,24],[104,42],[100,70],[64,78],[30,80]]);e(106,46,15,14);p([[112,42],[127,49],[127,58],[110,60]]);e(97,33,5.5,5.5);e(110,32,5,5);
+  t(32,66,30,90,13,10);t(50,68,52,90,10,9);t(80,66,79,90,10,9);t(95,62,98,90,13,10);l([[27,91],[41,91]],4);l([[49,91],[61,91]],3.4);l([[76,91],[88,91]],3.4);l([[95,91],[110,91]],4);cut(()=>{e(111,44,1.8,1.8);l([[115,55],[125,55]],1.3)})});
+ D('m_crystal',({p,cut,l})=>{p([[58,88],[54,34],[66,14],[78,32],[78,88]]);p([[56,88],[34,54],[34,40],[46,42],[64,80]]);p([[76,88],[92,48],[104,38],[108,52],[90,88]]);p([[40,92],[48,82],[92,82],[102,92]]);cut(()=>{l([[66,18],[66,82]],1.6);l([[38,44],[56,78]],1.4);l([[103,43],[86,80]],1.4)})});
+ D('g_lamp',({p,l,c,cut})=>{l([[50,44],[52,22],[69,12],[86,22],[88,44]],3);p([[58,64],[56,42],[64,28],[70,42],[70,64]]);p([[70,64],[74,44],[82,36],[84,48],[80,64]]);c([[40,56],[69,64],[98,56],[92,84],[69,92],[46,84]]);cut(()=>{l([[64,33],[63,58]],1.4);l([[48,72],[69,78],[90,72]],1.8)});
+  for(const[a,b,x,y]of[[36,34,24,28],[102,34,114,28],[34,52,20,52],[104,52,118,52]])l([[a,b],[x,y]],2.4)});
+ D('l_cave',({c,cut})=>{c([[12,92],[16,64],[32,42],[54,26],[80,24],[104,38],[120,62],[126,92]]);cut(()=>c([[48,94],[48,70],[58,54],[72,50],[86,58],[92,74],[92,94]]))});
  D('mammoth',({e,t,c,l,p,cut})=>{c([[28,68],[32,40],[54,24],[80,28],[96,42],[100,66],[64,72]]);e(97,44,13,14);
   l([[107,50],[112,66],[110,80],[115,87]],5.5);l([[103,57],[115,72],[126,67],[124,58]],3.5);
   for(let x=32;x<=96;x+=7)p([[x,66],[x+4,66],[x+2,74]]);t(39,66,38,93,10,9);t(51,68,53,93,10,9);t(78,68,78,93,10,9);t(90,66,92,93,10,9);
@@ -550,7 +558,7 @@ function jrPage(e){if(!e)return'';
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
-  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
+  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):e.k==='bear'?'Caves':(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
   const hide=Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone=Math.max(1,Math.min(5,Math.round(s.meat*.4)));
   rows+=`<div class="jr"><b>Danger</b>${BAR(dng,'Danger')}<span>${tmp}</span></div><div class="jr"><b>Strength</b>${BAR(str,'Strength')}<span>${hp>=80?'Very hard to beat':hp>=40?'Tough':hp>=15?'Takes a few hits':'Easy to beat'}</span></div>`;
   rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, hide ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}
@@ -562,7 +570,7 @@ function jrPage(e){if(!e)return'';
  else if(e.g==='plant'){const B=[];for(const b in PD)if(PD[b].some(([k])=>k===e.k))B.push(BION[b]);if(e.k==='tree'||e.k==='bush')B.push('tall grass');
   if(B.length)rows+=`<div class="jr"><b>Grows in</b><span>${[...new Set(B)].join(', ')}</span></div>`;if(e.gives)rows+=`<div class="jr"><b>Gives</b><span>${e.gives.split(',').map(it).join(', ')}</span></div>`}
  else if(e.g==='gear'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
-  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':e.k==='flute'?'Play it: Use':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
+  rows+=`<div class="jr"><b>${e.k==='lamp'?'Works':'Worn on'}</b><span>${e.k==='lamp'?'In your pack':e.k==='saddle'?'Any pet you can ride':e.k==='flute'?'Play it: Use':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
  else if(e.g==='build'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
   if(r)rows+=`<div class="jr"><b>Made at</b><span>${r.st==='bench'?'The craft bench':r.st==='hand'?'Anywhere, by hand':'The craft bench'}</span></div>`}
  else if(e.g==='tool'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;

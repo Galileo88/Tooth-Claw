@@ -3689,7 +3689,7 @@ const LATE=[
  ()=>{MD.mtr=model([()=>meteorM(.85)]);MD.crat=model([()=>craterM()])},
  /* food held while eating: the inventory models (jerky gets its own, dried fish shares the cooked fish's) */
  /* what a tame compy can dig up, lying on the ground (09 tameDig) */
- ()=>{MD.find={};for(const k of ['berry','coco','egg','bone','stone','saddle','crystal'])if(ICONM[k])MD.find[k]=model([d=>ICONM[k](d)]);MD.find.miron=MD.mtr||model([()=>meteorM(.85)]);
+ ()=>{MD.find={};for(const k of ['berry','coco','egg','bone','stone','saddle','crystal','lamp'])if(ICONM[k])MD.find[k]=model([d=>ICONM[k](d)]);MD.find.miron=MD.mtr||model([()=>meteorM(.85)]);
   for(const[k,c]of[['bseed','berry'],['wseed','fibI'],['tseed','woodL']])MD.find[k]=model([()=>{for(const[x,z,i]of[[-2.2,.6,1],[1.6,1.8,2],[.6,-2,3],[2.8,-.8,4]])E([x,1.3,z],[1.7,1.2,1.2],Ry(i*1.3),c,i)}])},
  ()=>{MD.food={};for(const k of Object.keys(FOODS).concat(['heal'])){const fn=k==='jerky'?()=>{for(let i=0;i<3;i++)E([-3+i*3,2,(i-1)*.6],[2.2,1,1.5],Rz((i-1)*.3),'jerky',1+i)}:ICONM[k==='dfish'?'cfish':k];if(fn)MD.food[k]=model([d=>fn(d)])}},
  ()=>{MD.farm=model([0,1,2,3,4,5].map(st=>()=>farmM(st)))},
@@ -7060,7 +7060,7 @@ function wear(id,cost=1){if(!DUR[id]||!P[id])return;P.dur=P.dur||{};
 /* ---------- hotbar: nine fixed slots, like Minecraft. Things you get drop into the first free slot and stay there;
    an empty slot means bare hands ---------- */
 const HB_ALL=['club','knife','bclub','bknife','iclub','iknife','axe','baxe','iaxe','pick','bpick','ipick','spear','bspear','ispear','bow','bbow','mallet','sickle','hoe','shovel','arrow','barrow','iarrow','farrow','torch','ttorch','flask','berry','coco','meat','jerky','cfish','dfish','cegg','flatbread','cake','broth','fbroth','raw','fish','egg','cmpegg','paraegg','trikegg','prhegg','qtzegg','saddle','flute','heal','bmeal','kfire','kspike','klogw','kstonew','kgate','kbgate','klean','ktent','kbasket','kbench','kfurnace','skull','larmor','barmor','fcoat','pouch','krack','ktrap','kdry','krain','kseat','kcairn','knbox','kfwp','raft','gcanoe','map','ihelm','iarmor','hcap','hmoc','lmoc'],TOOLS={iclub:1,iknife:1,ispear:1,iaxe:1,ipick:1,club:1,knife:1,bclub:1,bknife:1,axe:1,pick:1,spear:1,bow:1,bspear:1,baxe:1,bpick:1,bbow:1,mallet:1,hoe:1,shovel:1,sickle:1},
- TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',kbgate:'bgate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
+ TNAME={iclub:'Iron mace',iknife:'Iron knife',ispear:'Iron spear',iaxe:'Iron axe',ipick:'Iron pick',bspear:'Bone spear',baxe:'Bone axe',bpick:'Bone pick',bbow:'Bone bow',mallet:'Stone mallet',hoe:'Hoe',shovel:'Shovel',sickle:'Stone sickle',club:'Wooden club',knife:'Stone knife',bclub:'Bone club',bknife:'Bone knife',axe:'Stone axe',pick:'Stone pick',spear:'Spear',bow:'Bow',raft:'Raft',gcanoe:'Great Canoe',map:'Map',flask:'Waterskin'},MATS=['hide','ingot','shaped','wood','log','alog','tstick','stone','bseed','wseed','tseed','grain','fiber','cord','leather','bone','miron','crystal','lamp'],KIT={kfurnace:'furnace',kfire:'fire',kspike:'spike',klogw:'logw',kstonew:'stonew',kgate:'gate',kbgate:'bgate',klean:'lean',ktent:'tent',kbench:'bench',kbasket:'basket',krack:'rack',ktrap:'trap',kdry:'dry',krain:'rain',kseat:'seat',kcairn:'cairn',knbox:'nbox',kfwp:'fwp'},FOODS={berry:1,coco:1,meat:1,raw:1,egg:1,cegg:1,fish:1,cfish:1,jerky:1,dfish:1,flatbread:1,cake:1,broth:1,fbroth:1};
 /* what's in your hand when slot item id is selected: fire arrows are held with the bow that shoots them */
 const isTorch=id=>id==='torch'||id==='ttorch',
  toolFor=id=>id&&TOOLS[id]||isTorch(id)?id:id==='farrow'&&(P.bbow||P.bow)?(P.bbow?'bbow':'bow'):'fist';
@@ -7259,7 +7259,7 @@ function iTarget(){if(!P.alive||placing)return null;if(P.fly){const d=mountOf(P)
  if(camp)return{k:'fire',p:camp,label:'Use campfire',hint:'hold: pick up'};
  /* chopping and mining are only offered with the right tool in hand: an axe for trees and palm trunks, a pick for rock */
  let bp=null,bd=9;for(let j=tj-1;j<=tj+1;j++)for(let i=ti-1;i<=ti+1;i++){const L=pg[j*N+i];if(L)for(const p of L){if(!useful(p)||!toolFits(p))continue;const[qx,qy]=cpt(p,P.x,P.y),dd=Math.hypot(qx-P.x,qy-P.y)-(solidR(p)||.25)-P.r+(WALL[p.k]?.2:0);if(dd<.55&&dd<bd){bd=dd;bp=p}}}
- if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):bp.k==='torch'?(torchPickup(bp)==='wood'?'Take stick':'Take torch'):LBL[bp.k]||'Use'};
+ if(bp)return{k:'prop',p:bp,label:bp.k==='palm'?(bp.co>0&&!axeHeld()?'Shake palm':'Chop'):bp.k==='bush'?(bp.be>0?'Pick berries':'Strip fiber'):bp.k==='torch'?(torchPickup(bp)==='wood'?'Take stick':'Take torch'):bp.rs==='cryst'?'Mine crystals':LBL[bp.k]||'Use'};
  /* grass: cut a tuft for fiber; it grows back */
  {let bg=null,bd=.75;for(let j=tj-1;j<=tj+1;j++)for(let dq=dgLo(j*N+ti-1),dqe=dgLo(j*N+ti+2);dq<dqe;dq++){{const d=DS[dq];if(!GRASS[d.k]||grassCut(d))continue;const q=Math.hypot(d.x-P.x,d.y-P.y);if(q<bd){bd=q;bg=d}}}
   if(bg)return{k:'grass',d:bg,label:'Cut grass'}}
@@ -9432,7 +9432,7 @@ function render3D(dt){rdt=dt;
  R3.tcl=tcFrame(r,u,bx,by);
  if(CFM&&CFM.n)if(BOOT.warming)warmCliffView(BOOT.warming);else cliffAhead();
  const finished=[];
- COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90)){
+ COV.fill(0);for(const p of nc.p)if(inCv(p)===cvO&&inV(p.x,p.y,p.vis||90)){
   propM(p,PW,pX,pY);
   if(state==='play'&&(p.lth||p.dm||p.df||p.dn?.length||p.k==='furnace'&&p.ready)&&
    (p.x-P.x)**2+(p.y-P.y)**2<25)finished.push(p)}
@@ -9450,7 +9450,7 @@ function render3D(dt){rdt=dt;
  if(cvO)caveDraw(inV,dt);
  for(const d of dinos)if(!d.dead&&inCv(d)===cvO&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
- for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
+ for(const c of carcs)if(inCv(c)===cvO&&inV(c.x,c.y,80))carcM(c);
  if(state!=='title'){eruMesh();eruDraw()}
  if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang);if(a.b===3)flameAt(wpt(a.x+Math.cos(a.ang)*.3,a.y+Math.sin(a.ang)*.3,gz(a.x,a.y)+(a.z||AZ0)-2),2,a.d,4)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
@@ -9461,7 +9461,7 @@ function render3D(dt){rdt=dt;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
- for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)));{/* (lying still) */const st=o.k==='stone'&&MD.stones&&MD.stones[0],md=st||(o.k==='hide'?MD.furI:MD.find?.[o.k]||MD.meat);SCL=!st&&MD.find?.[o.k]?.7:1;pushM(md,0,-1,0,W,o.b||0);SCL=1;/* the rare find glints */if(o.k==='miron'&&R()<rdt*5)parts.push({x:o.x+(R()-.5)*.3,y:o.y+(R()-.5)*.3,z:3+R()*3,vx:0,vy:0,vz:5,g:0,l:.4,col:R()<.5?'#ffffff':'#ffd9a0',s:1,pt:1})}shadow(o.x,o.y,gz(o.x,o.y),4)}
+ for(const o of drops)if(inCv(o)===cvO&&inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)));{/* (lying still) */const st=o.k==='stone'&&MD.stones&&MD.stones[0],md=st||(o.k==='hide'?MD.furI:MD.find?.[o.k]||MD.meat);SCL=!st&&MD.find?.[o.k]?.7:1;pushM(md,0,-1,0,W,o.b||0);SCL=1;/* the rare find glints */if(o.k==='miron'&&R()<rdt*5)parts.push({x:o.x+(R()-.5)*.3,y:o.y+(R()-.5)*.3,z:3+R()*3,vx:0,vy:0,vz:5,g:0,l:.4,col:R()<.5?'#ffffff':'#ffd9a0',s:1,pt:1})}shadow(o.x,o.y,gz(o.x,o.y),4)}
  const gh=ghostM();drawWakes();
  tallPush(dt);
  const vents=[];for(const d of nc.d){if(!inV(d.x,d.y,20)||grassCut(d))continue;const fr=d.fr;let im;
@@ -11540,7 +11540,7 @@ function volSet(k,i){if(SVOL[k]==null||VOLS[i]==null)return;SVOL[k]=i;try{localS
    one twice in a row) and nudges the pitch +-6%. Anything without a bank falls back to the old synth sounds.
    Sound files are fetched once (4.8 MB in all) and decoded when first played; decoded sound is kept up to ~40 MB. */
 const SNDB={"bite":{"meat":[0,1],"big":[2,3,4,5,6],"small":[7,8,9,10,11],"plant":[12,13,14,15,16,17,18]},"baby":{"B":[19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38]},"bra":{"I":[39,40,41,42,43],"C":[44,45,46,47,53,54,55,56,57],"H":[48,49,50,51,52],"D":[48,49,50,51,52],"A":[58,59,60,61,62]},"lc":{"I":[63,64,65,66,82,83,84,85,86],"C":[67,68,69,70,71],"H":[72,73,74,75,76],"D":[72,73,74,75,76],"R":[77,78,79,80,81]},"lh":{"I":[87,88,89,90,91],"D":[92,93,94],"C":[95,96,97,98,99,102,103,104,105],"H":[100,101],"A":[106,107,108,109,110]},"mh":{"I":[111,112,113,124,125],"D":[114,115],"H":[116,117,118],"A":[119,120,121,122,123]},"pte":{"T":[126,127,128,129,130],"C":[131,132,133,134,135,141,142,143,144,145,146,147,148,149,150,156,157,158,159,160],"H":[136,137,138,139,140],"D":[136,137,138,139,140],"R":[151,152,153,154,155],"I":[156,157,158,145,159,141]},"rap":{"T":[161,162,163,164,165],"I":[166,167,168,169,170,186,187,188,189,190],"H":[171,172,173,174,175],"D":[171,172,173,174,175],"C":[176,177,178,179,180,181,182,183,184,185]},"rex":{"T":[191,192,193,194,195],"I":[196,197,198,199,200,201,202,203,204,205],"D":[206,207,208,209],"C":[210,211,212,213,214],"H":[215,216,217,218,219],"R":[220,221,222,223,224]},"tri":{"I":[225,226,227,228,229,250,251,252,253,254],"C":[230,231,232,233,234,240,241,242,243,244],"H":[235,236,237,238,239],"D":[235,236,237,238,239],"A":[245,246,247,248,249]},"wing":{"W":[255,256,257,258,259,260,261,262,263,264,265,266]},"ft_rap":{"grass":[267,268,269,270,271,272,273,274],"gravel":[275,276,277,278,279,280,281,282],"puddle":[283,284,285,286,287,288,289,290],"sand":[291,292,293,294,295,296,297,298],"stone":[299,300,301,302,303,304,305,306]},"ft_tri":{"grass":[307,308,309,310,311,312,313,314]},"ft_claw":{"forest":[315,316,317,318,319,320,321,322],"rock":[323,324,325,326,327,328,329,330],"water":[331,332,333,334,335,336,337,338]},"ft_flat":{"forest":[339,340,341,342,343,344,345,346],"rock":[347,348,349,350,351,352,353,354],"water":[355,356,357,358,359,360,361,362]},"fol":{"big":[363,364,365,366,367],"sudden":[368,369,370,371,372],"pass":[373,374,375,376,377],"small":[378,379,380,381,382]},"egg":{"crack":[383,384,385,386,387,388,389,390,391,392],"hatch":[393,394,395,396,397,398,399,400]},"mam":{"A":[401,402],"C":[403,404],"D":[405],"H":[406],"I":[407,408]},"aur":{"A":[409],"C":[410],"D":[411],"H":[412],"I":[413],"T":[444]},"san":{"A":[414],"C":[415],"D":[416],"H":[417],"I":[418,419]},"sab":{"T":[420],"C":[421],"D":[422],"H":[423],"R":[424]},"arc":{"C":[425],"H":[425],"D":[425]},"arc_mv":{"M":[426]},"ft_snow":{"all":[427,428,429,430,431,432,433,434,435,436]},"ft_ice":{"all":[437,438,439,440,441,442,443]}};
-const VOICE={rex:['rex',1],raptor:['rap',1],compy:['rap',1.6],spino:['lc',.95],saber:['sab',1],imperobator:['rap',.8],terrorbird:['pte',.85],archelon:['arc',1],
+const VOICE={bear:['sab',.7],rex:['rex',1],raptor:['rap',1],compy:['rap',1.6],spino:['lc',.95],saber:['sab',1],imperobator:['rap',.8],terrorbird:['pte',.85],archelon:['arc',1],
  trike:['tri',1],santuccimeryx:['san',1],pachyrhino:['tri',1.08],bronto:['bra',1],stego:['lh',1],mammoth:['mam',1],aurochs:['aur',1],para:['mh',1.12],pachy:['mh',1],
  ptero:['pte',1],quetz:['pte',.75],elasmo:['lc',.72,1],krono:['lc',.62,1]};
 const VFALL={C:['C','A','I'],R:['R','A','C'],A:['A','R','C'],T:['T','R','A'],H:['H','D'],D:['D','H'],I:['I'],B:['B']};
@@ -11590,7 +11590,7 @@ function vox(d,st,range=40,o={}){if(!d)return-1;const v=VOICE[d.k];if(!v)return-
 /* ---------- roars and calls move the mouth: the jaw (or head, trunk, neck) follows the loudness of the very take that is
    playing, for exactly as long as it plays. VPOSE: kind -> [attack frame with the mouth widest open, how far to go].
    A standing roar (d.call, e.g. the T-rex warning you off) also lasts as long as the sound. ---------- */
-const VPOSE={rex:[1,1],raptor:[1,1],terrorbird:[1,1],compy:[1,1],imperobator:[1,1],spino:[0,1],para:[1,1],saber:[1,1],elasmo:[1,1],krono:[1,1],
+const VPOSE={bear:[1,1],rex:[1,1],raptor:[1,1],terrorbird:[1,1],compy:[1,1],imperobator:[1,1],spino:[0,1],para:[1,1],saber:[1,1],elasmo:[1,1],krono:[1,1],
  bronto:[1,1]/* (its own bellow pose, 15 dinoM) */,mammoth:[0,.9],trike:[1,.55],pachyrhino:[1,.55],pachy:[1,.55],aurochs:[1,.7]};
 const SENV=new WeakMap(),SPK=new WeakMap();
 /* where a take's hit is (s): the first 10 ms within 3 dB of its loudest, e.g. the snap of a bite. The first, because
@@ -11918,7 +11918,7 @@ function flapTick(){if(state!=='play'||!AC||muted||!SVOL.fx||!P||!SNDB.wing)retu
   if(d.k==='quetz'&&d.st!==d.stB){if(d.st==='takeoff'&&d.stB&&Math.random()<.7)vox(d,'C',45);d.stB=d.st}}}
 /* ---------- footsteps: each animal's set (big clawed feet, big flat feet, triceratops, raptor), its loudness, how far
    it carries (tiles) and pitch. The ground decides the take: soft (forest/grass), rock, sand, gravel, puddle, water ---------- */
-const FOOT={rex:['claw',1,32,.95],spino:['claw',.9,28,1],imperobator:['rap',.8,12,.85],terrorbird:['rap',.75,14,.8],saber:['rap',.55,10,.8],raptor:['rap',.7,10,1],compy:['rap',.3,6,1.5],
+const FOOT={bear:['claw',.5,16,1.25],rex:['claw',1,32,.95],spino:['claw',.9,28,1],imperobator:['rap',.8,12,.85],terrorbird:['rap',.75,14,.8],saber:['rap',.55,10,.8],raptor:['rap',.7,10,1],compy:['rap',.3,6,1.5],
  bronto:['flat',1,34,.85],stego:['flat',.8,24,1.05],mammoth:['flat',.85,26,1],trike:['tri',.9,20,1],pachyrhino:['tri',.8,18,1.05],aurochs:['tri',.7,16,1.1],pachy:['tri',.55,14,1.25],para:['tri',.65,16,1.15],santuccimeryx:['rap',.4,8,1.3],
  quetz:['rap',.75,16,.8]};
 function ground(x,y,small){const t=tile(Math.floor(x),Math.floor(y));if(!t||!land(x,y)||t===4)return small?'puddle':'water';
@@ -12638,7 +12638,7 @@ function testGroups(){
  const groups={'Building kits':[],'Tools and weapons':[],'Clothing and gear':[],'Materials':[],'Food and supplies':[]};
  for(const k of ids){
   const group=KIT[k]||k==='raft'||k==='gcanoe'?'Building kits':TOOLS[k]||k.endsWith('arrow')?'Tools and weapons':
-   WEAR[k]||k==='flask'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
+   WEAR[k]||k==='flask'||k==='lamp'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
   groups[group].push(k)}
  return groups}
 function renderTestItems(){
@@ -12849,7 +12849,7 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.md==='wait'){e.pX=o.px??e.x;e.pY=o.py??e.y}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);if(P.fly&&P.flX!=null){o.x=svNum(P.flX);o.y=svNum(P.flY)}/* (saved in the air: on the ground, where you last could have landed) */
+function svPlayer(){const o=svPick(P,SV_PP);if(inCv(P)){o.x=svNum(CV.m[0]+Math.cos(CVA)*2.3);o.y=svNum(CV.m[1]+Math.sin(CVA)*2.3)}/* (saved in a cave: at its mouth) */if(P.fly&&P.flX!=null){o.x=svNum(P.flX);o.y=svNum(P.flY)}/* (saved in the air: on the ground, where you last could have landed) */
  if(SC.P===P){scSync();o.stacks=SC.n.slice()}o.toolVersion=1;o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
@@ -14197,6 +14197,7 @@ const JRE=[];
  ['imperobator','Imperobator','A raptor that lives in the snow. It hunts in packs.'],
  ['terrorbird','Terror bird',"A tall bird that can't fly. It has a big hooked beak and runs very fast."],
  ['saber','Sabre-toothed cat','A big cat with long, sharp teeth. It lives where it is cold.'],
+ ['bear','Cave bear','A huge bear that sleeps deep in a cave. Walk past quietly. Running or breaking rock close by wakes it up!'],
  ['rex','Tyrannosaurus rex','The biggest hunter on the island. It hunts alone. Stay away if you can!'],
  ['spino','Spinosaurus','A giant with a big sail on its back. It catches fish in rivers and swamps, but it hunts on land too.'],
  ['trike','Triceratops','A plant eater with three horns. It lives in a herd and charges if you get too close. Hatch an egg in a nest box to raise your own: it guards you.'],
@@ -14248,7 +14249,7 @@ const JRE=[];
  ['rock','A big rock. Hit it with a pick to get stone.','boulder'],['fiber','Cut from tall grass and berry bushes.'],['cord','Made by twisting fiber together.'],
  ['hide','Skin a carcass with a knife. Cure the hide on a tanning rack.'],['shaped','Shape two bones at a craft bench.'],['ingot','Smelt two meteorite iron in a furnace. An ancient log fuels two ingots.'],
  ['leather','Cure a hide on a tanning rack.'],
- ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
+ ['miron','Iron that fell from the sky. Heavy and hard: it makes the best tools and armour.'],['crystal','Glowing crystals from deep in a cave. Break them off with a pick. They grow back in a few days.'],['bone','Taken from an animal after the meat is gone.'],['bmeal','Crushed bone. It helps crops grow faster.'],
  ['bseed','Plant it to grow a berry bush.'],['wseed','Plant it in dug-up ground to grow wheat.'],['tseed','Plant it to grow a tree.']]
  .forEach(([k,d,b])=>JRE.push({id:'m:'+k,g:'mat',k,n:b?'Boulder':NAMES[k],d,gives:b?'stone':'',src:b?{md:'rock'}:{ico:k}}));
 /* tools and weapons: learned when you first own one */
@@ -14270,7 +14271,7 @@ const JRE=[];
  .forEach(([k,d])=>JRE.push({id:'t:'+k,g:'tool',k,n:TNAME[k]||NAMES[k],d,src:{ico:k}}));
 /* things you wear: learned when you first own one (in your pack or worn) */
 [['skull','A big skull worn on your head. Animals hurt you a bit less.'],['larmor','Leather armour. Animals hurt you a quarter less.'],
- ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown pet you can ride. Take it off to use on another.'],['flute','Play it under open sky and your quetzalcoatlus comes to you. A young one comes running.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
+ ['barmor','Leather armour covered in bone. Animals hurt you half as much.'],['saddle','For a fully grown pet you can ride. Take it off to use on another.'],['lamp','Lights up the dark around you while it is in your pack. It never burns out.'],['flute','Play it under open sky and your quetzalcoatlus comes to you. A young one comes running.'],['fcoat','Slows chilling by 75%. Heat builds up 40% faster.'],
  ['hcap','Adds 10% cold protection and 10% heat buildup. Wears down in snow.'],
  ['hmoc','Walk and run 5% faster. Adds 5% cold protection and 15% heat buildup.'],
  ['lmoc','Walk and run 15% faster without extra heat.'],
@@ -14295,10 +14296,11 @@ const JRE=[];
  ['tar','A pool of sticky black tar. Animals that walk in get stuck.','lmtar'],
  ['tusk','Old mammoth bones and tusks lying in the snow.','lmtusk'],
  ['volc','A mountain of fire on the fire isle. Smoke pours out of the top.',null],
+ ['cave','A dark cave under the main island, with old paintings on its walls. Bring a torch!','cvm'],
  ['life','A giant tree on the green isle, older than anything else. No axe can cut it.','lmlife']]
- .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k].what,d,src:m?{md:m}:{pool:1}}));
+ .forEach(([k,d,m])=>JRE.push({id:'l:'+k,g:'land',k,n:LMT[k]?.what||'Cave',d,src:m?{md:m}:{pool:1}}));
 /* how each one treats you, as the game plays it (PCHASE hunters, herd animals that defend themselves, the timid) */
-const JTEMP={leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
+const JTEMP={bear:'Hunts you if you wake it',leeds:'Harmless: it swims off if hurt',compy:'Runs away from you',raptor:'Hunts you when hungry or if you get close',imperobator:'Hunts you when hungry or if you get close',
  terrorbird:'Hunts you when hungry. Hide under trees!',saber:'Hunts you when hungry or if you get close',rex:'Hunts you when hungry, and guards its home',
  spino:'Hunts you when hungry or if you get close',ptero:'Dives at you when hungry or near its eggs',krono:'Hunts swimmers in deep water',
  quetz:'Hunts you in the open when hungry. Hide under trees!',para:'Harmless. It runs away',santuccimeryx:'Harmless. It runs away',archelon:'Harmless'};
@@ -14350,7 +14352,7 @@ function jrTick(dt){if(!P||!P.alive||state==='title')return;if((jrT+=dt)<.5)retu
  for(const k in P.inv)if(P.inv[k]>0){if(JRI['f:'+k])jrSee('f:'+k);else if(JRI['m:'+k])jrSee('m:'+k);else if(JRI['t:'+k])jrSee('t:'+k)}
  for(const k in TOOLS)if(P[k]>0)jrSee('t:'+k);if(P.flask)jrSee('t:flask');if(P.raftMade)jrSee('b:raft');if(P.map)jrSee('t:map');
  for(const k of Object.keys(WEAR))if(P.inv[k]>0||Object.values(P.worn||{}).includes(k))jrSee('g:'+k);
- if(P.inv.saddle>0)jrSee('g:saddle');if(P.inv.flute>0)jrSee('g:flute')}
+ if(P.inv.saddle>0)jrSee('g:saddle');if(P.inv.flute>0)jrSee('g:flute');if(P.inv.lamp>0)jrSee('g:lamp');if(inCv(P))jrSee('l:cave')}
 
 /* ---------- the pictures ---------- */
 const JRA={};
@@ -14404,6 +14406,12 @@ const JPIC=(()=>{const T={};
   l([[56,60],[52,76],[58,90],[68,91]],7);l([[66,61],[70,76],[68,90],[77,91]],6);t(80,56,85,90,5,4)});
  D('bronto',({e,t})=>{e(56,64,26,15);t(72,56,104,14,13,7);e(110,11,9,5.5);t(32,66,2,78,10,1.5);
   t(42,71,42,93,10,8);t(53,73,55,93,10,8);t(66,73,66,93,10,8);t(76,69,79,93,10,8)});
+ D('bear',({e,c,t,l,p,cut})=>{c([[18,66],[20,46],[34,36],[54,36],[74,24],[92,24],[104,42],[100,70],[64,78],[30,80]]);e(106,46,15,14);p([[112,42],[127,49],[127,58],[110,60]]);e(97,33,5.5,5.5);e(110,32,5,5);
+  t(32,66,30,90,13,10);t(50,68,52,90,10,9);t(80,66,79,90,10,9);t(95,62,98,90,13,10);l([[27,91],[41,91]],4);l([[49,91],[61,91]],3.4);l([[76,91],[88,91]],3.4);l([[95,91],[110,91]],4);cut(()=>{e(111,44,1.8,1.8);l([[115,55],[125,55]],1.3)})});
+ D('m_crystal',({p,cut,l})=>{p([[58,88],[54,34],[66,14],[78,32],[78,88]]);p([[56,88],[34,54],[34,40],[46,42],[64,80]]);p([[76,88],[92,48],[104,38],[108,52],[90,88]]);p([[40,92],[48,82],[92,82],[102,92]]);cut(()=>{l([[66,18],[66,82]],1.6);l([[38,44],[56,78]],1.4);l([[103,43],[86,80]],1.4)})});
+ D('g_lamp',({p,l,c,cut})=>{l([[50,44],[52,22],[69,12],[86,22],[88,44]],3);p([[58,64],[56,42],[64,28],[70,42],[70,64]]);p([[70,64],[74,44],[82,36],[84,48],[80,64]]);c([[40,56],[69,64],[98,56],[92,84],[69,92],[46,84]]);cut(()=>{l([[64,33],[63,58]],1.4);l([[48,72],[69,78],[90,72]],1.8)});
+  for(const[a,b,x,y]of[[36,34,24,28],[102,34,114,28],[34,52,20,52],[104,52,118,52]])l([[a,b],[x,y]],2.4)});
+ D('l_cave',({c,cut})=>{c([[12,92],[16,64],[32,42],[54,26],[80,24],[104,38],[120,62],[126,92]]);cut(()=>c([[48,94],[48,70],[58,54],[72,50],[86,58],[92,74],[92,94]]))});
  D('mammoth',({e,t,c,l,p,cut})=>{c([[28,68],[32,40],[54,24],[80,28],[96,42],[100,66],[64,72]]);e(97,44,13,14);
   l([[107,50],[112,66],[110,80],[115,87]],5.5);l([[103,57],[115,72],[126,67],[124,58]],3.5);
   for(let x=32;x<=96;x+=7)p([[x,66],[x+4,66],[x+2,74]]);t(39,66,38,93,10,9);t(51,68,53,93,10,9);t(78,68,78,93,10,9);t(90,66,92,93,10,9);
@@ -14735,7 +14743,7 @@ function jrPage(e){if(!e)return'';
  let rows='';const it=k=>NAMES[k]||k,uses=k=>REC.filter(r=>r.c&&r.c[k]).map(r=>r.n);
  if(e.g==='cre'){const s=SP[e.k],mul=e.apex?2.2:1,hp=s.hp*mul,dm=s.dmg*(e.apex?1.7:1),dng=dm<=0?0:dm<=5?1:dm<=10?2:dm<=16?3:dm<=24?4:5,str=hp<=5?1:hp<=20?2:hp<=40?3:hp<=80?4:5;
   const tmp=e.apex?(e.k==='quetz'?'Attacks anyone near the Screaming Rocks':'Hunts you when hungry or if you get close'):JTEMP[e.k]||'Fights back if you attack it';
-  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
+  const where=e.k==='quetz'&&e.apex?'The Screaming Rocks':e.apex?(e.k==='rex'||e.k==='spino'?'Apex Island and the main island':s.aq?'The lagoon of Apex Island':'Apex Island'):s.aq?'The open sea':s.fly?(e.k==='ptero'?'High rocks and the Screaming Rocks':'Open country'):e.k==='bear'?'Caves':(s.bio||[]).map(b=>BION[b]).filter(Boolean).join(', ');
   const hide=Math.max(1,Math.min(6,Math.round(s.meat*.5))),bone=Math.max(1,Math.min(5,Math.round(s.meat*.4)));
   rows+=`<div class="jr"><b>Danger</b>${BAR(dng,'Danger')}<span>${tmp}</span></div><div class="jr"><b>Strength</b>${BAR(str,'Strength')}<span>${hp>=80?'Very hard to beat':hp>=40?'Tough':hp>=15?'Takes a few hits':'Easy to beat'}</span></div>`;
   rows+=`<div class="jr"><b>Lives in</b><span>${where||'Here and there'}</span></div><div class="jr"><b>Gives</b><span>${jrDrops(e.id)?`Raw meat ×${s.meat*2}, hide ×${hide}, bones ×${bone}`:'? Butcher one to find out'}</span></div>`}
@@ -14747,7 +14755,7 @@ function jrPage(e){if(!e)return'';
  else if(e.g==='plant'){const B=[];for(const b in PD)if(PD[b].some(([k])=>k===e.k))B.push(BION[b]);if(e.k==='tree'||e.k==='bush')B.push('tall grass');
   if(B.length)rows+=`<div class="jr"><b>Grows in</b><span>${[...new Set(B)].join(', ')}</span></div>`;if(e.gives)rows+=`<div class="jr"><b>Gives</b><span>${e.gives.split(',').map(it).join(', ')}</span></div>`}
  else if(e.g==='gear'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
-  rows+=`<div class="jr"><b>Worn on</b><span>${e.k==='saddle'?'Any pet you can ride':e.k==='flute'?'Play it: Use':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
+  rows+=`<div class="jr"><b>${e.k==='lamp'?'Works':'Worn on'}</b><span>${e.k==='lamp'?'In your pack':e.k==='saddle'?'Any pet you can ride':e.k==='flute'?'Play it: Use':'Your '+(WSNAME[WEAR[e.k]]||'').toLowerCase()}</span></div>`}
  else if(e.g==='build'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
   if(r)rows+=`<div class="jr"><b>Made at</b><span>${r.st==='bench'?'The craft bench':r.st==='hand'?'Anywhere, by hand':'The craft bench'}</span></div>`}
  else if(e.g==='tool'){const r=REC.find(r=>r.id===e.k);if(r&&r.c)rows+=`<div class="jr"><b>Made from</b><span>${Object.entries(r.c).map(([k,n])=>it(k)+' ×'+n).join(', ')}</span></div>`;
@@ -14846,7 +14854,7 @@ const NJTRY=(()=>{let v=null;try{v=sessionStorage.getItem('tcJoinTry');sessionSt
 const NET={role:null,code:'',peer:null,tr:null,conns:[],hc:null,others:{},mir:new Map(),ids:0,snapT:0,stT:0,hseen:0,status:'',left:{}};
 /* Old clients award items before contacting the host. Mixing that protocol with
    host-confirmed transactions would duplicate or strand items. */
-const NET_PROTOCOL=22;
+const NET_PROTOCOL=23;
 const NPFX='toothclaw-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ',NT_TEST=/mptest/.test(location.hash),NMAX=4;
 /* (in a #mptest window the id is per window, as two test windows share one browser's storage) */
 let NPID='';try{const S=NT_TEST?sessionStorage:localStorage;NPID=S.getItem('tcPid')||'';if(!NPID){NPID='p'+Math.random().toString(36).slice(2,10);S.setItem('tcPid',NPID)}}catch(e){NPID='p'+Math.random().toString(36).slice(2,10)}
@@ -15044,7 +15052,7 @@ function netLost(msg){if(NET.role==='joining'){netFail(msg);return}if(NET.role==
 
 /* ---------- the world, sent and received ---------- */
 /* what a guest needs to draw a creature as the host sees it */
-const NDF=['carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','fed','layT','pX','pY','sad','g','dep','pch','nk','dz','tru','chw','qg','ya','yt','yT','ff','wildT'];
+const NDF=['zz','carry','down','alt','bank','bite','bru','bsz','bw','call','dying','eDT','eLF','eW','eatPh','eatT','flap','frz','hurt','it','ldT','lt','lwf','mdk','mv','ph','pit','pivT','qlift','rec','run','trot','sink','st','toss','tw','vocA','vocF','vocOn','wind','wmv','wp','wrn','wrun','burn','hp','baby','age','apex','tame','nm','own','mode','hx','hy','hs','tid','fed','layT','pX','pY','sad','g','dep','pch','nk','dz','tru','chw','qg','ya','yt','yT','ff','wildT'];
 const NSMOOTH=['wp','it','alt','eatPh','dep','nk'];
 function netDSnap(d){if(!d.nid)d.nid=++NET.ids;const o={i:d.nid,k:d.k,x:Math.round(d.x*100)/100,y:Math.round(d.y*100)/100,a:Math.round((d.ang||0)*100)/100};
  for(const k of NDF){const v=d[k];if(v===undefined||v===null||v===0||v===false)continue;o[k]=typeof v==='number'?Math.round(v*100)/100:v}
@@ -17879,7 +17887,7 @@ function cvRooms(r){const M=5.2;for(let t=0;t<400;t++){const A=[[0,0,2.7],0,0,0,
   if(x1-x0>CVS-M||y1-y0>CVS-M)continue;const ox=(CVS-x0-x1)/2,oy=(CVS-y0-y1)/2;return A.map(q=>[q[0]+ox,q[1]+oy,q[2]])}return null}
 const CVA=Math.atan2(.5,.86);/* the way its mouth faces: towards the usual view, like the story stones */
 /* where its mouth stands: open, level ground on the main island, a walk from where you start, with nothing on it */
-function cvSpot(r,busy){for(let k=0;k<24000;k++){const a=r()*TAU,d=20+r()*(k<8000?40:k<16000?75:140),near0=k<16000?2.6:2.15,x=START[0]+Math.cos(a)*d,y=START[1]+Math.sin(a)*d,h=cliffH(x,y);if(![2,3,5,6,7,15].includes(tile(Math.floor(x),Math.floor(y)))||islOf(x,y)!==0)continue;
+function cvSpot(r,busy){for(let k=0;k<70000;k++){const a=r()*TAU,far=k>=24000,d=far?Math.sqrt(r())*ISL[0].r*N:20+r()*(k<8000?40:k<16000?75:140),near0=k<16000?2.6:2.15,x=(far?ISL[0].x*N:START[0])+Math.cos(a)*d,y=(far?ISL[0].y*N:START[1])+Math.sin(a)*d,h=cliffH(x,y);if(![2,3,5,6,7,15].includes(tile(Math.floor(x),Math.floor(y)))||islOf(x,y)!==0)continue;
   let ok=true;for(let v=-3.2;v<=3.2&&ok;v+=.8)for(let u=-3.2;u<=3.2;u+=.8)if(Math.hypot(u,v)<=3.3&&(!walk(x+u,y+v)||Math.abs(cliffH(x+u,y+v)-h)>1||rampZone(x+u,y+v))){ok=false;break}
   if(!ok||LMS.some(l=>Math.hypot(l.x-x,l.y-y)<13)||busy.some(p=>Math.hypot(p.x-x,p.y-y)<6))continue;
   for(let j=Math.floor(y)-7;j<=Math.floor(y)+7&&ok;j++)for(let i=Math.floor(x)-7;i<=Math.floor(x)+7;i++)if((pg[j*N+i]||[]).some(p=>{const q=Math.hypot(p.x-x,p.y-y);return q<(solidR(p)||p.k==='bush'?near0:p.k==='tablet'?4:0)||Math.hypot(p.x-x-Math.cos(CVA)*2.4,p.y-y-Math.sin(CVA)*2.4)<.9||p.k!=='stick'&&p.k!=='stones'&&(()=>{const u=(p.x-x)*Math.cos(CVA)+(p.y-y)*Math.sin(CVA),w=Math.abs(-(p.x-x)*Math.sin(CVA)+(p.y-y)*Math.cos(CVA));const tall=solidR(p)>0&&p.k!=='rock';/* (nothing tall between it and the view) */return u>0&&u<(tall&&k<16000?7:5)&&w<(tall?k<8000?3.6:k<16000?2.6:1.6:1)})()})){ok=false;break}
@@ -17888,7 +17896,7 @@ function caveGen(sv){CV=null;if(/nocave/.test(location.hash)||['s1','m1','l1'].i
  /* somewhere along the edge of the map with nothing but sea in it and round it */
  const sea=(x,y,m)=>{for(let j=Math.max(0,y-m);j<Math.min(N,y+CVS+m);j++)for(let i=Math.max(0,x-m);i<Math.min(N,x+CVS+m);i++)if(T[j*N+i])return false;return true},e=N-CVS-2;let C=[];
  for(const m of[14,9,5]){for(let q=2;q<=e&&!C.length;q+=6)for(const[x,y]of[[2,q],[e,q],[q,2],[q,e]])if(sea(x,y,m))C.push([x,y]);if(C.length)break}
- if(!C.length)return;const[x0,y0]=C[Math.floor(r()*C.length)],s0=sv?.cave,at=s0?.m||cvSpot(r,sv?.props?.add||[]);if(!at)return;
+ if(!C.length)return;const[x0,y0]=C[Math.floor(r()*C.length)],s0=sv?.cave,at=s0?.m||cvSpot(mkR((WSEED^0x3d5c1)|0),sv?.props?.add||[])/* (its own numbers: the rest is the same wherever it is) */;if(!at)return;
  const n=CVS*2+1,G=new Float32Array(n*n),L=[[0,1],[1,2],[2,3],[1,4]].map(([a,b])=>{const A=rooms[a],B=rooms[b],dx=B[0]-A[0],dy=B[1]-A[1],q=(r()-.5)*.34;return[A,[(A[0]+B[0])/2-dy*q,(A[1]+B[1])/2+dx*q],B]}),sx=r()*90,sy=r()*90;
  const cap=(x,y,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-dx*t,y-a[1]-dy*t)};
  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=i/2,y=j/2;let b=-9;for(const q of rooms)b=Math.max(b,q[2]-Math.hypot(x-q[0],y-q[1]));for(const[a,k,c]of L)b=Math.max(b,1.55-cap(x,y,a,k),1.55-cap(x,y,k,c));
@@ -17911,8 +17919,8 @@ function cvWalls(r){const W=CV.walls,add=(x,y,nx,ny,bk)=>W.push({x,y,nx,ny,v:Mat
  /* paintings, on walls you see from the usual view: in the hall and the chamber beside it */
  const c=[Math.cos(CVA),Math.sin(CVA)];for(const[ri,n]of[[1,3],[4,1]]){const q=CV.rooms[ri],L=W.filter(w=>!w.bk&&Math.hypot(w.x-q[0],w.y-q[1])<q[2]+1.1&&w.nx*c[0]+w.ny*c[1]>.55).sort((a,b)=>(b.nx*c[0]+b.ny*c[1])-(a.nx*c[0]+a.ny*c[1]));let k=0;
   for(const w of L){if(k>=n||CV.pics.some(p=>Math.hypot(p.x-w.x,p.y-w.y)<3.1))continue;k++;CV.pics.push({x:w.x+w.nx*.62,y:w.y+w.ny*.62,nx:w.nx,ny:w.ny,ti:[8,2,6,4][CV.pics.length%4],k:0})}}
- /* the rock in front of them cleared away */
- CV.walls=W.filter(w=>w.bk||!CV.pics.some(p=>{const u=(w.x-p.x)*p.nx+(w.y-p.y)*p.ny,v=Math.abs(-(w.x-p.x)*p.ny+(w.y-p.y)*p.nx);return u>-.55&&v<1.5}))}
+ /* the rock in front of them (pc) shows only as the low edge, when you see them from behind */
+ for(const w of W)w.pc=!w.bk&&CV.pics.some(p=>{const u=(w.x-p.x)*p.nx+(w.y-p.y)*p.ny,v=Math.abs(-(w.x-p.x)*p.ny+(w.y-p.y)*p.nx);return u>-.55&&v<1.2})}
 /* where you are as the map sees it: in the cave, you're at its mouth */
 const mapAt=()=>inCv(P)?{x:CV.m[0],y:CV.m[1]}:P;
 /* ---- seeing it ---- */
@@ -17926,9 +17934,9 @@ function caveView(){const on=state!=='title'&&inCv(P);if(CV&&CV.on!==on&&TX.tt){
 /* the walls, seen from above and a bit to the front: whatever stands between you and the view, or has its back to it, sinks to a low
    edge, so it never hides you or the floor. dt: it eases as you walk and turn */
 function caveDraw(inV,dt){if(!CV||!CV.on||!MD.cvw)return;const b=R3.b,l=Math.hypot(b[0],b[2])||1,cx=b[0]/l,cy=b[2]/l,low=(w,nx,ny)=>{const t=(w.x-P.x)*cx+(w.y-P.y)*cy,f=nx*cx+ny*cy,g=Math.max(sm(Math.max(0,Math.min(1,(t+.2)/1.1))),sm(Math.max(0,Math.min(1,(.12-f)/.42))));w.k=w.k<0?g:w.k+(g-w.k)*Math.min(1,dt*7);return w.k};
- for(const w of CV.walls){const k=low(w,w.nx,w.ny);if(!inV(w.x,w.y,110)||w.bk&&k>.6)continue;const W=wpt(w.x,w.y,0);W[1]-=k*40*w.s;SCL=w.s;pushM(MD.cvw[w.v],0,-1,0,W,w.a);SCL=1}
+ for(const w of CV.walls){const k=low(w,w.nx,w.ny);if(!inV(w.x,w.y,110)||w.bk&&k>.6||w.pc&&k<.6)continue;const W=wpt(w.x,w.y,0);W[1]-=(w.pc?1+(1-k)*.9:k)*40*w.s;SCL=w.s;pushM(MD.cvw[w.v],0,-1,0,W,w.a);SCL=1}
  if(MD.cvp)for(const p of CV.pics){const k=low(p,p.nx,p.ny);if(!inV(p.x,p.y,90)||k>.9)continue;const W=wpt(p.x,p.y,0);W[1]-=k*36;pushM(MD.cvp[p.ti],0,-1,0,W,Math.atan2(p.ny,p.nx)-PI/2)}
- if(MD.cvx){const e=CV.exit;pushM(MD.cvx,0,-1,0,wpt(e.x,e.y,0),e.a+PI)}
+ if(MD.cvx){const e=CV.exit;e.k??=-1;const k=low(e,-Math.cos(e.a),-Math.sin(e.a)),W=wpt(e.x,e.y,0);W[1]-=k*20;pushM(MD.cvx,0,-1,0,W,e.a+PI)}
  if(R()<dt*1.2){const q=CV.rooms[Math.floor(R()*5)],a=R()*TAU,d=R()*q[2]*.8;parts.push({x:q[0]+Math.cos(a)*d,y:q[1]+Math.sin(a)*d,z:52,vx:0,vy:0,vz:0,g:120,l:.93,col:'#9fc4d8',s:1})}/* a drip from the roof */}
 /* light: daylight at the way out, the crystals' own faint glow */
 function caveLights(L){if(!CV||!CV.on)return;{const e=CV.exit,[X,Y]=prj(e.x,e.y,0),d=1-dark();L.push({x:X,y:Y-12,r:34+62*d,w:0})}for(const p of CV.cr)if(p.amt>0){const[X,Y]=prj(p.x,p.y,0);L.push({x:X,y:Y-7,r:20+p.amt*7+2*Math.sin(now*1.7+p.v),w:0})}}
@@ -17944,7 +17952,7 @@ function caveMove(on){if(on){for(const d of dinos)if(d.tame&&live(d)&&d.mode==='
  P.fx=Math.cos(P.ang);P.fy=Math.sin(P.ang);P.kbt=0;camInit=false}
 /* ---- its crystals ---- */
 const CV_BACK=3;/* days till a broken cluster has grown again */
-function caveMine(p,m){const n=Math.min(p.amt,m);p.amt-=n;give('crystal',n);burst(p.x,p.y,'#8ff0ea',8,8);if(p.amt<=0)puff(p.x,p.y,'dust');const i=CV?CV.cr.indexOf(p):-1;if(i>=0)CV.ct[i]=[p.amt,gameDays()];caveNoise(p.x,p.y,.27)}
+function caveMine(p,m){const n=Math.min(p.amt,m);p.amt-=n;give('crystal',n);burst(p.x,p.y,'#8ff0ea',8,8);if(p.amt<=0)puff(p.x,p.y,'dust')}
 /* a noise in the cave stirs what sleeps there */
 function caveNoise(x,y,k){const d=dinos.find(o=>o.k==='bear'&&live(o));if(d&&d.st==='sleep'&&Math.hypot(d.x-x,d.y-y)<16)d.stir=(d.stir||0)+k}
 /* ---- the cave bear ----
@@ -17952,10 +17960,10 @@ function caveNoise(x,y,k){const d=dinos.find(o=>o.k==='bear'&&live(o));if(d&&d.s
    had enough it gets up. A torch doesn't frighten it. It won't follow you out, and sleeps again when you've gone */
 const BEAR_BACK=4;/* days till another moves in */
 function caveTick(dt){if(!CV||netMirr())return;const Q=PL.filter(p=>p.alive&&inCv(p));if(!Q.length)return;const gd=gameDays();
- CV.cr.forEach((p,i)=>{if(p.amt<3&&gd-(CV.ct[i]?.[1]??-9)>CV_BACK){p.amt=3;delete CV.ct[i]}});
+ CV.cr.forEach((p,i)=>{const w=CV.ct[i];/* mined, by you or a friend: the bear hears it */if(p.amt<(w?.[0]??3)){CV.ct[i]=[p.amt,gd];caveNoise(p.x,p.y,.27)}else if(p.amt<3&&gd-(w?.[1]??-9)>CV_BACK){p.amt=3;delete CV.ct[i];netDirty(p)}});
  if(gd-CV.bt<BEAR_BACK||dinos.some(d=>d.k==='bear'&&!d.dead))return;const d=svDino({k:'bear',x:CV.den[0],y:CV.den[1],a:CV.exit.a+PI*.75,hp:SP.bear.hp,g:++gid,hun:0});d.st='sleep';d.stir=0;d.zz=1;d.bsz=1;dinos.push(d)}
 function bearTick(d,dt){const s=d.sp;for(const k of['cd','hurt','bite','rec','wind','dz'])if(d[k]>0)d[k]-=dt;d.it=(d.it||0)+dt;
- if(d.dying){if(d.dying<.1&&CV)CV.bt=gameDays();d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
+ if(d.dying){if(!d.gone1&&CV){d.gone1=1;CV.bt=gameDays()}d.dying+=dt;if(d.dying>1.6){d.dead=true;anyDead=true}return}
  let t=null,q=1e9;if(CV)for(const p of PL)if(p.alive&&inCv(p)){const w=near2(p,d);if(w<q){q=w;t=p}}
  const go=(x,y,v,run)=>{const[u,w]=routeTo(d,x,y),x0=d.x,y0=d.y;turn(d,Math.atan2(w,u),dt,run?5:3);move(d,u*v*dt,w*v*dt);const l=Math.hypot(d.x-x0,d.y-y0);d.mv=l>v*dt*.2;d.run=run;d.wp=(d.wp||0)+l/(run?s.rcyc*s.spd:s.cyc*2)};d.mv=false;
  if(d.st==='sleep'){d.zz=Math.min(1,(d.zz||0)+dt*.8);if(!t||WPEACE())d.stir=0;else{const mv=t.mv,run=mv&&t.run;if(q<9&&run)d.stir+=dt*.6*(1.2-q/9);else if(q<2.4&&mv)d.stir+=dt*.3;else if(q<1.5)d.stir+=dt*.12;else d.stir=Math.max(0,d.stir-dt*.07)}
@@ -17978,10 +17986,13 @@ function cvWallM(v){const r=mkR(6100+v*41),rk=(x,y,z,a,h,b)=>E([x,y,z],[a,h,b],m
  for(let i=0;i<3;i++){const a=r()*TAU;rk(Math.cos(a)*10.5,1.2,Math.sin(a)*10.5,2+r()*1.6,1.6+r(),1.8+r())}}
 /* a smooth face of rock with a painting on it: the pictures are the story stones' own (31 TABMK), in ochre and soot */
 function cvPicM(ti){const S=1.95,mk=TABMK[0][ti],sp=stonePat(5),pat=p=>{const x=p[0]/S,y=(p[1]+1)/S;if(p[2]>0&&mk.some(m=>capD(x,y,m)<.16))return['ochre',(hsh3(p[0]|0,p[1]|0,3)-.5)*.3];return sp(p)};
- E([0,25,-4],[20,25,7.4],Rx(-.12),'cvpnt',1,pat);PR[PR.length-1].hr=2;const r=mkR(77+ti);for(let i=0;i<6;i++){const a=i/6*TAU+r();E([Math.cos(a)*18,3+r()*2,-5+Math.sin(a)*4],[4+r()*2,3.5+r()*3,4],Ry(r()*TAU),'cvrk',2,stonePat(6),1)}}
+ const r=mkR(77+ti),sl=(x,y,z,a,h,b,t)=>{E([x,y,z],[a,h,b],m3(Rx(-.12),Rz(t)),'cvpnt',1,pat);PR[PR.length-1].hr=2};
+ /* a few broad slabs run together, so its outline's ragged */sl(-7,17,-4,15,19,7.6,.22);sl(9,21,-4.6,13.5,21,7.8,-.16);sl(-2,33,-5.6,15,13,7.4,.3);sl(-15,31,-6.4,8,11,6,-.35);sl(14,9,-4,10,11,7.4,.5);
+ for(const[x,y,a,h]of[[-19,22,6,13],[20,31,6.5,10],[4,45,8,6.5],[-9,43,7,6]])E([x,y,-7],[a,h,6.5],m3(Ry(r()),Rz((r()-.5)*.6)),'cvrk',3,stonePat(5),1);
+ for(let i=0;i<6;i++){const a=i/6*TAU+r();E([Math.cos(a)*18,3+r()*2,-5+Math.sin(a)*4],[4+r()*2,3.5+r()*3,4],Ry(r()*TAU),'cvrk',2,stonePat(6),1)}}
 /* the way out: daylight between two leaning rocks */
-function cvExitM(){E([0,16,0],[13,18,2.4],ID,'cvday',1);E([0,1,7],[12,.7,9],ID,'cvday',1);const r=mkR(515);for(const s of[-1,1])for(let i=0;i<5;i++)E([2+r()*2,4+i*7.5,s*(13.5-Math.max(0,i-2)*3.6)],[5+r()*2,6,5+r()*1.6],m3(Ry(r()*TAU),Rx(s*.12*i)),'cvrk',2+i%3,stonePat(4+i),1);
- for(let i=0;i<4;i++)E([1+r()*2,37+r()*3,(i-1.5)*5],[5.5,4.6,4.4],Ry(r()*TAU),'cvrk',3,stonePat(5+i),1)}
+function cvExitM(){E([-4,13,0],[3,20,10.5],Rx(.1),'cvday',1);const r=mkR(515);
+ for(const[x,y,z,a,h,b]of[[-1,8,-15,8,13,7],[2,3,-11,5,5,5],[-2,25,-13.5,8,10,6.6],[-1,7,15.5,8,11,7],[3,3,11.5,5.4,4.6,4.4],[-2,22,14.5,7.6,11,6.4],[-2,37,-5,8,7.4,9],[-1,35,7.5,7.4,7,7.4]])E([x,y,z],[a,h,b],m3(Ry((r()-.5)*.7),Rx((r()-.5)*.4)),'cvrk',3,stonePat(5),1)}
 /* the mouth, seen from outside: a mound of boulders with a black hole in its front (+x) */
 function cvMouthM(){const r=mkR(909),rk=(x,y,z,a,h,b,m='stone')=>E([x,y,z],[a,h,b],m3(Ry(r()*TAU),Rz((r()-.5)*.4)),m,1+(r()*5|0),stonePat(4+(r()*5|0)),1);
  E([-7,6,0],[22,22,24],ID,'stone',1,stonePat(3));rk(-14,24,-4,13,9,12);rk(-4,28,5,11,8,11);rk(-16,12,15,12,13,10);rk(-15,12,-16,12,14,11);

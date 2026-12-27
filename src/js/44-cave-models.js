@@ -11,8 +11,8 @@ function cvPicM(ti){const S=1.95,mk=TABMK[0][ti],sp=stonePat(5),pat=p=>{const x=
  for(const[x,y,a,h]of[[-19,22,6,13],[20,31,6.5,10],[4,45,8,6.5],[-9,43,7,6]])E([x,y,-7],[a,h,6.5],m3(Ry(r()),Rz((r()-.5)*.6)),'cvrk',3,stonePat(5),1);
  for(let i=0;i<6;i++){const a=i/6*TAU+r();E([Math.cos(a)*18,3+r()*2,-5+Math.sin(a)*4],[4+r()*2,3.5+r()*3,4],Ry(r()*TAU),'cvrk',2,stonePat(6),1)}}
 /* the way out: daylight between two leaning rocks */
-function cvExitM(){E([0,16,0],[13,18,2.4],ID,'cvday',1);E([0,1,7],[12,.7,9],ID,'cvday',1);const r=mkR(515);for(const s of[-1,1])for(let i=0;i<5;i++)E([2+r()*2,4+i*7.5,s*(13.5-Math.max(0,i-2)*3.6)],[5+r()*2,6,5+r()*1.6],m3(Ry(r()*TAU),Rx(s*.12*i)),'cvrk',2+i%3,stonePat(4+i),1);
- for(let i=0;i<4;i++)E([1+r()*2,37+r()*3,(i-1.5)*5],[5.5,4.6,4.4],Ry(r()*TAU),'cvrk',3,stonePat(5+i),1)}
+function cvExitM(){E([-4,13,0],[3,20,10.5],Rx(.1),'cvday',1);const r=mkR(515);
+ for(const[x,y,z,a,h,b]of[[-1,8,-15,8,13,7],[2,3,-11,5,5,5],[-2,25,-13.5,8,10,6.6],[-1,7,15.5,8,11,7],[3,3,11.5,5.4,4.6,4.4],[-2,22,14.5,7.6,11,6.4],[-2,37,-5,8,7.4,9],[-1,35,7.5,7.4,7,7.4]])E([x,y,z],[a,h,b],m3(Ry((r()-.5)*.7),Rx((r()-.5)*.4)),'cvrk',3,stonePat(5),1)}
 /* the mouth, seen from outside: a mound of boulders with a black hole in its front (+x) */
 function cvMouthM(){const r=mkR(909),rk=(x,y,z,a,h,b,m='stone')=>E([x,y,z],[a,h,b],m3(Ry(r()*TAU),Rz((r()-.5)*.4)),m,1+(r()*5|0),stonePat(4+(r()*5|0)),1);
  E([-7,6,0],[22,22,24],ID,'stone',1,stonePat(3));rk(-14,24,-4,13,9,12);rk(-4,28,5,11,8,11);rk(-16,12,15,12,13,10);rk(-15,12,-16,12,14,11);
