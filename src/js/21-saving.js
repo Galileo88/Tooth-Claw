@@ -13,7 +13,7 @@ const svUp=d=>{if(d&&d.v===1){d.v=2;d.size={small:'s1',medium:'m1',large:'l1'}[d
    coconut or fibre: the counts themselves are saved) */
 /* (ta: a tree's turn, worked out from where it stands and only cached on it) */
 const SV_PT=new Set(['box','_i','ta','tcid','tcr',/* tcid, tcr: the tree cache's id and record (null once freed), given out as trees are drawn */'lid','lidV','lidGo','lt','bend','bdir','lvx','lvy','lx','ly','ltx','lty','ls','lp','sh','sz','chH','od','mg','bt','ct','ft2']),
- SV_PP=new Set(['cvT','cvD','cvP','hop','mnt','mtid','chg','chgA','chgH','chgCd','chgM','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','rm','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
+ SV_PP=new Set(['hop','mnt','mtid','chg','chgA','chgH','chgCd','chgM','wht','fly','flX','flY','flT','flG','flM','tune','ldW','qz','rm','mntX','mntM','wake','slp','atk','cd','iv','grab','shk','skn','dying','hurt','mv','alive','it','wp','r']),
  SV_WX=new Set(['bolt','fl','flS','gust','fs']);
 const svNum=v=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*1000)/1000:v;
 /* the plain values of an object (numbers, text, true/false, lists of those); links to other things are left out */
@@ -36,14 +36,14 @@ const svRemoved=new Set();
 function svTouch(p){if(svChanged)svChanged.add(p)}
 function svBase(){svChanged=new Set();svRemoved.clear();const n=props.length;BH0=new Uint32Array(n);BH1=new Uint32Array(n);for(let i=0;i<n;i++){const p=props[i];p._i=i;if(!SV_RES.has(p.k))svTouch(p);const f=svFp(svPick(p,SV_PT));BH0[i]=f[0];BH1[i]=f[1]}}
 function svProps(){const ch=[],add=[];
- for(const p of svChanged){if(p.cv)continue;/* the cave makes its own (43) */const c=svPick(p,SV_PT);if(p._i==null){add.push(c);continue}const f=svFp(c);if(f[0]===BH0[p._i]&&f[1]===BH1[p._i])continue;c['=']=1;ch.push([p._i,c])}
+ for(const p of svChanged){const c=svPick(p,SV_PT);if(p._i==null){add.push(c);continue}const f=svFp(c);if(f[0]===BH0[p._i]&&f[1]===BH1[p._i])continue;c['=']=1;ch.push([p._i,c])}
  return{ch,add,gone:Array.from(svRemoved)}}
 /* the explored map, run-length coded in 16 steps of brightness */
 function svFog(){const S=FOG.seen;if(!S)return null;const o=[];let v=S[0]>>4,n=0;for(let i=0;i<S.length;i++){const q=S[i]>>4;if(q===v)n++;else{o.push(v,n);v=q;n=1}}o.push(v,n);return o.join(',')}
 function svFogLoad(str){if(!str)return;const a=str.split(',').map(Number),S=new Uint8Array(N*N);let k=0;
  for(let i=0;i+1<a.length;i+=2){S.fill(a[i]*17,k,k+a[i+1]);k+=a[i+1]}FOG.seen=S;FOG.x=-99;FOG.dirty=1}
 /* creatures: who they are, where, how hurt and hungry, their herd, and for the young their age and mother */
-function svDinos(){const L=dinos.filter(d=>d.k!=='bear'&&!(d.tame&&wingd(d))&&!(d.wildT>0)&&/* (it comes when it's called: 38) */!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
+function svDinos(){const L=dinos.filter(d=>!(d.tame&&wingd(d))&&!(d.wildT>0)&&/* (it comes when it's called: 38) */!d.dead&&!d.dying&&d.hp>0),ix=new Map(L.map((d,i)=>[d,i]));
  const out=L.map(d=>{const o={k:d.k,x:svNum(d.x),y:svNum(d.y),a:svNum(d.ang),hp:svNum(d.hp),g:d.g,hun:svNum(d.hun||0)};if(d.bull)o.bu=1;if(d.isl)o.il=1;if(d.apex){o.ap=1;o.bz=svNum(d.bsz||1);o.hx=svNum(d.hx??d.x);o.hy=svNum(d.hy??d.y)}if(d.tame){o.t=1;o.nm=d.nm;o.md=d.mode;o.hx=svNum(d.hx);o.hy=svNum(d.hy);o.tid=d.tid;if(d.hs)o.hs=1;if(d.fo)o.fo=d.fo;if(d.fed)o.fed=1;if(d.layT>0)o.ly=svNum(d.layT);if(d.mode==='wait'){o.px=svNum(d.pX);o.py=svNum(d.pY)}if(d.own){o.own=d.own;if(d.sad)o.sad=1}}
   if(d.baby){o.b=1;if(d.tru)o.tr=d.tru;o.age=svNum(d.age);o.m=d.mom&&ix.has(d.mom)?ix.get(d.mom):-1}
   if(d.sp.fly&&d.st==='soar'){o.f={};for(const k of['alt','cruise','cx','cy','cr','ca','cw'])if(typeof d[k]==='number')o.f[k]=svNum(d[k])}
@@ -72,14 +72,14 @@ function svDino(o){const s=SP[o.k];if(!s||!SPR[o.k])return null;const x=o.x,y=o.
  if(o.md==='wait'){e.pX=o.px??e.x;e.pY=o.py??e.y}
  return e}
 /* Only copy persistent player records. Other objects can point into the live world. */
-function svPlayer(){const o=svPick(P,SV_PP);if(inCv(P)){o.x=svNum(CV.m[0]+Math.cos(CVA)*2.3);o.y=svNum(CV.m[1]+Math.sin(CVA)*2.3)}/* (saved in a cave: at its mouth) */if(P.fly&&P.flX!=null){o.x=svNum(P.flX);o.y=svNum(P.flY)}/* (saved in the air: on the ground, where you last could have landed) */
+function svPlayer(){const o=svPick(P,SV_PP);if(P.fly&&P.flX!=null){o.x=svNum(P.flX);o.y=svNum(P.flY)}/* (saved in the air: on the ground, where you last could have landed) */
  if(SC.P===P){scSync();o.stacks=SC.n.slice()}o.toolVersion=1;o.feats=ftRecord(P);
  for(const k of ['inv','worn','dur','known','seen','did','made','rideGC'])if(P[k])o[k]={...P[k]};
  return o}
 function svMake(){const pr=svProps(),dn=svDinos(),P0=svPlayer();
  return{v:SV_V,dev:NPID,toolVersion:1,seed:WSEED,lmv:LMV,size:WSIZE,look:P.look||LOOK,death:DEATH,ws:Object.assign({},WSET),pid:PID,day:dayN,when:Date.now(),clk:svNum(clk),
   wx:svPick(WX,SV_WX),gid,spawnT:svNum(spawnT),rexRoar:svNum(rexRoar),back:{rex:svNum(BACK.rex),spino:svNum(BACK.spino)},kronoSeen:svNum(kronoSeen),
-  P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),...(CV?{cave:{m:CV.m,bt:CV.bt,seen:CV.seen,ct:CV.ct}}:{}),eru:{at:ERU.at,l0:ERU.l0,cp:ERU.cp,fl:ERU.fl},
+  P:P0,props:pr,dinos:dn.out,dig:svPick(DIGC,new Set(['f'])),eru:{at:ERU.at,l0:ERU.l0,cp:ERU.cp,fl:ERU.fl},
   nests:nests.filter(n=>!n.gone).map(n=>({k:n.k,g:n.g,m:n.mom&&dn.ix.has(n.mom)?dn.ix.get(n.mom):-1,x:svNum(n.x),y:svNum(n.y),eggs:n.eggs,max:n.max,cr:n.cr,t:svNum(n.t),sz:n.sz,ph:svNum(n.ph)})),
   drops:drops.filter(o=>!o.got).map(o=>svPick(o)),carcs:carcs.filter(c=>!c.gone).map(c=>svPick(c,new Set(['by']))),fog:svFog()}}
 /* called by newGame once the island is rebuilt from the save's seed */

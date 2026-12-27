@@ -93,14 +93,14 @@ function survivalTick(dt,biome,running){
   // A nearby torch must not mask a campfire later in the fire list.
   const fire=P.warmT>0||(planted?nearFire(P.x,P.y,3.2,true):source);
   const torch=planted||(isTorch(P.tool)&&P.inv[P.tool]>0&&!P.swim);
-  const snow=biome>=9&&biome<=11&&!inCv(P);
+  const snow=biome>=9&&biome<=11;
   const coldRate=Math.max(0,100-outfitBonus('cold')-(torch?TORCH_PROTECTION:0))/100;
   if(!WSET.temp){
    // Worlds created before survival keep their original frozen-island rules.
    if(snow&&!fire){coatWear(dt);P.chill=Math.min(1,P.chill+dt*coldRate/45);if(coldRate>0)hurtP(dt*coldRate*(.35+.9*P.chill),'cold')}
    else P.chill=Math.max(0,P.chill-dt/(fire?4:12))
   }else{
-   const shelter=inCv(P)||LEANS.some(p=>(p.x-P.x)**2+(p.y-P.y)**2<1.45**2);
+   const shelter=LEANS.some(p=>(p.x-P.x)**2+(p.y-P.y)**2<1.45**2);
    const rain=(WXK[WX.kind]?.rain||0)>0,night=dark()>.5;
    const hot=biome===6||biome===8,insulation=outfitBonus('heat')/100;
    const shade=(hot||insulation>0)&&!snow&&!night&&!shelter&&!P.swim&&canopyAt(P.x,P.y,1.6)>0;
