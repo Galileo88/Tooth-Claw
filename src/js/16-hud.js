@@ -1,7 +1,7 @@
 ------ fog of war: the map shows only what you've been near. Each tile keeps how clearly it was seen (0-255),
    strongest close to you, so the cleared area has a soft edge that the map draws as a dither ---------- */
 const FOG={seen:null,x:-99,y:-99,dirty:1,cv:null,im:null},FOGC=[20,44,54];
-function fogTick(){if(!P||inCv(P))return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99;FOG.dirty=1}
+function fogTick(){if(!P)return;if(!FOG.seen){FOG.seen=new Uint8Array(N*N);FOG.x=-99;FOG.dirty=1}
  if(Math.hypot(P.x-FOG.x,P.y-FOG.y)<.6)return;FOG.x=P.x;FOG.y=P.y;const R=P.riding?16:13,S=FOG.seen;
  for(let j=Math.max(0,Math.floor(P.y-R));j<=Math.min(N-1,Math.ceil(P.y+R));j++)for(let i=Math.max(0,Math.floor(P.x-R));i<=Math.min(N-1,Math.ceil(P.x+R));i++){
   const d=Math.hypot(i+.5-P.x,j+.5-P.y)/R;if(d>=1)continue;const v=Math.min(255,Math.round((1-d)*3.2*255)),k=j*N+i;revealTile(S,k,v)}}
@@ -195,7 +195,7 @@ function drawBigMap(){const g=bmx,cv=$('bigmap'),bs=BMS(),CW=Math.round(768*inne
   if(p.nm){const fs=Math.round(13*F);g.font=`700 ${fs}px ${getComputedStyle(document.body).fontFamily}`;g.textBaseline='middle';g.lineJoin='round';
    const tx=Math.round(X+5*u),ty=Math.round(Y-2*u);g.lineWidth=Math.max(3,Math.round(4*F));g.strokeStyle='#10261c';g.strokeText(p.nm,tx,ty);g.fillStyle='#f3e6c8';g.fillText(p.nm,tx,ty)}}
  lmMap(g,at,F);
- if(state==='title')return;petMarks(g,at,F);const mp=mapAt(),[X,Y]=at(mp.x,mp.y);
+ if(state==='title')return;petMarks(g,at,F);const[X,Y]=at(P.x,P.y);
 
  netMapMarks(g,at,F);
  /* the player: an arrow pointing the way they face */
@@ -223,9 +223,9 @@ const bmx=$('bigmap').getContext('2d');
 const MZ={z:WSC,cx:N/2,cy:N/2,ptr:new Map(),moved:0,pd:0,mx:0,my:0};
 function mapClamp(){MZ.z=Math.max(1,Math.min(8*WSC,MZ.z));const h=N/2/MZ.z;MZ.cx=Math.max(h,Math.min(N-h,MZ.cx));MZ.cy=Math.max(h,Math.min(N-h,MZ.cy))}
 /* zooming (buttons, keys, pad, wheel, pinch) always centres on you, as far as the map's edges allow; dragging still pans */
-function mapZoom(f){MZ.z*=f;mapClamp();if(P){const m=mapAt();MZ.cx=m.x;MZ.cy=m.y}mapClamp();drawBigMap()}
+function mapZoom(f){MZ.z*=f;mapClamp();if(P){MZ.cx=P.x;MZ.cy=P.y}mapClamp();drawBigMap()}
 function mapPan(dx,dy){const b=BMS()*MAPF;MZ.cx-=dx/b*N/MZ.z;MZ.cy-=dy/b*N/MZ.z;mapClamp();drawBigMap()}
-function openMap(tab){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';{const m=mapAt();MZ.cx=m.x;MZ.cy=m.y}mapClamp();$('mapov').classList.add('on');setMapTab(tab||'map');nSnd('open_close_map',.45)}
+function openMap(tab){if(state!=='play'||!P.map)return;if(dayN>=2){DID().map2=1;discover()}logEv('opened map');state='map';MZ.cx=P.x;MZ.cy=P.y;mapClamp();$('mapov').classList.add('on');setMapTab(tab||'map');nSnd('open_close_map',.45)}
 function closeMap(){if(state!=='map')return;state='play';nSnd('open_close_map',.4);$('mapov').classList.remove('on')}
 /* ---------- UI ---------- */
 let tTimer=0;function toast(msg,duration=3200){const t=$('toast');t.classList.toggle('bagFull',msg==='Bag full');t.textContent=msg;t.classList.add('on');clearTimeout(tTimer);tTimer=setTimeout(()=>t.classList.remove('on'),duration)}
@@ -277,7 +277,7 @@ const UNL={
  mallet:(s,d)=>d.bench,sickle:(s,d)=>d.berries>=5,hoe:s=>s.bseed||s.wseed,
  shovel:(s,d)=>d.trees>=5,bow:()=>P.kills>=3,bmeal:(s,d)=>s.bone&&d.plant,
  shaped:s=>s.bone,skull:(s,d)=>s.bone&&d.skull,pouch:(s,d)=>d.leather&&d.full,
- flute:()=>!!P.qzh,lamp:s=>s.crystal,saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
+ flute:()=>!!P.qzh,saddle:()=>(dinos||[]).some(d=>MOUNT[d.k]&&d.own===NPID&&!d.baby&&live(d)),larmor:(s,d)=>d.leather&&built('cord'),flask:(s,d)=>d.leather&&d.drink,
  hcap:s=>s.hide,hmoc:s=>s.hide,lmoc:(s,d)=>d.leather,fcoat:(s,d)=>d.leather,seat:(s,d)=>d.fire,fwp:(s,d)=>d.refuel,
  rack:(s,d)=>d.skinned,dry:(s,d)=>d.cooked,tent:(s,d)=>d.leather&&d.leanSleep,
  rain:(s,d)=>d.leather&&d.rain,trap:(s,d)=>d.fished>=3,nbox:s=>s.egg||s.cmpegg||s.paraegg||s.trikegg||s.prhegg||s.qtzegg,cairn:(s,d)=>d.map2,
@@ -328,7 +328,6 @@ const RECIPE_HINTS={
  "barmor": "Make leather armour and process bone",
  "pouch": "Fill your pack and produce leather",
  "flute": "Hatch a quetzalcoatlus",
- "lamp": "Find crystals deep in a cave",
  "saddle": "Raise a parasaurolophus or triceratops of your own until it is fully grown",
  "larmor": "Produce leather and make cordage",
  "flask": "Drink fresh water and produce leather",
@@ -1108,7 +1107,6 @@ function interact(){if(state!=='play'||!P.alive||P.cd>0||P.atk>0||P.grab>0||P.sk
  if(t.k==='calf'){calfFeed(t.d);return}
  if(t.k==='pet'){if(t.feed){petFeed(t.d);return}if(canRide(t.d)){if(!BH)BH={p:t.d,k:'pet',t:0,done:0};return}petTap(t.d);return}
  if(t.k==='lmegg'||t.k==='lmtar'||t.k==='lmtab'){lmUse(t);return}
- if(t.k==='cave'){caveGo();return}
  if(t.k==='gcl'||t.k==='gcld'){gcUse(t);return}
  if(t.k==='hole'){plantHole(t.p);return}
  if(t.k==='imnd'){if(!P.shovel){toast('Something is buried here: dig it up with a shovel');P.cd=.4;return}faceTo(t.p);setTool('shovel');digMound(t.p);return}
