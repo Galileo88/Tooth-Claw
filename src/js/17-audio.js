@@ -125,7 +125,7 @@ function ambPlayer(){const e=new Audio();e.loop=true;e.preload='auto';let g=null
 /* beach ground away from the water (inland patches more than AMBDRY tiles from any water) has no surf: it sounds
    like the badlands instead (the desert loops and the quiet wind base) */
 const AMBDRY=5,ambTile=(t,i,j)=>t===1&&sdw(i,j)>AMBDRY?6:t;
-function ambGroups(){const W=new Map(),add=(t,w)=>{const L=ambNight&&AMBN[t]?AMBN[t]:AMB[t];if(!L)return;const k=L.join(','),o=W.get(k);if(o)o.w+=w;else W.set(k,{L,w})};
+function ambGroups(){if(inCv(P))return new Map();/* no wind or birds down there */const W=new Map(),add=(t,w)=>{const L=ambNight&&AMBN[t]?AMBN[t]:AMB[t];if(!L)return;const k=L.join(','),o=W.get(k);if(o)o.w+=w;else W.set(k,{L,w})};
  add(ambTile(P.bio|0,Math.floor(P.x),Math.floor(P.y)),4);
  for(let r=3;r<=AMBR+.01;r+=3){const n=Math.round(r*1.6),f=1-r/(AMBR+3),rw=7*f*f/n;
   for(let i=0;i<n;i++){const a=i/n*TAU+r;{const i=Math.floor(P.x+Math.cos(a)*r),j=Math.floor(P.y+Math.sin(a)*r);add(ambTile(tile(i,j),i,j),rw)}}}

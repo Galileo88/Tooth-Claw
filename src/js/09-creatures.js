@@ -477,7 +477,7 @@ function newGame(sv,world){NET.left={};NET.mps=null;logEv(sv?'loading a saved wo
  genLandmarks();volcClear();apxGen();LMRCH=null;storyGen();EDGE_DEEP=true;
  /* every generated thing keeps its place in the list (_i) and a note of how it started, so a save can store just the
     differences; then play goes on from a fresh random seed */
- svBase();reseed(newSeed());placing=null;setPlaceUI(false);
+ svBase();caveGen(sv);reseed(newSeed());placing=null;setPlaceUI(false);
  /* Repair existing Apex routes in place after all original indices have been assigned. */
  if(LMV<3){vineTops();lmReach(LMS.filter(l=>l.t==='rook'&&l.isl===4),true)}
  /* Verify every layout version in place, with the real cliff-edge movement rules enabled. */
@@ -558,7 +558,7 @@ function shadowMove(d,o){const s=d.sp,hg=d.hun>=HUNGRY&&FBANDH[d.k],B=hg?FBANDH[
  if(q>hi+slack){d.shIn=0;const m=(lo+hi)/2,r=routeTo(d,c[0]-ax/q*m,c[1]-ay/q*m);return[r[0],r[1],q>hi+10?s.wsp*1.6:hg&&q<hi+7?s.wsp*.8:s.wsp*1.15,null]}
  if(q<lo-slack){d.shIn=0;return[-ax/q,-ay/q,s.wsp*.9,null]}
  d.shIn=1;return[0,0,0,Math.atan2(ay,ax)]}
-let DT1=0;function updDino(d,dt){if(d.own&&ridden(d))return;/* its rider moves it (rideTick) */if(d.k==='quetz'){if(d.wildT>0&&!d.dying)return qyGone(d,dt);if(d.tame&&!d.baby)return qzTick(d,dt)}if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
+let DT1=0;function updDino(d,dt){if(d.k==='bear')return bearTick(d,dt);/* (43) */if(d.own&&ridden(d))return;/* its rider moves it (rideTick) */if(d.k==='quetz'){if(d.wildT>0&&!d.dying)return qyGone(d,dt);if(d.tame&&!d.baby)return qzTick(d,dt)}if(d.pool){if(poolDino(d,dt))return}else if(d.sink)d.sink=0;const s=d.sp;if(s.aq)return updSwim(d,dt);
  if(live(d)&&bodyCk(d)&&land(d.x,d.y)&&(d.bck=(d.bck||R()*.25)-dt)<=0){d.bck=.25;unwedge(d)}if(d.k==='archelon')return updArch(d,dt);DT1=dt;if(d.brst>0)d.brst-=dt;if(d.k==='quetz'&&!d.baby){if(giantAt(d,dt))return;/* steps on the ground (its walk cycle, two a stride like the others) and one as it touches down */
   const pw=d.wp,pst=d.st;updQuetz(d,dt);
   if(!d.dying&&d.alt<.5){if(pst==='descend'&&(d.st==='forage'||d.st==='stalk'))footSnd(d);else if(Math.floor(pw*2)!==Math.floor(d.wp*2))footSnd(d)}return}if(s.fly)return updFly(d,dt);d.cd-=dt;if(d.call>0)d.call-=dt;if(d.callCd>0)d.callCd-=dt;if(d.tcd>0)d.tcd-=dt;if(d.bcd>0)d.bcd-=dt;if(d.toss>0)d.toss-=dt;if(d.sparCd>0)d.sparCd-=dt;if(d.k==='stego')d.prov-=dt;d.hurt-=dt;d.spk-=dt;d.scared-=dt;d.mad-=dt;d.bite=Math.max(0,d.bite-dt);if(d.bru>0)d.bru-=dt;if(d.rec>0)d.rec-=dt;

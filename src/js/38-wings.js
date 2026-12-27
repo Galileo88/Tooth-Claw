@@ -8,7 +8,7 @@
 const FLY_H=66,FLY_V=5.6,FLAP_V=8.6,FLAP_T=11,QZ_R=1.55,FLYK=new Set(['alt','lt','ldT','qlift','bank','pit','flap','lwf','pX','pY']);
 const FOREST={3:1,5:1};
 /* why it can't come down (or take off) at x,y, or null: never on water, lava or tar, nor in a forest, gaps and all */
-function qzNo(x,y,up){const T=tile(Math.floor(x),Math.floor(y));if(!land(x,y))return'It can\'t land on water';if(FOREST[T]||canopyAt(x,y,2)>0)return up?'It needs open sky to take off':'Too many trees to land';
+function qzNo(x,y,up){if(CV&&inCv({x,y}))return'It can\'t land on water';const T=tile(Math.floor(x),Math.floor(y));if(!land(x,y))return'It can\'t land on water';if(FOREST[T]||canopyAt(x,y,2)>0)return up?'It needs open sky to take off':'Too many trees to land';
  if(up)return WX.storm>.5?'It won\'t take off in a storm':null;
  const g=gz(x,y);if(!canStand(x,y,.7)||tarAt(x,y)||!ptClear(x,y,.75,false))return'No room to land here';for(let i=0;i<8;i++){const u=x+Math.cos(i*PI/4)*.9,v=y+Math.sin(i*PI/4)*.9;if(!walk(u,v)||Math.abs(gz(u,v)-g)>6)return'No room to land here'}return null}
 /* ---------- big trees in its way (yours and the wild ones) ----------

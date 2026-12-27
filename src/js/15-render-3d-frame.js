@@ -295,6 +295,7 @@ function dinoM(d){const md=MD[d.mdk||d.k]||MD[d.k];if(!md)return;/* your young q
    else if(u<1.18){fa=L;fb=L+1;t=sm2((u-1)/.18)}else if(u<1.36){fa=L+1;fb=L+2;t=sm2((u-1.18)/.18)}else{const p=Math.min(3.999,(u-1.36)/(QLT-1.36)*4),i=Math.floor(p);fa=L+2+i;fb=fa+1;t=p-i}}else if(gr){if(d.bite>0)fa=QF.atk+Math.min(3,Math.floor((1-d.bite/.45)*4));else if(d.mv)[fa,fb,t]=cyc(d.wp*8,8,QF.walk);else[fa,fb,t]=cyc(d.it*2.5,4,QF.idle)}
   else if(d.flap>0)[fa,fb,t]=cyc(d.wp*8,8,0);else[fa,fb,t]=cyc(now*1.2+d.ph,2,QF.glide);
   if(d.tame)d.sk=[md.fr[fa],fb>=0?md.fr[fb]:null,t]}
+ else if(d.k==='bear'&&d.zz>0&&!d.dying&&md.fr.length>FL.slp){/* asleep, or on its way up or down */const S=Math.floor(now*1.1+d.ph)%4;if(d.zz>=1){fa=FL.slp+S;fb=FL.slp+(S+1)%4;t=(now*1.1+d.ph)%1}else{fa=d.mv?FL.run:FL.idle;fb=FL.slp;t=sm(d.zz)}}
  else if(d.sp.fly&&!d.dying&&(d.st==='eat'||d.st==='roost'))fa=PTF_PERCH+(d.bite>0?1:0);/* on the ground: wings folded (pecking while it bites) */
  else if(d.sp.fly){if(d.dying){if(d.down){if(d.dying>1.9&&Math.floor(d.dying*14)%2)return;fa=13}else fa=12+(Math.floor(d.dying*8)%2)}
   else if(d.st==='dive')fa=10+(Math.floor(now*6)%2);else if(d.flap>0||d.st==='climb')[fa,fb,t]=cyc(d.wp*8,8,0);else fa=8+(Math.floor(now*1.5+d.ph)%2)}
@@ -357,6 +358,9 @@ function propM(p,PW,pX,pY){if(p.gone)return;R3.cur=p;let W=wpt(p.x,p.y,gz(p.x,p.
  case'palm':{if(tcSkip(p))break;const st=MD.palm,S=treeS(p),ra=treeA(p);SCL=S;if(p.hp<=0){pushM(MD.stump,1,-1,0,W,ra);if(st)felledM(p,st[p.v%3],0,W,ra);SCL=1;return}if(!st){SCL=1;return}const md=st[p.v%3],co=Math.min(3,p.co)*4;
   {const[a,b,t]=cyc(now*.8+p.ph,4,co);LEAN=LEANW(p,(md.h||40)*S,1);pushM(md,a,b,t,W,ra,fade(md,a,ra));LEAN=null}SCL=1;shadow(p.x,p.y,gz(p.x,p.y),11*S);break}
  case'therm':{if(p.gy){if(p.er>0&&MD.gcol){const u=Math.min(1,(GEY_T-p.er)*1.6,p.er*.8);SCL=Math.max(.05,u);pushM(MD.gcol,Math.floor(now*9)%3,-1,0,W,now*.7);SCL=1}break}/* a geyser: only its eruption */const md=MD.therm&&MD.therm[thermV(p)];if(!md)return;SCL=p.sz;pushM(md,0,-1,0,W,p.ang||0);SCL=1;break}
+ case'cvm':if(MD.cvm)pushM(MD.cvm,0,-1,0,W,p.ang);break;
+ case'cvs':if(MD.cvs){SCL=p.sz;pushM(MD.cvs[p.v],0,-1,0,W,p.ph);SCL=1;shadow(p.x,p.y,0,8*p.sz)}break;
+ case'cvb':if(MD.cvb)pushM(MD.cvb[p.v],0,-1,0,W,p.ang);break;
  case'rock':{const st=mset(p.rs||'rock');if(!st)return;pushM(st[p.v%3],p.amt>=4?0:p.amt>=2?1:p.amt>=1?2:3,-1,0,W,0);if(p.amt>0)shadow(p.x,p.y,gz(p.x,p.y),9);break}
  case'bush':{const md=MD.bush&&MD.bush[p.v%3];if(!md)return;pushM(md,0,-1,0,W,0,0,false);shadow(p.x,p.y,gz(p.x,p.y),9);
   let k=0;for(const d of md.fr[0].dec){if(!d.mk)continue;if(k++>=p.be)break;DB.push(W[0]+d.p[0],W[1]+d.p[1],W[2]+d.p[2],.91,.22,.29,2,2)}break}
@@ -447,7 +451,7 @@ function updYaw(dt){const y0=yaw;let rate=0;
 const M4V=new Float32Array(16),M4P=new Float32Array(16),M4VP=new Float32Array(16);
 function render3D(dt){rdt=dt;
  if(!ready||!R3.ok||!GRN){c.fillStyle='#0b1a14';c.fillRect(0,0,cv.width,cv.height);if(ready&&!R3.ok&&!R3.warned){R3.warned=1;toast('This 3D version needs WebGL 2')}return}
- frameNo++;updYaw(dt);cloudTick(dt);basis(yaw);
+ const cvO=caveView();frameNo++;updYaw(dt);cloudTick(dt);if(cvO)CLD.v=CLD.c=0;basis(yaw);
  /* follow: the player's own pixel plus a smooth lag, as in the 2D version */
  let tgt;if(state==='title'){const a=now*TPAN;tgt=wpt(N*.45+Math.cos(a)*N*.16,N*.5+Math.sin(a)*N*.12,0)}else tgt=wpt(P.x,P.y,gz(P.x,P.y)+(P.climb||P.fall||P.perch?P.jz||0:0)+flyCam())/* climbing or falling, the camera follows you up or down; it went on watching the ground under you, then lurched a whole level when you stepped over the top */;
  if(!camInit||state==="title"){camW[0]=tgt[0];camW[1]=tgt[1];camW[2]=tgt[2];camInit=true}
@@ -481,7 +485,7 @@ function render3D(dt){rdt=dt;
  R3.tcl=tcFrame(r,u,bx,by);
  if(CFM&&CFM.n)if(BOOT.warming)warmCliffView(BOOT.warming);else cliffAhead();
  const finished=[];
- COV.fill(0);for(const p of nc.p)if(inV(p.x,p.y,p.vis||90)){
+ COV.fill(0);for(const p of nc.p)if(inCv(p)===cvO&&inV(p.x,p.y,p.vis||90)){
   propM(p,PW,pX,pY);
   if(state==='play'&&(p.lth||p.dm||p.df||p.dn?.length||p.k==='furnace'&&p.ready)&&
    (p.x-P.x)**2+(p.y-P.y)**2<25)finished.push(p)}
@@ -496,9 +500,10 @@ function render3D(dt){rdt=dt;
     player shows through it as an outline instead); opens a little faster than it closes */
  {let rc=0;for(let s=11;s<COV.length;s++)rc+=COV[s];rc/=COV.length-11;const tg=PW&&P.alive&&!P.fly?Math.min(1,Math.max(0,(rc-.36)/.36)):0,wo=R3.wo||0;
   R3.wo=wo+(sm(tg)-wo)*Math.min(1,dt*(tg>wo?4.5:2.2));if(R3.wo<.003)R3.wo=0}
- for(const d of dinos)if(!d.dead&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
+ if(cvO)caveDraw(inV,dt);
+ for(const d of dinos)if(!d.dead&&inCv(d)===cvO&&inV(d.x,d.y,d.sp.fly?140:80)){const n0=nI+nI2+nI3;/* the one you ride goes in your own layer, so it doesn't shimmer under you */const rd=d.own?ridden(d):null;if(rd)rideAt(d,rd);if(rd&&!rd.remote){R3.toP=1;try{dinoM(d)}finally{R3.toP=0}}else dinoM(d);d.drn=nI+nI2+nI3-n0;d.drF=frameNo;if(DBG.on&&!d.drn&&!d.dying)d.ndr=(d.ndr||0)+1}
   if(state==='play'&&traceAnimals())logFrame(pbW,pbH);
- for(const c of carcs)if(inV(c.x,c.y,80))carcM(c);
+ for(const c of carcs)if(inCv(c)===cvO&&inV(c.x,c.y,80))carcM(c);
  if(state!=='title'){eruMesh();eruDraw()}
  if(MD.arrowF)for(const a of arrows){pushM(MD.arrowF,0,-1,0,wpt(a.x,a.y,gz(a.x,a.y)+(a.z||AZ0)),a.ang);if(a.b===3)flameAt(wpt(a.x+Math.cos(a.ang)*.3,a.y+Math.sin(a.ang)*.3,gz(a.x,a.y)+(a.z||AZ0)-2),2,a.d,4)}
  for(const n of nests)if(inV(n.x,n.y,40))nestDraw(n);
@@ -509,7 +514,7 @@ function render3D(dt){rdt=dt;
   if(b.gr)fa=b.hop>0?BF.hop:b.pk>0?BF.peck+(Math.floor(b.pk*7)%2):BF.idle+(Math.floor(now*1.1+b.ph)%2);
   else if(b.fl>0||b.z<6)[fa,fb,t]=cyc(b.wp*6,6,0);else fa=BF.glide;
   pushM(fk.v?MD.bird2:MD.bird,fa,fb,t,snapW(wpt(b.x,b.y,Math.max(h,-CLIFF)+b.z)),b.a);if(h>-CLIFF)shadow(b.x,b.y,h,b.z<1?2.2:Math.max(1,3-b.z/30))}
- for(const o of drops)if(inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)));{/* (lying still) */const st=o.k==='stone'&&MD.stones&&MD.stones[0],md=st||(o.k==='hide'?MD.furI:MD.find?.[o.k]||MD.meat);SCL=!st&&MD.find?.[o.k]?.7:1;pushM(md,0,-1,0,W,o.b||0);SCL=1;/* the rare find glints */if(o.k==='miron'&&R()<rdt*5)parts.push({x:o.x+(R()-.5)*.3,y:o.y+(R()-.5)*.3,z:3+R()*3,vx:0,vy:0,vz:5,g:0,l:.4,col:R()<.5?'#ffffff':'#ffd9a0',s:1,pt:1})}shadow(o.x,o.y,gz(o.x,o.y),4)}
+ for(const o of drops)if(inCv(o)===cvO&&inV(o.x,o.y)){const W=snapW(wpt(o.x,o.y,gz(o.x,o.y)));{/* (lying still) */const st=o.k==='stone'&&MD.stones&&MD.stones[0],md=st||(o.k==='hide'?MD.furI:MD.find?.[o.k]||MD.meat);SCL=!st&&MD.find?.[o.k]?.7:1;pushM(md,0,-1,0,W,o.b||0);SCL=1;/* the rare find glints */if(o.k==='miron'&&R()<rdt*5)parts.push({x:o.x+(R()-.5)*.3,y:o.y+(R()-.5)*.3,z:3+R()*3,vx:0,vy:0,vz:5,g:0,l:.4,col:R()<.5?'#ffffff':'#ffd9a0',s:1,pt:1})}shadow(o.x,o.y,gz(o.x,o.y),4)}
  const gh=ghostM();drawWakes();
  tallPush(dt);
  const vents=[];for(const d of nc.d){if(!inV(d.x,d.y,20)||grassCut(d))continue;const fr=d.fr;let im;
@@ -526,7 +531,7 @@ function render3D(dt){rdt=dt;
  // Drivers can finish building a shader only when it first draws: draw one of each out of sight while loading.
  if(BOOT.warming){if(!BBB.length)BBB.push(-1e4,0,-1e4,0,0,1,1);if(!DSC.length)DSC.push(-1e4,0,-1e4,1,0,0,0,0,1,0,0,0)}
  /* ---- shadow map: everything gathered this frame, drawn from the sun over the ground the camera can see ---- */
- Object.assign(SUN,sunNow());SUN.st*=1-.8*overcast();SUN.ok=false;
+ Object.assign(SUN,sunNow());SUN.st*=cvO?0:1-.8*overcast();SUN.ok=false;
  if(SUN.st>.01&&!R3.noShadow){const Lb=SUN.Ls,Lr=nrm([Lb[2],0,-Lb[0]]),Lu=crs(Lb,Lr);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z1=-1e9;
   for(const vx of[-pbW/2-8,pbW/2+8])for(const vy of[-pbH/2-8,pbH/2+8])for(const Y of[-CLIFF*HU-20,150]){const a=vx+Xc,c2=vy-Yc,t=(Y-u[1]*c2)/b[1],w=[r[0]*a+u[0]*c2+b[0]*t,Y,r[2]*a+u[2]*c2+b[2]*t];
    const lx=dot3(Lr,w),ly=dot3(Lu,w),lz=dot3(Lb,w);x0=Math.min(x0,lx);x1=Math.max(x1,lx);y0=Math.min(y0,ly);y1=Math.max(y1,ly);z1=Math.max(z1,lz)}
@@ -555,19 +560,19 @@ function render3D(dt){rdt=dt;
  const cam=(pr,V=M4V,B=[bx,by])=>{gl.useProgram(pr.p);if(pr.u.uSeaY){gl.uniform1f(pr.u.uSeaY,-CLIFF*HU);gl.uniform1f(pr.u.uFoamM,MI.foam);if(pr.u.uTarM)gl.uniform1f(pr.u.uTarM,MI.tar);gl.uniform1f(pr.u.uBy,R3.b[1]);if(pr.u.uNow)gl.uniform1f(pr.u.uNow,now)}gl.uniformMatrix4fv(pr.u.uV,false,V);gl.uniformMatrix4fv(pr.u.uP,false,M4P);if(pr.u.uB)gl.uniform2i(pr.u.uB,B[0],B[1]);if(pr.u.uH)gl.uniform1i(pr.u.uH,pbH);if(pr.u.uSz)gl.uniform2f(pr.u.uSz,pbW,pbH)};
  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1,gl.COLOR_ATTACHMENT2]);gl.clearBufferfv(gl.COLOR,2,[0,0,0,0]);/* the ground writes the sea's surface marks too (dg225) */
  {const pr=PG.ground;cam(pr);bindT(pr,'tTT',0,TX.tt);bindT(pr,'tSD',1,TX.sd);bindT(pr,'tNT',2,TX.nt);bindT(pr,'tVN',3,TX.vn);bindT(pr,'tGP',4,TX.gp);bindT(pr,'tFL',8,flowTex());bindT(pr,'tCH',5,TX.ch||(TX.ch=mkTex(1,1,gl.R16F,gl.RED,gl.FLOAT,new Float32Array(1),1)));
-  gl.uniform1f(pr.u.uNow,now);gl.uniform1i(pr.u.uN,N);gl.uniform1f(pr.u.uWet,state==='title'?0:WX.wet);gl.uniform1f(pr.u.uLift,GLIFT);gl.uniform1f(pr.u.uRain,state==='title'||WX.cold?0:WX.rain);gl.uniform1f(pr.u.uWind,state==='title'?0:WX.wind);gl.uniform2f(pr.u.uWd,Math.cos(WX.wd),Math.sin(WX.wd));gl.uniform3fv(pr.u.uR,R3.r);gl.uniform3fv(pr.u.uU,R3.u);gl.uniform1f(pr.u.uAA,R3.aa||0);gl.uniform1f(pr.u.uSW,R3.sw??.45);
+  gl.uniform1f(pr.u.uNow,now);gl.uniform1i(pr.u.uN,N);gl.uniform1f(pr.u.uCave,cvO?1:0);gl.uniform1f(pr.u.uWet,state==='title'||cvO?0:WX.wet);gl.uniform1f(pr.u.uLift,GLIFT);gl.uniform1f(pr.u.uRain,state==='title'||cvO||WX.cold?0:WX.rain);gl.uniform1f(pr.u.uWind,state==='title'?0:WX.wind);gl.uniform2f(pr.u.uWd,Math.cos(WX.wd),Math.sin(WX.wd));gl.uniform3fv(pr.u.uR,R3.r);gl.uniform3fv(pr.u.uU,R3.u);gl.uniform1f(pr.u.uAA,R3.aa||0);gl.uniform1f(pr.u.uSW,R3.sw??.45);
   {const f=[R3.r[2],0,-R3.r[0]],sg=-dot3(R3.u,f);gl.uniform3fv(pr.u.uF,f.map(v=>v/sg))}
   /* only the chunks whose box (from sea level up to the hilltops) lands on screen; those just off screen are built a few
      a frame ahead of time, so walking doesn't have to wait for them */
   let pre=3;const C=GRN.cache,GWn=Math.ceil(N/GCH),wc0=Math.max(0,Math.floor((R3.fx-R3.vr)/GCH)),wc1=Math.min(GWn-1,Math.floor((R3.fx+R3.vr)/GCH)),wr0=Math.max(0,Math.floor((R3.fy-R3.vr)/GCH)),wr1=Math.min(GWn-1,Math.floor((R3.fy+R3.vr)/GCH));
-  for(let gj=wr0;gj<=wr1;gj++)for(let gi=wc0;gi<=wc1;gi++){const c=GRN.ch[gj*GWn+gi];let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;for(const x of[c.x0,c.x1])for(const y of[c.y0,c.y1])for(const hh of[-CLIFF,CLS.length?2*CTH+8:48]){const W=wpt(x,y,hh),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;
+  for(let gj=wr0;gj<=wr1;gj++)for(let gi=wc0;gi<=wc1;gi++){const c=GRN.ch[gj*GWn+gi];if(cvO&&!cvChunk(c))continue;let X0=1e9,X1=-1e9,Y0=1e9,Y1=-1e9;for(const x of[c.x0,c.x1])for(const y of[c.y0,c.y1])for(const hh of[-CLIFF,CLS.length?2*CTH+8:48]){const W=wpt(x,y,hh),X=dot3(r,W)-bx,Y=-dot3(u,W)-by;
     if(X<X0)X0=X;if(X>X1)X1=X;if(Y<Y0)Y0=Y;if(Y>Y1)Y1=Y}
    if(X1<-120||X0>pbW+120||Y1<-120||Y0>pbH+120)continue;
    let g=C.get(c.id);const vis=!(X1<-16||X0>pbW+16||Y1<-16||Y0>pbH+16);
    if(!g){if(!vis&&pre<=0)continue;if(!vis)pre--;g=grnBuild(c)}else{C.delete(c.id);C.set(c.id,g)}
    if(vis){gl.bindVertexArray(g.v);gl.drawElements(gl.TRIANGLES,g.n,gl.UNSIGNED_SHORT,0)}}
   while(C.size>GRN_KEEP){const[k,g]=C.entries().next().value;gl.deleteBuffer(g.b);gl.deleteVertexArray(g.v);C.delete(k)}
-  gl.bindVertexArray(GRN.svao);gl.drawElements(gl.TRIANGLES,GRN.sn,gl.UNSIGNED_SHORT,0);
+  if(!cvO){gl.bindVertexArray(GRN.svao);gl.drawElements(gl.TRIANGLES,GRN.sn,gl.UNSIGNED_SHORT,0)}
   if(CFM&&CFM.cn){R3.cfv=cfVis(40);gl.bindVertexArray(CFM.cv);cfDraw(R3.cfv,1)}}
  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
  {if(CFM&&CFM.n||VOLC&&VOLC.gv){const pr=PG.cf;cam(pr);gl.uniform1f(pr.u.uShd,0);bindCliffTextures();if(CFM&&CFM.n){gl.bindVertexArray(CFM.v);cfDraw(R3.cfv||[],0)}volcDraw()}}
@@ -589,8 +594,8 @@ function render3D(dt){rdt=dt;
  gl.disable(gl.DEPTH_TEST);
  for(const[src,dst,lay,LB]of[[FBO.g,FBO.c,0,[bx,by]],[FBO.g2,FBO.c2,1,[bx,by]],[FBO.g3,FBO.c3,2,BP]]){gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
   const pr=PG.comp;gl.useProgram(pr.p);bindT(pr,'tG0',0,src.t[0]);bindT(pr,'tG1',1,src.t[1]);bindT(pr,'tMat',2,TX.mat);bindT(pr,'tOv',6,FBO.g.t[2]);gl.uniform2i(pr.u.uB,LB[0],LB[1]);gl.uniform1i(pr.u.uH,pbH);gl.uniform2i(pr.u.uSzI,pbW,pbH);
-  gl.uniform1i(pr.u.uLay,lay);gl.uniform3fv(pr.u.uSea,hex3('#1c8cc0'));gl.uniform1f(pr.u.uNow,now);
-  {const fa=state==='title'?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform1f(pr.u.uFogG,TX.fog&&state!=='title'?.5*(1-.6*WX.wind)*(1-.3*WX.rain):0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
+  gl.uniform1i(pr.u.uLay,lay);gl.uniform3fv(pr.u.uSea,hex3(cvO?'#040306':'#1c8cc0'));gl.uniform1f(pr.u.uNow,now);
+  {const fa=state==='title'||cvO?0:morningFog()*(1-.85*WX.wind)*(1-.35*WX.rain),warm=time>=.94?(time-.94)/.06:time<.08?1-time/.08:0;if(TX.fog)bindT(pr,'tFog',4,TX.fog);gl.uniform1f(pr.u.uFog,TX.fog?fa:0);gl.uniform1f(pr.u.uFogG,TX.fog&&state!=='title'&&!cvO?.5*(1-.6*WX.wind)*(1-.3*WX.rain):0);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uFN,N);
    /* by night the mist is a dim blue-grey, not the dawn's bright white (the green isle's stays all night: dg264) */
    const nk=time<.6?0:time<.72?sm((time-.6)/.12):time<.94?1:Math.max(0,1-(time-.94)/.03),fc=[(222+22*warm)/255,(233-6*warm)/255,(238-30*warm)/255],fn=[.17,.21,.29];
    gl.uniform3f(pr.u.uFogC,fc[0]+(fn[0]-fc[0])*nk,fc[1]+(fn[1]-fc[1])*nk,fc[2]+(fn[2]-fc[2])*nk);}
@@ -600,7 +605,7 @@ function render3D(dt){rdt=dt;
  if(traceAnimals())try{gpuProbe()}catch(e){if(!GPB.er){GPB.er=1;LOGR.err.push('gpuProbe: '+e.message)}}
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
  {const pr=PG.up;gl.useProgram(pr.p);bindT(pr,'tC',0,FBO.c.t[0]);bindT(pr,'tF',1,FBO.c2.t[0]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tCd',3,FBO.c.t[1]);bindT(pr,'tFd',4,FBO.c2.t[1]);bindT(pr,'tPd',5,FBO.c3.t[1]);
-  gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
+  gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=cvO?[1,1,1,0]:wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    if(pr.u.uCv!=null){gl.uniform1f(pr.u.uCv,CLD.v);gl.uniformMatrix4fv(pr.u.uVc,false,M4V);gl.uniform3f(pr.u.uCl,CLD.x,CLD.y,CLD.c);gl.uniform1f(pr.u.uCh,(2*CTH+70)*HU);gl.uniform1f(pr.u.uCL,1-.6*dark());gl.uniform2f(pr.u.uPc,pX*S-offX,(pY-13)*S-offY)}gl.bindVertexArray(VB.vFullU);gl.drawArrays(gl.TRIANGLES,0,3)}
  {PI2.length=0;const MZ=M4V[14];R3.mz=MZ;GLW.length=0;for(const p of parts){const W=wpt(p.x,p.y,p.z+gz(p.x,p.y)),[X,Y]=prjW(W).map(Math.round),dd=-(dot3(R3.b,W)+MZ),tp=p.top?1:0;
    if(p.pf==='plume'||p.pf==='ash'){const q=smokeLook(1-p.l/p.L,R3.r[0]*(p.ox||0)+R3.r[2]*(p.oy||0),p.pf==='ash'),h=Math.round(q.r);PI2.push(X-h,Y-h,h*2,h*2,dd,-2-(p.pv|0)%SMK_N-q.th,tp,h,q.c[0],q.c[1],q.c[2],q.a)}
@@ -620,13 +625,13 @@ function render3D(dt){rdt=dt;
   for(const c of CRATS){const ht=mHeat(c,75);if(!(ht>0)||Math.abs(c.x-R3.fx)+Math.abs(c.y-R3.fy)>=40)continue;const h=Math.min(1,ht/60),n=Math.round(4+14*h),r=mkR(c.sd);for(let i=0;i<18;i++){const a=r()*TAU,d=Math.sqrt(r())*.55,ph=r()*9;if(i>=n)continue;
     const fl=.5+.5*Math.sin(now*(3+ph*.4)+ph);if(fl<.25)continue;const W=wpt(c.x+Math.cos(a)*d,c.y+Math.sin(a)*d,gz(c.x,c.y)+.5),q=prjW(W),X=Math.round(q[0]),Y=Math.round(q[1]),dd=-(dot3(R3.b,W)+MZ);
     const cc=h*fl>.55?[1,.85,.4]:h*fl>.25?[1,.5,.15]:[.8,.22,.08];PI2.push(X,Y,1,1,dd,-1,0,0,cc[0],cc[1],cc[2],1);GLW.push(X,Y,1,1,dd)}}
-  if(state!=='title'&&P)wxParts(rdt,PI2,MZ);
-  if(state!=='title'&&P&&(ASHP.length||eruAshN()>0))eruAsh(rdt,PI2,MZ);
+  if(state!=='title'&&P&&!cvO)wxParts(rdt,PI2,MZ);
+  if(state!=='title'&&P&&!cvO&&(ASHP.length||eruAshN()>0))eruAsh(rdt,PI2,MZ);
   if(!TX.pa&&(PI2.length||BOOT.warming)){const ca=mkC(270+SMK_N*72,72),g=ca.getContext('2d');[...SPR.dust,...SPR.smoke].forEach((im,i)=>g.drawImage(im,i*9,0));SPR.vsmoke.forEach((im,i)=>g.drawImage(im,90+i*18,0));SPR.steam.forEach((im,i)=>g.drawImage(im,180+i*18,0));smokeTiles().forEach((im,i)=>g.drawImage(im,270+i*72,0));TX.pa=mkTex(270+SMK_N*72,72,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,ca)}
   if(PI2.length){
    const pr=PG.pt;gl.useProgram(pr.p);bindT(pr,'tA',0,TX.pa);bindT(pr,'tCd',1,FBO.c.t[1]);bindT(pr,'tP',2,FBO.c3.t[0]);bindT(pr,'tPd',3,FBO.c3.t[1]);bindT(pr,'tF',4,FBO.c2.t[0]);bindT(pr,'tFd',5,FBO.c2.t[1]);
    gl.uniform2f(pr.u.uScr,glc.width,glc.height);gl.uniform2f(pr.u.uOffF,offX,offY);gl.uniform1f(pr.u.uSf,S);
-   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
+   gl.uniform2i(pr.u.uOff,offX,offY);gl.uniform2i(pr.u.uOffP,offPX,offPY);gl.uniform3f(pr.u.uWin,PW?pX*S-offX:0,PW?(pY-13)*S-offY:0,PW&&P.alive?WIN*S*(.72+.28*(R3.wo||0)):0);if(pr.u.uWo)gl.uniform1f(pr.u.uWo,R3.wo||0);if(pr.u.uWx){const g=cvO?[1,1,1,0]:wxGrade();gl.uniform4f(pr.u.uWx,g[0],g[1],g[2],g[3])}gl.uniform2i(pr.u.uSzI,pbW,pbH);gl.uniform1i(pr.u.uS,S);gl.uniform1i(pr.u.uHs,glc.height);gl.uniform1i(pr.u.uHb,pbH);
    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
    if(particleData.length<PI2.length)particleData=new Float32Array(PI2.length*2);
    particleData.set(PI2);
@@ -638,9 +643,9 @@ function render3D(dt){rdt=dt;
     tinted for a spot that works or doesn't, is the guide */
  wallBars(p=>{const[X,Y]=prj(p.x,p.y,gz(p.x,p.y));return[X,Y-(WBH[p.k]||24)]});
  for(const t of texts){const[X,Y]=prj(t.x,t.y,gz(t.x,t.y)).map(Math.round),im=textSpr(t.txt,t.col);/* fades out over its last moments instead of blinking */px.globalAlpha=Math.min(1,t.l/.35);px.drawImage(im,X-(im.width>>1),Math.round(Y-t.z))}px.globalAlpha=1;
- const du=Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
- if(state!=='title')drawWeather(rdt);if(state!=='title'&&P)eruGlow();
- const dk=dark();if(dk>.01){const L=[];if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:100+(Math.floor(now*9)%3)*3,w:1})}
+ const du=cvO?0:Math.max(0,1-Math.abs(time-.63)/.07);if(du>0){px.fillStyle=`rgba(255,110,40,${du*.15})`;px.fillRect(0,0,pbW,pbH)}
+ if(state!=='title')drawWeather(rdt);if(state!=='title'&&P&&!cvO)eruGlow();
+ const dk=cvO?1.09:dark();if(dk>.01){const L=[];if(cvO)caveLights(L);if(state!=='title'&&P.alive){const[X,Y]=prj(P.x,P.y,gz(P.x,P.y));/* no glow of your own at night: only a torch in hand lights you */if(heldTorchNear(P.x,P.y,1))L.push({x:X,y:Y-14,r:(cvO?138:100)+(Math.floor(now*9)%3)*3,w:1});else if(P.inv.lamp>0)L.push({x:X,y:Y-12,r:cvO?118:88,w:0})}
   /* co-op: the other players' torches light the night as yours does */
   if(NET.role&&state!=='title')for(const p of(NET.role==='host'?PL.slice(1):Object.values(NET.others)))if(p._x!=null&&p.alive&&isTorch(p.tool)){const[X,Y]=prj(p._x,p._y,gz(p._x,p._y));L.push({x:X,y:Y-14,r:100+(Math.floor(now*9+2)%3)*3,w:1})}
   for(const o of burning()){const[X,Y]=prj(o.x,o.y,gz(o.x,o.y));L.push({x:X,y:Y-o.up,r:o.r+(Math.floor(now*11)%3)*3,w:1})}
@@ -655,9 +660,9 @@ function render3D(dt){rdt=dt;
   for(const p of MTRS){const ht=mHeat(p,150);if(ht>0){const[X,Y]=prj(p.x,p.y,gz(p.x,p.y));L.push({x:X,y:Y-2,r:14+22*Math.min(1,ht/90),w:1})}}
   for(const v of vents.slice(0,12)){const[X,Y]=prj(v.x,v.y,gz(v.x,v.y));L.push({x:X,y:Y-2,r:44+(Math.floor(now*7+v.ph)%3)*3,w:1})}
   /* each lit firefly lights a little round it */
-  if(VOLC&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
+  if(VOLC&&!cvO&&Math.hypot(VOLC.x-R3.fx,VOLC.y-R3.fy)<R3.vr+VOLC.rb){const V=VOLC,[X,Y]=prj(V.x,V.y,V.lvH);L.push({x:X,y:Y,r:150+(Math.floor(now*5)%3)*6,w:1})}
   lighting(dk,L.map(l=>Object.assign(l,{x:Math.round(l.x),y:Math.round(l.y)})),bx,by)}
- if(state!=='title')drawBolt();
+ if(state!=='title'&&!cvO)drawBolt();
  warnMarks(d=>prj(d.x,d.y,gz(d.x,d.y)));
  // Small pixel check above nearby stations with output to collect.
  for(const p of finished){
@@ -775,7 +780,7 @@ function lighting(A,L,bx,by){LVb.fill(0);WMb.fill(0);
  for(const l of L){const r=l.r,x0=Math.max(0,Math.floor(l.x-r)),x1=Math.min(pbW-1,Math.ceil(l.x+r)),y0=Math.max(0,Math.floor(l.y-r/2)),y1=Math.min(pbH-1,Math.ceil(l.y+r/2));
   for(let y=y0;y<=y1;y++){const dy=(y-l.y)*2;for(let x=x0;x<=x1;x++){const dx=x-l.x,d=Math.sqrt(dx*dx+dy*dy)/r;if(d>=1)continue;
    const k=y*pbW+x,v=Math.max(0,Math.min(4,Math.floor((1-d)*5.4+B4[((x+bx)&3)+(((y+by)&3)<<2)]-.5)));if(v>LVb[k])LVb[k]=v;if(l.w&&v>WMb[k])WMb[k]=v}}}
- const dk=[],wm=[];for(let v=0;v<=4;v++){dk.push(C32('#0a1034',A*.86*(1-v/4)));wm.push(C32('#ff9a3c',A*.2*v/4))}
+ const dk=[],wm=[];for(let v=0;v<=4;v++){dk.push(C32(CV&&CV.on?'#050409':'#0a1034',Math.min(1,A*.86*(1-v/4))));wm.push(C32('#ff9a3c',A*.2*v/4))}
  for(let k=0;k<LVb.length;k++){const v=LVb[k],w=WMb[k];ov32[k]=w>=2&&v>=2?wm[w]:dk[v]}
  ghostGlow(A,bx,by);
  ovX.putImageData(ovI,0,0);px.drawImage(ovC,0,0)}
