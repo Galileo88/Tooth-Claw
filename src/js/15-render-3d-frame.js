@@ -266,10 +266,10 @@ function playerM(){/* your own figure goes in the player layer, nudged by the ca
  MSWAP=charPalette(P);try{pushM(md,fa,fb,t,rem?snapW(W):W,pa,fl)}finally{MSWAP=null;MROT=null;R3.toP=0}return W}
 /* the bone flute at the mouth, slanting down to the hand */
 function fluteM(W){const T=EATH[(P.look||LOOK)==='woman'?1:0],h=T&&T[3];if(!h||!MD.flute)return;const c=Math.cos(P.ang),s=Math.sin(P.ang),x=h[0]+1.4;pushM(MD.flute,0,-1,0,[W[0]+c*x-s*h[2]*.5,W[1]+h[1]+.4,W[2]+s*x+c*h[2]*.5],P.ang)}
-/* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over a
-   smoothed ground, so a cliff edge passing underneath doesn't jolt it */
+/* flying, the camera looks at a point between you and the ground under you, so you see where you'd come down. Eased, and over the
+   mount's own smoothed ground (gb; b: how far that is from the ground itself), so a cliff edge passing underneath doesn't jolt it */
 /* (from behind, it looks further ahead: you sit a little below the middle of the screen) */
-let FCZ=0,FCB=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),h=d?flyH(d,g)-g+(d.alt||0):0;FCB+=((FLYCAM&&d?1:0)-FCB)*(1-Math.exp(-2.2*rdt));const z=d?h*(.66+.34*FCB)+30*FCB*Math.min(1,(d.alt||0)/40):0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
+let FCZ=0,FCB=0;function flyCam(){const d=P.fly?mountOf(P):null,g=gz(P.x,P.y),a=d?d.alt||0:0,b=d?((d.gb??g)-g)*Math.min(1,a/30):0,h=d?flyH(d,g)-g+a-b:0;FCB+=((FLYCAM&&d?1:0)-FCB)*(1-Math.exp(-2.2*rdt));const z=d?b+h*(.66+.34*FCB)+30*FCB*Math.min(1,a/40):0;return FCZ=P.fly||FCZ>.5?z||FCZ*Math.exp(-6*rdt):0}
 /* a flame sprite at a world point, drawn in front of whatever it's on (near: world units toward the camera) */
 function flameAt(W,tier,ph,near=0){const fl=SPR.flame[tier][Math.floor(now*12+ph*7)%8],b=R3.b;BBB.push(W[0]+b[0]*near,W[1]+b[1]*near,W[2]+b[2]*near,...bbRect(fl))}
 /* a creature set alight by a fire arrow: flames along its back, more of them on a big one */

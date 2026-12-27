@@ -91,6 +91,12 @@ for(const[k,f]of[['mountUp',mountUp],['dismount',dismount]]){const g=(...a)=>{f(
   const o=Math.abs(go(60,0,-1)),v=Math.abs(angD(yawT,-.75*PI-H()))*180/PI;assert.ok(o<7,k+' straightens up '+o);assert.ok(v<6,k+' the view behind '+v);
   {const w=Math.abs(go(30,...lean(90,.25)));go(60,0,-1);assert.ok(w<Math.abs(go(30,...lean(90)))*.6,k+' a small push steers less')}
   P.mnt=0;P.fly=0;FLYCAM=0;yaw=yawT=0}
+ // Flying over cliff edges, up or off, the camera glides: it never jumps with the ground underneath.
+ {calm();dinos=[];const E=[];for(let y=20;y<N-20&&E.length<12;y+=3)for(let x=30;x<N-30;x++)if(T[y*N+x]&&gz(x+1,y)-gz(x-.2,y)>36){E.push([x,y]);break}assert.ok(E.length>3,'cliffs');P.mnt=5;P.fly=1;rdt=1/60;
+  for(const cam of[0,1])for(const s of[1,-1])for(const[x,y]of E){const d=qzAdd(NPID,'Skye',x-16*s,y+.3,s>0?0:PI,false);d.st='soar';d.alt=66;dinos=[d];P.mtid=d.tid;assert.equal(mountOf(P),d);FLYCAM=FCB=cam;let q=null;
+   for(let i=0;i<340;i++){d.x+=s*FLY_V/60;P.x=d.x;P.y=d.y;flyBase(d,1/60);const t=gz(P.x,P.y)+flyCam();if(q!=null)assert.ok(Math.abs(t-q)<1.6,'the camera jumps '+(t-q));q=t}
+   /* and it comes down to the ground itself */d.alt=0;for(let i=0;i<200;i++)flyCam();assert.ok(Math.abs(flyCam())<.01)}
+  P.mnt=P.fly=0;P.mtid=null;FLYCAM=FCB=FCZ=0;dinos=[]}
  // A thermal vent or an erupting geyser burns you on the ground, not in the air over it. And they come in all six shapes, each always the same.
  {NET.role=null;PL=[P];calm();[P.x,P.y]=S;const d=qzAdd(NPID,'Skye',S[0],S[1],0,false);P.mnt=5;P.mtid=d.tid;P.hop=0;P.fly=1;d.st='soar';d.alt=66;const L=[],H0=hurtP,by=[];hurtP=(n,c)=>{by.push(c);return H0(n,c)};
   for(let i=-6;i<=6;i++)for(const gy of[0,1])L.push(addProp({k:'therm',x:S[0]+i,y:S[1]+gy*.6,v:0,sz:1.4,ph:1,ang:0,sh:0,rg:0,...(gy?{gy:1,er:5}:{})}));
