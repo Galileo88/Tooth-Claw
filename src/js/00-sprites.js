@@ -127,7 +127,10 @@ mat('cmpB',['#6e7c44','#a8b674','#d6dea2','#eef0c6'],'#121b0a');
 mat('mouth',['#3a0e14','#5e1820','#82262c','#a0363a'],'#1e0608');
 mat('skin',['#5e3424','#94583a','#c48656','#e2ad7a'],'#2a140c');
 /* the player's face and clothes: eyes, a red-ochre band, pale buckskin */
-mat('eye',['#160c08','#22140e'],'#0c0604');mat('ochre',['#5a1a12','#8e2c1c','#b8442a','#d8663e'],'#2a0c08');
+mat('eye',['#160c08','#22140e'],'#0c0604');/* caves (44): their rock, solid dark, daylight, crystal, the bear's coat */
+mat('cvrk',['#1d1a1c','#322d2e','#4d4645','#6a615c','#877c73','#a2968a'],'#0c0a0b');mat('cvpnt',['#4d4645','#6a615c','#8a7f75','#a89c8f','#c2b7a8'],'#1a1615');mat('cvdk',['#050406','#070608','#09080b'],'#030203');mat('cvday',['#bfd8e8','#dcebf2','#f6fbff'],'#8fb4cc');mat('cryst',['#176f86','#2fa9b8','#74e0dc','#d2fff6'],'#0a3a4a');
+mat('bear',['#22140d','#3a2418','#553724','#704c33','#886243'],'#120a06');mat('bearD',['#150c08','#24150e','#352016','#472c1e'],'#0a0504');mat('bearS',['#4a3322','#6b4c34','#8b694b','#a88764'],'#1c110a');
+mat('ochre',['#5a1a12','#8e2c1c','#b8442a','#d8663e'],'#2a0c08');
 mat('buck',['#6a5c48','#958670','#bdae90','#dacfb2','#eee6cc'],'#2a2218');
 mat('furV',['#1a1612','#2a241e','#3e362c','#54493c','#6a5e4e'],'#0e0c0a');mat('furL',['#3e3226','#625240','#8a765a','#ad9a78','#c8b894'],'#1c160e');
 mat('shirt',['#4e4026','#7e6a3c','#b49854','#dcc176','#f2dc9a'],'#231b0d');

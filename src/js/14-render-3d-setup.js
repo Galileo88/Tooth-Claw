@@ -195,8 +195,9 @@ vec3 poolCol(int pk,vec2 g,float sd,vec3 col,ivec2 L){float n=vn(g*1.1),n2=vn(g*
  float s=sd+(n-.5)*.5+(bq-.5)*.12;vec3 m=s<.45?vec3(.11,.08,.06):s<1.2?vec3(.24,.18,.13):vec3(.38,.3,.22);
  if(s>=.45&&abs(vn(g*2.2)-.5)<.035)m*=.55;
  return mix(col,m,clamp((2.6-s)/.9,0.,1.));}
+uniform float uCave;
 void main(){vec2 g=vG;ivec2 L=lat();float Xw=16.*(g.x-g.y)+float(uN*16),Yw=8.*(g.x+g.y),wetK=1.;
- int i=int(floor(g.x)),j=int(floor(g.y));ivec4 t4=TTf(i,j);float sd=t4.b>0?SDw(g):(t4.r>0?9.:-9.);
+ int i=int(floor(g.x)),j=int(floor(g.y));ivec4 t4=TTf(i,j);if(t4.a==77&&t4.r>0||uCave>.5&&t4.r==0)discard;/* solid rock round a cave, and the sea past it when you're in there (43) */float sd=t4.b>0?SDw(g):(t4.r>0?9.:-9.);
  /* fields and their pixel-space rates, taken where every pixel runs them (screen derivatives need that) */
  /* rates of change per screen pixel, measured from this pixel's own spot on the island (the GPU's built-in estimate
     works on 2x2 blocks, whose pairing shifts when the view scrolls a pixel and made edges flicker) */

@@ -113,12 +113,12 @@ function testGroups(){
  const groups={'Building kits':[],'Tools and weapons':[],'Clothing and gear':[],'Materials':[],'Food and supplies':[]};
  for(const k of ids){
   const group=KIT[k]||k==='raft'||k==='gcanoe'?'Building kits':TOOLS[k]||k.endsWith('arrow')?'Tools and weapons':
-   WEAR[k]||k==='flask'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
+   WEAR[k]||k==='flask'||k==='lamp'?'Clothing and gear':MATS.includes(k)?'Materials':'Food and supplies';
   groups[group].push(k)}
  return groups}
 function renderTestItems(){
  $('testNote').textContent='Temporary world. Tap an item to add it to your bag. No saves.';
- $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+'<h3>Pets</h3><div class="testGroup"><button class="mb" data-test-para style="padding-left:34px">Parasaurolophus to ride</button><button class="mb" data-test-para="trike" style="padding-left:34px">Triceratops to ride</button><button class="mb" data-test-para="pachyrhino" style="padding-left:34px">Pachyrhinosaurus to ride</button><button class="mb" data-test-para="mammoth" style="padding-left:34px">Woolly mammoth to ride</button><button class="mb" data-test-calf style="padding-left:34px">Mammoth calf to win over</button><button class="mb" data-test-para="quetz" style="padding-left:34px">Quetzalcoatlus to fly, and flute</button>'+[['Hatchling',1],['Flapper',2],['Fledgling',3],['First flight',4]].map(([n,i])=>`<button class="mb" data-test-para="quetz${i}" style="padding-left:34px">Quetzalcoatlus: ${n.toLowerCase()}</button>`).join('')+'</div>'+Object.entries(testGroups()).map(([name,ids])=>
+ $('testGrid').innerHTML=(VOLC?'<h3>Volcano</h3><div class="testGroup"><button class="mb" data-test-erupt style="padding-left:34px">Start an eruption</button></div>':'')+(CV?'<h3>Caves</h3><div class="testGroup"><button class="mb" data-test-cave style="padding-left:34px">Go to the cave</button></div>':'')+'<h3>Pets</h3><div class="testGroup"><button class="mb" data-test-para style="padding-left:34px">Parasaurolophus to ride</button><button class="mb" data-test-para="trike" style="padding-left:34px">Triceratops to ride</button><button class="mb" data-test-para="pachyrhino" style="padding-left:34px">Pachyrhinosaurus to ride</button><button class="mb" data-test-para="mammoth" style="padding-left:34px">Woolly mammoth to ride</button><button class="mb" data-test-calf style="padding-left:34px">Mammoth calf to win over</button><button class="mb" data-test-para="quetz" style="padding-left:34px">Quetzalcoatlus to fly, and flute</button>'+[['Hatchling',1],['Flapper',2],['Fledgling',3],['First flight',4]].map(([n,i])=>`<button class="mb" data-test-para="quetz${i}" style="padding-left:34px">Quetzalcoatlus: ${n.toLowerCase()}</button>`).join('')+'</div>'+Object.entries(testGroups()).map(([name,ids])=>
   '<h3>'+name+'</h3><div class="testGroup">'+ids.map(k=>
    '<button class="mb" data-test-item="'+k+'">'+hsIcon(k)+hbName(k)+'</button>').join('')+'</div>').join('')}
 function takeTestItem(k){
@@ -135,6 +135,7 @@ function takeTestItem(k){
  $('testNote').textContent='Added '+n+' '+hbName(k)+' to '+(P.slots.includes(k)?'hotbar':'bag')+'.'}
 $('ngTest').addEventListener('click',()=>ngGo(true));
 $('testGrid').addEventListener('click',e=>{
+ if(e.target.closest('[data-test-cave]')){caveTest();resume();return}
  if(e.target.closest('[data-test-erupt]')){if(eruTest())resume();return}
  if(e.target.closest('[data-test-calf]')){if(calfTest()){resume();toast('A calf is near. Hold the grain and walk up to it')}else $('testNote').textContent='No room for them here. Try open ground.';return}
  if(e.target.closest('[data-test-para]')){const d=paraTest(e.target.closest('[data-test-para]').dataset.testPara||'para');if(d){resume();toast(young(d)?`${d.nm} is beside you`:P.mnt?`You're already riding ${d.nm}`:`${d.nm} is beside you, saddled and ready to ride`)}else $('testNote').textContent='No room for it here. Go to open ground and try again.';return}
